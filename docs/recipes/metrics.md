@@ -357,6 +357,9 @@ as seções do `INFO` que os campos pedem. Cliente de cluster não é suportado.
 Gauge guarda só o valor atual. Com `history=True` a sonda também passa cada
 leitura para `sink.record()`, então o `RedisLatencyStore` agrega por janela e
 o [`LatencyRollup`](latency-rollup.md) guarda média e máximo por hora na tabela.
+Para guardar cada leitura (não média e máximo por janela) nas últimas horas,
+ligue `gauge_history_s` no store
+([Histórico curto de um gauge](latency-store.md#historico-curto-de-um-gauge)).
 
 O valor entra sem conversão: em `summarize("host.cpu_percent", ...)`, os
 campos `mean_ms` e `max_ms` estão na unidade do gauge (percentual, bytes,

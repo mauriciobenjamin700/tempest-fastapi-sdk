@@ -37,7 +37,7 @@ Use esta tabela para abrir só a subpágina da tarefa que você tem; elas estão
 | [Histórico de auditoria](admin/audit.md) | Use para mostrar quem mudou o quê no detail, a atividade recente no dashboard e desfazer pelo histórico. |
 | [Listagem: contagens, import e edição em massa](admin/list.md) | Use para turbinar a listagem: contagem de relacionados, import CSV/XLSX, duplicar, edição em massa, lenses e contagem em tabela grande. |
 | [Dashboard: cards, indicadores e mapa](admin/dashboard.md) | Use para pôr métricas de negócio no dashboard: cards, áreas de indicadores com thresholds e o mapa de distribuição geográfica. |
-| [Observabilidade: páginas prontas](admin/observability.md) | Use para ter páginas prontas de latência, pool, event loop e dependências sobre o `RedisLatencyStore` ou o `LatencyRollup`. |
+| [Observabilidade: páginas prontas](admin/observability.md) | Use para ter páginas prontas de latência, pool, event loop, dependências e ranking de tasks sobre o `RedisLatencyStore` ou o `LatencyRollup`. |
 | [Permissões: RBAC, escopo por linha e impersonate](admin/permissions.md) | Use para controlar quem vê e faz o quê: RBAC por model e ação, escopo por linha na leitura e na escrita e entrar como outro usuário. |
 | [Fuso, edição simultânea e idioma](admin/operator.md) | Use para mostrar datas no fuso do operador, evitar que duas edições se sobrescrevam e trocar a interface para português. |
 | [Busca global](admin/search.md) | Use para buscar um termo em todo model com `search_fields` pela caixa de busca no topo do painel. |

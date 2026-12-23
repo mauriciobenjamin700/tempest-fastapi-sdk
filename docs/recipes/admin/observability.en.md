@@ -301,8 +301,10 @@ It prints:
 * **Task history per day**: the task ranking covers the last `hours`; a
   per-day page with a period filter you build with the rollup's
   `keys("tasks.")`, `day_steps` and `series_from_windows`.
-* **Gauges** (`pool.in_use`, `queue.backlog`): the store keeps only the last
-  value, with no history, and the pages do not read them.
+* **Gauges** (`pool.in_use`, `queue.backlog`): the ready-made pages do not
+  read gauges. The store keeps the last value; with `gauge_history_s` it also
+  keeps a short history, which you read with `gauge_history()`
+  ([Short history of a gauge](../latency-store.md#short-history-of-a-gauge)).
 
 ## Recap
 

@@ -451,11 +451,12 @@ Prints:
     Recording the backlog as latency (the resource probes' `history=True`)
     gives mean and maximum per `window_seconds` window, not each reading,
     and pays for the window hash with its bands. Running 120 readings of
-    three series (30 min at 15 s) against Redis 7.4, the latency path ran
-    about 14 Redis commands per sample and took 24 512 bytes; the gauge
-    history ran 4 (`ZADD`, `ZREMRANGEBYSCORE`, `ZREMRANGEBYRANK`, `EXPIRE`)
-    inside the gauge's own Lua script, with no extra round trip, and took
-    9 528 bytes (`MEMORY USAGE`), about 80 bytes per sample.
+    three series (360 samples, 30 min at 15 s, with the real `time.time()`
+    clock) against Redis 7.4, the latency path ran about 14 Redis commands
+    per sample and took 24 944 bytes; the gauge history ran 4 (`ZADD`,
+    `ZREMRANGEBYSCORE`, `ZREMRANGEBYRANK`, `EXPIRE`) inside the gauge's own
+    Lua script, with no extra round trip, and took 18 752 bytes
+    (`MEMORY USAGE`), about 52 bytes per sample.
     `LatencyRollup` is still the path for days of history.
 
 The behaviour above is the one in `tests/metrics/test_redis_latency_gauge_history.py`.

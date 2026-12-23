@@ -454,11 +454,12 @@ Imprime:
     Gravar o backlog como latência (o `history=True` das sondas de recurso)
     entrega média e máximo por janela de `window_seconds`, não cada leitura,
     e paga o hash da janela com as faixas. Rodando 120 leituras de três
-    séries (30 min a 15 s) contra um Redis 7.4, o caminho de latência fez
-    cerca de 14 comandos Redis por amostra e ocupou 24 512 bytes; o histórico
-    de gauge fez 4 (`ZADD`, `ZREMRANGEBYSCORE`, `ZREMRANGEBYRANK`, `EXPIRE`)
-    dentro do mesmo script Lua do gauge, sem ida e volta a mais, e ocupou
-    9 528 bytes (`MEMORY USAGE`), cerca de 80 bytes por amostra. O
+    séries (360 amostras, 30 min a 15 s, com o relógio real de
+    `time.time()`) contra um Redis 7.4, o caminho de latência fez cerca de 14
+    comandos Redis por amostra e ocupou 24 944 bytes; o histórico de gauge fez
+    4 (`ZADD`, `ZREMRANGEBYSCORE`, `ZREMRANGEBYRANK`, `EXPIRE`) dentro do mesmo
+    script Lua do gauge, sem ida e volta a mais, e ocupou 18 752 bytes
+    (`MEMORY USAGE`), cerca de 52 bytes por amostra. O
     `LatencyRollup` continua sendo o caminho para o histórico de dias.
 
 O comportamento acima é o de `tests/metrics/test_redis_latency_gauge_history.py`.

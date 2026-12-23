@@ -301,8 +301,10 @@ Imprime:
 * **Histórico de tasks por dia**: o ranking de tasks cobre as últimas
   `hours`; uma página por dia, com filtro de período, você monta com
   `keys("tasks.")` do rollup, `day_steps` e `series_from_windows`.
-* **Gauges** (`pool.in_use`, `queue.backlog`): o store guarda só o último
-  valor, sem histórico, e as páginas não os leem.
+* **Gauges** (`pool.in_use`, `queue.backlog`): as páginas prontas não leem
+  gauges. O store guarda o último valor; com `gauge_history_s` guarda também
+  um histórico curto, que você lê com `gauge_history()`
+  ([Histórico curto de um gauge](../latency-store.md#historico-curto-de-um-gauge)).
 
 ## Recap
 
