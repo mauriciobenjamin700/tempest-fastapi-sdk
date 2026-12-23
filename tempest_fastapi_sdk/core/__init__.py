@@ -12,6 +12,9 @@ from tempest_fastapi_sdk.core.alerting import (
 from tempest_fastapi_sdk.core.alerting import (
     AppErrorSeverityEnum as AppErrorSeverityEnum,
 )
+from tempest_fastapi_sdk.core.br_redaction import (
+    BrazilianRedactionPolicy as BrazilianRedactionPolicy,
+)
 from tempest_fastapi_sdk.core.context import (
     clear_request_id as clear_request_id,
 )
@@ -232,6 +235,7 @@ __all__: list[str] = [
     "AppErrorSeverityEnum",
     "BaseIntEnum",
     "BaseStrEnum",
+    "BrazilianRedactionPolicy",
     "DocsLocale",
     "JSONFormatter",
     "LifespanDependencyMixin",

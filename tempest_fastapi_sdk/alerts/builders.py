@@ -5,8 +5,10 @@ alert: request headers, query string, body, client address, ``user_id``,
 device identifier, a task's arguments, a message's body, source lines and
 frame locals. The exception message is
 passed through :func:`~tempest_fastapi_sdk.api.redact_database_errors` and a
-:class:`~tempest_fastapi_sdk.core.redaction.RedactionPolicy`, the same two
-steps the SDK's 500 log uses.
+:class:`~tempest_fastapi_sdk.core.redaction.RedactionPolicy`. The default
+policy is a :class:`~tempest_fastapi_sdk.core.BrazilianRedactionPolicy`, so
+CPF, CNPJ and phone numbers are hidden too, and ``include_message=False``
+leaves the message out altogether.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from typing import TYPE_CHECKING, Final
 from tempest_fastapi_sdk.alerts.schemas import AlertSchema, AlertSourceEnum
 from tempest_fastapi_sdk.api.redaction import redact_database_errors
 from tempest_fastapi_sdk.api.routing import route_template
+from tempest_fastapi_sdk.core.br_redaction import BrazilianRedactionPolicy
 from tempest_fastapi_sdk.core.context import get_request_id
 from tempest_fastapi_sdk.core.redaction import RedactionPolicy
 from tempest_fastapi_sdk.db.integrity import dotted_type_name
@@ -44,7 +47,10 @@ UNMATCHED_ROUTE: Final[str] = "<unmatched>"
 UNNAMED_DEAD_LETTER: Final[str] = "<unknown>"
 """Name label when a dead letter carries no task name (an undecodable message)."""
 
-_DEFAULT_POLICY: Final[RedactionPolicy] = RedactionPolicy()
+OMITTED_MESSAGE: Final[str] = "Message omitted from this alert; read it in the log."
+"""Summary of an alert built with ``include_message=False``."""
+
+_DEFAULT_POLICY: Final[RedactionPolicy] = BrazilianRedactionPolicy()
 
 _DEAD_LETTER_LABELS: Final[dict[AlertSourceEnum, tuple[str, str, str, str]]] = {
     AlertSourceEnum.TASK_FAILURE: ("task", "Task", "task_name", "task_id"),
@@ -149,6 +155,7 @@ def server_error_alert(
     redact_exception: Callable[[BaseException], BaseException] = (
         redact_database_errors
     ),
+    include_message: bool = True,
 ) -> AlertSchema:
     """Build the alert for a ``5xx`` the API answered.
 
@@ -160,10 +167,13 @@ def server_error_alert(
         request (Request): The failed request.
         exc (Exception): What the handler received.
         policy (RedactionPolicy | None): Scrubs the message; ``None`` uses
-            the SDK defaults (e-mail, bearer, JWT, ``key=value`` secrets).
+            :class:`~tempest_fastapi_sdk.core.BrazilianRedactionPolicy`
+            (e-mail, bearer, JWT, ``key=value`` secrets, CPF, CNPJ, phone).
         redact_exception (Callable[[BaseException], BaseException]):
             Replaces a database error's text before it is read. Defaults to
             :func:`~tempest_fastapi_sdk.api.redact_database_errors`.
+        include_message (bool): ``False`` leaves the exception message out
+            of the alert, which then says to read it in the log.
 
     Returns:
         AlertSchema: The alert.
@@ -173,7 +183,11 @@ def server_error_alert(
     route = route_of(request)
     method = request.method
     kind = dotted_type_name(exc)
-    message = scrub.redact_text(str(redact_exception(exc)))
+    message = (
+        scrub.redact_text(str(redact_exception(exc)))
+        if include_message
+        else OMITTED_MESSAGE
+    )
     details: dict[str, str] = {
         "status": str(status),
         "method": method,
@@ -201,6 +215,7 @@ def make_server_error_alert(
     redact_exception: Callable[[BaseException], BaseException] = (
         redact_database_errors
     ),
+    include_message: bool = True,
 ) -> ServerErrorCallback:
     """Build the ``on_server_error`` callback that alerts on a ``5xx``.
 
@@ -217,6 +232,8 @@ def make_server_error_alert(
         policy (RedactionPolicy | None): Scrubs the message.
         redact_exception (Callable[[BaseException], BaseException]):
             Replaces a database error's text before it is read.
+        include_message (bool): ``False`` leaves the exception message out
+            of the alert, which then says to read it in the log.
 
     Returns:
         ServerErrorCallback: The callback.
@@ -233,7 +250,11 @@ def make_server_error_alert(
         if allowed is not None and status_of(exc) not in allowed:
             return
         alert = server_error_alert(
-            request, exc, policy=policy, redact_exception=redact_exception
+            request,
+            exc,
+            policy=policy,
+            redact_exception=redact_exception,
+            include_message=include_message,
         )
         await notifier.notify(alert)
 
@@ -244,6 +265,7 @@ def app_error_alert(
     report: AppErrorResponseSchema,
     *,
     policy: RedactionPolicy | None = None,
+    include_message: bool = True,
 ) -> AlertSchema:
     """Build the alert for a crash report the client application sent.
 
@@ -254,6 +276,8 @@ def app_error_alert(
     Args:
         report (AppErrorResponseSchema): The stored report.
         policy (RedactionPolicy | None): Scrubs the message.
+        include_message (bool): ``False`` leaves the report's message out
+            of the alert, which then says to read it in the log.
 
     Returns:
         AlertSchema: The alert.
@@ -277,7 +301,9 @@ def app_error_alert(
         source=AlertSourceEnum.APP_ERROR,
         fingerprint=fingerprint_of("app", platform, report.code, version),
         title=f"App {severity} on {platform} {version}: {report.code}",
-        summary=_cut(scrub.redact_text(report.message)),
+        summary=_cut(
+            scrub.redact_text(report.message) if include_message else OMITTED_MESSAGE
+        ),
         details=details,
     )
 
@@ -290,6 +316,7 @@ def dead_letter_alert(
     redact_exception: Callable[[BaseException], BaseException] = (
         redact_database_errors
     ),
+    include_message: bool = True,
 ) -> AlertSchema:
     """Build the alert for a task or a consumer that failed terminally.
 
@@ -312,10 +339,13 @@ def dead_letter_alert(
             (default) or :attr:`AlertSourceEnum.CONSUMER_FAILURE`. Each has
             its own ceiling in the :class:`AlertNotifier`.
         policy (RedactionPolicy | None): Scrubs the message; ``None`` uses
-            the SDK defaults (e-mail, bearer, JWT, ``key=value`` secrets).
+            :class:`~tempest_fastapi_sdk.core.BrazilianRedactionPolicy`
+            (e-mail, bearer, JWT, ``key=value`` secrets, CPF, CNPJ, phone).
         redact_exception (Callable[[BaseException], BaseException]):
             Replaces a database error's text before it is read. Defaults to
             :func:`~tempest_fastapi_sdk.api.redact_database_errors`.
+        include_message (bool): ``False`` leaves the exception message out
+            of the alert, which then says to read it in the log.
 
     Returns:
         AlertSchema: The alert.
@@ -333,7 +363,11 @@ def dead_letter_alert(
     exc = dead_letter.exception
     kind = dotted_type_name(exc)
     name = dead_letter.task_name or UNNAMED_DEAD_LETTER
-    message = scrub.redact_text(str(redact_exception(exc)))
+    message = (
+        scrub.redact_text(str(redact_exception(exc)))
+        if include_message
+        else OMITTED_MESSAGE
+    )
     details: dict[str, str] = {
         name_key: name,
         id_key: dead_letter.task_id or "-",
@@ -353,6 +387,7 @@ def dead_letter_alert(
 __all__: list[str] = [
     "ALERT_SUMMARY_MAX_LENGTH",
     "ALERT_TRACEBACK_MAX_FRAMES",
+    "OMITTED_MESSAGE",
     "UNMATCHED_ROUTE",
     "UNNAMED_DEAD_LETTER",
     "app_error_alert",

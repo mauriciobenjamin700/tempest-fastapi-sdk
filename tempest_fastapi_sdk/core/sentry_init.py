@@ -51,7 +51,7 @@ class SentryComponentEnum(BaseStrEnum):
     WORKER = "worker"
 
 
-def _logging_integration() -> Integration:
+def _logging_integration(*, structured_logs: bool = False) -> Integration:
     """Build a logging integration that behaves the same on 2.x and 3.x.
 
     The target on both majors: a log record at ``ERROR`` or above becomes an
@@ -64,6 +64,13 @@ def _logging_integration() -> Integration:
     The major is told apart by the ``breadcrumb_level`` parameter, not by the
     version string.
 
+    With ``enable_logs`` on, 2.x would also ship every ``INFO`` record as a
+    Sentry Log (``sentry_logs_level``), so ``structured_logs`` sets it to
+    ``None``. 3.x already ships none with ``level=None``.
+
+    Args:
+        structured_logs (bool): Whether ``enable_logs`` is being turned on.
+
     Returns:
         Integration: The configured ``LoggingIntegration``.
     """
@@ -72,10 +79,38 @@ def _logging_integration() -> Integration:
     accepted = inspect.signature(LoggingIntegration.__init__).parameters
     if "breadcrumb_level" in accepted:
         return LoggingIntegration(level=None, event_level=logging.ERROR)
-    return LoggingIntegration(event_level=logging.ERROR)
+    extra: dict[str, None] = {"sentry_logs_level": None} if structured_logs else {}
+    return LoggingIntegration(event_level=logging.ERROR, **extra)
 
 
-def _component_integrations(component: SentryComponentEnum) -> list[Integration]:
+def _quiet_loguru_integrations() -> list[Integration]:
+    """Keep Loguru out of Sentry Logs when 2.x turns ``enable_logs`` on.
+
+    ``sentry-sdk`` 2.x enables its Loguru integration by itself when
+    ``loguru`` is installed, and it ships ``INFO`` records as Sentry Logs.
+    Passing it explicitly with ``sentry_logs_level=None`` keeps its events
+    and breadcrumbs.
+
+    Returns:
+        list[Integration]: The integration, or ``[]`` without ``loguru`` or
+        on ``sentry-sdk`` 3.x.
+    """
+    try:
+        from sentry_sdk.integrations.loguru import LoguruIntegration
+    except Exception:
+        return []
+    accepted = inspect.signature(LoguruIntegration.__init__).parameters
+    if "sentry_logs_level" not in accepted:
+        return []
+    extra: dict[str, None] = {"sentry_logs_level": None}
+    return [LoguruIntegration(**extra)]
+
+
+def _component_integrations(
+    component: SentryComponentEnum,
+    *,
+    structured_logs: bool = False,
+) -> list[Integration]:
     """Build the integrations explicitly enabled for ``component``.
 
     Every component gets :func:`_logging_integration`. That is what reports a
@@ -90,16 +125,21 @@ def _component_integrations(component: SentryComponentEnum) -> list[Integration]
 
     Args:
         component (SentryComponentEnum): The process kind.
+        structured_logs (bool): Passed to :func:`_logging_integration`.
 
     Returns:
         list[Integration]: The integrations to pass to ``sentry_sdk.init``.
     """
-    integrations: list[Integration] = [_logging_integration()]
+    integrations: list[Integration] = [
+        _logging_integration(structured_logs=structured_logs)
+    ]
     if component is SentryComponentEnum.API:
         from sentry_sdk.integrations.fastapi import FastApiIntegration
         from sentry_sdk.integrations.starlette import StarletteIntegration
 
         integrations.extend([StarletteIntegration(), FastApiIntegration()])
+    if structured_logs:
+        integrations.extend(_quiet_loguru_integrations())
     return integrations
 
 
@@ -128,16 +168,18 @@ def _profiling_options(rate: float) -> dict[str, float | str]:
     return {"profile_session_sample_rate": rate, "profile_lifecycle": "trace"}
 
 
-_TRACING_HOOKS: Final[tuple[str, ...]] = (
+_EXTRA_HOOKS: Final[tuple[str, ...]] = (
     "before_send_transaction",
     "before_send_span",
+    "before_send_log",
 )
-"""``sentry_sdk.init`` options that see tracing payloads.
+"""``sentry_sdk.init`` options that see payloads ``before_send`` does not.
 
 ``before_send`` runs on error events only. ``sentry-sdk`` 2.x sends a
 transaction through ``before_send_transaction``; 3.x streams every span
 through ``before_send_span``. Both carry the request URL (``url.path``,
-``http.query``, ``request.url``).
+``http.query``, ``request.url``). ``before_send_log`` sees what
+``sentry_sdk.logger`` writes, which 3.x ships with no option to turn on.
 """
 
 
@@ -158,8 +200,8 @@ def _default_policy() -> RedactionPolicy:
     )
 
 
-def _tracing_hook_options(hook: object) -> dict[str, object]:
-    """Install ``hook`` on every tracing payload the installed SDK accepts.
+def _extra_hook_options(hook: object) -> dict[str, object]:
+    """Install ``hook`` on every tracing and log payload the SDK accepts.
 
     ``sentry_sdk.init`` raises on an unknown option, so each name is passed
     only when ``ClientConstructor`` declares it.
@@ -173,7 +215,22 @@ def _tracing_hook_options(hook: object) -> dict[str, object]:
     from sentry_sdk.consts import ClientConstructor
 
     accepted = inspect.signature(ClientConstructor.__init__).parameters
-    return {name: hook for name in _TRACING_HOOKS if name in accepted}
+    return {name: hook for name in _EXTRA_HOOKS if name in accepted}
+
+
+def _structured_logs_options() -> dict[str, bool]:
+    """Turn Sentry Logs on where the installed ``sentry-sdk`` has a switch.
+
+    2.x needs ``enable_logs=True``. 3.x has no such option (``init`` raises
+    on it): ``sentry_sdk.logger`` ships whenever a client is active.
+
+    Returns:
+        dict[str, bool]: The options to merge into ``sentry_sdk.init``.
+    """
+    from sentry_sdk.consts import ClientConstructor
+
+    accepted = inspect.signature(ClientConstructor.__init__).parameters
+    return {"enable_logs": True} if "enable_logs" in accepted else {}
 
 
 def init_sentry(
@@ -181,6 +238,7 @@ def init_sentry(
     *,
     component: SentryComponentEnum | Literal["api", "worker"],
     policy: RedactionPolicy | None = None,
+    structured_logs: bool = False,
     **options: Any,
 ) -> bool:
     """Initialize Sentry the same way in the API and in every worker.
@@ -209,6 +267,12 @@ def init_sentry(
             ``before_send`` and of the tracing hooks. ``None`` uses the
             default of :func:`make_sentry_before_send` plus
             :data:`~tempest_fastapi_sdk.core.url_redaction.OAUTH_CALLBACK_QUERY_PATTERN`.
+        structured_logs (bool): ``True`` sends what the code writes with
+            ``sentry_sdk.logger`` to Sentry Logs on ``sentry-sdk`` 2.x
+            (``enable_logs=True``) and still ships no stdlib ``logging``
+            record there. 3.x has no switch: ``sentry_sdk.logger`` ships
+            with either value. On both, those records go through the
+            redacting callback (``before_send_log``).
         **options (Any): Extra keyword arguments forwarded to
             ``sentry_sdk.init`` (``release``, ``send_default_pii``...). They
             win over the ones computed here, so ``before_send``,
@@ -237,9 +301,13 @@ def init_sentry(
     init_options: dict[str, Any] = {
         "dsn": settings.SENTRY_DSN,
         "before_send": redact,
-        "integrations": _component_integrations(resolved),
-        **_tracing_hook_options(redact),
+        "integrations": _component_integrations(
+            resolved, structured_logs=structured_logs
+        ),
+        **_extra_hook_options(redact),
     }
+    if structured_logs:
+        init_options.update(_structured_logs_options())
     if settings.SENTRY_ENVIRONMENT:
         init_options["environment"] = settings.SENTRY_ENVIRONMENT
     if settings.SENTRY_TRACES_SAMPLE_RATE is not None:

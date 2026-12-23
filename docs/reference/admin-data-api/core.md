@@ -18,6 +18,7 @@ Primitivas transversais: tipagem estrita, logging, observabilidade por camada, r
 ::: tempest_fastapi_sdk.core.logging.configure_root_once
 ::: tempest_fastapi_sdk.core.logging.reinitialize_logging
 ::: tempest_fastapi_sdk.core.redaction.RedactionPolicy
+::: tempest_fastapi_sdk.core.br_redaction.BrazilianRedactionPolicy
 ::: tempest_fastapi_sdk.core.redaction.RedactionFilter
 ::: tempest_fastapi_sdk.core.redaction.REDACTED
 ::: tempest_fastapi_sdk.core.redaction.DEFAULT_REDACT_KEYS
