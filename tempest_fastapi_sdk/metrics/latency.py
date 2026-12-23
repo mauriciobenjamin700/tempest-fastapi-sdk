@@ -213,6 +213,54 @@ class LatencySummary:
     max_exemplar: dict[str, JsonValue] | None = None
     buckets: dict[str, int] = field(default_factory=dict)
 
+    def count_above(
+        self,
+        threshold_ms: float,
+        *,
+        bounds: Sequence[float] = DEFAULT_LATENCY_BUCKETS_MS,
+    ) -> int:
+        """Count the observations slower than a band bound.
+
+        The histogram only knows which band each observation fell in, so the
+        count is exact only when ``threshold_ms`` is a band bound; any other
+        value is refused instead of estimated. An observation equal to the
+        bound belongs to the band below it and is not counted.
+
+        Args:
+            threshold_ms (float): A bound present in ``bounds``.
+            bounds (Sequence[float]): The bounds the windows were recorded
+                with (``store.bounds_for(key)``). The default is
+                :data:`DEFAULT_LATENCY_BUCKETS_MS`. A summary merging windows
+                recorded with different bounds is only exact when
+                ``threshold_ms`` is a bound of all of them, which the summary
+                cannot check for a set of bounds that is a subset of another.
+
+        Returns:
+            int: Observations above ``threshold_ms``; ``0`` for an empty
+            summary.
+
+        Raises:
+            ValueError: When ``threshold_ms`` is not in ``bounds``, or the
+                summary has a band that is not in ``bounds``.
+        """
+        known = {float(bound) for bound in bounds}
+        if float(threshold_ms) not in known:
+            raise ValueError(
+                f"threshold {threshold_ms} ms is not a band bound of "
+                f"{sorted(known)}; the count would be approximate"
+            )
+        total = 0
+        for label, count in self.buckets.items():
+            upper = parse_bucket_label(label)
+            if not math.isinf(upper) and upper not in known:
+                raise ValueError(
+                    f"the summary has a band ending at {label} ms, not in "
+                    f"{sorted(known)}; pass the bounds the windows were recorded with"
+                )
+            if upper > threshold_ms:
+                total += count
+        return total
+
 
 @dataclass(frozen=True)
 class LatencyPoint:

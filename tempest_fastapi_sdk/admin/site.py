@@ -166,22 +166,6 @@ class AdminSite:
         self.theme: AdminTheme = theme or AdminTheme()
         self.dashboard_cards: list[MetricCard] = list(dashboard_cards)
         self.display_timezone: str | None = display_timezone
-        self.metrics_areas: list[MetricsArea] = list(metrics_areas)
-        slugs = [area.slug for area in self.metrics_areas]
-        duplicated = sorted({slug for slug in slugs if slugs.count(slug) > 1})
-        if duplicated:
-            raise ValueError(
-                f"AdminSite metrics_areas share the URL slug {duplicated}; "
-                "give them distinct titles"
-            )
-        self.location_maps: list[BRLocationMap] = list(location_maps)
-        map_slugs = [entry.slug for entry in self.location_maps]
-        repeated = sorted({slug for slug in map_slugs if map_slugs.count(slug) > 1})
-        if repeated:
-            raise ValueError(
-                f"AdminSite location_maps share the URL slug {repeated}; "
-                "give them distinct titles"
-            )
         self.display_tzinfo: ZoneInfo | None = None
         if display_timezone is not None:
             try:
@@ -191,6 +175,25 @@ class AdminSite:
                     f"AdminSite `display_timezone` {display_timezone!r} is not "
                     "a zone this host's tz database knows",
                 ) from exc
+        self.metrics_areas: list[MetricsArea] = [
+            area if area.bind is None else area.bind(locale, self.display_tzinfo)
+            for area in metrics_areas
+        ]
+        slugs = [area.slug for area in self.metrics_areas]
+        duplicated = sorted({slug for slug in slugs if slugs.count(slug) > 1})
+        if duplicated:
+            raise ValueError(
+                f"AdminSite metrics_areas share the URL slug {duplicated}; "
+                "give them distinct titles or slugs"
+            )
+        self.location_maps: list[BRLocationMap] = list(location_maps)
+        map_slugs = [entry.slug for entry in self.location_maps]
+        repeated = sorted({slug for slug in map_slugs if map_slugs.count(slug) > 1})
+        if repeated:
+            raise ValueError(
+                f"AdminSite location_maps share the URL slug {repeated}; "
+                "give them distinct titles"
+            )
         self._registry: dict[str, AdminModel[Any]] = {}
 
     @property

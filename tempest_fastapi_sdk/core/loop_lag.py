@@ -37,6 +37,9 @@ if TYPE_CHECKING:
 DEFAULT_LOOP_LAG_LOGGER: Final[str] = "tempest.loop_lag"
 """Default logger name used by :class:`LoopLagMonitor`."""
 
+DEFAULT_LOOP_LAG_KEY: Final[str] = "loop.lag"
+"""Sink key :class:`LoopLagMonitor` records under by default."""
+
 DEFAULT_MAX_STACK_FRAMES: Final[int] = 20
 """Maximum number of frames kept in a watchdog warning message."""
 
@@ -108,7 +111,7 @@ class LoopLagMonitor:
         interval_s: float = 0.5,
         sink: MetricSink | None = None,
         block_threshold_ms: float | None = 100,
-        key: str = "loop.lag",
+        key: str = DEFAULT_LOOP_LAG_KEY,
         labels: Mapping[str, str] | None = None,
         logger: logging.Logger | None = None,
     ) -> None:
@@ -353,6 +356,7 @@ class LoopLagMonitor:
 
 
 __all__: list[str] = [
+    "DEFAULT_LOOP_LAG_KEY",
     "DEFAULT_LOOP_LAG_LOGGER",
     "LoopLagMonitor",
 ]

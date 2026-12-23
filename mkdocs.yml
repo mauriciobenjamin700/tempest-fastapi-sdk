@@ -119,6 +119,7 @@ plugins:
                   - "Global search": recipes/admin/search.md
                   - "List view: counts, import and bulk edits": recipes/admin/list.md
                   - "Mount the admin site": recipes/admin/setup.md
+                  - "Observability pages": recipes/admin/observability.md
                   - "Permissions: RBAC, row scope and impersonation": recipes/admin/permissions.md
                   - "Storage browser": recipes/admin/storage.md
                   - "Task panel": recipes/admin/tasks.md
@@ -867,6 +868,7 @@ nav:
           - "Listagem: contagens, import e edição em massa": recipes/admin/list.md
           - "Montar o painel": recipes/admin/setup.md
           - "Navegador de storage": recipes/admin/storage.md
+          - "Observabilidade: páginas prontas": recipes/admin/observability.md
           - "Painel de tasks": recipes/admin/tasks.md
           - "Permissões: RBAC, escopo por linha e impersonate": recipes/admin/permissions.md
       - PDFs: recipes/pdf.md

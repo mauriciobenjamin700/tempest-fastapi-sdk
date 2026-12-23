@@ -61,6 +61,7 @@ Primitivas transversais: tipagem estrita, logging, observabilidade por camada, r
 ::: tempest_fastapi_sdk.core.logging.LOG_ROTATE_WHEN_CHOICES
 ::: tempest_fastapi_sdk.core.logging.validate_rotate_when
 ::: tempest_fastapi_sdk.core.loop_lag.DEFAULT_LOOP_LAG_LOGGER
+::: tempest_fastapi_sdk.core.loop_lag.DEFAULT_LOOP_LAG_KEY
 ::: tempest_fastapi_sdk.core.loop_lag.LoopLagMonitor
 ::: tempest_fastapi_sdk.core.timing.DEFAULT_TIMING_LOGGER
 ::: tempest_fastapi_sdk.core.timing.timed

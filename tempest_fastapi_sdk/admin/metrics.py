@@ -58,11 +58,12 @@ from __future__ import annotations
 
 import inspect
 import re
+import unicodedata
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, timedelta, tzinfo
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any, TypeGuard
+from typing import TYPE_CHECKING, Any, Final, TypeGuard
 
 from pydantic import BaseModel
 
@@ -72,6 +73,7 @@ from tempest_fastapi_sdk.admin.dashboard import (
     MetricTrend,
     MetricValue,
 )
+from tempest_fastapi_sdk.admin.i18n import AdminLocale
 from tempest_fastapi_sdk.admin.series import MetricSeries
 from tempest_fastapi_sdk.core.enums import BaseStrEnum
 
@@ -303,6 +305,20 @@ its ``__init__``), and so does a composition function
 """
 
 
+MetricsAreaBinder = Callable[[AdminLocale, "tzinfo | None"], "MetricsArea"]
+"""Rebuilds an area for the site that mounts it.
+
+Receives the site's ``locale`` and ``display_tzinfo`` (``None`` for UTC) and
+returns the area with its texts and day boundaries in them.
+"""
+
+_SLUG_PATTERN: Final[re.Pattern[str]] = re.compile(r"[a-z0-9]+(?:[-_][a-z0-9]+)*")
+
+
+class _DerivedSlug(str):
+    """A slug computed from the title, so a copy with a new title derives it again."""
+
+
 def _slugify(title: str) -> str:
     """Return the URL slug of an area title.
 
@@ -310,12 +326,15 @@ def _slugify(title: str) -> str:
         title (str): The area title.
 
     Returns:
-        str: Lowercase ASCII words joined by ``-``.
+        str: Lowercase ASCII words joined by ``-``; accents are removed
+        (``"Ação"`` gives ``"acao"``).
 
     Raises:
         ValueError: When the title has no letter or digit to build a slug.
     """
-    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+    decomposed = unicodedata.normalize("NFKD", title)
+    folded = "".join(char for char in decomposed if not unicodedata.combining(char))
+    slug = re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-")
     if not slug:
         raise ValueError(f"MetricsArea title {title!r} has no letter or digit")
     return slug
@@ -359,10 +378,16 @@ class MetricsArea:
             (``"BRL"``, ``"rides"``).
         date_range (DateRangeFilter | None): When set, the page draws a
             from/to form and the method receives the chosen period.
-        slug (str): The URL segment, derived from ``title``.
+        slug (str): The URL segment. Empty (the default) derives it from
+            ``title``, with accents removed; pass it to pin a URL.
+        bind (MetricsAreaBinder | None): Called by
+            :class:`~tempest_fastapi_sdk.admin.site.AdminSite` with its
+            ``locale`` and display timezone; the area it returns replaces
+            this one.
 
     Raises:
-        ValueError: When ``method`` is empty, or ``thresholds`` / ``units``
+        ValueError: When ``method`` is empty, ``slug`` is not lowercase ASCII
+            words joined by ``-`` or ``_``, or ``thresholds`` / ``units``
             name a field ``schema`` does not have — a typo there would
             otherwise leave the card uncoloured in silence.
     """
@@ -374,15 +399,23 @@ class MetricsArea:
     thresholds: Mapping[str, Threshold] = field(default_factory=dict)
     units: Mapping[str, str] = field(default_factory=dict)
     date_range: DateRangeFilter | None = None
-    slug: str = field(init=False)
+    slug: str = ""
+    bind: MetricsAreaBinder | None = None
 
     def __post_init__(self) -> None:
         """Derive the slug and validate the field references.
 
         Raises:
-            ValueError: On an empty method or an unknown field name.
+            ValueError: On an invalid slug, an empty method or an unknown
+                field name.
         """
-        object.__setattr__(self, "slug", _slugify(self.title))
+        if not self.slug or isinstance(self.slug, _DerivedSlug):
+            object.__setattr__(self, "slug", _DerivedSlug(_slugify(self.title)))
+        elif _SLUG_PATTERN.fullmatch(self.slug) is None:
+            raise ValueError(
+                f"MetricsArea {self.title!r}: slug {self.slug!r} must be lowercase "
+                "letters and digits joined by '-' or '_'"
+            )
         if not self.method:
             raise ValueError(f"MetricsArea {self.title!r} needs a method name")
         known = set(self.schema.model_fields)
@@ -469,6 +502,7 @@ __all__: list[str] = [
     "DateRangeProblemEnum",
     "MetricLevelEnum",
     "MetricsArea",
+    "MetricsAreaBinder",
     "MetricsProvider",
     "Threshold",
 ]

@@ -139,8 +139,30 @@ from tempest_fastapi_sdk.admin.metrics import (
 )
 from tempest_fastapi_sdk.admin.metrics import MetricLevelEnum as MetricLevelEnum
 from tempest_fastapi_sdk.admin.metrics import MetricsArea as MetricsArea
+from tempest_fastapi_sdk.admin.metrics import MetricsAreaBinder as MetricsAreaBinder
 from tempest_fastapi_sdk.admin.metrics import MetricsProvider as MetricsProvider
 from tempest_fastapi_sdk.admin.metrics import Threshold as Threshold
+from tempest_fastapi_sdk.admin.observability import (
+    LatencyWindowSource as LatencyWindowSource,
+)
+from tempest_fastapi_sdk.admin.observability import day_steps as day_steps
+from tempest_fastapi_sdk.admin.observability import hour_steps as hour_steps
+from tempest_fastapi_sdk.admin.observability import (
+    ranking_from_windows as ranking_from_windows,
+)
+from tempest_fastapi_sdk.admin.observability import (
+    series_from_windows as series_from_windows,
+)
+from tempest_fastapi_sdk.admin.observability_areas import (
+    api_history_area as api_history_area,
+)
+from tempest_fastapi_sdk.admin.observability_areas import (
+    api_performance_area as api_performance_area,
+)
+from tempest_fastapi_sdk.admin.observability_areas import (
+    resource_history_area as resource_history_area,
+)
+from tempest_fastapi_sdk.admin.observability_areas import runtime_area as runtime_area
 from tempest_fastapi_sdk.admin.permissions import (
     AdminAccessPolicy as AdminAccessPolicy,
 )
@@ -303,6 +325,7 @@ __all__: list[str] = [
     "EditValidator",
     "FieldRef",
     "Inline",
+    "LatencyWindowSource",
     "Lens",
     "MetricCard",
     "MetricLevelEnum",
@@ -312,6 +335,7 @@ __all__: list[str] = [
     "MetricTrend",
     "MetricValue",
     "MetricsArea",
+    "MetricsAreaBinder",
     "MetricsProvider",
     "OrderRef",
     "ReadonlyFieldsFor",
@@ -346,9 +370,13 @@ __all__: list[str] = [
     "admin_plural",
     "admin_text",
     "analyze_sql",
+    "api_history_area",
+    "api_performance_area",
     "check_storage_key",
+    "day_steps",
     "discover_models",
     "guess_storage_content_type",
+    "hour_steps",
     "make_admin_router",
     "make_jwt_impersonation_handler",
     "make_mark_paid_action",
@@ -356,6 +384,10 @@ __all__: list[str] = [
     "manual_payout_admin",
     "mercado_pago_simulation_actions",
     "normalize_storage_prefix",
+    "ranking_from_windows",
     "resolve_admin_action",
+    "resource_history_area",
+    "runtime_area",
+    "series_from_windows",
     "storage_preview_for",
 ]

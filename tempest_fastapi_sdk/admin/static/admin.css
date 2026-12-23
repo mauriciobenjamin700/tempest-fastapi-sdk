@@ -1301,20 +1301,24 @@ input[type="file"] {
 
 .tempest-admin-card__parts li {
   display: grid;
-  grid-template-columns: 6.5rem 1fr 2.5rem;
-  align-items: center;
-  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label value"
+    "bar bar";
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
   font-size: 0.8125rem;
 }
 
 .tempest-admin-card__part-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  grid-area: label;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--tempest-fg-soft);
 }
 
 .tempest-admin-card__part-bar {
+  grid-area: bar;
   display: block;
   height: 0.5rem;
   border-radius: 999px;
@@ -1331,6 +1335,7 @@ input[type="file"] {
 }
 
 .tempest-admin-card__part-value {
+  grid-area: value;
   text-align: right;
   font-weight: 600;
   font-variant-numeric: tabular-nums;

@@ -91,6 +91,10 @@ the log.
 
 ## Indicator areas: schema + service (`metrics_areas=`)
 
+!!! tip "Latency, pool and event loop"
+    For the numbers the SDK already measures there are
+    [ready-made pages](observability.md), with no schema and no service.
+
 `MetricCard` receives the session and queries the database directly, card
 by card. When your service **already knows** how to collect the
 indicators, repeating the query in the admin is double work — and skips
