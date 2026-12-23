@@ -1,5 +1,5 @@
 ---
-description: "Use para expor métricas Prometheus de HTTP e de negócio ou ver CPU, RAM, disco e GPU do host; contém `PrometheusMiddleware`, `BusinessMetrics`, `MetricsUtils` e as sondas `HostResourceProbe`, `ProcessResourceProbe` e `RedisInfoProbe`."
+description: "Use para métricas Prometheus, snapshot do host e sondas periódicas; contém `PrometheusMiddleware`, `BusinessMetrics`, `MetricsUtils`, `HostResourceProbe` e `RedisInfoProbe`."
 ---
 
 # Métricas
