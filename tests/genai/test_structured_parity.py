@@ -53,12 +53,24 @@ class TestCancellingWorkInAThread:
         assert await asyncio.to_thread(stopped_early.wait, 10.0)
 
     async def test_without_the_event_the_thread_is_left_running(self) -> None:
+        """The thread outlives the cancelled coroutine until it is released.
+
+        The thread blocks on ``release`` with no timeout, so it cannot
+        finish on its own: the old ``release.wait(2.0)`` let it finish
+        whenever more than two seconds passed between starting the thread
+        and the assertion, which a loaded runner does (#1181). ``started``
+        proves the thread ran even though the coroutine was cancelled, so
+        "not finished" is not just "never started"; the ``finally``
+        releases it whatever happens, so a failure never leaves it blocked.
+        """
+        started = threading.Event()
         release = threading.Event()
         finished = threading.Event()
 
         def blocking_work() -> str:
             """Run until released, ignoring any coroutine cancellation."""
-            release.wait(2.0)
+            started.set()
+            release.wait()
             finished.set()
             return "finished"
 
@@ -66,13 +78,16 @@ class TestCancellingWorkInAThread:
             """Report the work cancelled from the first check on."""
             return True
 
-        with pytest.raises(StageInterruptedError):
-            await run_cancellable(
-                asyncio.to_thread(blocking_work),
-                interrupted=cancelled,
-                poll_seconds=0.01,
-            )
+        try:
+            with pytest.raises(StageInterruptedError):
+                await run_cancellable(
+                    asyncio.to_thread(blocking_work),
+                    interrupted=cancelled,
+                    poll_seconds=0.01,
+                )
 
-        assert not finished.is_set()
-        release.set()
-        assert await asyncio.to_thread(finished.wait, 10.0)
+            assert await asyncio.to_thread(started.wait, 60.0)
+            assert not finished.is_set()
+        finally:
+            release.set()
+        assert await asyncio.to_thread(finished.wait, 60.0)
