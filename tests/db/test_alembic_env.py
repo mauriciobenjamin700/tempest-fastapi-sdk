@@ -21,6 +21,7 @@ from __future__ import annotations
 import asyncio
 import os
 import shutil
+import signal
 import sqlite3
 import subprocess
 import sys
@@ -74,6 +75,21 @@ POSTGRES_IMAGE: str = "postgres:16-alpine"
 POSTGRES_CONTAINER: str = "tempest-alembic-env-live"
 POSTGRES_PORT: int = 55463
 
+ALEMBIC_TIMEOUT_SECONDS: float = 120.0
+"""How long one ``alembic`` subprocess may run before the test fails.
+
+One call takes about 0.66 s on an idle host and stayed under about 10 s
+per call at load 160 (48 ``round_trip`` cases of
+``test_enum_migration_lifecycle.py``, eight calls each, ``-n 24`` beside
+72 busy-loop processes; #1181). Raising it buys little: the item's own
+``timeout = 300`` ends the whole session with ``os._exit`` (``thread``
+method), so a call that outlives this budget is better reported here,
+with the child's stacks, than by the session dying.
+"""
+
+ALEMBIC_ABORT_GRACE_SECONDS: float = 30.0
+"""How long the aborted child gets to write its stacks and exit."""
+
 
 def _scaffold(root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Scaffold an Alembic project whose metadata comes from ``envmodels``.
@@ -105,6 +121,12 @@ def _alembic(
 ) -> subprocess.CompletedProcess[str]:
     """Run the bare Alembic CLI from the project root.
 
+    A call that outlives :data:`ALEMBIC_TIMEOUT_SECONDS` fails the test
+    with the stacks of every thread in the child: it runs with
+    ``-X faulthandler`` in its own session, and the whole group (the
+    ``ruff`` post-write hook included) gets ``SIGABRT``, so the report
+    says whether the call was stuck or only slow (#1181).
+
     ``-P`` keeps ``python -m`` from putting the working directory on
     ``sys.path``, which the ``alembic`` console script never does, and
     ``PYTHONPATH`` is removed: only ``prepend_sys_path`` can make the
@@ -128,14 +150,32 @@ def _alembic(
     else:
         env["DATABASE_URL"] = database_url
     env["PATH"] = f"{Path(sys.executable).parent}{os.pathsep}{env.get('PATH', '')}"
-    return subprocess.run(
-        [sys.executable, "-P", "-m", "alembic", *args],
+    command = [sys.executable, "-X", "faulthandler", "-P", "-m", "alembic", *args]
+    started = time.monotonic()
+    child = subprocess.Popen(
+        command,
         cwd=root,
         env=env,
-        capture_output=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         text=True,
-        timeout=120,
+        start_new_session=True,
     )
+    try:
+        stdout, stderr = child.communicate(timeout=ALEMBIC_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        os.killpg(child.pid, signal.SIGABRT)
+        try:
+            stdout, stderr = child.communicate(timeout=ALEMBIC_ABORT_GRACE_SECONDS)
+        except subprocess.TimeoutExpired:
+            os.killpg(child.pid, signal.SIGKILL)
+            stdout, stderr = child.communicate()
+        pytest.fail(
+            f"alembic {' '.join(args)} still running after "
+            f"{time.monotonic() - started:.1f} s; the child's stacks "
+            f"(faulthandler on SIGABRT) follow.\n{stdout}\n{stderr}"
+        )
+    return subprocess.CompletedProcess(command, child.returncode, stdout, stderr)
 
 
 def _ok(process: subprocess.CompletedProcess[str]) -> None:
