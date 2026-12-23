@@ -324,7 +324,7 @@ def replay_headers(headers: Mapping[str, Any] | None) -> dict[str, Any]:
     }
 
 
-def _message_channel(message: object) -> str:
+def _message_channel(message: object, context: object = None) -> str:
     """Return the channel a message arrived on, for reporting.
 
     Redis has none of the message attributes: its ``raw_message`` is a
@@ -333,8 +333,17 @@ def _message_channel(message: object) -> str:
     ``raw_message["pattern"]``), never the concrete channel, which would
     make one metric series per channel.
 
+    RabbitMQ has none of them either, and its ``raw_message.routing_key``
+    is the key the publisher chose: behind a ``topic`` or ``headers``
+    exchange that is ``orders.created.<id>``, one series per id (#1182).
+    The queue the subscriber declared (read from ``context`` by
+    :func:`_consumed_queue`) is reported instead; the routing key is only
+    the fallback when no subscriber queue is known.
+
     Args:
         message (object): The FastStream message.
+        context (object): The middleware's FastStream ``ContextRepo``, or
+            ``None`` when the caller has none.
 
     Returns:
         str: The queue/topic/subject name, or ``"unknown"`` when the
@@ -351,7 +360,7 @@ def _message_channel(message: object) -> str:
             pattern = pattern.decode(errors="replace")
         routing_key = pattern or raw.get("channel")
     else:
-        routing_key = getattr(raw, "routing_key", None)
+        routing_key = _consumed_queue(context) or getattr(raw, "routing_key", None)
     return routing_key if isinstance(routing_key, str) and routing_key else "unknown"
 
 
@@ -511,7 +520,7 @@ def make_dead_letter_middleware(
                     await msg.ack()
                 await sink(
                     DeadLetter(
-                        task_name=_message_channel(msg),
+                        task_name=_message_channel(msg, self.context),
                         task_id=_message_id(msg),
                         exception=exc,
                         retries=attempt - 1,
@@ -709,7 +718,7 @@ class QueueMetrics:
                 Raises:
                     BaseException: Re-raised unchanged after counting.
                 """
-                channel = _message_channel(msg)
+                channel = _message_channel(msg, self.context)
                 if metrics.measure_lag:
                     headers = getattr(msg, "headers", None) or {}
                     sent = _label_epoch(headers.get(PUBLISHED_AT_HEADER))
