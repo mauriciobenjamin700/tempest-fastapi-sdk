@@ -135,6 +135,7 @@ from tempest_fastapi_sdk.integrations.payment.base import (
     PixEventTypeEnum,
     PixPaymentEvent,
     PixRefund,
+    _refund_reference,
 )
 from tempest_fastapi_sdk.integrations.payment.mercado_pago.money import (
     from_cents,
@@ -298,6 +299,12 @@ class MercadoPagoPixProvider(_OrdersClient):
             amount_cents (int | None): How much to refund; ``None`` refunds
                 what is left.
             refund_reference (str | None): The refund's idempotency key.
+                Stripped before anything else: the key is derived from the
+                stripped text, which is also what :class:`PixRefund` hands
+                back, so a retry with either spelling replays the refund.
+                Up to 1.7.1 the key came from the padded text, and a refund
+                sent with surrounding whitespace before the update gets a
+                new key when retried after it (#1161).
 
         Returns:
             PixCharge | PixRefund: A :class:`PixRefund` when
@@ -316,9 +323,12 @@ class MercadoPagoPixProvider(_OrdersClient):
             httpx.HTTPStatusError: For any other non-2xx answer — ``409
                 cannot_refund_order`` for an unpaid order, which is cancelled,
                 not refunded.
-            ValueError: If ``amount_cents`` is not positive, or a partial
+            ValueError: If ``refund_reference`` is blank or ``amount_cents``
+                is not positive (both before any request), or a partial
                 refund is asked of an order with no payment to address.
         """
+        if refund_reference is not None:
+            refund_reference = _refund_reference(refund_reference)
         if amount_cents is not None and amount_cents <= 0:
             raise ValueError(f"amount_cents must be positive: {amount_cents!r}")
         if refund_reference is None:

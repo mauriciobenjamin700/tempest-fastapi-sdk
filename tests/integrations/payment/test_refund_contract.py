@@ -426,3 +426,42 @@ class TestRefundContract:
             )
 
         assert harness.applied() == 0
+
+    @pytest.mark.parametrize("reference", [" ticket-7 ", "\tticket-7\n"])
+    async def test_a_padded_reference_does_not_refund_twice(
+        self, harness: Harness, reference: str
+    ) -> None:
+        """The padded reference, and the one the refund hands back, are one (#1161).
+
+        OpenPix compared the padded reference with the ``correlationID`` it
+        had stored without the padding, so a plain retry refunded again;
+        Mercado Pago keyed the padded text and answered it stripped, so a
+        retry with the returned reference was a new key.
+        """
+        first = await harness.provider.refund_pix_charge(
+            harness.charge_id, 500, refund_reference=reference
+        )
+        again = await harness.provider.refund_pix_charge(
+            harness.charge_id, 500, refund_reference=reference
+        )
+        returned = await harness.provider.refund_pix_charge(
+            harness.charge_id, 500, refund_reference=first.refund_reference
+        )
+
+        assert first.refund_reference == "ticket-7"
+        assert again.provider_refund_id == first.provider_refund_id
+        assert returned.provider_refund_id == first.provider_refund_id
+        assert harness.applied() == 1
+        assert await harness.provider.get_refunded_cents(harness.charge_id) == 500
+
+    @pytest.mark.parametrize("reference", ["", "   ", "\t\n"])
+    async def test_a_blank_reference_is_refused_before_the_provider(
+        self, harness: Harness, reference: str
+    ) -> None:
+        """A blank reference identifies no refund, so it keys none (#1161)."""
+        with pytest.raises(ValueError, match="refund_reference"):
+            await harness.provider.refund_pix_charge(
+                harness.charge_id, 500, refund_reference=reference
+            )
+
+        assert harness.applied() == 0

@@ -445,6 +445,33 @@ class PixRefund(_EnumSafeSchema):
     )
 
 
+def _refund_reference(refund_reference: str) -> str:
+    """Strip a refund reference once, and refuse a blank one.
+
+    Every :class:`PixRefundProvider` runs this first, before any request,
+    and uses what it returns for the lookup, the idempotency key and the
+    result. :class:`PixRefund` is a :class:`BaseSchema`, which strips its
+    strings, so the reference a refund hands back never carries padding;
+    keying the padded text instead made a retry with either spelling miss
+    the refund already made — OpenPix refunded again, and Mercado Pago got
+    another ``X-Idempotency-Key`` (#1161).
+
+    Args:
+        refund_reference (str): The reference as the caller passed it.
+
+    Returns:
+        str: The reference without surrounding whitespace.
+
+    Raises:
+        ValueError: If nothing is left after stripping: a blank reference
+            identifies no refund.
+    """
+    reference = refund_reference.strip()
+    if not reference:
+        raise ValueError("refund_reference must not be blank.")
+    return reference
+
+
 class PixRefundProvider(PixProvider, Protocol):
     """A :class:`PixProvider` that can also give money back, idempotently.
 
@@ -469,7 +496,9 @@ class PixRefundProvider(PixProvider, Protocol):
       service can reconcile what it recorded against what really happened.
 
     Use one reference per refund, unique across the account: OpenPix keys
-    the refund by it as a ``correlationID``.
+    the refund by it as a ``correlationID``. Surrounding whitespace is not
+    part of it — ``" ticket-7 "`` and ``"ticket-7"`` name the same refund —
+    and a blank reference raises ``ValueError`` before any request.
 
     Attributes:
         provider_name (str): Copied into :attr:`PixRefund.provider`.
