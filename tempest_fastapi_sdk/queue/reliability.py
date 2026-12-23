@@ -329,7 +329,9 @@ def _message_channel(message: object) -> str:
 
     Redis has none of the message attributes: its ``raw_message`` is a
     mapping holding ``channel`` (the pub/sub channel, the list or the
-    stream). A pattern subscription reports the concrete channel.
+    stream). A pattern subscription reports the subscribed pattern (from
+    ``raw_message["pattern"]``), never the concrete channel, which would
+    make one metric series per channel.
 
     Args:
         message (object): The FastStream message.
@@ -343,11 +345,13 @@ def _message_channel(message: object) -> str:
         if isinstance(value, str) and value:
             return value
     raw = getattr(message, "raw_message", None)
-    routing_key = (
-        raw.get("channel")
-        if isinstance(raw, Mapping)
-        else getattr(raw, "routing_key", None)
-    )
+    if isinstance(raw, Mapping):
+        pattern = raw.get("pattern")
+        if isinstance(pattern, bytes):
+            pattern = pattern.decode(errors="replace")
+        routing_key = pattern or raw.get("channel")
+    else:
+        routing_key = getattr(raw, "routing_key", None)
     return routing_key if isinstance(routing_key, str) and routing_key else "unknown"
 
 

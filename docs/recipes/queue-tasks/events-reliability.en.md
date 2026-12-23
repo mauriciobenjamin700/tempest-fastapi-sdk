@@ -118,7 +118,7 @@ def wire_metrics(mq: MessageBroker) -> None:
     mq.enable_metrics(QueueMetrics())
 ```
 
-Produces `queue_messages_total{channel,status}` and `queue_message_duration_seconds{channel}`. On the Redis transport the channel is `raw_message["channel"]` (pub/sub, list or stream); on a pattern subscription it is the concrete channel, so a pattern with an id in the name creates one series per id. Without it the consumer failure rate is invisible — the message is rejected, the broker discards it, and nothing counts.
+Produces `queue_messages_total{channel,status}` and `queue_message_duration_seconds{channel}`. On the Redis transport the channel is `raw_message["channel"]` (pub/sub, list or stream); on a pattern subscription it is the subscribed pattern (`orders.*`), not the concrete channel, so all of them share one series. Without it the consumer failure rate is invisible — the message is rejected, the broker discards it, and nothing counts.
 
 `status` is `ok`, `error` or `duplicate`. The last is a delivery `deduplicate()` rejected because a sibling worker held the claim: its own label, precisely so that deduplication doing its job does not inflate the error rate an alert is built on.
 

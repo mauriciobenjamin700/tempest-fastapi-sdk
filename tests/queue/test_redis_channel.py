@@ -8,14 +8,19 @@ reported as ``"unknown"``. Every test goes through ``TestRedisBroker``.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from faststream.redis import ListSub, RedisBroker, StreamSub, TestRedisBroker
+from prometheus_client import CollectorRegistry
 from pydantic import JsonValue
 
 from tempest_fastapi_sdk.queue import QueueMetrics
-from tempest_fastapi_sdk.queue.reliability import make_dead_letter_middleware
+from tempest_fastapi_sdk.queue.reliability import (
+    _message_channel,
+    make_dead_letter_middleware,
+)
 from tempest_fastapi_sdk.tasks import DeadLetter
 
 CHANNEL: str = "tip_generation"
@@ -127,3 +132,44 @@ async def test_dead_letter_names_the_redis_channel() -> None:
             await test_broker.publish({"a": 1}, CHANNEL)
 
     assert [letter.task_name for letter in letters] == [CHANNEL]
+
+
+@pytest.mark.parametrize("subscription", ["orders.*", "orders.{order_id}"])
+async def test_a_pattern_subscription_reports_the_pattern(subscription: str) -> None:
+    """N concrete channels of one pattern are one series, not N."""
+    sink = _Sink()
+    registry = CollectorRegistry()
+    metrics = QueueMetrics(sink=sink, registry=registry)
+    broker = RedisBroker(middlewares=[metrics.middleware()])
+
+    @broker.subscriber(subscription)
+    async def handle(message: dict[str, int]) -> None:
+        """Consume.
+
+        Args:
+            message (dict[str, int]): The payload.
+        """
+
+    async with TestRedisBroker(broker) as test_broker:
+        for order_id in range(3):
+            await test_broker.publish({"a": 1}, f"orders.{order_id}")
+
+    assert [name for name, _ in sink.records] == [f"queue.{subscription}"] * 3
+    channels = {
+        sample.labels["channel"]
+        for family in registry.collect()
+        for sample in family.samples
+    }
+    assert channels == {subscription}
+
+
+def test_a_real_pattern_message_reports_the_subscribed_pattern() -> None:
+    """A real client gives ``pattern`` as bytes, next to the concrete channel."""
+    message = SimpleNamespace(
+        raw_message={
+            "type": "pmessage",
+            "channel": "orders.42",
+            "pattern": b"orders.*",
+        }
+    )
+    assert _message_channel(message) == "orders.*"
