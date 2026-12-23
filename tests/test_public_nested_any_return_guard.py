@@ -355,6 +355,7 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     (
         "tempest_fastapi_sdk/tasks/dead_letter.py::make_dead_letter_admin_model"
     ): _ADMIN_FACTORY,
+    "tempest_fastapi_sdk/tasks/by_name.py::enqueue_by_name": _UPSTREAM_TASKIQ,
     "tempest_fastapi_sdk/tasks/jobs.py::make_job_admin_model": _ADMIN_FACTORY,
     "tempest_fastapi_sdk/tasks/queue.py::TaskQueue.enqueue_by_name": _UPSTREAM_TASKIQ,
     "tempest_fastapi_sdk/tasks/queue.py::TaskQueue.register": _UPSTREAM_TASKIQ,

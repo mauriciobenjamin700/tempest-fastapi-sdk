@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import Mapping
+from datetime import timedelta
 from typing import Any, Final
 
 import pytest
@@ -42,6 +43,7 @@ SAMPLES: Final[Mapping[str, Any]] = {
     "result_prefix": "guard",
     "result_serializer": "pickle",
     "resources": (),
+    "stale_consumer_idle": timedelta(hours=2),
 }
 """A value to try for each knob.
 
