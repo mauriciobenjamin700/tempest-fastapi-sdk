@@ -90,8 +90,17 @@ def redis_url() -> Iterator[str]:
     port = free_port()
     subprocess.run(["docker", "rm", "-f", CONTAINER], capture_output=True)
     subprocess.run(
-        ["docker", "run", "-d", "--rm", "--name", CONTAINER]
-        + ["-p", f"127.0.0.1:{port}:6379", "redis:7-alpine"],
+        [
+            "docker",
+            "run",
+            "-d",
+            "--rm",
+            "--name",
+            CONTAINER,
+            "-p",
+            f"127.0.0.1:{port}:6379",
+            "redis:7-alpine",
+        ],
         check=True,
         capture_output=True,
     )

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 import pytest
-from taskiq import AsyncBroker, InMemoryBroker, TaskiqEvents, TaskiqState
+from taskiq import AsyncBroker, TaskiqEvents, TaskiqState
 
 from tempest_fastapi_sdk.metrics import FanOutSink, RecordingSink
 from tempest_fastapi_sdk.tasks import CronEnum, TaskMetrics, TaskQueue, daily
