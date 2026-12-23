@@ -37,6 +37,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [Audit history](admin/audit.md) | Use to show who changed what on the detail page, recent activity on the dashboard and undo from the history. |
 | [List view: counts, import and bulk edits](admin/list.md) | Use to power up the list view: related counts, CSV/XLSX import, duplicate, bulk edit, lenses and counting large tables. |
 | [Dashboard: cards, indicators and map](admin/dashboard.md) | Use to put business metrics on the dashboard: cards, indicator areas with thresholds and the geographic distribution map. |
+| [Observability pages](admin/observability.md) | Use to get ready-made latency, pool, event loop and dependency pages over `RedisLatencyStore` or `LatencyRollup`. |
 | [Permissions: RBAC, row scope and impersonation](admin/permissions.md) | Use to control who sees and does what: RBAC per model and action, row scope on reads and writes, and logging in as another user. |
 | [Timezone, concurrent edits and language](admin/operator.md) | Use to show dates in the operator's timezone, stop two edits from overwriting each other and switch the interface to Portuguese. |
 | [Global search](admin/search.md) | Use to search a term across every model with `search_fields` from the search box at the top of the panel. |

@@ -82,6 +82,9 @@ from tempest_fastapi_sdk.core.logging import (
     validate_rotate_when as validate_rotate_when,
 )
 from tempest_fastapi_sdk.core.loop_lag import (
+    DEFAULT_LOOP_LAG_KEY as DEFAULT_LOOP_LAG_KEY,
+)
+from tempest_fastapi_sdk.core.loop_lag import (
     DEFAULT_LOOP_LAG_LOGGER as DEFAULT_LOOP_LAG_LOGGER,
 )
 from tempest_fastapi_sdk.core.loop_lag import (
@@ -208,6 +211,7 @@ __all__: list[str] = [
     "DEFAULT_DOCS_LOCALE",
     "DEFAULT_LOG_BACKUP_COUNT",
     "DEFAULT_LOG_MAX_BYTES",
+    "DEFAULT_LOOP_LAG_KEY",
     "DEFAULT_LOOP_LAG_LOGGER",
     "DEFAULT_REDACT_KEYS",
     "DEFAULT_REDACT_PATTERNS",

@@ -14,6 +14,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`tempest_fastapi_sdk.genai` re-exporta os nomes novos do `tempest-agents`** (#1155): `VisionLocator`, `BoxFormat`, `BoundingBox`, `GroundingResult`, `GroundingFormatError`, `SupportsVisionChat`, `parse_boxes`, `QWEN2_VL_BOXES` e `LOCATE_ANYTHING_BOXES` (módulo `genai.grounding`); `choose_threshold` e `ThresholdChoice` (módulo `genai.calibration`). O piso `tempest-agents>=0.3.0` já os traz.
 
   O mesmo piso mudou o `OnnxEmbedder` sem que este changelog avisasse: provider pedido em `providers=` que o ONNX Runtime não atribui à sessão faz o `load` levantar `RuntimeError`, em vez de rodar na CPU. Para aceitar o fallback, passe `allow_provider_fallback=True`.
+- **Páginas prontas de observabilidade no admin** (#1168): `api_performance_area`, `runtime_area`, `api_history_area` e `resource_history_area` devolvem `MetricsArea` prontas sobre as janelas do `RedisLatencyStore` ou do `LatencyRollup`, com título em `en`/`pt-BR` pelo `locale` do site, dias e horas no `display_timezone` e "Sem dados" no lugar de `0`. Peças soltas: `LatencyWindowSource`, `series_from_windows`, `ranking_from_windows`, `hour_steps`, `day_steps`, `LatencySummary.count_above` e `DEFAULT_LOOP_LAG_KEY`.
+- `MetricsArea(slug=)` fixa a URL da página, e `MetricsArea(bind=)` deixa o `AdminSite` reconstruir a área no seu `locale` e fuso.
+
+### Changed
+
+- O card de partição (`MetricPartition`) mostra rótulo e valor numa linha e a barra na de baixo; rótulo longo quebra em vez de ser cortado com reticências.
+
+### Fixed
+
+- **Slug de `MetricsArea` com acento** (#1165): `"Histórico da API"` gera `historico-da-api` (antes `hist-rico-da-api`). Muda a URL das páginas cujo título tem acento.
+  **Migração:** para manter a URL antiga, passe `slug="hist-rico-da-api"`.
 
 ## [1.7.1] — 2026-12-22
 

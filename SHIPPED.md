@@ -6568,3 +6568,17 @@ bucket público com CORP `cross-origin` (receita `docs/recipes/local-storage.md`
 (`docs/recipes/genai/vision.md` e `operations.md`). Fora do escopo:
 `public_object_url` (URL sem assinatura no backend local exigiria rota pública
 nova).
+
+## Páginas prontas de observabilidade no admin (#1168, #1165)
+
+`admin/observability.py` (`LatencyWindowSource`, `hour_steps`, `day_steps`,
+`series_from_windows`, `ranking_from_windows`) e
+`admin/observability_areas.py` (`api_performance_area`, `runtime_area`,
+`api_history_area`, `resource_history_area`) ligam `RedisLatencyStore` /
+`LatencyRollup` às `MetricsArea`: título `en`/`pt-BR` pelo `locale` do site
+(`MetricsArea.bind`), dias e horas no `display_timezone`, "Sem dados" sem
+medição. `LatencySummary.count_above` conta acima de uma borda de faixa. O
+slug de `MetricsArea` remove acento e aceita `slug=`. Fora do escopo: ranking
+de tasks (pede listar chaves por prefixo, #1144) e gauges. Testes:
+`tests/admin/test_observability.py` e `tests/admin/test_metrics_area.py`.
+Receita: `docs/recipes/admin/observability.md`.
