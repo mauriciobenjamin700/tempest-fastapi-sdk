@@ -59,6 +59,7 @@ O painel admin estilo Django: site, model admin, ações, políticas de acesso, 
 ::: tempest_fastapi_sdk.admin.metrics.MetricLevelEnum
 ::: tempest_fastapi_sdk.admin.metrics.MetricsAreaBinder
 ::: tempest_fastapi_sdk.admin.observability.LatencyWindowSource
+::: tempest_fastapi_sdk.admin.observability.KeyedLatencyWindowSource
 ::: tempest_fastapi_sdk.admin.observability.series_from_windows
 ::: tempest_fastapi_sdk.admin.observability.ranking_from_windows
 ::: tempest_fastapi_sdk.admin.observability.hour_steps
@@ -67,6 +68,9 @@ O painel admin estilo Django: site, model admin, ações, políticas de acesso, 
 ::: tempest_fastapi_sdk.admin.observability_areas.runtime_area
 ::: tempest_fastapi_sdk.admin.observability_areas.api_history_area
 ::: tempest_fastapi_sdk.admin.observability_areas.resource_history_area
+::: tempest_fastapi_sdk.admin.observability_tasks.task_performance_area
+::: tempest_fastapi_sdk.admin.observability_tasks.TASK_WAIT_KEY_NAME
+::: tempest_fastapi_sdk.admin.observability_tasks.TASK_SCHEDULE_DELAY_KEY_NAME
 ::: tempest_fastapi_sdk.admin.actions.admin_action
 ::: tempest_fastapi_sdk.admin.actions.resolve_admin_action
 ::: tempest_fastapi_sdk.admin.actions.ActionHandler

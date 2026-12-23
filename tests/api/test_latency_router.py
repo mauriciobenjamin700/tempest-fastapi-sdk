@@ -146,6 +146,47 @@ class TestReport:
         assert body["loop_lag"]["count"] == 1
 
 
+class TestDiscoveredDependencies:
+    """Without ``dependency_names`` the report lists what the store holds (#1184)."""
+
+    async def test_every_flushed_dependency_is_reported_in_key_order(self) -> None:
+        store = _store()
+        store.record("dep.payments", 40.0)
+        store.record("dep.llm", 80.0, outcome="error")
+        store.record("depot.other", 1.0)
+        await store.flush()
+        async with await _client(_app(store)) as client:
+            body = (await client.get("/api/metrics/latency", headers=ADMIN)).json()
+        assert [entry["name"] for entry in body["dependencies"]] == ["llm", "payments"]
+        assert body["dependencies"][0]["errors"] == 1
+        assert body["dependencies"][1]["count"] == 1
+
+    async def test_no_dependency_measured_is_an_empty_list(self) -> None:
+        async with await _client(_app(_store())) as client:
+            body = (await client.get("/api/metrics/latency", headers=ADMIN)).json()
+        assert body["dependencies"] == []
+
+    async def test_an_explicit_list_is_a_filter_kept_in_its_order(self) -> None:
+        store = _store()
+        store.record("dep.payments", 40.0)
+        store.record("dep.llm", 80.0)
+        await store.flush()
+        async with await _client(
+            _app(store, dependency_names=["payments", "s3"])
+        ) as client:
+            body = (await client.get("/api/metrics/latency", headers=ADMIN)).json()
+        assert [entry["name"] for entry in body["dependencies"]] == ["payments", "s3"]
+        assert body["dependencies"][1]["count"] == 0
+
+    async def test_an_empty_explicit_list_reports_no_dependency(self) -> None:
+        store = _store()
+        store.record("dep.payments", 40.0)
+        await store.flush()
+        async with await _client(_app(store, dependency_names=[])) as client:
+            body = (await client.get("/api/metrics/latency", headers=ADMIN)).json()
+        assert body["dependencies"] == []
+
+
 class TestLimits:
     """The window is bounded and the route is gated."""
 

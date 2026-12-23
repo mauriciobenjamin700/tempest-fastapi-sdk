@@ -585,9 +585,11 @@ O que cada peça faz:
   dependência de auth usa.
 * `make_latency_router(store, dependencies=[...])` monta
   `GET /latency?minutes=N`: as rotas do maior p95 para o menor, as
-  dependências que você nomear em `dependency_names=` (lidas de
-  `dep.<nome>`), `pool_wait`, `pool_hold` e `loop_lag`. Cada série traz
-  `count`, `errors`, média, p50, p95, p99, máximo e o `worst_request_id`
+  dependências (lidas de `dep.<nome>`) — sem `dependency_names=`, cada
+  `dep.<nome>` que o store ainda guarda, em ordem de nome, achada por
+  `store.keys("dep.")` a cada requisição; com a lista, só aquelas, na ordem
+  dada e mesmo sem medição (`count=0`) —, `pool_wait`, `pool_hold` e
+  `loop_lag`. Cada série traz `count`, `errors`, média, p50, p95, p99, máximo e o `worst_request_id`
   (o `request_id` do pior caso, que leva às linhas dele no log). Série sem
   medição vem `null`. `minutes` tem teto em `store.ttl_seconds // 60`
   (`max_minutes=` baixa o teto; acima do TTL a fábrica recusa).
