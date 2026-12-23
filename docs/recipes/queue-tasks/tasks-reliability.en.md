@@ -171,6 +171,9 @@ probe: QueueBacklogProbe = QueueBacklogProbe(tq, sink=sink, interval_s=15)
 - **`measure_schedule_delay=True`** — the SDK's scheduler writes `tempest_scheduled_for` (`SCHEDULED_FOR_LABEL`) with the time the schedule was due; once the send reaches the broker, the middleware records the delay into `tasks_schedule_delay_seconds{task}` and `tasks.schedule_delay_ms`. It is recorded in the process that runs the scheduler, once per firing (retries are skipped). For `cron`, the due time is the start of the matched minute (TaskIQ skips a minute the loop missed entirely instead of sending it late); for `time`, the configured datetime; for `interval`, the previous firing plus the interval, so the first firing after start carries no stamp.
 - **`QueueBacklogProbe`** — reads the broker every `interval_s` and publishes gauges into the sink: `queue.backlog{queue}` (not yet handed to any worker), `queue.pending{queue,group}` (handed over, not acknowledged) and `queue.oldest_age_s{queue}`. Call `probe.start()` with the queue connected and `await probe.stop()` before disconnecting; both are idempotent, and a failing read is logged without stopping the loop.
 
+!!! tip "The queue growing over the last 30 minutes"
+    The gauge keeps only the size right now. To see the curve, use a `RedisLatencyStore(redis, gauge_history_s=1800)` as the sink: every flush also keeps the reading with its time, and `await store.gauge_history("queue.backlog", labels={"queue": "taskiq"})` returns the samples oldest first. See [Short history of a gauge](../latency-store.md#short-history-of-a-gauge).
+
 !!! warning "Both sides need the `enable_metrics` call"
     The stamp is written by the sender. If the API enqueues without the worker's `enable_metrics(TaskMetrics(measure_wait=True))`, the message arrives unstamped and the worker records no wait for it. Make the call in the module the API, the worker and the scheduler all import.
 

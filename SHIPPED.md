@@ -6642,8 +6642,21 @@ da máquina), `ProcessResourceProbe` (CPU e RSS de um PID, rótulo `pid`) e
 `sink.record()` para o `LatencyRollup` guardar média e máximo.
 `MetricsUtils.process()` devolve `ProcessMetrics`. `psutil` continua vindo do
 extra `[metrics]`; nenhuma dependência nova. A `QueueBacklogProbe` não ganhou
-`history`. Testes: `tests/metrics/test_probes.py`. Receita:
+`history`; o histórico curto do backlog veio pelo store (#1183). Testes: `tests/metrics/test_probes.py`. Receita:
 `docs/recipes/metrics.md` (#3).
+
+## Histórico curto de gauge no `RedisLatencyStore` (#1183)
+
+`RedisLatencyStore(gauge_history_s=, gauge_history_max_samples=720)` grava, a
+cada `flush` de gauge e no mesmo script Lua, a amostra `(set_at, valor)` num
+sorted set por série (`<prefix>:gauge_hist:<key>:<labels>`), aparado por
+idade e por quantidade, com o TTL do store. `gauge_history(key, labels=,
+since=)` devolve `GaugeSample` (`at`, `value`), da mais antiga para a mais
+nova. É o histórico do `QueueBacklogProbe` (a fila crescendo na última meia
+hora) sem mudar a sonda; no máximo uma amostra por série por `flush`. Testes:
+`tests/metrics/test_redis_latency_gauge_history.py`. Receitas:
+`docs/recipes/latency-store.md` e
+`docs/recipes/queue-tasks/tasks-reliability.md`.
 
 ## Alertas sem dado pessoal, canal do Redis e Sentry Logs (#1170, #1141, #1138)
 

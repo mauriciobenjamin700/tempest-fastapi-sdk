@@ -47,6 +47,9 @@ from tempest_fastapi_sdk.metrics.latency import (
     GaugeReading as GaugeReading,
 )
 from tempest_fastapi_sdk.metrics.latency import (
+    GaugeSample as GaugeSample,
+)
+from tempest_fastapi_sdk.metrics.latency import (
     LatencyPoint as LatencyPoint,
 )
 from tempest_fastapi_sdk.metrics.latency import (
@@ -93,6 +96,9 @@ from tempest_fastapi_sdk.metrics.prometheus import (
 )
 from tempest_fastapi_sdk.metrics.prometheus import (
     metric_name_for as metric_name_for,
+)
+from tempest_fastapi_sdk.metrics.redis_latency import (
+    DEFAULT_GAUGE_HISTORY_MAX_SAMPLES as DEFAULT_GAUGE_HISTORY_MAX_SAMPLES,
 )
 from tempest_fastapi_sdk.metrics.redis_latency import (
     LatencyRedisClient as LatencyRedisClient,
@@ -230,6 +236,7 @@ if not TYPE_CHECKING:
 
 
 __all__: list[str] = [
+    "DEFAULT_GAUGE_HISTORY_MAX_SAMPLES",
     "DEFAULT_HOST_INTERVAL_SECONDS",
     "DEFAULT_LATENCY_BUCKETS_MS",
     "DEFAULT_PROCESS_INTERVAL_SECONDS",
@@ -255,6 +262,7 @@ __all__: list[str] = [
     "FanOutSink",
     "GaugeReading",
     "GaugeRecord",
+    "GaugeSample",
     "HostResourceProbe",
     "LatencyPoint",
     "LatencyRedisClient",

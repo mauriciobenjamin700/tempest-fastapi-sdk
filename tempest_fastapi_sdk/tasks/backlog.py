@@ -253,6 +253,12 @@ class QueueBacklogProbe:
     planned; a failing sink is reported by
     :func:`~tempest_fastapi_sdk.metrics.report_sink_failure`.
 
+    A gauge keeps only the current depth. To see the queue grow over the
+    last minutes, give it a
+    :class:`~tempest_fastapi_sdk.metrics.RedisLatencyStore` built with
+    ``gauge_history_s`` and read
+    :meth:`~tempest_fastapi_sdk.metrics.RedisLatencyStore.gauge_history`.
+
     Attributes:
         sink (MetricSink): Where the gauges go.
         interval_s (float): Seconds between two probes.
