@@ -357,7 +357,9 @@ supported.
 A gauge keeps only the current value. With `history=True` the probe also
 passes every reading to `sink.record()`, so `RedisLatencyStore` aggregates it
 per window and [`LatencyRollup`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-rollup.md) keeps the hourly mean and
-maximum in the table.
+maximum in the table. To keep each reading (not the mean and maximum per
+window) for the last hours, turn on `gauge_history_s` in the store
+([Short history of a gauge](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-store.md#short-history-of-a-gauge)).
 
 The value goes in unconverted: in `summarize("host.cpu_percent", ...)`, the
 `mean_ms` and `max_ms` fields are in the unit of the gauge (percent, bytes,

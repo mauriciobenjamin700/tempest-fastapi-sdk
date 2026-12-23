@@ -2,7 +2,7 @@
 
 O SDK já mede latência por rota, pool de conexões, event loop e dependências
 externas, e o admin já desenha páginas de indicadores
-([`MetricsArea`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/admin/dashboard.md)). Esta receita liga os dois: quatro páginas
+([`MetricsArea`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/admin/dashboard.md)). Esta receita liga os dois: cinco páginas
 prontas, sem schema nem service para escrever.
 
 ## O que você precisa ter medindo
@@ -17,6 +17,7 @@ mostra "Sem dados".
 | `pool.wait`, `pool.hold`, `pool.timeouts` | `PoolMetrics` |
 | `loop.lag` | `LoopLagMonitor(sink=store)` |
 | `dep.<nome>` | `DependencyMetrics` |
+| `tasks.<task>`, `tasks.wait_ms` | `TaskMetrics(sink=store)` |
 
 ## Montando o painel
 
@@ -122,6 +123,60 @@ def build_history_site(rollup: LatencyRollup) -> AdminSite:
     (1 hora) isso fecha com o dia local em fusos de hora cheia; uma
     granularidade de 1 dia só fecha com o painel em UTC.
 
+## Ranking de tasks
+
+Quando você quer saber qual task de fundo está lenta, falhando ou esperando
+na fila, `task_performance_area` lê o que o
+[`TaskMetrics`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/metric-sinks.md) grava no store: uma chave
+`tasks.<task>` por task e `tasks.wait_ms` (rótulo `task`) para a espera na
+fila. Os nomes saem de `source.keys("tasks.")` a cada abertura da página,
+então uma task nova aparece sem você mexer na lista. Store e rollup servem
+de fonte, porque os dois têm `keys` (o protocolo é
+`KeyedLatencyWindowSource`).
+
+```python
+from tempest_fastapi_sdk.admin import AdminSite, task_performance_area
+from tempest_fastapi_sdk.metrics import RedisLatencyStore
+from tempest_fastapi_sdk.tasks import TaskMetrics
+
+
+def build_task_site(store: RedisLatencyStore) -> tuple[TaskMetrics, AdminSite]:
+    """Liga as métricas das tasks ao store e monta a página de ranking.
+
+    Args:
+        store (RedisLatencyStore): O store que a API e o worker usam.
+
+    Returns:
+        tuple[TaskMetrics, AdminSite]: As métricas, para
+        `TaskQueue.enable_metrics`, e o painel.
+    """
+    metrics: TaskMetrics = TaskMetrics(
+        sink=store, prometheus=False, measure_wait=True
+    )
+    site: AdminSite = AdminSite(
+        locale="pt-BR",
+        display_timezone="America/Sao_Paulo",
+        metrics_areas=[task_performance_area(store)],
+    )
+    return metrics, site
+```
+
+A página fica em `/admin/metrics/task-performance`. Com três execuções
+gravadas por esse `TaskMetrics` (`send_email` em 20 ms e, com erro, em
+30 ms; `build_report` em 800 ms) e uma espera de 400 ms, os cards leram 3
+execuções, taxa de erro de 33,3 %, `build_report` (800 ms) à frente de
+`send_email` (29,5 ms) entre as mais lentas, `send_email` com 1 falha e
+400 ms de espera (`tests/admin/test_observability_tasks.py` fixa o mesmo
+caminho, do `TaskMetrics` ao card).
+
+* `tasks.wait_ms` e `tasks.schedule_delay_ms` são da espera e do atraso do
+  agendador, não tasks: ficam fora dos rankings de execução. O card
+  "Maior espera na fila" precisa de `TaskMetrics(measure_wait=True)`.
+* Sem falha no período, o card de falhas diz "Nenhuma falha" em vez de
+  "Sem dados".
+* Cada abertura lê uma chave por task: o custo cresce com o número de nomes.
+* `namespace=` acompanha o `TaskMetrics(namespace=)`, se você o trocou.
+
 ## O que cada página mostra
 
 | Fábrica | URL | Cards |
@@ -130,6 +185,7 @@ def build_history_site(rollup: LatencyRollup) -> AdminSite:
 | `runtime_area` | `/metrics/runtime` | espera e retenção no pool, timeouts, atraso do event loop, latência e erro por dependência |
 | `api_history_area` | `/metrics/api-history` | requisições, erro, p95/p99, três séries por dia, rotas mais lentas |
 | `resource_history_area` | `/metrics/resource-history` | pool, timeouts, event loop e dependências por dia |
+| `task_performance_area` | `/metrics/task-performance` | execuções, taxa de erro, execuções por hora, tasks mais lentas, mais executadas, com mais falhas e com maior espera na fila |
 
 Os títulos seguem o `locale` do site (`"en"` ou `"pt-BR"`); a URL é a mesma
 nos dois. `title=` e `locale=` sobrescrevem.
@@ -165,7 +221,7 @@ def strict_api_page(source: LatencyWindowSource) -> MetricsArea:
 
 | Campo | Padrão (verde / amarelo) |
 | --- | --- |
-| `error_rate`, `dep_<nome>_error_rate` | 1 / 5 % |
+| `error_rate` (API e tasks), `dep_<nome>_error_rate` | 1 / 5 % |
 | `p95_ms` | 500 / 1000 ms |
 | `p99_ms` | 1000 / 2500 ms |
 | `pool_wait_p95_ms` | 10 / 100 ms |
@@ -238,15 +294,17 @@ Imprime:
 
 ## O que não está aqui
 
-* **Ranking de tasks**: as páginas prontas não montam esse ranking. Dá para
-  montá-lo com `keys("tasks.")` do store (ou do rollup) e
-  `ranking_from_windows`.
-* **Gauges** (`pool.in_use`, `queue.backlog`): o store guarda só o último
-  valor, sem histórico, e as páginas não os leem.
+* **Histórico de tasks por dia**: o ranking de tasks cobre as últimas
+  `hours`; uma página por dia, com filtro de período, você monta com
+  `keys("tasks.")` do rollup, `day_steps` e `series_from_windows`.
+* **Gauges** (`pool.in_use`, `queue.backlog`): as páginas prontas não leem
+  gauges. O store guarda o último valor; com `gauge_history_s` guarda também
+  um histórico curto, que você lê com `gauge_history()`
+  ([Histórico curto de um gauge](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/latency-store.md#historico-curto-de-um-gauge)).
 
 ## Recap
 
-* Quatro fábricas devolvem `MetricsArea`: passe-as em `metrics_areas=`.
+* Cinco fábricas devolvem `MetricsArea`: passe-as em `metrics_areas=`.
 * A fonte é o store (com TTL cobrindo o período) ou o rollup.
 * Títulos pelo `locale`, dias e horas pelo `display_timezone`.
 * Sem medição, o card diz "Sem dados".

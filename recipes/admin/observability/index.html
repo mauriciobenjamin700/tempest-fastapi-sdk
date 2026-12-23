@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Use para ter no admin páginas prontas de latência, banco, event loop e dependências, sem escrever schema nem service.">
+        <meta name="description" content="Use para ter no admin páginas prontas de latência, banco, event loop, dependências e ranking de tasks, sem escrever schema nem service.">
       
       
       
@@ -7262,6 +7262,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ranking-de-tasks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ranking de tasks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#o-que-cada-pagina-mostra" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12980,7 +12991,7 @@
 <h1 id="observabilidade-paginas-prontas">Observabilidade: páginas prontas<a class="headerlink" href="#observabilidade-paginas-prontas" title="Permanent link">&para;</a></h1>
 <p>O SDK já mede latência por rota, pool de conexões, event loop e dependências
 externas, e o admin já desenha páginas de indicadores
-(<a href="../dashboard/"><code>MetricsArea</code></a>). Esta receita liga os dois: quatro páginas
+(<a href="../dashboard/"><code>MetricsArea</code></a>). Esta receita liga os dois: cinco páginas
 prontas, sem schema nem service para escrever.</p>
 <h2 id="o-que-voce-precisa-ter-medindo">O que você precisa ter medindo<a class="headerlink" href="#o-que-voce-precisa-ter-medindo" title="Permanent link">&para;</a></h2>
 <p>Cada página lê <strong>janelas de latência</strong> gravadas num
@@ -13009,6 +13020,10 @@ mostra "Sem dados".</p>
 <tr>
 <td><code>dep.&lt;nome&gt;</code></td>
 <td><code>DependencyMetrics</code></td>
+</tr>
+<tr>
+<td><code>tasks.&lt;task&gt;</code>, <code>tasks.wait_ms</code></td>
+<td><code>TaskMetrics(sink=store)</code></td>
 </tr>
 </tbody>
 </table>
@@ -13110,6 +13125,56 @@ continua servindo as páginas das últimas horas, desde que o
 (1 hora) isso fecha com o dia local em fusos de hora cheia; uma
 granularidade de 1 dia só fecha com o painel em UTC.</p>
 </div>
+<h2 id="ranking-de-tasks">Ranking de tasks<a class="headerlink" href="#ranking-de-tasks" title="Permanent link">&para;</a></h2>
+<p>Quando você quer saber qual task de fundo está lenta, falhando ou esperando
+na fila, <code>task_performance_area</code> lê o que o
+<a href="../../metric-sinks/"><code>TaskMetrics</code></a> grava no store: uma chave
+<code>tasks.&lt;task&gt;</code> por task e <code>tasks.wait_ms</code> (rótulo <code>task</code>) para a espera na
+fila. Os nomes saem de <code>source.keys("tasks.")</code> a cada abertura da página,
+então uma task nova aparece sem você mexer na lista. Store e rollup servem
+de fonte, porque os dois têm <code>keys</code> (o protocolo é
+<code>KeyedLatencyWindowSource</code>).</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">AdminSite</span><span class="p">,</span> <span class="n">task_performance_area</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">RedisLatencyStore</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="n">TaskMetrics</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">build_task_site</span><span class="p">(</span><span class="n">store</span><span class="p">:</span> <span class="n">RedisLatencyStore</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">TaskMetrics</span><span class="p">,</span> <span class="n">AdminSite</span><span class="p">]:</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="sd">"""Liga as métricas das tasks ao store e monta a página de ranking.</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="sd">    Args:</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="sd">        store (RedisLatencyStore): O store que a API e o worker usam.</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="sd">    Returns:</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="sd">        tuple[TaskMetrics, AdminSite]: As métricas, para</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="sd">        `TaskQueue.enable_metrics`, e o painel.</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="sd">    """</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>    <span class="n">metrics</span><span class="p">:</span> <span class="n">TaskMetrics</span> <span class="o">=</span> <span class="n">TaskMetrics</span><span class="p">(</span>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>        <span class="n">sink</span><span class="o">=</span><span class="n">store</span><span class="p">,</span> <span class="n">prometheus</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">measure_wait</span><span class="o">=</span><span class="kc">True</span>
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>    <span class="p">)</span>
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>    <span class="n">site</span><span class="p">:</span> <span class="n">AdminSite</span> <span class="o">=</span> <span class="n">AdminSite</span><span class="p">(</span>
+</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>        <span class="n">locale</span><span class="o">=</span><span class="s2">"pt-BR"</span><span class="p">,</span>
+</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>        <span class="n">display_timezone</span><span class="o">=</span><span class="s2">"America/Sao_Paulo"</span><span class="p">,</span>
+</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>        <span class="n">metrics_areas</span><span class="o">=</span><span class="p">[</span><span class="n">task_performance_area</span><span class="p">(</span><span class="n">store</span><span class="p">)],</span>
+</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>    <span class="p">)</span>
+</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>    <span class="k">return</span> <span class="n">metrics</span><span class="p">,</span> <span class="n">site</span>
+</span></code></pre></div>
+<p>A página fica em <code>/admin/metrics/task-performance</code>. Com três execuções
+gravadas por esse <code>TaskMetrics</code> (<code>send_email</code> em 20 ms e, com erro, em
+30 ms; <code>build_report</code> em 800 ms) e uma espera de 400 ms, os cards leram 3
+execuções, taxa de erro de 33,3 %, <code>build_report</code> (800 ms) à frente de
+<code>send_email</code> (29,5 ms) entre as mais lentas, <code>send_email</code> com 1 falha e
+400 ms de espera (<code>tests/admin/test_observability_tasks.py</code> fixa o mesmo
+caminho, do <code>TaskMetrics</code> ao card).</p>
+<ul>
+<li><code>tasks.wait_ms</code> e <code>tasks.schedule_delay_ms</code> são da espera e do atraso do
+  agendador, não tasks: ficam fora dos rankings de execução. O card
+  "Maior espera na fila" precisa de <code>TaskMetrics(measure_wait=True)</code>.</li>
+<li>Sem falha no período, o card de falhas diz "Nenhuma falha" em vez de
+  "Sem dados".</li>
+<li>Cada abertura lê uma chave por task: o custo cresce com o número de nomes.</li>
+<li><code>namespace=</code> acompanha o <code>TaskMetrics(namespace=)</code>, se você o trocou.</li>
+</ul>
 <h2 id="o-que-cada-pagina-mostra">O que cada página mostra<a class="headerlink" href="#o-que-cada-pagina-mostra" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -13140,6 +13205,11 @@ granularidade de 1 dia só fecha com o painel em UTC.</p>
 <td><code>/metrics/resource-history</code></td>
 <td>pool, timeouts, event loop e dependências por dia</td>
 </tr>
+<tr>
+<td><code>task_performance_area</code></td>
+<td><code>/metrics/task-performance</code></td>
+<td>execuções, taxa de erro, execuções por hora, tasks mais lentas, mais executadas, com mais falhas e com maior espera na fila</td>
+</tr>
 </tbody>
 </table>
 <p>Os títulos seguem o <code>locale</code> do site (<code>"en"</code> ou <code>"pt-BR"</code>); a URL é a mesma
@@ -13147,27 +13217,27 @@ nos dois. <code>title=</code> e <code>locale=</code> sobrescrevem.</p>
 <h2 id="limites-de-cor">Limites de cor<a class="headerlink" href="#limites-de-cor" title="Permanent link">&para;</a></h2>
 <p><code>thresholds=</code> troca o limite de um campo e mantém os demais; um nome que a
 página não tem levanta <code>ValueError</code>.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.admin</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="n">LatencyWindowSource</span><span class="p">,</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">MetricsArea</span><span class="p">,</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">Threshold</span><span class="p">,</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">api_performance_area</span><span class="p">,</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="p">)</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="k">def</span><span class="w"> </span><span class="nf">strict_api_page</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="n">LatencyWindowSource</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MetricsArea</span><span class="p">:</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">    </span><span class="sd">"""Página de API com p95 mais exigente.</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="sd">    Args:</span>
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="sd">        source (LatencyWindowSource): Store ou rollup.</span>
-</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>
-</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="sd">    Returns:</span>
-</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="sd">        MetricsArea: A página.</span>
-</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="sd">    """</span>
-</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>    <span class="k">return</span> <span class="n">api_performance_area</span><span class="p">(</span>
-</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>        <span class="n">source</span><span class="p">,</span>
-</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>        <span class="n">thresholds</span><span class="o">=</span><span class="p">{</span><span class="s2">"p95_ms"</span><span class="p">:</span> <span class="n">Threshold</span><span class="p">(</span><span class="mi">200</span><span class="p">,</span> <span class="mi">400</span><span class="p">,</span> <span class="n">lower_is_better</span><span class="o">=</span><span class="kc">True</span><span class="p">)},</span>
-</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>    <span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.admin</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="n">LatencyWindowSource</span><span class="p">,</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">MetricsArea</span><span class="p">,</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">Threshold</span><span class="p">,</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">api_performance_area</span><span class="p">,</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="p">)</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="k">def</span><span class="w"> </span><span class="nf">strict_api_page</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="n">LatencyWindowSource</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MetricsArea</span><span class="p">:</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">    </span><span class="sd">"""Página de API com p95 mais exigente.</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="sd">    Args:</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="sd">        source (LatencyWindowSource): Store ou rollup.</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="sd">    Returns:</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="sd">        MetricsArea: A página.</span>
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="sd">    """</span>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>    <span class="k">return</span> <span class="n">api_performance_area</span><span class="p">(</span>
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>        <span class="n">source</span><span class="p">,</span>
+</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>        <span class="n">thresholds</span><span class="o">=</span><span class="p">{</span><span class="s2">"p95_ms"</span><span class="p">:</span> <span class="n">Threshold</span><span class="p">(</span><span class="mi">200</span><span class="p">,</span> <span class="mi">400</span><span class="p">,</span> <span class="n">lower_is_better</span><span class="o">=</span><span class="kc">True</span><span class="p">)},</span>
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>    <span class="p">)</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -13178,7 +13248,7 @@ página não tem levanta <code>ValueError</code>.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>error_rate</code>, <code>dep_&lt;nome&gt;_error_rate</code></td>
+<td><code>error_rate</code> (API e tasks), <code>dep_&lt;nome&gt;_error_rate</code></td>
 <td>1 / 5 %</td>
 </tr>
 <tr>
@@ -13209,50 +13279,50 @@ página não tem levanta <code>ValueError</code>.</p>
 </table>
 <h2 id="montando-a-sua-propria-pagina">Montando a sua própria página<a class="headerlink" href="#montando-a-sua-propria-pagina" title="Permanent link">&para;</a></h2>
 <p>As peças são públicas e servem a qualquer <code>LatencyWindowSource</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">UTC</span><span class="p">,</span> <span class="n">date</span><span class="p">,</span> <span class="n">datetime</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">zoneinfo</span><span class="w"> </span><span class="kn">import</span> <span class="n">ZoneInfo</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.admin</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">MetricPartition</span><span class="p">,</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="n">MetricSeries</span><span class="p">,</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="n">day_steps</span><span class="p">,</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="n">ranking_from_windows</span><span class="p">,</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="n">series_from_windows</span><span class="p">,</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="p">)</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">LatencyWindow</span><span class="p">,</span> <span class="n">summarize_windows</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="n">zone</span><span class="p">:</span> <span class="n">ZoneInfo</span> <span class="o">=</span> <span class="n">ZoneInfo</span><span class="p">(</span><span class="s2">"America/Sao_Paulo"</span><span class="p">)</span>
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="n">window</span><span class="p">:</span> <span class="n">LatencyWindow</span> <span class="o">=</span> <span class="n">LatencyWindow</span><span class="p">(</span>
-</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>    <span class="n">key</span><span class="o">=</span><span class="s2">"http.request"</span><span class="p">,</span>
-</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>    <span class="n">labels</span><span class="o">=</span><span class="p">{</span><span class="s2">"route"</span><span class="p">:</span> <span class="s2">"/orders"</span><span class="p">},</span>
-</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>    <span class="n">start</span><span class="o">=</span><span class="n">datetime</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">tzinfo</span><span class="o">=</span><span class="n">UTC</span><span class="p">),</span>
-</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>    <span class="n">window_seconds</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span>
-</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>    <span class="n">count</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
-</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>    <span class="n">errors</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>    <span class="n">sum_ms</span><span class="o">=</span><span class="mf">1200.0</span><span class="p">,</span>
-</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>    <span class="n">min_ms</span><span class="o">=</span><span class="mf">400.0</span><span class="p">,</span>
-</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>    <span class="n">max_ms</span><span class="o">=</span><span class="mf">400.0</span><span class="p">,</span>
-</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>    <span class="n">buckets</span><span class="o">=</span><span class="p">{</span><span class="s2">"500.0"</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span>
-</span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="p">)</span>
-</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a>
-</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="n">series</span><span class="p">:</span> <span class="n">MetricSeries</span> <span class="o">=</span> <span class="n">series_from_windows</span><span class="p">(</span>
-</span><span id="__span-3-28"><a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a>    <span class="p">[</span><span class="n">window</span><span class="p">],</span>
-</span><span id="__span-3-29"><a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>    <span class="n">day_steps</span><span class="p">(</span><span class="n">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">9</span><span class="p">),</span> <span class="n">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">10</span><span class="p">)),</span>
-</span><span id="__span-3-30"><a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>    <span class="k">lambda</span> <span class="n">summary</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">summary</span><span class="o">.</span><span class="n">count</span><span class="p">),</span>
-</span><span id="__span-3-31"><a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a>    <span class="n">zone</span><span class="p">,</span>
-</span><span id="__span-3-32"><a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a><span class="p">)</span>
-</span><span id="__span-3-33"><a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a><span class="n">ranking</span><span class="p">:</span> <span class="n">MetricPartition</span> <span class="o">=</span> <span class="n">ranking_from_windows</span><span class="p">(</span>
-</span><span id="__span-3-34"><a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a>    <span class="p">[</span><span class="n">window</span><span class="p">],</span> <span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">p95_ms</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">w</span><span class="p">:</span> <span class="n">w</span><span class="o">.</span><span class="n">labels</span><span class="p">[</span><span class="s2">"route"</span><span class="p">]</span>
-</span><span id="__span-3-35"><a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a><span class="p">)</span>
-</span><span id="__span-3-36"><a id="__codelineno-3-36" name="__codelineno-3-36" href="#__codelineno-3-36"></a>
-</span><span id="__span-3-37"><a id="__codelineno-3-37" name="__codelineno-3-37" href="#__codelineno-3-37"></a><span class="nb">print</span><span class="p">(</span><span class="n">series</span><span class="o">.</span><span class="n">points</span><span class="p">)</span>
-</span><span id="__span-3-38"><a id="__codelineno-3-38" name="__codelineno-3-38" href="#__codelineno-3-38"></a><span class="nb">print</span><span class="p">(</span><span class="n">ranking</span><span class="o">.</span><span class="n">segments</span><span class="p">)</span>
-</span><span id="__span-3-39"><a id="__codelineno-3-39" name="__codelineno-3-39" href="#__codelineno-3-39"></a><span class="nb">print</span><span class="p">(</span><span class="n">summarize_windows</span><span class="p">([</span><span class="n">window</span><span class="p">])</span><span class="o">.</span><span class="n">count_above</span><span class="p">(</span><span class="mi">250</span><span class="p">))</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">UTC</span><span class="p">,</span> <span class="n">date</span><span class="p">,</span> <span class="n">datetime</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">zoneinfo</span><span class="w"> </span><span class="kn">import</span> <span class="n">ZoneInfo</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.admin</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">MetricPartition</span><span class="p">,</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">MetricSeries</span><span class="p">,</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">day_steps</span><span class="p">,</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">ranking_from_windows</span><span class="p">,</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">series_from_windows</span><span class="p">,</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="p">)</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">LatencyWindow</span><span class="p">,</span> <span class="n">summarize_windows</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="n">zone</span><span class="p">:</span> <span class="n">ZoneInfo</span> <span class="o">=</span> <span class="n">ZoneInfo</span><span class="p">(</span><span class="s2">"America/Sao_Paulo"</span><span class="p">)</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="n">window</span><span class="p">:</span> <span class="n">LatencyWindow</span> <span class="o">=</span> <span class="n">LatencyWindow</span><span class="p">(</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>    <span class="n">key</span><span class="o">=</span><span class="s2">"http.request"</span><span class="p">,</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="n">labels</span><span class="o">=</span><span class="p">{</span><span class="s2">"route"</span><span class="p">:</span> <span class="s2">"/orders"</span><span class="p">},</span>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>    <span class="n">start</span><span class="o">=</span><span class="n">datetime</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">tzinfo</span><span class="o">=</span><span class="n">UTC</span><span class="p">),</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>    <span class="n">window_seconds</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>    <span class="n">count</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>    <span class="n">errors</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>    <span class="n">sum_ms</span><span class="o">=</span><span class="mf">1200.0</span><span class="p">,</span>
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>    <span class="n">min_ms</span><span class="o">=</span><span class="mf">400.0</span><span class="p">,</span>
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>    <span class="n">max_ms</span><span class="o">=</span><span class="mf">400.0</span><span class="p">,</span>
+</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>    <span class="n">buckets</span><span class="o">=</span><span class="p">{</span><span class="s2">"500.0"</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span>
+</span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="p">)</span>
+</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>
+</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a><span class="n">series</span><span class="p">:</span> <span class="n">MetricSeries</span> <span class="o">=</span> <span class="n">series_from_windows</span><span class="p">(</span>
+</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a>    <span class="p">[</span><span class="n">window</span><span class="p">],</span>
+</span><span id="__span-4-29"><a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a>    <span class="n">day_steps</span><span class="p">(</span><span class="n">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">9</span><span class="p">),</span> <span class="n">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">10</span><span class="p">)),</span>
+</span><span id="__span-4-30"><a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a>    <span class="k">lambda</span> <span class="n">summary</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">summary</span><span class="o">.</span><span class="n">count</span><span class="p">),</span>
+</span><span id="__span-4-31"><a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a>    <span class="n">zone</span><span class="p">,</span>
+</span><span id="__span-4-32"><a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a><span class="p">)</span>
+</span><span id="__span-4-33"><a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a><span class="n">ranking</span><span class="p">:</span> <span class="n">MetricPartition</span> <span class="o">=</span> <span class="n">ranking_from_windows</span><span class="p">(</span>
+</span><span id="__span-4-34"><a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a>    <span class="p">[</span><span class="n">window</span><span class="p">],</span> <span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="n">s</span><span class="o">.</span><span class="n">p95_ms</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">w</span><span class="p">:</span> <span class="n">w</span><span class="o">.</span><span class="n">labels</span><span class="p">[</span><span class="s2">"route"</span><span class="p">]</span>
+</span><span id="__span-4-35"><a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a><span class="p">)</span>
+</span><span id="__span-4-36"><a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a>
+</span><span id="__span-4-37"><a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a><span class="nb">print</span><span class="p">(</span><span class="n">series</span><span class="o">.</span><span class="n">points</span><span class="p">)</span>
+</span><span id="__span-4-38"><a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a><span class="nb">print</span><span class="p">(</span><span class="n">ranking</span><span class="o">.</span><span class="n">segments</span><span class="p">)</span>
+</span><span id="__span-4-39"><a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a><span class="nb">print</span><span class="p">(</span><span class="n">summarize_windows</span><span class="p">([</span><span class="n">window</span><span class="p">])</span><span class="o">.</span><span class="n">count_above</span><span class="p">(</span><span class="mi">250</span><span class="p">))</span>
 </span></code></pre></div>
 <p>Imprime:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>[(datetime.date(2026, 6, 9), 3.0), (datetime.date(2026, 6, 10), 0.0)]
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>[('/orders', 400.0)]
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>3
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>[(datetime.date(2026, 6, 9), 3.0), (datetime.date(2026, 6, 10), 0.0)]
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>[('/orders', 400.0)]
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>3
 </span></code></pre></div>
 <ul>
 <li><code>series_from_windows</code> desenha <strong>todo</strong> passo, zerado onde não houve
@@ -13266,15 +13336,17 @@ página não tem levanta <code>ValueError</code>.</p>
 </ul>
 <h2 id="o-que-nao-esta-aqui">O que não está aqui<a class="headerlink" href="#o-que-nao-esta-aqui" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Ranking de tasks</strong>: as páginas prontas não montam esse ranking. Dá para
-  montá-lo com <code>keys("tasks.")</code> do store (ou do rollup) e
-  <code>ranking_from_windows</code>.</li>
-<li><strong>Gauges</strong> (<code>pool.in_use</code>, <code>queue.backlog</code>): o store guarda só o último
-  valor, sem histórico, e as páginas não os leem.</li>
+<li><strong>Histórico de tasks por dia</strong>: o ranking de tasks cobre as últimas
+  <code>hours</code>; uma página por dia, com filtro de período, você monta com
+  <code>keys("tasks.")</code> do rollup, <code>day_steps</code> e <code>series_from_windows</code>.</li>
+<li><strong>Gauges</strong> (<code>pool.in_use</code>, <code>queue.backlog</code>): as páginas prontas não leem
+  gauges. O store guarda o último valor; com <code>gauge_history_s</code> guarda também
+  um histórico curto, que você lê com <code>gauge_history()</code>
+  (<a href="../../latency-store/#historico-curto-de-um-gauge">Histórico curto de um gauge</a>).</li>
 </ul>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Quatro fábricas devolvem <code>MetricsArea</code>: passe-as em <code>metrics_areas=</code>.</li>
+<li>Cinco fábricas devolvem <code>MetricsArea</code>: passe-as em <code>metrics_areas=</code>.</li>
 <li>A fonte é o store (com TTL cobrindo o período) ou o rollup.</li>
 <li>Títulos pelo <code>locale</code>, dias e horas pelo <code>display_timezone</code>.</li>
 <li>Sem medição, o card diz "Sem dados".</li>

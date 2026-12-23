@@ -13341,7 +13341,9 @@ supported.</p>
 <p>A gauge keeps only the current value. With <code>history=True</code> the probe also
 passes every reading to <code>sink.record()</code>, so <code>RedisLatencyStore</code> aggregates it
 per window and <a href="../latency-rollup/"><code>LatencyRollup</code></a> keeps the hourly mean and
-maximum in the table.</p>
+maximum in the table. To keep each reading (not the mean and maximum per
+window) for the last hours, turn on <code>gauge_history_s</code> in the store
+(<a href="../latency-store/#short-history-of-a-gauge">Short history of a gauge</a>).</p>
 <p>The value goes in unconverted: in <code>summarize("host.cpu_percent", ...)</code>, the
 <code>mean_ms</code> and <code>max_ms</code> fields are in the unit of the gauge (percent, bytes,
 clients), despite the suffix. Percentiles come from the store's bands; set

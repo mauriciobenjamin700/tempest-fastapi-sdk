@@ -13334,7 +13334,10 @@ as seções do <code>INFO</code> que os campos pedem. Cliente de cluster não é
 <h3 id="historico-historytrue">Histórico: <code>history=True</code><a class="headerlink" href="#historico-historytrue" title="Permanent link">&para;</a></h3>
 <p>Gauge guarda só o valor atual. Com <code>history=True</code> a sonda também passa cada
 leitura para <code>sink.record()</code>, então o <code>RedisLatencyStore</code> agrega por janela e
-o <a href="../latency-rollup/"><code>LatencyRollup</code></a> guarda média e máximo por hora na tabela.</p>
+o <a href="../latency-rollup/"><code>LatencyRollup</code></a> guarda média e máximo por hora na tabela.
+Para guardar cada leitura (não média e máximo por janela) nas últimas horas,
+ligue <code>gauge_history_s</code> no store
+(<a href="../latency-store/#historico-curto-de-um-gauge">Histórico curto de um gauge</a>).</p>
 <p>O valor entra sem conversão: em <code>summarize("host.cpu_percent", ...)</code>, os
 campos <code>mean_ms</code> e <code>max_ms</code> estão na unidade do gauge (percentual, bytes,
 clientes), apesar do sufixo. Os percentis saem das faixas do store; antes de

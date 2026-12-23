@@ -36740,7 +36740,7 @@ factory as another metric type.</p>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">allow_unauthenticated</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">path</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"/latency"</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">tag</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"metrics"</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">dependency_names</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">dependency_names</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">request_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_LATENCY_KEY&lt;/span&gt;
 
 
@@ -36875,18 +36875,23 @@ Meant for a local run nothing else can reach.</p>
                 <code>dependency_names</code>
             </td>
             <td>
-                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="str">str</span>]</code>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="str">str</span>] | None</code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>Logical names given to
 :class:<code>~tempest_fastapi_sdk.metrics.DependencyMetrics</code>
 (<code>"payments"</code>); each becomes one entry of <code>dependencies</code>,
-read from <code>"dep.&lt;name&gt;"</code>.</p>
+read from <code>"dep.&lt;name&gt;"</code>, in this order and even without
+measurements. <code>None</code> (default) lists the names on every
+request with <code>store.keys("dep.")</code>: each dependency with a
+flushed window still in the store, sorted by name, so a new one
+appears without touching the list. A dependency whose windows
+are all older than <code>minutes</code> still shows, with <code>count=0</code>.</p>
               </div>
             </td>
             <td>
-                  <code>()</code>
+                  <code>None</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -37121,7 +37126,8 @@ measurements, highest p95 first.</p>
             <td>
               <div class="doc-md-description">
                 <p>One entry per
-dependency name the router was built with, in that order.</p>
+dependency name the router was built with, in that order; without
+names, one per <code>dep.&lt;name&gt;</code> key the store holds, by name.</p>
               </div>
             </td>
           </tr>

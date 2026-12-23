@@ -5799,7 +5799,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [Audit history](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/audit.md) | Use to show who changed what on the detail page, recent activity on the dashboard and undo from the history. |
 | [List view: counts, import and bulk edits](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/list.md) | Use to power up the list view: related counts, CSV/XLSX import, duplicate, bulk edit, lenses and counting large tables. |
 | [Dashboard: cards, indicators and map](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/dashboard.md) | Use to put business metrics on the dashboard: cards, indicator areas with thresholds and the geographic distribution map. |
-| [Observability pages](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/observability.md) | Use to get ready-made latency, pool, event loop and dependency pages over `RedisLatencyStore` or `LatencyRollup`. |
+| [Observability pages](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/observability.md) | Use to get ready-made latency, pool, event loop, dependency and task ranking pages over `RedisLatencyStore` or `LatencyRollup`. |
 | [Permissions: RBAC, row scope and impersonation](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/permissions.md) | Use to control who sees and does what: RBAC per model and action, row scope on reads and writes, and logging in as another user. |
 | [Timezone, concurrent edits and language](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/operator.md) | Use to show dates in the operator's timezone, stop two edits from overwriting each other and switch the interface to Portuguese. |
 | [Global search](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/search.md) | Use to search a term across every model with `search_fields` from the search box at the top of the panel. |
@@ -8487,7 +8487,7 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/adm
 
 The SDK already measures per-route latency, the connection pool, the event
 loop and external dependencies, and the admin already draws indicator pages
-([`MetricsArea`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/dashboard.md)). This recipe joins them: four ready-made
+([`MetricsArea`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/dashboard.md)). This recipe joins them: five ready-made
 pages, with no schema and no service to write.
 
 ## What has to be measuring
@@ -8502,6 +8502,7 @@ says "No data".
 | `pool.wait`, `pool.hold`, `pool.timeouts` | `PoolMetrics` |
 | `loop.lag` | `LoopLagMonitor(sink=store)` |
 | `dep.<name>` | `DependencyMetrics` |
+| `tasks.<task>`, `tasks.wait_ms` | `TaskMetrics(sink=store)` |
 
 ## Mounting the panel
 
@@ -8606,6 +8607,61 @@ def build_history_site(rollup: LatencyRollup) -> AdminSite:
     (1 hour) that matches the local day in whole-hour zones; a granularity of
     1 day only matches a panel in UTC.
 
+## Task ranking
+
+When you want to know which background task is slow, failing or waiting in
+the queue, `task_performance_area` reads what
+[`TaskMetrics`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metric-sinks.md) records into the store: one
+`tasks.<task>` key per task and `tasks.wait_ms` (label `task`) for the queue
+wait. The names come from `source.keys("tasks.")` each time the page opens,
+so a new task shows up without touching a list. Both the store and the
+rollup work as the source, since both have `keys` (the protocol is
+`KeyedLatencyWindowSource`).
+
+```python
+from tempest_fastapi_sdk.admin import AdminSite, task_performance_area
+from tempest_fastapi_sdk.metrics import RedisLatencyStore
+from tempest_fastapi_sdk.tasks import TaskMetrics
+
+
+def build_task_site(store: RedisLatencyStore) -> tuple[TaskMetrics, AdminSite]:
+    """Wire task metrics into the store and build the ranking page.
+
+    Args:
+        store (RedisLatencyStore): The store the API and the worker use.
+
+    Returns:
+        tuple[TaskMetrics, AdminSite]: The metrics, for
+        `TaskQueue.enable_metrics`, and the panel.
+    """
+    metrics: TaskMetrics = TaskMetrics(
+        sink=store, prometheus=False, measure_wait=True
+    )
+    site: AdminSite = AdminSite(
+        locale="en",
+        display_timezone="America/Sao_Paulo",
+        metrics_areas=[task_performance_area(store)],
+    )
+    return metrics, site
+```
+
+The page lives at `/admin/metrics/task-performance`. With three runs
+recorded through that `TaskMetrics` (`send_email` at 20 ms and, failing, at
+30 ms; `build_report` at 800 ms) and one 400 ms wait, the cards read 3 runs,
+a 33.3 % error rate, `build_report` (800 ms) ahead of `send_email`
+(29.5 ms) among the slowest, `send_email` with 1 failure and a 400 ms wait
+(`tests/admin/test_observability_tasks.py` pins the same path, from
+`TaskMetrics` to the card).
+
+* `tasks.wait_ms` and `tasks.schedule_delay_ms` hold the queue wait and the
+  scheduler delay, not tasks: they stay out of the run rankings. The
+  "Longest queue waits" card needs `TaskMetrics(measure_wait=True)`.
+* With no failure in the period, the failures card says "No failures"
+  instead of "No data".
+* Each page load reads one key per task: the cost grows with the number of
+  names.
+* `namespace=` follows `TaskMetrics(namespace=)`, if you changed it.
+
 ## What each page shows
 
 | Factory | URL | Cards |
@@ -8614,6 +8670,7 @@ def build_history_site(rollup: LatencyRollup) -> AdminSite:
 | `runtime_area` | `/metrics/runtime` | pool wait and hold, timeouts, event loop lag, latency and errors per dependency |
 | `api_history_area` | `/metrics/api-history` | requests, errors, p95/p99, three series per day, slowest routes |
 | `resource_history_area` | `/metrics/resource-history` | pool, timeouts, event loop and dependencies per day |
+| `task_performance_area` | `/metrics/task-performance` | runs, error rate, runs per hour, slowest, busiest, most failing and longest-waiting tasks |
 
 Titles follow the site's `locale` (`"en"` or `"pt-BR"`); the URL is the same
 in both. `title=` and `locale=` override them.
@@ -8649,7 +8706,7 @@ def strict_api_page(source: LatencyWindowSource) -> MetricsArea:
 
 | Field | Default (green / yellow) |
 | --- | --- |
-| `error_rate`, `dep_<name>_error_rate` | 1 / 5 % |
+| `error_rate` (API and tasks), `dep_<name>_error_rate` | 1 / 5 % |
 | `p95_ms` | 500 / 1000 ms |
 | `p99_ms` | 1000 / 2500 ms |
 | `pool_wait_p95_ms` | 10 / 100 ms |
@@ -8722,15 +8779,17 @@ It prints:
 
 ## What is not here
 
-* **Task rankings**: the ready-made pages do not build this ranking. You can
-  build it with the store's (or the rollup's) `keys("tasks.")` and
-  `ranking_from_windows`.
-* **Gauges** (`pool.in_use`, `queue.backlog`): the store keeps only the last
-  value, with no history, and the pages do not read them.
+* **Task history per day**: the task ranking covers the last `hours`; a
+  per-day page with a period filter you build with the rollup's
+  `keys("tasks.")`, `day_steps` and `series_from_windows`.
+* **Gauges** (`pool.in_use`, `queue.backlog`): the ready-made pages do not
+  read gauges. The store keeps the last value; with `gauge_history_s` it also
+  keeps a short history, which you read with `gauge_history()`
+  ([Short history of a gauge](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-store.md#short-history-of-a-gauge)).
 
 ## Recap
 
-* Four factories return a `MetricsArea`: pass them in `metrics_areas=`.
+* Five factories return a `MetricsArea`: pass them in `metrics_areas=`.
 * The source is the store (TTL covering the period) or the rollup.
 * Titles follow `locale`, days and hours follow `display_timezone`.
 * With no measurement, the card says "No data".
@@ -52726,6 +52785,93 @@ Prints:
 A series written by an SDK version that did not store the time yet comes back
 with `updated_at=None` and never counts as stale.
 
+## Short history of a gauge
+
+Use `gauge_history_s` when the page needs to see a gauge **change**, not just
+its value now: the task queue growing over the last 30 minutes, a process's
+RSS climbing. The gauge still keeps only its last value; the history is a
+separate series, with the time of each write.
+
+```python
+import asyncio
+
+from fakeredis import FakeAsyncRedis
+
+from tempest_fastapi_sdk.metrics import GaugeSample, RedisLatencyStore
+
+
+class Clock:
+    """A clock the example moves by hand."""
+
+    def __init__(self) -> None:
+        """Start at 2026-01-01T12:00:00Z."""
+        self.now: float = 1_767_268_800.0
+
+    def __call__(self) -> float:
+        """Return the current time in epoch seconds."""
+        return self.now
+
+
+async def main() -> None:
+    """Keep 30 minutes of backlog and read the queue growing."""
+    clock: Clock = Clock()
+    store: RedisLatencyStore = RedisLatencyStore(
+        FakeAsyncRedis(), clock=clock, gauge_history_s=1800
+    )
+    for backlog in [0.0, 3.0, 12.0, 40.0]:
+        store.set_gauge("queue.backlog", backlog, labels={"queue": "taskiq"})
+        await store.flush()
+        clock.now += 15
+
+    history: list[GaugeSample] = await store.gauge_history(
+        "queue.backlog", labels={"queue": "taskiq"}
+    )
+    for sample in history:
+        print(sample.at.time(), sample.value)
+
+
+asyncio.run(main())
+```
+
+Prints:
+
+```text
+12:00:00 0.0
+12:00:15 3.0
+12:00:30 12.0
+12:00:45 40.0
+```
+
+* `gauge_history_s=1800` turns the history on: besides the current value,
+  every `flush` writes one `(set_gauge time, value)` sample per series and
+  drops the samples older than 1800 s. Without it (the default) nothing
+  changes: only the last value stays in Redis.
+* `gauge_history_max_samples` (default `DEFAULT_GAUGE_HISTORY_MAX_SAMPLES`,
+  720) caps the samples per series, keeping the newest. The key has the same
+  `ttl_seconds` as the others, refreshed on every write.
+* `gauge_history(key, labels=..., since=...)` returns `GaugeSample` (`at`,
+  `value`) oldest first; an empty list when there is nothing. The labels are
+  exact, as in `gauge`; find them with `gauges(key)`. A reader (the admin
+  page) can build the store without `gauge_history_s`: the samples the
+  worker wrote come back the same.
+* A series gets at most **one sample per `flush`**, the last value set before
+  it. With `QueueBacklogProbe` every 15 s and the default 5 s flush, every
+  broker read becomes a sample.
+
+!!! info "Why not `sink.record()`"
+    Recording the backlog as latency (the resource probes' `history=True`)
+    gives mean and maximum per `window_seconds` window, not each reading,
+    and pays for the window hash with its bands. Running 120 readings of
+    three series (360 samples, 30 min at 15 s, with the real `time.time()`
+    clock) against Redis 7.4, the latency path ran about 14 Redis commands
+    per sample and took 24 944 bytes; the gauge history ran 4 (`ZADD`,
+    `ZREMRANGEBYSCORE`, `ZREMRANGEBYRANK`, `EXPIRE`) inside the gauge's own
+    Lua script, with no extra round trip, and took 18 752 bytes
+    (`MEMORY USAGE`), about 52 bytes per sample.
+    `LatencyRollup` is still the path for days of history.
+
+The behaviour above is the one in `tests/metrics/test_redis_latency_gauge_history.py`.
+
 ## How Redis keeps the windows
 
 This section explains what happens on `flush`, so you can size Redis and know
@@ -52934,7 +53080,10 @@ What each piece does:
   name your auth dependency uses.
 * `make_latency_router(store, dependencies=[...])` mounts
   `GET /latency?minutes=N`: routes from the highest p95 down, the
-  dependencies you name in `dependency_names=` (read from `dep.<name>`),
+  dependencies (read from `dep.<name>`) — without `dependency_names=`,
+  every `dep.<name>` the store still holds, by name, found with
+  `store.keys("dep.")` on each request; with the list, only those, in the
+  given order and even without measurements (`count=0`) —,
   `pool_wait`, `pool_hold` and `loop_lag`. Each series carries `count`,
   `errors`, mean, p50, p95, p99, max and `worst_request_id` (the worst
   case's `request_id`, which leads to its log lines). A series without
@@ -52987,6 +53136,8 @@ header, and with it `?minutes=15` answered (numbers rounded here):
   Redis.
 * `keys(prefix)` lists the keys; `gauges(key)` lists a gauge's series with the
   time each was set, and `gauge_stale_after_s` expires a stale series.
+* `gauge_history_s` keeps each gauge's short history, read with
+  `gauge_history(key, labels=...)`.
 * `PerformanceMetrics` starts and stops the collection in the right order;
   `EdgeQueueMiddleware` measures the proxy queue; `make_latency_router` serves
   the JSON report, behind `dependencies=`.
@@ -59819,7 +59970,9 @@ supported.
 A gauge keeps only the current value. With `history=True` the probe also
 passes every reading to `sink.record()`, so `RedisLatencyStore` aggregates it
 per window and [`LatencyRollup`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-rollup.md) keeps the hourly mean and
-maximum in the table.
+maximum in the table. To keep each reading (not the mean and maximum per
+window) for the last hours, turn on `gauge_history_s` in the store
+([Short history of a gauge](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-store.md#short-history-of-a-gauge)).
 
 The value goes in unconverted: in `summarize("host.cpu_percent", ...)`, the
 `mean_ms` and `max_ms` fields are in the unit of the gauge (percent, bytes,
@@ -73031,7 +73184,7 @@ def wire_metrics(mq: MessageBroker) -> None:
     mq.enable_metrics(QueueMetrics())
 ```
 
-Produces `queue_messages_total{channel,status}` and `queue_message_duration_seconds{channel}`. On the Redis transport the channel is `raw_message["channel"]` (pub/sub, list or stream); on a pattern subscription it is the subscribed pattern (`orders.*`), not the concrete channel, so all of them share one series. Without it the consumer failure rate is invisible — the message is rejected, the broker discards it, and nothing counts.
+Produces `queue_messages_total{channel,status}` and `queue_message_duration_seconds{channel}`. On the Redis transport the channel is `raw_message["channel"]` (pub/sub, list or stream); on a pattern subscription it is the subscribed pattern (`orders.*`), not the concrete channel, so all of them share one series. On RabbitMQ the channel is the name of the queue the subscriber declared, not the message's routing key: behind a `topic` or `headers` exchange, `orders.created.0`, `.1` and `.2` through the `orders.created.*` binding are one series (`tests/queue/test_rabbit_channel.py`). Without it the consumer failure rate is invisible — the message is rejected, the broker discards it, and nothing counts.
 
 `status` is `ok`, `error` or `duplicate`. The last is a delivery `deduplicate()` rejected because a sibling worker held the claim: its own label, precisely so that deduplication doing its job does not inflate the error rate an alert is built on.
 
@@ -74174,6 +74327,9 @@ probe: QueueBacklogProbe = QueueBacklogProbe(tq, sink=sink, interval_s=15)
 - **`measure_wait=True`** — the middleware writes the `tempest_enqueued_at` label (`ENQUEUED_AT_LABEL`) on every send: `Task.enqueue`, `enqueue_by_name`, a raw `.kiq`, a retry and a scheduler send. The worker records `now - enqueued_at` before running the task, into `tasks_wait_seconds{task}` and the sink key `tasks.wait_ms` with label `task`. A retry is stamped again: its wait counts from the retry.
 - **`measure_schedule_delay=True`** — the SDK's scheduler writes `tempest_scheduled_for` (`SCHEDULED_FOR_LABEL`) with the time the schedule was due; once the send reaches the broker, the middleware records the delay into `tasks_schedule_delay_seconds{task}` and `tasks.schedule_delay_ms`. It is recorded in the process that runs the scheduler, once per firing (retries are skipped). For `cron`, the due time is the start of the matched minute (TaskIQ skips a minute the loop missed entirely instead of sending it late); for `time`, the configured datetime; for `interval`, the previous firing plus the interval, so the first firing after start carries no stamp.
 - **`QueueBacklogProbe`** — reads the broker every `interval_s` and publishes gauges into the sink: `queue.backlog{queue}` (not yet handed to any worker), `queue.pending{queue,group}` (handed over, not acknowledged) and `queue.oldest_age_s{queue}`. Call `probe.start()` with the queue connected and `await probe.stop()` before disconnecting; both are idempotent, and a failing read is logged without stopping the loop.
+
+!!! tip "The queue growing over the last 30 minutes"
+    The gauge keeps only the size right now. To see the curve, use a `RedisLatencyStore(redis, gauge_history_s=1800)` as the sink: every flush also keeps the reading with its time, and `await store.gauge_history("queue.backlog", labels={"queue": "taskiq"})` returns the samples oldest first. See [Short history of a gauge](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-store.md#short-history-of-a-gauge).
 
 !!! warning "Both sides need the `enable_metrics` call"
     The stamp is written by the sender. If the API enqueues without the worker's `enable_metrics(TaskMetrics(measure_wait=True))`, the message arrives unstamped and the worker records no wait for it. Make the call in the module the API, the worker and the scheduler all import.
@@ -110828,6 +110984,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.9.0] — 2026-12-23
+
+### Added
+
+- **Ranking de tasks pronto no admin** (#1184): `task_performance_area(source, *, namespace="tasks", hours=24, top=10, thresholds=None, title=None, slug="task-performance", locale=None, clock=None)` (em `tempest_fastapi_sdk.admin`) devolve a `MetricsArea` das tasks das últimas `hours`, com as tasks achadas por `source.keys("tasks.")` a cada abertura: execuções, taxa de erro, execuções por hora, tasks mais lentas (p95), mais executadas, com mais falhas ("Nenhuma falha" quando não há) e com maior espera na fila (`tasks.wait_ms`, com `TaskMetrics(measure_wait=True)`). `tasks.wait_ms` e `tasks.schedule_delay_ms` (constantes `TASK_WAIT_KEY_NAME` e `TASK_SCHEDULE_DELAY_KEY_NAME`) não entram como task. A fonte é o `RedisLatencyStore` ou o `LatencyRollup`; o protocolo novo `KeyedLatencyWindowSource` é o `LatencyWindowSource` com `keys(prefix)`. Testes: `tests/admin/test_observability_tasks.py` (do `TaskMetrics` ao card, no store e no rollup). Receita: `docs/recipes/admin/observability.md`, seção "Ranking de tasks".
+- **Histórico curto de gauge no `RedisLatencyStore`: a fila de tasks crescendo nos últimos minutos** (#1183). Parâmetros novos `gauge_history_s=None` e `gauge_history_max_samples=720` (`DEFAULT_GAUGE_HISTORY_MAX_SAMPLES`) no construtor: com `gauge_history_s`, cada `flush` de gauge também grava a amostra `(horário do set_gauge, valor)` da série num sorted set `<prefix>:gauge_hist:<key>:<labels>`, no mesmo script Lua do gauge, e apaga as amostras mais velhas que a janela e as que passam do teto; a chave segue o `ttl_seconds`. `gauge_history(key, *, labels=None, since=None)` devolve `GaugeSample` (`at`, `value`; tipo novo em `tempest_fastapi_sdk.metrics`) da mais antiga para a mais nova, lista vazia quando não há nada, e um store só de leitura (sem `gauge_history_s`) lê o que o worker gravou. Uma série ganha no máximo uma amostra por `flush`. Sem o parâmetro nada muda. Com o `QueueBacklogProbe` como fonte, `queue.backlog` passa a ter a curva que o #1167 pedia. Contra um Redis 7.4, 120 leituras de três séries (360 amostras, relógio real de `time.time()`) custaram 4 comandos por amostra dentro do script que já rodava e 18 752 bytes (`MEMORY USAGE`, cerca de 52 por amostra), contra cerca de 14 comandos e 24 944 bytes gravando o backlog como latência por `sink.record()`. Testes: `tests/metrics/test_redis_latency_gauge_history.py`. Receitas: `docs/recipes/latency-store.md` ("Histórico curto de um gauge") e `docs/recipes/queue-tasks/tasks-reliability.md`.
+
+### Changed
+
+- **`make_latency_router` descobre as dependências pelo store** (#1184). `dependency_names` passa a aceitar `None`, o novo padrão: o relatório lista cada `dep.<nome>` que `store.keys("dep.")` devolve a cada requisição, em ordem de nome, e uma dependência nova aparece sem mexer na lista. Com a lista explícita (inclusive vazia) o relatório é o mesmo de antes: só aqueles nomes, na ordem dada, com `count=0` para quem não tem medição. Quem não passava `dependency_names` via `dependencies: []` e passa a ver as dependências medidas. Testes: `tests/api/test_latency_router.py` (`TestDiscoveredDependencies`).
+
+### Fixed
+
+- **`QueueMetrics`, dead-letter e tracing nomeiam a fila no transporte RabbitMQ, não a routing key** (#1182). O canal caía em `raw_message.routing_key`, a chave que o publicador escolheu: atrás de um exchange `topic` ou `headers`, `orders.created.0`, `.1` e `.2` viravam três séries no Prometheus (cardinalidade sem limite). Agora o canal é o nome da fila que o subscriber declarou, como o Redis já fazia com o padrão assinado: as três chaves pelo binding `orders.created.*` caem numa série só, no `TestRabbitBroker` e num RabbitMQ real (`tests/queue/test_rabbit_channel.py`, `uv run pytest tests/queue/test_rabbit_channel_live.py -m docker`). O rótulo muda também onde já era estável: exchange `direct` com binding diferente do nome da fila passa da chave (`k1`) para a fila (`q1`), e `fanout` publicado sem chave passa de `unknown` para a fila; no exchange padrão (chave = fila) nada muda. Painel ou alerta filtrando pelo `channel` antigo precisa trocar para o nome da fila; o mesmo vale para quem filtra dead-letter (`DeadLetter.task_name`), nome de span ou chave `queue.<canal>` do `MetricSink` pelo nome antigo.
 
 ## [1.8.0] — 2026-12-23
 
