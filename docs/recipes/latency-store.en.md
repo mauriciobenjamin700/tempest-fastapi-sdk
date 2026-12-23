@@ -582,7 +582,10 @@ What each piece does:
   name your auth dependency uses.
 * `make_latency_router(store, dependencies=[...])` mounts
   `GET /latency?minutes=N`: routes from the highest p95 down, the
-  dependencies you name in `dependency_names=` (read from `dep.<name>`),
+  dependencies (read from `dep.<name>`) — without `dependency_names=`,
+  every `dep.<name>` the store still holds, by name, found with
+  `store.keys("dep.")` on each request; with the list, only those, in the
+  given order and even without measurements (`count=0`) —,
   `pool_wait`, `pool_hold` and `loop_lag`. Each series carries `count`,
   `errors`, mean, p50, p95, p99, max and `worst_request_id` (the worst
   case's `request_id`, which leads to its log lines). A series without

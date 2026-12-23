@@ -99,7 +99,8 @@ class LatencyReportSchema(BaseSchema):
         routes (list[RouteLatencySchema]): One entry per route with
             measurements, highest p95 first.
         dependencies (list[DependencyLatencySchema]): One entry per
-            dependency name the router was built with, in that order.
+            dependency name the router was built with, in that order; without
+            names, one per ``dep.<name>`` key the store holds, by name.
         pool_wait (LatencySeriesSchema | None): Time waiting for a pooled
             connection, or ``None`` without measurements.
         pool_hold (LatencySeriesSchema | None): Time a connection was held,
@@ -189,7 +190,7 @@ def make_latency_router(
     allow_unauthenticated: bool = False,
     path: str = "/latency",
     tag: str = "metrics",
-    dependency_names: Sequence[str] = (),
+    dependency_names: Sequence[str] | None = None,
     request_key: str = DEFAULT_LATENCY_KEY,
     loop_lag_key: str = LOOP_LAG_REPORT_KEY,
     max_minutes: int | None = None,
@@ -217,10 +218,15 @@ def make_latency_router(
             Meant for a local run nothing else can reach.
         path (str): Path of the route.
         tag (str): OpenAPI tag of the route.
-        dependency_names (Sequence[str]): Logical names given to
+        dependency_names (Sequence[str] | None): Logical names given to
             :class:`~tempest_fastapi_sdk.metrics.DependencyMetrics`
             (``"payments"``); each becomes one entry of ``dependencies``,
-            read from ``"dep.<name>"``.
+            read from ``"dep.<name>"``, in this order and even without
+            measurements. ``None`` (default) lists the names on every
+            request with ``store.keys("dep.")``: each dependency with a
+            flushed window still in the store, sorted by name, so a new one
+            appears without touching the list. A dependency whose windows
+            are all older than ``minutes`` still shows, with ``count=0``.
         request_key (str): Key the request latency is recorded under.
         loop_lag_key (str): Key the event loop lag is recorded under.
         max_minutes (int | None): Largest ``minutes`` accepted. ``None``
@@ -258,7 +264,8 @@ def make_latency_router(
             f"max_minutes={ceiling} exceeds the store TTL ({ttl_minutes} "
             "minutes); older windows are already gone"
         )
-    names = tuple(dependency_names)
+    names = None if dependency_names is None else tuple(dependency_names)
+    family_prefix = f"{DEPENDENCY_KEY_FAMILY}."
     router = APIRouter(tags=[tag])
 
     @router.get(path, dependencies=gate, response_model=LatencyReportSchema)
@@ -281,6 +288,14 @@ def make_latency_router(
         end = datetime.now(UTC)
         start = end - timedelta(minutes=minutes)
         request_windows = await store.windows(request_key, start=start, end=end)
+        reported = (
+            names
+            if names is not None
+            else [
+                key.removeprefix(family_prefix)
+                for key in await store.keys(family_prefix)
+            ]
+        )
         dependency_entries = [
             DependencyLatencySchema.model_validate(
                 {
@@ -292,7 +307,7 @@ def make_latency_router(
                     ),
                 }
             )
-            for name in names
+            for name in reported
         ]
         return LatencyReportSchema(
             minutes=minutes,
