@@ -521,9 +521,9 @@ def test_runtime_optional_keys_match_conditional_mapper_keys() -> None:
     )
     assert KafkaKwargs.__optional_keys__ == frozenset({"client_id"})
     assert LocalStorageKwargs.__optional_keys__ == frozenset(
-        {"encryption_keys", "allow_plaintext_read", "enabled"}
+        {"encryption_keys", "allow_plaintext_read", "public_buckets", "enabled"}
     )
-    assert StorageKwargs.__optional_keys__ == frozenset({"enabled"})
+    assert StorageKwargs.__optional_keys__ == frozenset({"public_buckets", "enabled"})
 
 
 def test_settings_import_stays_free_of_optional_extras() -> None:
