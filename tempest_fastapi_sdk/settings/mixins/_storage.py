@@ -353,6 +353,38 @@ class StorageSettings(BaseAppSettings):
         ],
     )
 
+    STORAGE_PUBLIC_BUCKETS: list[str] = Field(
+        default_factory=list,
+        title="Public buckets",
+        description=(
+            "JSON list of the buckets whose files are public. A file of one "
+            "of them, served by the app (``download_response``), carries "
+            "``Cross-Origin-Resource-Policy: cross-origin`` so a page of "
+            "another site can show it, as it can the object of a public S3 "
+            "bucket. It changes response headers only: the bucket policy and "
+            "the signed local links stay as they are."
+        ),
+        examples=[[], ["images"]],
+    )
+
+    @field_validator("STORAGE_PUBLIC_BUCKETS")
+    @classmethod
+    def _check_public_buckets(cls, value: list[str]) -> list[str]:
+        """Refuse an empty bucket name.
+
+        Args:
+            value (list[str]): Bucket names.
+
+        Returns:
+            list[str]: ``value`` unchanged.
+
+        Raises:
+            ValueError: When a name is empty.
+        """
+        if any(not bucket.strip() for bucket in value):
+            raise ValueError("STORAGE_PUBLIC_BUCKETS has an empty bucket name")
+        return value
+
     @field_validator("STORAGE_BUCKET_CREDENTIALS")
     @classmethod
     def _check_bucket_credentials(
@@ -456,6 +488,8 @@ class StorageSettings(BaseAppSettings):
                 self.STORAGE_LOCAL_ENCRYPTION_KEYS
             )
             kwargs["allow_plaintext_read"] = self.STORAGE_LOCAL_ALLOW_PLAINTEXT_READ
+        if self.STORAGE_PUBLIC_BUCKETS:
+            kwargs["public_buckets"] = list(self.STORAGE_PUBLIC_BUCKETS)
         if not self.STORAGE_ENABLED:
             kwargs["enabled"] = False
         return kwargs
@@ -522,6 +556,8 @@ class StorageSettings(BaseAppSettings):
             "accel_redirect": self.STORAGE_ACCEL_REDIRECT,
             "accel_prefix": self.STORAGE_ACCEL_PREFIX,
         }
+        if self.STORAGE_PUBLIC_BUCKETS:
+            kwargs["public_buckets"] = list(self.STORAGE_PUBLIC_BUCKETS)
         if not self.STORAGE_ENABLED:
             kwargs["enabled"] = False
         return kwargs

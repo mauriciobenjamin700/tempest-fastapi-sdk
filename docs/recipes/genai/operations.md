@@ -144,6 +144,26 @@ sozinha, 660 tokens depois.
     contexto inteiro do modelo, e qualquer valor é limitado a ele (512 no
     BERT).
 
+### Escolhendo o `threshold` com os seus exemplos
+
+`ModerationResult.scores` traz o score de cada rótulo que o backend avaliou,
+sinalizado ou não. Com scores de exemplos que você rotulou,
+`choose_threshold` devolve o corte mais alto que ainda pega a fração de
+positivos que você pede:
+
+```python
+from tempest_fastapi_sdk.genai import ThresholdChoice, choose_threshold
+
+scores: list[float] = [0.91, 0.62, 0.40, 0.35, 0.08]
+labels: list[bool] = [True, True, True, False, False]
+
+choice: ThresholdChoice = choose_threshold(scores, labels, target_sensitivity=1.0)
+print(choice.threshold, choice.sensitivity, choice.specificity)
+```
+
+Saída: `0.4 1.0 1.0`. As taxas descrevem **esses** exemplos: com poucos
+positivos, o corte é uma estimativa grosseira.
+
 ## Contabilidade de uso por usuário (tabela)
 
 O `GenAIMetrics` acima responde "como está a frota agora". Ele **não**

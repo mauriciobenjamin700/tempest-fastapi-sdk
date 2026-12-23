@@ -107,6 +107,13 @@ uvx --from "optimum[onnxruntime]" optimum-cli export onnx \
 
 Then point `model_path` at the generated `.onnx`.
 
+!!! warning "A requested provider that does not load is an error"
+    With `providers=["CUDAExecutionProvider"]`, when ONNX Runtime does not
+    assign that provider to the session, `load` raises `RuntimeError` instead
+    of running on the CPU in silence. To accept the swap, pass
+    `allow_provider_fallback=True` (it becomes a log warning) and check
+    `emb.active_providers`.
+
 ## Batch concurrent inference
 
 On a GPU, one item at a time wastes the device. `BatchScheduler` coalesces

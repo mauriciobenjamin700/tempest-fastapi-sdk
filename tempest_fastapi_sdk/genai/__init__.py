@@ -61,6 +61,12 @@ if TYPE_CHECKING:
         SupportsAudioGeneration as SupportsAudioGeneration,
     )
     from tempest_fastapi_sdk.genai.batching import BatchScheduler as BatchScheduler
+    from tempest_fastapi_sdk.genai.calibration import (
+        ThresholdChoice as ThresholdChoice,
+    )
+    from tempest_fastapi_sdk.genai.calibration import (
+        choose_threshold as choose_threshold,
+    )
     from tempest_fastapi_sdk.genai.catalog import (
         EmbeddingModelEnum as EmbeddingModelEnum,
     )
@@ -140,6 +146,33 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.genai.generation_cache import (
         make_generation_key as make_generation_key,
+    )
+    from tempest_fastapi_sdk.genai.grounding import (
+        LOCATE_ANYTHING_BOXES as LOCATE_ANYTHING_BOXES,
+    )
+    from tempest_fastapi_sdk.genai.grounding import (
+        QWEN2_VL_BOXES as QWEN2_VL_BOXES,
+    )
+    from tempest_fastapi_sdk.genai.grounding import (
+        BoundingBox as BoundingBox,
+    )
+    from tempest_fastapi_sdk.genai.grounding import (
+        BoxFormat as BoxFormat,
+    )
+    from tempest_fastapi_sdk.genai.grounding import (
+        GroundingFormatError as GroundingFormatError,
+    )
+    from tempest_fastapi_sdk.genai.grounding import (
+        GroundingResult as GroundingResult,
+    )
+    from tempest_fastapi_sdk.genai.grounding import (
+        SupportsVisionChat as SupportsVisionChat,
+    )
+    from tempest_fastapi_sdk.genai.grounding import (
+        VisionLocator as VisionLocator,
+    )
+    from tempest_fastapi_sdk.genai.grounding import (
+        parse_boxes as parse_boxes,
     )
     from tempest_fastapi_sdk.genai.hardware import (
         bytes_per_param as bytes_per_param,
@@ -434,6 +467,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "auto_dtype_name": "tempest_fastapi_sdk.genai.text",
     "BaseAIUsageModel": "tempest_fastapi_sdk.genai.usage",
     "BatchScheduler": "tempest_fastapi_sdk.genai.batching",
+    "BoundingBox": "tempest_fastapi_sdk.genai.grounding",
+    "BoxFormat": "tempest_fastapi_sdk.genai.grounding",
     "build_prefix_allowed_tokens_fn": "tempest_fastapi_sdk.genai.structured",
     "build_structured_completion": "tempest_fastapi_sdk.genai.completion",
     "bytes_per_param": "tempest_fastapi_sdk.genai.hardware",
@@ -445,6 +480,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "CapacityReport": "tempest_fastapi_sdk.genai.schemas",
     "ChatStreamEvent": "tempest_fastapi_sdk.genai.tool_streaming",
     "ChatStreamingBackend": "tempest_fastapi_sdk.genai.text",
+    "choose_threshold": "tempest_fastapi_sdk.genai.calibration",
     "ClassifierModerator": "tempest_fastapi_sdk.genai.moderation",
     "cosine_similarity": "tempest_fastapi_sdk.genai.embeddings",
     "count_message_tokens": "tempest_fastapi_sdk.genai.tokens",
@@ -485,6 +521,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "GenerationStoppedError": "tempest_fastapi_sdk.genai.text",
     "GOOGLE_EFFORT_VALUES": "tempest_fastapi_sdk.genai.providers",
     "GPUInfo": "tempest_fastapi_sdk.genai.schemas",
+    "GroundingFormatError": "tempest_fastapi_sdk.genai.grounding",
+    "GroundingResult": "tempest_fastapi_sdk.genai.grounding",
     "HardwareInfo": "tempest_fastapi_sdk.genai.schemas",
     "hosted_generator": "tempest_fastapi_sdk.genai.providers",
     "HOSTED_PROVIDERS": "tempest_fastapi_sdk.genai.providers",
@@ -506,6 +544,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "is_document_part": "tempest_fastapi_sdk.genai.completion",
     "list_cached_models": "tempest_fastapi_sdk.genai.hub",
     "LoadedModel": "tempest_fastapi_sdk.genai.inventory",
+    "LOCATE_ANYTHING_BOXES": "tempest_fastapi_sdk.genai.grounding",
     "make_ai_chat_router": "tempest_fastapi_sdk.genai.pipeline",
     "make_ai_usage_model": "tempest_fastapi_sdk.genai.usage",
     "make_genai_router": "tempest_fastapi_sdk.genai.router",
@@ -536,11 +575,13 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "OpenAICompatEmbedder": "tempest_fastapi_sdk.genai.openai_compat",
     "OpenAICompatGenerator": "tempest_fastapi_sdk.genai.openai_compat",
     "OpenAICompatSpeech": "tempest_fastapi_sdk.genai.openai_compat_speech",
+    "parse_boxes": "tempest_fastapi_sdk.genai.grounding",
     "parse_structured": "tempest_fastapi_sdk.genai.structured",
     "parse_structured_list": "tempest_fastapi_sdk.genai.structured",
     "PDF_MEDIA_TYPE": "tempest_fastapi_sdk.genai.completion",
     "PrefixAllowedTokensFn": "tempest_fastapi_sdk.genai.structured",
     "probe_hardware": "tempest_fastapi_sdk.genai.hardware",
+    "QWEN2_VL_BOXES": "tempest_fastapi_sdk.genai.grounding",
     "recommend": "tempest_fastapi_sdk.genai.hardware",
     "RedisEmbeddingCache": "tempest_fastapi_sdk.genai.embeddings",
     "RedisGenerationCache": "tempest_fastapi_sdk.genai.generation_cache",
@@ -570,11 +611,13 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "SubjectUsage": "tempest_fastapi_sdk.genai.usage",
     "supports_documents": "tempest_fastapi_sdk.genai.providers",
     "SupportsAudioGeneration": "tempest_fastapi_sdk.genai.audio_generation",
+    "SupportsVisionChat": "tempest_fastapi_sdk.genai.grounding",
     "TextBackend": "tempest_fastapi_sdk.genai.text",
     "TextGenerator": "tempest_fastapi_sdk.genai.text",
     "TextModelEnum": "tempest_fastapi_sdk.genai.catalog",
     "TextToSpeechModelEnum": "tempest_fastapi_sdk.genai.catalog",
     "ThinkLevel": "tempest_fastapi_sdk.genai.ollama",
+    "ThresholdChoice": "tempest_fastapi_sdk.genai.calibration",
     "to_anthropic_document": "tempest_fastapi_sdk.genai.anthropic",
     "to_anthropic_image": "tempest_fastapi_sdk.genai.anthropic",
     "TokenEncoder": "tempest_fastapi_sdk.genai.tokens",
@@ -585,6 +628,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "TRANSCRIPTION_RESPONSE_FORMAT": "tempest_fastapi_sdk.genai.openai_compat_speech",
     "truncate_messages": "tempest_fastapi_sdk.genai.tokens",
     "UsageTotals": "tempest_fastapi_sdk.genai.usage",
+    "VisionLocator": "tempest_fastapi_sdk.genai.grounding",
     "VisionModelEnum": "tempest_fastapi_sdk.genai.catalog",
     "VisionTextGenerator": "tempest_fastapi_sdk.genai.vision_text",
 }
@@ -640,12 +684,14 @@ __all__: list[str] = [
     "DOCUMENT_PROVIDERS",
     "GOOGLE_EFFORT_VALUES",
     "HOSTED_PROVIDERS",
+    "LOCATE_ANYTHING_BOXES",
     "MODEL_PREFIXES",
     "MULTILINGUAL_E5_PREFIXES",
     "NOMIC_EMBED_TEXT_PREFIXES",
     "OPENAI_FINISH_REASONS",
     "OPENAI_MAX_TOKENS_FIELD",
     "PDF_MEDIA_TYPE",
+    "QWEN2_VL_BOXES",
     "SPEECH_RESPONSE_FORMAT",
     "STREAM_FORMAT",
     "STREAM_RESPONSE_FORMAT",
@@ -662,6 +708,8 @@ __all__: list[str] = [
     "AudioPipelineOutput",
     "BaseAIUsageModel",
     "BatchScheduler",
+    "BoundingBox",
+    "BoxFormat",
     "CachedModel",
     "CachedRevision",
     "CapacityReport",
@@ -682,6 +730,8 @@ __all__: list[str] = [
     "GenerationCache",
     "GenerationConfig",
     "GenerationStoppedError",
+    "GroundingFormatError",
+    "GroundingResult",
     "HardwareInfo",
     "HostedAPIError",
     "HostedAuthenticationError",
@@ -736,17 +786,20 @@ __all__: list[str] = [
     "StructuredTokenizer",
     "SubjectUsage",
     "SupportsAudioGeneration",
+    "SupportsVisionChat",
     "TextBackend",
     "TextGenerator",
     "TextModelEnum",
     "TextToSpeechModelEnum",
     "ThinkLevel",
+    "ThresholdChoice",
     "TokenEncoder",
     "TokenIdSequence",
     "TokenUsage",
     "Tool",
     "ToolStreamingBackend",
     "UsageTotals",
+    "VisionLocator",
     "VisionModelEnum",
     "VisionTextGenerator",
     "auto_dtype_name",
@@ -756,6 +809,7 @@ __all__: list[str] = [
     "cache_size_bytes",
     "cached_generate",
     "can_run",
+    "choose_threshold",
     "cosine_similarity",
     "count_message_tokens",
     "count_tokens",
@@ -779,6 +833,7 @@ __all__: list[str] = [
     "make_generation_key",
     "make_model_cards",
     "model_disk_bytes",
+    "parse_boxes",
     "parse_structured",
     "parse_structured_list",
     "probe_hardware",

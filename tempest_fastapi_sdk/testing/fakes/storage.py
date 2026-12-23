@@ -9,7 +9,7 @@ delete, which is what makes ``delete_all`` raise ``SubjectErasureError``.
 from __future__ import annotations
 
 import hashlib
-from collections.abc import AsyncIterator, Iterable, Mapping
+from collections.abc import AsyncIterator, Collection, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from types import MappingProxyType
@@ -72,14 +72,22 @@ class FakeObjectStorageClient(_Steerable):
         calls (list[str]): Methods that ran, in order.
     """
 
-    def __init__(self, *, default_bucket: str = DEFAULT_FAKE_BUCKET) -> None:
+    def __init__(
+        self,
+        *,
+        default_bucket: str = DEFAULT_FAKE_BUCKET,
+        public_buckets: Collection[str] = (),
+    ) -> None:
         """Start with no objects.
 
         Args:
             default_bucket (str): The bucket used when a call passes none.
+            public_buckets (Collection[str]): Buckets a download response
+                serves with ``Cross-Origin-Resource-Policy: cross-origin``.
         """
         super().__init__()
         self.default_bucket: str = default_bucket
+        self.public_buckets: frozenset[str] = frozenset(public_buckets)
         self.deleted: list[str] = []
         self._buckets: dict[str, dict[str, bytes]] = {}
         self._stored: dict[tuple[str, str], _StoredObject] = {}

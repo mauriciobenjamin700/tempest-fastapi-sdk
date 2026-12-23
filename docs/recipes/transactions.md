@@ -239,6 +239,71 @@ Blocos `transaction()` são reentrantes: o interno entra no externo e não
 commita sozinho. Só a saída do mais externo commita. Isso deixa um
 serviço chamar outro sem nenhum dos dois saber quem abriu o bloco.
 
+## Nível de isolamento
+
+No PostgreSQL, o padrão é `READ COMMITTED`: cada `SELECT` da transação tira um
+snapshot novo. Um `COUNT` seguido da página de linhas pode então responder um
+`total` que não bate com os `items`, se outra requisição escrever no meio. Peça
+`REPEATABLE READ` e as duas queries leem o mesmo snapshot:
+
+```python
+import asyncio
+
+from sqlalchemy import String
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+
+
+class VehicleModel(BaseModel):
+    """Veículo."""
+
+    __tablename__ = "isolation_doc_vehicles"
+
+    plate: Mapped[str] = mapped_column(String(8), nullable=False)
+
+
+db = AsyncDatabaseManager("sqlite+aiosqlite:///./isolation.db")
+
+
+async def main() -> None:
+    """Conta e lista no mesmo snapshot."""
+    await db.connect()
+    await db.create_tables()
+    async with db.get_session_context() as session:
+        vehicles: BaseRepository[VehicleModel] = BaseRepository(
+            session, model=VehicleModel
+        )
+        async with vehicles.transaction(isolation_level="REPEATABLE READ"):
+            total: int = await vehicles.count()
+            items: list[VehicleModel] = await vehicles.list()
+        print(total, len(items))
+    await db.disconnect()
+
+
+asyncio.run(main())
+```
+
+`transaction(session, isolation_level=...)` aceita o mesmo parâmetro. Sem ele
+(`None`, o padrão) nada muda.
+
+Três pedidos que não podem ser atendidos levantam erro em vez de serem
+ignorados:
+
+- **A sessão já está em uma transação** (`RuntimeError`): qualquer query
+  anterior na mesma sessão abre uma, inclusive a de uma dependência de
+  autenticação. Abra o bloco antes da primeira query, ou faça `commit()` antes.
+- **Bloco interno pedindo outro nível** (`RuntimeError`): repetir o nível do
+  bloco externo, ou não pedir nenhum, funciona.
+- **`"AUTOCOMMIT"` ou um nome que não é nível** (`ValueError`): com
+  `AUTOCOMMIT`, cada escrita seria confirmada sozinha.
+
+| Banco | O que acontece |
+| --- | --- |
+| PostgreSQL | o nível vale só para essa transação; a próxima, na mesma sessão, volta ao padrão. Em `REPEATABLE READ` e `SERIALIZABLE`, o servidor pode abortar a transação por conflito de escrita: trate e repita o bloco inteiro |
+| SQLite | nada é enviado: todos os níveis são aceitos, porque a transação do SQLite já é serializável. Numa engine do `AsyncDatabaseManager` em arquivo (WAL), o bloco que já leu continua vendo o mesmo snapshot |
+| Outros | o nível vai para o driver; o SDK não testa |
+
 ## Recapitulando
 
 - `transaction(session)` agrupa tudo em um `COMMIT`; o contador fica na

@@ -6557,3 +6557,14 @@ conta responde `401`. Testes: `tests/auth/test_mfa_enroll_step_up.py`,
 `tests/auth/test_credential_change_spends_links.py`,
 `tests/auth/test_webauthn_step_up.py`. Receitas: `docs/recipes/mfa.md`,
 `docs/recipes/webauthn.md`, `docs/recipes/auth-flow/recovery.md`.
+
+## Isolamento em `transaction()`, bucket público e grounding/calibração (#1135, #1154, #1155)
+
+`transaction(session, isolation_level=...)` e `repo.transaction(isolation_level=...)`
+(receita `docs/recipes/transactions.md`; no SQLite o nível não é enviado).
+`STORAGE_PUBLIC_BUCKETS` / `public_buckets=` nos clientes de storage: download de
+bucket público com CORP `cross-origin` (receita `docs/recipes/local-storage.md`).
+`genai.grounding` e `genai.calibration` re-exportam o `tempest-agents`
+(`docs/recipes/genai/vision.md` e `operations.md`). Fora do escopo:
+`public_object_url` (URL sem assinatura no backend local exigiria rota pública
+nova).

@@ -286,6 +286,69 @@ checked, because nothing reads them.
     putting the `JWT_SECRET` value in `STORAGE_LOCAL_SIGNING_SECRET` is safe:
     a link never works as a token, and the other way round.
 
+## Public × private bucket
+
+A file served by the API goes out with `Cross-Origin-Resource-Policy:
+same-site`: a page of **another site** cannot show it (a front end on
+`http://localhost:5173` does not show the photo of `https://api.example.com`).
+That is right for a private upload. A public-read S3 bucket does not send the
+header, so the same bucket would behave differently on the two backends.
+
+Declare which buckets are public:
+
+```env
+STORAGE_PUBLIC_BUCKETS=["images"]
+```
+
+`build_storage_client()`, `local_storage_kwargs()` and `storage_kwargs()` hand
+the list to the client. Building it yourself:
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.storage import LocalObjectStorageClient
+
+client: LocalObjectStorageClient = LocalObjectStorageClient(
+    "var/storage",
+    public_url="http://127.0.0.1:8000",
+    signing_secret="a-long-random-secret",
+    public_buckets=["images"],
+)
+
+
+async def main() -> None:
+    """Compare the header of a public and of a private bucket."""
+    for bucket in ("images", "documents"):
+        await client.put_object("a.txt", b"hi", bucket=bucket)
+        response = await client.download_response("a.txt", bucket=bucket)
+        print(bucket, response.headers["cross-origin-resource-policy"])
+
+
+asyncio.run(main())
+```
+
+Output:
+
+```text
+images cross-origin
+documents same-site
+```
+
+| | bucket not listed | bucket in `STORAGE_PUBLIC_BUCKETS` |
+| --- | --- | --- |
+| `Cross-Origin-Resource-Policy` | `same-site` | `cross-origin` |
+| `X-Content-Type-Options` | `nosniff` | `nosniff` |
+| `Content-Security-Policy` | `default-src 'none'; sandbox` | `default-src 'none'; sandbox` |
+
+It holds for `download_response`, `object_download_response`, the signed `GET`
+of `make_local_storage_router`, and `AsyncS3Client` when the API streams the
+file. A `headers={"Cross-Origin-Resource-Policy": ...}` of yours wins over the
+list.
+
+!!! info "The list grants nobody access"
+    It changes a response header. Who may read the file is still decided by your
+    route (or the signed link) and, on S3, by the bucket policy.
+
 ## With `SubjectObjectStorage`
 
 The local client satisfies `SubjectStorageClient`, so per-subject export and
