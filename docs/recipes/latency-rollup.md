@@ -383,7 +383,7 @@ from tempest_fastapi_sdk.metrics import (
     LatencySummaryMixin,
     RedisLatencyStore,
 )
-from tempest_fastapi_sdk.tasks import CronEnum, TaskQueue
+from tempest_fastapi_sdk.tasks import TaskQueue
 
 
 class RouteLatencyModel(BaseModel, LatencySummaryMixin):
@@ -414,16 +414,7 @@ rollup: LatencyRollup = LatencyRollup(
 tq: TaskQueue = TaskQueue.redis("redis://localhost:6379/1", resources=[db])
 
 
-@tq.cron(CronEnum.EVERY_5_MINUTES)
-async def consolidate_latency() -> int:
-    """Copia as janelas fechadas do Redis para a tabela."""
-    return await rollup.flush()
-
-
-@tq.cron(CronEnum.DAILY_MIDNIGHT)
-async def purge_latency() -> int:
-    """Apaga resumos com mais de um ano e amostras com mais de 30 dias."""
-    return await rollup.purge()
+tq.schedule_rollup(rollup)
 
 
 async def task_queue() -> AsyncIterator[TaskQueue]:
@@ -514,9 +505,12 @@ site: AdminSite = AdminSite(
 )
 ```
 
-* `@tq.cron(CronEnum.EVERY_5_MINUTES)` registra o `flush`; o
-  `tq.lifespan(scheduler=True)` roda o agendador no processo web atrás de um
-  lease no Redis, então só uma réplica consolida.
+* `tq.schedule_rollup(rollup)` registra as tasks `latency_rollup:flush`
+  (a cada 5 min) e `latency_rollup:purge` (à meia-noite UTC); ajuste com
+  `flush_cron=`, `purge_cron=` (`None` não registra o purge),
+  `cron_offset=` e `name=`, um por rollup na mesma fila. O
+  `tq.lifespan(scheduler=True)` roda o agendador no processo web atrás de
+  um lease no Redis, então só uma réplica agenda.
 * `purge()` apaga as linhas de `route_latency` cujo `window_start` passou de
   `retention_days` (o período que a linha descreve, então consolidar tarde um
   período antigo não estica a vida dele) e as de `slow_requests` cujo
@@ -596,7 +590,7 @@ Imprime:
   `async_sessionmaker` do serviço.
 * `purge()` aplica `retention_days` aos resumos e `sample_retention_days` às
   amostras; `purge_older_than` faz o mesmo para qualquer tabela.
-* Agende `flush` e `purge` com `@tq.cron` e o lease do scheduler.
+* Agende `flush` e `purge` com `tq.schedule_rollup` e o lease do scheduler.
 
 Veja também: [Latência por rota no Redis](latency-store.md),
 [Filas e tarefas](queue-tasks.md) e

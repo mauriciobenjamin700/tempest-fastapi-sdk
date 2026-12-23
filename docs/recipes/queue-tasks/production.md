@@ -39,6 +39,34 @@ taskiq scheduler src.tasks:scheduler
     (`tq.scheduler`, `scheduler.scheduler`). Daí o `broker = tq.broker`
     acima.
 
+## Consumidores mortos no Redis Streams
+
+Cada processo de worker entra no consumer group com um UUID novo, e o Redis só
+tira um consumidor com `XGROUP DELCONSUMER`. Sem limpeza, o grupo cresce a cada
+restart. O `TaskQueue.redis` limpa sozinho: ao subir o worker e a cada
+`DEFAULT_CONSUMER_CLEANUP_INTERVAL` (10 min), remove de cada stream os
+consumidores **sem mensagem pendente** e parados há mais de
+`stale_consumer_idle` (1 h).
+
+```python
+from datetime import timedelta
+
+from tempest_fastapi_sdk.tasks import TaskQueue
+
+tq: TaskQueue = TaskQueue.redis(
+    "redis://localhost:6379/0",
+    stale_consumer_idle=timedelta(hours=6),
+)
+```
+
+- Consumidor com pendência nunca é removido: o `DELCONSUMER` descartaria as
+  mensagens dele. Quem as resgata é o `XAUTOCLAIM` de um worker vivo.
+- A checagem e a remoção rodam num único script Lua.
+- Erro na limpeza é logado e o worker segue. `stale_consumer_idle=None`
+  desliga.
+- Logo depois de um deploy os consumidores antigos ainda aparecem: eles saem
+  quando passam do tempo ocioso.
+
 ## Healthcheck do worker e do scheduler
 
 O healthcheck que o `TaskQueue` já tinha (`health_check`) só pergunta se o

@@ -102,6 +102,46 @@ tq.enable_metrics(TaskMetrics(registry=registry))   # tasks_runs_total{task,stat
 
 To also send task durations to the other measurers' destination (a `MetricSink`), pass `sink=`; with `prometheus=False` they go to the sink only. See [Metric sinks](../metric-sinks.md).
 
+## Worker measurements that survive a restart
+
+Use this when the sink has to be started and stopped with the worker, like
+[`RedisLatencyStore`](../latency-store.md). The worker does not run FastAPI's
+lifespan; with `manage_sink=True`, `enable_metrics` does it instead:
+
+```python
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk.cache import AsyncRedisManager
+from tempest_fastapi_sdk.metrics import RedisLatencyStore
+from tempest_fastapi_sdk.tasks import TaskMetrics, TaskQueue
+
+redis: Redis = Redis.from_url("redis://localhost:6379/0")
+cache: AsyncRedisManager = AsyncRedisManager("redis://localhost:6379/0")
+store: RedisLatencyStore = RedisLatencyStore(redis)
+
+tq: TaskQueue = TaskQueue.redis("redis://localhost:6379/1")
+tq.enable_metrics(
+    TaskMetrics(sink=store, prometheus=False),
+    resources=[cache],
+    manage_sink=True,
+)
+```
+
+- A sink with `start` and `stop` (also inside a `FanOutSink`): the worker
+  calls `start` on startup and `stop` on shutdown. `stop` runs **before** the
+  other shutdown hooks registered so far, so the last flush happens with the
+  resources still connected, whether they came from the constructor's
+  `resources=`, from `use()` or from `enable_metrics` itself. Verified with a
+  real Redis and a `taskiq` worker stopped with `SIGTERM` right after the task
+  (`tests/tasks/test_worker_lifecycle_live.py`).
+- `resources=` are connected on startup and disconnected on shutdown. Do not
+  repeat them in `use()`, or they connect twice.
+- With the in-memory broker the "worker" is the enqueuing process, usually
+  the web application, which owns its resources: neither `resources` nor the
+  sink is touched.
+- Without `manage_sink=True` (the default), `start`/`stop` stay with you.
+  A service that already wires the sink by hand changes nothing.
+
 ## Queue wait, scheduler delay and backlog
 
 Use this when the question is "are we short of workers?" or "is the scheduler running late?". Duration alone cannot answer it: a 200 ms task that waited four minutes in the queue looks healthy on the dashboard.
@@ -136,6 +176,10 @@ probe: QueueBacklogProbe = QueueBacklogProbe(tq, sink=sink, interval_s=15)
 
 !!! note "Wall clock and skew"
     Sending and running happen in different processes (and usually different machines), so both sides read the wall clock (`time.time()`). Clock skew between the machines goes straight into the number; a negative difference is recorded as `0`. The same holds for `queue.oldest_age_s`, which compares the stream id's time (the Redis clock) with this process's clock.
+
+The probe also takes a raw TaskIQ broker
+(`QueueBacklogProbe(broker, sink=sink)`), for a service that does not use
+`TaskQueue`. It only reads the broker: no middleware is installed.
 
 What each broker answers:
 

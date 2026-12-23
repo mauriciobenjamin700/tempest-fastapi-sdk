@@ -8,11 +8,15 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
+from tempest_fastapi_sdk.metrics.sink import FanOutSink, MetricSink
+from tempest_fastapi_sdk.tasks._queue_hooks import _ResourceHook
 from tempest_fastapi_sdk.tasks._queue_support import _require_taskiq
+from tempest_fastapi_sdk.tasks.cron import CronEnum
 from tempest_fastapi_sdk.tasks.heartbeat import (
     DEFAULT_HEARTBEAT_EVERY,
     HeartbeatLoop,
@@ -31,11 +35,96 @@ if TYPE_CHECKING:
         DeadLetterSink,
         TaskMetrics,
     )
-    from tempest_fastapi_sdk.tasks.queue import Hook, LifecycleScope
+    from tempest_fastapi_sdk.tasks.queue import (
+        Hook,
+        LifecycleResource,
+        LifecycleScope,
+        Task,
+    )
     from tempest_fastapi_sdk.tasks.scheduler import AsyncTaskScheduler
 
 
 logger = logging.getLogger("tempest_fastapi_sdk.tasks")
+
+
+@runtime_checkable
+class _LifecycleSink(Protocol):
+    """A sink that buffers and has to be started and stopped."""
+
+    def start(self) -> object:
+        """Start shipping."""
+        ...
+
+    def stop(self) -> object:
+        """Ship what is left and stop."""
+        ...
+
+
+class RollupLike(Protocol):
+    """What :meth:`TaskQueue.schedule_rollup` calls on a rollup.
+
+    :class:`~tempest_fastapi_sdk.metrics.LatencyRollup` satisfies it.
+    """
+
+    def flush(self, /) -> Awaitable[int]:
+        """Consolidate the closed windows."""
+        ...
+
+    def purge(self, /) -> Awaitable[int]:
+        """Apply the retention."""
+        ...
+
+
+class _SinkHook:
+    """Call a sink's ``start`` or ``stop``, resolved when the hook fires."""
+
+    def __init__(self, sink: _LifecycleSink, name: Literal["start", "stop"]) -> None:
+        """Hold the sink and the method name.
+
+        Args:
+            sink (_LifecycleSink): The sink.
+            name (Literal["start", "stop"]): The method to call.
+        """
+        self.sink: _LifecycleSink = sink
+        self.name: Literal["start", "stop"] = name
+
+    def __call__(self) -> Awaitable[None] | None:
+        """Call the method.
+
+        Returns:
+            Awaitable[None] | None: Its coroutine, when it is async.
+        """
+        method: Callable[[], Awaitable[None] | None] = getattr(self.sink, self.name)
+        return method()
+
+
+def _lifecycle_sinks(sink: MetricSink | None) -> list[_LifecycleSink]:
+    """Return the sinks behind ``sink`` that need ``start`` / ``stop``.
+
+    Args:
+        sink (MetricSink | None): The sink of a ``TaskMetrics``.
+
+    Returns:
+        list[_LifecycleSink]: In call order; empty when none does.
+    """
+    if isinstance(sink, FanOutSink):
+        return [found for member in sink.sinks for found in _lifecycle_sinks(member)]
+    return [sink] if isinstance(sink, _LifecycleSink) else []
+
+
+def _is_in_memory(broker: AsyncBroker) -> bool:
+    """Return whether ``broker`` runs the worker inside the sender.
+
+    Args:
+        broker (AsyncBroker): The broker.
+
+    Returns:
+        bool: ``True`` for TaskIQ's ``InMemoryBroker`` itself; a subclass is
+        treated as a real transport.
+    """
+    from taskiq import InMemoryBroker
+
+    return type(broker) is InMemoryBroker
 
 
 class _TaskQueueSchedulingMixin:
@@ -63,6 +152,16 @@ class _TaskQueueSchedulingMixin:
             """Attach a lifecycle callback; see :class:`TaskQueue`."""
             ...
 
+        def cron(
+            self,
+            expr: str,
+            *,
+            cron_offset: str | timedelta | None = None,
+            name: str | None = None,
+        ) -> Callable[[Callable[[], Awaitable[int]]], Task[[], int]]:
+            """Register a periodic task; see :class:`TaskQueue`."""
+            ...
+
     def enable_retries(self, *, default_max_retries: int = 3) -> None:
         """Install TaskIQ's retry middleware so failing tasks are re-run.
 
@@ -81,15 +180,120 @@ class _TaskQueueSchedulingMixin:
             SimpleRetryMiddleware(default_retry_count=default_max_retries)
         )
 
-    def enable_metrics(self, metrics: TaskMetrics) -> None:
-        """Record Prometheus run count + duration for every task.
+    def enable_metrics(
+        self,
+        metrics: TaskMetrics,
+        *,
+        resources: Sequence[LifecycleResource] = (),
+        manage_sink: bool = False,
+    ) -> None:
+        """Record every task run, and open what the recording needs.
 
         Call it **before** :meth:`connect`.
 
+        With ``manage_sink=True``, when the sink of ``metrics`` has ``start``
+        and ``stop`` methods, as
+        :class:`~tempest_fastapi_sdk.metrics.RedisLatencyStore` does, the
+        worker calls ``start`` on startup and ``stop`` on shutdown; members
+        of a :class:`~tempest_fastapi_sdk.metrics.FanOutSink` are handled
+        one by one. ``stop`` runs before every other worker shutdown hook
+        registered so far, so the last flush happens while the resources,
+        however they were registered, are still connected.
+
+        With the in-memory broker the worker is the process that enqueues,
+        typically the web application, which owns its resources and sink:
+        neither ``resources`` nor the sink is touched there.
+
         Args:
             metrics (TaskMetrics): The metric bundle to record into.
+            resources (Sequence[LifecycleResource]): Resources the sink
+                depends on, connected on worker startup and disconnected on
+                shutdown, after the sink stopped. Do not also pass them to
+                ``resources=`` or :meth:`use`, or they are connected twice.
+            manage_sink (bool): ``True`` has the worker start and stop the
+                sink. The default leaves both to the caller, since a sink
+                already wired by hand may not tolerate a second call.
         """
         self.broker.add_middlewares(metrics.middleware())
+        if _is_in_memory(self.broker):
+            return
+        for resource in resources:
+            self._register_hook("startup", _ResourceHook(resource, "connect"), "worker")
+        for resource in reversed(resources):
+            self._register_hook(
+                "shutdown", _ResourceHook(resource, "disconnect"), "worker"
+            )
+        if not manage_sink:
+            return
+        sinks = _lifecycle_sinks(metrics.sink)
+        for sink in sinks:
+            self._register_hook("startup", _SinkHook(sink, "start"), "worker")
+        for sink in sinks:
+            self._register_shutdown_first(_SinkHook(sink, "stop"))
+
+    def _register_shutdown_first(self, handler: Hook) -> None:
+        """Run ``handler`` on worker shutdown before the hooks already there.
+
+        TaskIQ runs shutdown handlers in registration order and has no way
+        to register at the front, so the handler is appended and then moved.
+
+        Args:
+            handler (Hook): The callback.
+        """
+        from taskiq import TaskiqEvents
+
+        self._register_hook("shutdown", handler, "worker")
+        handlers = self.broker.event_handlers[TaskiqEvents.WORKER_SHUTDOWN]
+        handlers.insert(0, handlers.pop())
+
+    def schedule_rollup(
+        self,
+        rollup: RollupLike,
+        *,
+        flush_cron: str = CronEnum.EVERY_5_MINUTES,
+        purge_cron: str | None = CronEnum.DAILY_MIDNIGHT,
+        cron_offset: str | timedelta | None = None,
+        name: str = "latency_rollup",
+    ) -> None:
+        """Register the periodic tasks of a latency rollup.
+
+        Registers ``<name>:flush`` and ``<name>:purge``, which call
+        ``rollup.flush()`` and ``rollup.purge()`` in the worker. They need
+        the scheduler running, like any :meth:`cron` task, and the rollup's
+        database connected in the worker (``resources=`` or :meth:`use`).
+        Call it in the module that builds the queue, so the worker and the
+        scheduler both see the tasks.
+
+        Args:
+            rollup (RollupLike): Usually a
+                :class:`~tempest_fastapi_sdk.metrics.LatencyRollup`.
+            flush_cron (str): When to consolidate.
+            purge_cron (str | None): When to apply the retention; ``None``
+                registers no purge task.
+            cron_offset (str | timedelta | None): Timezone offset applied to
+                both expressions, as in :meth:`cron`.
+            name (str): Prefix of the two task names; give each rollup of
+                the same queue its own.
+
+        Raises:
+            ValueError: When a task named after ``name`` is already
+                registered, or an expression or offset is invalid.
+        """
+        flush_name = f"{name}:flush"
+        purge_name = f"{name}:purge"
+        for task_name in (flush_name, purge_name):
+            if self.broker.find_task(task_name) is not None:
+                raise ValueError(f"a task named {task_name!r} is already registered")
+
+        async def flush() -> int:
+            return await rollup.flush()
+
+        async def purge() -> int:
+            return await rollup.purge()
+
+        self.cron(flush_cron, cron_offset=cron_offset, name=flush_name)(flush)
+        if purge_cron is not None:
+            self.cron(purge_cron, cron_offset=cron_offset, name=purge_name)(purge)
 
     def dead_letter(
         self,

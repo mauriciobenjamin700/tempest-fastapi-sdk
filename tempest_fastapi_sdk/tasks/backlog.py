@@ -1,4 +1,4 @@
-"""Queue depth gauges for a :class:`~tempest_fastapi_sdk.tasks.TaskQueue`.
+"""Queue depth gauges for a task queue or a raw TaskIQ broker.
 
 :class:`~tempest_fastapi_sdk.tasks.TaskMetrics` says how long a call waited
 once a worker picked it up. That number only exists after the fact: while
@@ -51,6 +51,8 @@ from typing import TYPE_CHECKING, Any, Final
 from tempest_fastapi_sdk.metrics.sink import MetricSink, report_sink_failure
 
 if TYPE_CHECKING:
+    from taskiq import AsyncBroker
+
     from tempest_fastapi_sdk.tasks.queue import TaskQueue
 
 logger = logging.getLogger("tempest_fastapi_sdk.tasks.backlog")
@@ -258,7 +260,7 @@ class QueueBacklogProbe:
 
     def __init__(
         self,
-        queue: TaskQueue,
+        queue: TaskQueue | AsyncBroker,
         *,
         sink: MetricSink,
         interval_s: float = DEFAULT_BACKLOG_INTERVAL_SECONDS,
@@ -267,7 +269,9 @@ class QueueBacklogProbe:
         """Bind the probe to ``queue``.
 
         Args:
-            queue (TaskQueue): The queue whose broker is read.
+            queue (TaskQueue | AsyncBroker): The queue whose broker is read,
+                or a TaskIQ broker itself. A broker is only read: nothing is
+                added to it.
             sink (MetricSink): Receives one ``set_gauge`` per reading.
             interval_s (float): Seconds between two probes; must be
                 positive.
@@ -284,7 +288,7 @@ class QueueBacklogProbe:
         self.sink: MetricSink = sink
         self.interval_s: float = interval_s
         self._clock: Callable[[], float] = clock
-        self._read: _Reader = _reader_for(queue.broker)
+        self._read: _Reader = _reader_for(getattr(queue, "broker", queue))
         self._task: asyncio.Task[None] | None = None
 
     @property

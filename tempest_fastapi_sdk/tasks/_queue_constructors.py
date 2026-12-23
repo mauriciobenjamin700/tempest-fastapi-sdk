@@ -22,6 +22,10 @@ from tempest_fastapi_sdk.tasks._queue_support import (
     _redis_result_backend,
     _require_taskiq,
 )
+from tempest_fastapi_sdk.tasks.consumer_cleanup import (
+    DEFAULT_STALE_CONSUMER_IDLE,
+    StaleConsumerCleaner,
+)
 from tempest_fastapi_sdk.tasks.heartbeat import DEFAULT_HEARTBEAT_EVERY
 
 if TYPE_CHECKING:
@@ -94,6 +98,7 @@ class _TaskQueueConstructorsMixin:
         result_prefix: str = DEFAULT_RESULT_PREFIX,
         result_serializer: ResultSerializer = DEFAULT_RESULT_SERIALIZER,
         resources: Sequence[LifecycleResource] = (),
+        stale_consumer_idle: timedelta | None = DEFAULT_STALE_CONSUMER_IDLE,
         **options: Any,
     ) -> TaskQueue:
         """Build a Redis-backed task queue (``[tasks-redis]`` extra).
@@ -124,6 +129,14 @@ class _TaskQueueConstructorsMixin:
             resources (Sequence[LifecycleResource]): Resources the
                 worker opens on startup and closes on shutdown — see
                 :meth:`use`.
+            stale_consumer_idle (timedelta | None): The worker removes, on
+                startup and every
+                :data:`~tempest_fastapi_sdk.tasks.DEFAULT_CONSUMER_CLEANUP_INTERVAL`,
+                each consumer of the group that has nothing pending and has
+                been idle for longer than this. Without it the group keeps
+                one consumer per worker process ever started. A consumer
+                with pending messages is never removed. ``None`` turns the
+                cleanup off.
             **options (Any): Extra keyword arguments forwarded to
                 ``taskiq_redis.RedisStreamBroker``. Result-backend
                 arguments do **not** belong here: ``RedisStreamBroker``
@@ -150,7 +163,13 @@ class _TaskQueueConstructorsMixin:
             from taskiq_redis import RedisStreamBroker
         except ImportError as exc:
             raise ImportError(hint) from exc
-        broker: AsyncBroker = RedisStreamBroker(url, **options)
+        stream_broker = RedisStreamBroker(url, **options)
+        cleaner: StaleConsumerCleaner | None = (
+            None
+            if stale_consumer_idle is None
+            else StaleConsumerCleaner(stream_broker, idle=stale_consumer_idle)
+        )
+        broker: AsyncBroker = stream_broker
         result_url: str | None = (
             url if results is True else (results if isinstance(results, str) else None)
         )
@@ -164,7 +183,11 @@ class _TaskQueueConstructorsMixin:
                     result_serializer=result_serializer,
                 ),
             )
-        return cast("type[TaskQueue]", cls)(broker, resources=resources, lock_url=url)
+        queue = cast("type[TaskQueue]", cls)(broker, resources=resources, lock_url=url)
+        if cleaner is not None:
+            queue.on_startup(cleaner.start)
+            queue.on_shutdown(cleaner.stop)
+        return queue
 
     @staticmethod
     def _result_ttl(
