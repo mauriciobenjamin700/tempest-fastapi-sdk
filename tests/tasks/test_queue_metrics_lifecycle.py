@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
+from datetime import UTC, datetime, timedelta
 
+import fakeredis
 import pytest
 from taskiq import AsyncBroker, TaskiqEvents, TaskiqState
 
-from tempest_fastapi_sdk.metrics import FanOutSink, RecordingSink
+from tempest_fastapi_sdk.metrics import FanOutSink, RecordingSink, RedisLatencyStore
 from tempest_fastapi_sdk.tasks import CronEnum, TaskMetrics, TaskQueue, daily
 
 
@@ -65,7 +68,9 @@ def distributed_queue(
 async def test_sink_stops_before_any_resource_disconnects() -> None:
     log: list[str] = []
     tq = distributed_queue({"db": Resource(log, "db")})
-    tq.enable_metrics(metrics(LifecycleSink(log)), resources=[Resource(log)])
+    tq.enable_metrics(
+        metrics(LifecycleSink(log)), resources=[Resource(log)], manage_sink=True
+    )
 
     await run_worker(tq.broker)
 
@@ -83,17 +88,17 @@ async def test_every_member_of_a_fan_out_sink_is_managed() -> None:
     log: list[str] = []
     tq = distributed_queue()
     sink = FanOutSink(LifecycleSink(log, "a"), RecordingSink(), LifecycleSink(log, "b"))
-    tq.enable_metrics(TaskMetrics(sink=sink, prometheus=False))
+    tq.enable_metrics(TaskMetrics(sink=sink, prometheus=False), manage_sink=True)
 
     await run_worker(tq.broker)
 
     assert log == ["a.start", "b.start", "b.stop", "a.stop"]
 
 
-async def test_manage_sink_false_leaves_the_sink_alone() -> None:
+async def test_the_sink_is_left_alone_by_default() -> None:
     log: list[str] = []
     tq = distributed_queue()
-    tq.enable_metrics(metrics(LifecycleSink(log)), manage_sink=False)
+    tq.enable_metrics(metrics(LifecycleSink(log)))
 
     await run_worker(tq.broker)
 
@@ -103,12 +108,60 @@ async def test_manage_sink_false_leaves_the_sink_alone() -> None:
 async def test_in_memory_broker_leaves_resources_and_sink_to_the_app() -> None:
     log: list[str] = []
     tq = TaskQueue.memory()
-    tq.enable_metrics(metrics(LifecycleSink(log)), resources=[Resource(log)])
+    tq.enable_metrics(
+        metrics(LifecycleSink(log)), resources=[Resource(log)], manage_sink=True
+    )
 
     await tq.connect()
     await tq.disconnect()
 
     assert log == []
+
+
+@pytest.mark.parametrize("manage_sink", [False, True])
+async def test_hand_written_store_hooks_keep_working(manage_sink: bool) -> None:
+    redis = fakeredis.FakeAsyncRedis()
+    store = RedisLatencyStore(redis, flush_interval_s=3600)
+    loops: list[object] = []
+    running: list[bool] = []
+
+    def flush_tasks() -> list[object]:
+        return [
+            task
+            for task in asyncio.all_tasks()
+            if getattr(task.get_coro(), "__qualname__", "") == "RedisLatencyStore._run"
+            and not task.done()
+        ]
+
+    tq = distributed_queue()
+    tq.on_startup(store.start)
+
+    @tq.on_startup
+    def count() -> None:
+        loops.extend(flush_tasks())
+
+    tq.enable_metrics(
+        TaskMetrics(sink=store, prometheus=False), manage_sink=manage_sink
+    )
+
+    @tq.on_startup
+    def count_again() -> None:
+        running.append(len(flush_tasks()) == 1)
+        store.record("tasks.work", 5.0)
+
+    tq.on_shutdown(store.stop)
+
+    await run_worker(tq.broker)
+
+    assert len(loops) == 1
+    assert running == [True]
+    assert flush_tasks() == []
+    summary = await store.summarize(
+        "tasks.work",
+        start=datetime.now(UTC) - timedelta(minutes=5),
+        end=datetime.now(UTC) + timedelta(minutes=5),
+    )
+    assert summary.count == 1
 
 
 class FakeRollup:

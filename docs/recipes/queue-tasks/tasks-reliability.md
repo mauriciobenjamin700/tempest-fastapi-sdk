@@ -104,7 +104,7 @@ Para a duração das tasks ir também para o destino dos outros medidores (um `M
 
 Use quando o sink precisa ser ligado e desligado junto com o worker, como o
 [`RedisLatencyStore`](../latency-store.md). O worker não roda o lifespan do
-FastAPI; o `enable_metrics` faz isso por ele:
+FastAPI; com `manage_sink=True` o `enable_metrics` faz isso por ele:
 
 ```python
 from redis.asyncio import Redis
@@ -121,6 +121,7 @@ tq: TaskQueue = TaskQueue.redis("redis://localhost:6379/1")
 tq.enable_metrics(
     TaskMetrics(sink=store, prometheus=False),
     resources=[cache],
+    manage_sink=True,
 )
 ```
 
@@ -136,7 +137,8 @@ tq.enable_metrics(
 - Com o broker em memória, o "worker" é o processo que enfileira, normalmente
   a aplicação web, que já é dona dos recursos dela: nem `resources` nem o sink
   são tocados.
-- `manage_sink=False` deixa o `start`/`stop` por sua conta.
+- Sem `manage_sink=True` (padrão), o `start`/`stop` continua por sua conta.
+  Quem já liga o sink à mão não precisa mudar nada.
 
 ## Espera na fila, atraso do scheduler e backlog
 

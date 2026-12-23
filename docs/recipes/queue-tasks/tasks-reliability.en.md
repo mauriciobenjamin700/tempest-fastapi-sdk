@@ -106,7 +106,7 @@ To also send task durations to the other measurers' destination (a `MetricSink`)
 
 Use this when the sink has to be started and stopped with the worker, like
 [`RedisLatencyStore`](../latency-store.md). The worker does not run FastAPI's
-lifespan; `enable_metrics` does it instead:
+lifespan; with `manage_sink=True`, `enable_metrics` does it instead:
 
 ```python
 from redis.asyncio import Redis
@@ -123,6 +123,7 @@ tq: TaskQueue = TaskQueue.redis("redis://localhost:6379/1")
 tq.enable_metrics(
     TaskMetrics(sink=store, prometheus=False),
     resources=[cache],
+    manage_sink=True,
 )
 ```
 
@@ -138,7 +139,8 @@ tq.enable_metrics(
 - With the in-memory broker the "worker" is the enqueuing process, usually
   the web application, which owns its resources: neither `resources` nor the
   sink is touched.
-- `manage_sink=False` leaves `start`/`stop` to you.
+- Without `manage_sink=True` (the default), `start`/`stop` stay with you.
+  A service that already wires the sink by hand changes nothing.
 
 ## Queue wait, scheduler delay and backlog
 

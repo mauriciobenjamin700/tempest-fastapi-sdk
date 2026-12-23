@@ -185,13 +185,14 @@ class _TaskQueueSchedulingMixin:
         metrics: TaskMetrics,
         *,
         resources: Sequence[LifecycleResource] = (),
-        manage_sink: bool = True,
+        manage_sink: bool = False,
     ) -> None:
         """Record every task run, and open what the recording needs.
 
         Call it **before** :meth:`connect`.
 
-        When the sink of ``metrics`` has ``start`` and ``stop`` methods, as
+        With ``manage_sink=True``, when the sink of ``metrics`` has ``start``
+        and ``stop`` methods, as
         :class:`~tempest_fastapi_sdk.metrics.RedisLatencyStore` does, the
         worker calls ``start`` on startup and ``stop`` on shutdown; members
         of a :class:`~tempest_fastapi_sdk.metrics.FanOutSink` are handled
@@ -209,8 +210,9 @@ class _TaskQueueSchedulingMixin:
                 depends on, connected on worker startup and disconnected on
                 shutdown, after the sink stopped. Do not also pass them to
                 ``resources=`` or :meth:`use`, or they are connected twice.
-            manage_sink (bool): ``False`` leaves the sink's ``start`` and
-                ``stop`` to the caller.
+            manage_sink (bool): ``True`` has the worker start and stop the
+                sink. The default leaves both to the caller, since a sink
+                already wired by hand may not tolerate a second call.
         """
         self.broker.add_middlewares(metrics.middleware())
         if _is_in_memory(self.broker):

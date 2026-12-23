@@ -62,7 +62,7 @@ class Resource:
 tq = TaskQueue.redis(url, stale_consumer_idle=timedelta(seconds=1))
 store = RedisLatencyStore(client, flush_interval_s=3600)
 tq.enable_metrics(
-    TaskMetrics(sink=store, prometheus=False), resources=[Resource()]
+    TaskMetrics(sink=store, prometheus=False), resources=[Resource()], manage_sink=True
 )
 
 
