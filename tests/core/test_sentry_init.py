@@ -10,6 +10,7 @@ test opens a socket.
 
 from __future__ import annotations
 
+import inspect
 import json
 import logging
 import os
@@ -21,6 +22,7 @@ from typing import Any
 
 import pytest
 import sentry_sdk
+from sentry_sdk.consts import ClientConstructor
 from sentry_sdk.integrations.fastapi import FastApiIntegration
 from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.integrations.starlette import StarletteIntegration
@@ -523,3 +525,75 @@ class TestEndToEnd:
 
         major = int(sentry_sdk.VERSION.split(".")[0])
         assert len(report["events"]) == (0 if major >= 3 else 2)
+
+
+def _structured_logs_script(*, structured_logs: bool) -> str:
+    """Build a script that counts the Sentry Logs one process ships.
+
+    Args:
+        structured_logs (bool): Passed to :func:`init_sentry`.
+
+    Returns:
+        str: A script printing the JSON list of shipped log bodies.
+    """
+    return textwrap.dedent(
+        f"""
+        import json, logging
+        import sentry_sdk
+        from sentry_sdk.transport import Transport
+
+        from tempest_fastapi_sdk.core import init_sentry
+        from tempest_fastapi_sdk.settings import BaseAppSettings, SentrySettings
+
+        class Settings(SentrySettings, BaseAppSettings):
+            pass
+
+        bodies = []
+
+        class Memory(Transport):
+            def capture_envelope(self, envelope):
+                for item in envelope.items:
+                    if item.type == "log":
+                        for log in item.payload.json["items"]:
+                            bodies.append(log["body"])
+
+        init_sentry(
+            Settings(_env_file=None, SENTRY_DSN="{DSN}"),
+            component="worker",
+            structured_logs={structured_logs},
+            transport=Memory,
+            default_integrations=False,
+        )
+        logging.getLogger().setLevel(logging.INFO)
+        logging.getLogger("app").info("from stdlib")
+        logging.getLogger("app").error("stdlib error")
+        sentry_sdk.logger.info("structured token=abc123")
+        sentry_sdk.flush()
+        print(json.dumps(bodies))
+        """
+    )
+
+
+@pytest.mark.parametrize("structured_logs", [True, False])
+def test_structured_logs_ship_only_the_sentry_logger(structured_logs: bool) -> None:
+    """``sentry_sdk.logger`` ships redacted; the stdlib never does (#1138).
+
+    Only 2.x has a switch: 3.x ships ``sentry_sdk.logger`` with either value.
+    """
+    has_switch = (
+        "enable_logs" in inspect.signature(ClientConstructor.__init__).parameters
+    )
+    expected: list[str] = (
+        [] if has_switch and not structured_logs else ["structured token=[Filtered]"]
+    )
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            _structured_logs_script(structured_logs=structured_logs),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert json.loads(result.stdout.strip().splitlines()[-1]) == expected
