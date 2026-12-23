@@ -11,12 +11,15 @@ worker processes, and :func:`summarize_windows` /
 :func:`estimate_percentile` turn its :class:`LatencyWindow` objects into a
 :class:`LatencySummary`. :class:`LatencyRollup` consolidates closed windows
 into a table built on :class:`LatencySummaryMixin` and applies the
-retention. The package imports without any extra.
+retention. :class:`HostResourceProbe`, :class:`ProcessResourceProbe` and
+:class:`RedisInfoProbe` sample the machine, one process and a Redis server on
+a timer. The package imports without any extra.
 
-The rollup names load on first access (PEP 562) through :func:`__getattr__`,
+The rollup and probe names load on first access (PEP 562) through :func:`__getattr__`,
 because :mod:`tempest_fastapi_sdk.metrics.rollup` imports SQLAlchemy and
 ``tempest_fastapi_sdk.core`` imports this package for ``timed``: the AI core,
-which must import without SQLAlchemy, reaches it that way. Type checkers read
+which must import without SQLAlchemy, reaches it that way. The probes import
+``psutil`` when it is installed, so they wait too. Type checkers read
 those names from the ``TYPE_CHECKING`` block.
 """
 
@@ -126,6 +129,48 @@ from tempest_fastapi_sdk.metrics.sink import (
 )
 
 if TYPE_CHECKING:
+    from tempest_fastapi_sdk.metrics.probes import (
+        DEFAULT_HOST_INTERVAL_SECONDS as DEFAULT_HOST_INTERVAL_SECONDS,
+    )
+    from tempest_fastapi_sdk.metrics.probes import (
+        DEFAULT_PROCESS_INTERVAL_SECONDS as DEFAULT_PROCESS_INTERVAL_SECONDS,
+    )
+    from tempest_fastapi_sdk.metrics.probes import (
+        DEFAULT_REDIS_INFO_FIELDS as DEFAULT_REDIS_INFO_FIELDS,
+    )
+    from tempest_fastapi_sdk.metrics.probes import (
+        DEFAULT_REDIS_INFO_INTERVAL_SECONDS as DEFAULT_REDIS_INFO_INTERVAL_SECONDS,
+    )
+    from tempest_fastapi_sdk.metrics.probes import (
+        HOST_CPU_KEY as HOST_CPU_KEY,
+    )
+    from tempest_fastapi_sdk.metrics.probes import (
+        HOST_DISK_KEY as HOST_DISK_KEY,
+    )
+    from tempest_fastapi_sdk.metrics.probes import (
+        HOST_MEMORY_KEY as HOST_MEMORY_KEY,
+    )
+    from tempest_fastapi_sdk.metrics.probes import (
+        PROCESS_CPU_KEY as PROCESS_CPU_KEY,
+    )
+    from tempest_fastapi_sdk.metrics.probes import (
+        PROCESS_RSS_KEY as PROCESS_RSS_KEY,
+    )
+    from tempest_fastapi_sdk.metrics.probes import (
+        HostResourceProbe as HostResourceProbe,
+    )
+    from tempest_fastapi_sdk.metrics.probes import (
+        ProcessResourceProbe as ProcessResourceProbe,
+    )
+    from tempest_fastapi_sdk.metrics.probes import (
+        RedisInfoClient as RedisInfoClient,
+    )
+    from tempest_fastapi_sdk.metrics.probes import (
+        RedisInfoFieldEnum as RedisInfoFieldEnum,
+    )
+    from tempest_fastapi_sdk.metrics.probes import (
+        RedisInfoProbe as RedisInfoProbe,
+    )
     from tempest_fastapi_sdk.metrics.rollup import (
         LATENCY_KEY_MAX_LENGTH as LATENCY_KEY_MAX_LENGTH,
     )
@@ -152,13 +197,27 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "LatencyRollup": "tempest_fastapi_sdk.metrics.rollup",
     "LatencySummaryMixin": "tempest_fastapi_sdk.metrics.rollup",
     "canonical_labels_hash": "tempest_fastapi_sdk.metrics.rollup",
+    "DEFAULT_HOST_INTERVAL_SECONDS": "tempest_fastapi_sdk.metrics.probes",
+    "DEFAULT_PROCESS_INTERVAL_SECONDS": "tempest_fastapi_sdk.metrics.probes",
+    "DEFAULT_REDIS_INFO_FIELDS": "tempest_fastapi_sdk.metrics.probes",
+    "DEFAULT_REDIS_INFO_INTERVAL_SECONDS": "tempest_fastapi_sdk.metrics.probes",
+    "HOST_CPU_KEY": "tempest_fastapi_sdk.metrics.probes",
+    "HOST_DISK_KEY": "tempest_fastapi_sdk.metrics.probes",
+    "HOST_MEMORY_KEY": "tempest_fastapi_sdk.metrics.probes",
+    "PROCESS_CPU_KEY": "tempest_fastapi_sdk.metrics.probes",
+    "PROCESS_RSS_KEY": "tempest_fastapi_sdk.metrics.probes",
+    "HostResourceProbe": "tempest_fastapi_sdk.metrics.probes",
+    "ProcessResourceProbe": "tempest_fastapi_sdk.metrics.probes",
+    "RedisInfoClient": "tempest_fastapi_sdk.metrics.probes",
+    "RedisInfoFieldEnum": "tempest_fastapi_sdk.metrics.probes",
+    "RedisInfoProbe": "tempest_fastapi_sdk.metrics.probes",
 }
 """Exported name -> submodule that defines it, for :func:`__getattr__`."""
 
 if not TYPE_CHECKING:
 
     def __getattr__(name: str) -> Any:
-        """Import a rollup name on first access and cache it.
+        """Import a rollup or probe name on first access and cache it.
 
         Args:
             name (str): The attribute being looked up.
@@ -171,13 +230,22 @@ if not TYPE_CHECKING:
 
 
 __all__: list[str] = [
+    "DEFAULT_HOST_INTERVAL_SECONDS",
     "DEFAULT_LATENCY_BUCKETS_MS",
+    "DEFAULT_PROCESS_INTERVAL_SECONDS",
+    "DEFAULT_REDIS_INFO_FIELDS",
+    "DEFAULT_REDIS_INFO_INTERVAL_SECONDS",
     "DEPENDENCY_KEY_FAMILY",
     "EXEMPLAR_MAX_CHARS",
+    "HOST_CPU_KEY",
+    "HOST_DISK_KEY",
+    "HOST_MEMORY_KEY",
     "INF_BUCKET_LABEL",
     "LATENCY_KEY_MAX_LENGTH",
     "NO_STATUS_CLASS",
     "OUTCOME_LABEL",
+    "PROCESS_CPU_KEY",
+    "PROCESS_RSS_KEY",
     "READ_PARTITION_ROWS",
     "SINK_LOGGER_NAME",
     "THREAD_MERGE_MIN_WINDOWS",
@@ -187,6 +255,7 @@ __all__: list[str] = [
     "FanOutSink",
     "GaugeReading",
     "GaugeRecord",
+    "HostResourceProbe",
     "LatencyPoint",
     "LatencyRedisClient",
     "LatencyRollup",
@@ -197,8 +266,12 @@ __all__: list[str] = [
     "MetricRecord",
     "MetricSink",
     "PerformanceMetrics",
+    "ProcessResourceProbe",
     "PrometheusSink",
     "RecordingSink",
+    "RedisInfoClient",
+    "RedisInfoFieldEnum",
+    "RedisInfoProbe",
     "RedisLatencyStore",
     "UnrolledWindow",
     "bucket_label",

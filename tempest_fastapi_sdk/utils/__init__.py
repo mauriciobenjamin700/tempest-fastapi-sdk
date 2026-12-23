@@ -252,6 +252,10 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.utils.metrics import MemoryMetrics as MemoryMetrics
     from tempest_fastapi_sdk.utils.metrics import MemoryMetricsDict as MemoryMetricsDict
     from tempest_fastapi_sdk.utils.metrics import MetricsUtils as MetricsUtils
+    from tempest_fastapi_sdk.utils.metrics import ProcessMetrics as ProcessMetrics
+    from tempest_fastapi_sdk.utils.metrics import (
+        ProcessMetricsDict as ProcessMetricsDict,
+    )
     from tempest_fastapi_sdk.utils.metrics import SystemMetrics as SystemMetrics
     from tempest_fastapi_sdk.utils.metrics import SystemMetricsDict as SystemMetricsDict
     from tempest_fastapi_sdk.utils.opaque_token import (
@@ -620,6 +624,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "GPUMetrics": "tempest_fastapi_sdk.utils.metrics",
     "MemoryMetrics": "tempest_fastapi_sdk.utils.metrics",
     "MetricsUtils": "tempest_fastapi_sdk.utils.metrics",
+    "ProcessMetrics": "tempest_fastapi_sdk.utils.metrics",
+    "ProcessMetricsDict": "tempest_fastapi_sdk.utils.metrics",
     "SystemMetrics": "tempest_fastapi_sdk.utils.metrics",
     "CPUMetricsDict": "tempest_fastapi_sdk.utils.metrics",
     "DiskMetricsDict": "tempest_fastapi_sdk.utils.metrics",
@@ -872,6 +878,8 @@ __all__: list[str] = [
     "PositiveFloatField",
     "PositiveIntField",
     "PriceField",
+    "ProcessMetrics",
+    "ProcessMetricsDict",
     "ProvisioningQrBackground",
     "ProvisioningQrKind",
     "RatingField",

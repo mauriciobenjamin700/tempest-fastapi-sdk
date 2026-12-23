@@ -49,3 +49,17 @@ Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, 
 ::: tempest_fastapi_sdk.metrics.rollup.LATENCY_KEY_MAX_LENGTH
 ::: tempest_fastapi_sdk.metrics.rollup.READ_PARTITION_ROWS
 ::: tempest_fastapi_sdk.metrics.rollup.THREAD_MERGE_MIN_WINDOWS
+::: tempest_fastapi_sdk.metrics.probes.HostResourceProbe
+::: tempest_fastapi_sdk.metrics.probes.ProcessResourceProbe
+::: tempest_fastapi_sdk.metrics.probes.RedisInfoProbe
+::: tempest_fastapi_sdk.metrics.probes.RedisInfoClient
+::: tempest_fastapi_sdk.metrics.probes.RedisInfoFieldEnum
+::: tempest_fastapi_sdk.metrics.probes.HOST_CPU_KEY
+::: tempest_fastapi_sdk.metrics.probes.HOST_MEMORY_KEY
+::: tempest_fastapi_sdk.metrics.probes.HOST_DISK_KEY
+::: tempest_fastapi_sdk.metrics.probes.PROCESS_CPU_KEY
+::: tempest_fastapi_sdk.metrics.probes.PROCESS_RSS_KEY
+::: tempest_fastapi_sdk.metrics.probes.DEFAULT_HOST_INTERVAL_SECONDS
+::: tempest_fastapi_sdk.metrics.probes.DEFAULT_PROCESS_INTERVAL_SECONDS
+::: tempest_fastapi_sdk.metrics.probes.DEFAULT_REDIS_INFO_INTERVAL_SECONDS
+::: tempest_fastapi_sdk.metrics.probes.DEFAULT_REDIS_INFO_FIELDS

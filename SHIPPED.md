@@ -6622,3 +6622,14 @@ Testes: `tests/api/test_routing.py`, `tests/api/test_latency_router.py`,
 `tests/metrics/test_dependency_per_name_layer.py`. Receitas:
 `docs/recipes/latency-store.md`, `docs/recipes/http/slow-requests.md` e
 `docs/recipes/metric-sinks.md`.
+## Sondas de recurso no `MetricSink` (#1167, #1140, #1139)
+
+`tempest_fastapi_sdk.metrics` tem `HostResourceProbe` (CPU, memória e disco
+da máquina), `ProcessResourceProbe` (CPU e RSS de um PID, rótulo `pid`) e
+`RedisInfoProbe` (campos do `INFO`, enum `RedisInfoFieldEnum`), no molde da
+`QueueBacklogProbe`, todas com `history=True` opcional que também chama
+`sink.record()` para o `LatencyRollup` guardar média e máximo.
+`MetricsUtils.process()` devolve `ProcessMetrics`. `psutil` continua vindo do
+extra `[metrics]`; nenhuma dependência nova. A `QueueBacklogProbe` não ganhou
+`history`. Testes: `tests/metrics/test_probes.py`. Receita:
+`docs/recipes/metrics.md` (#3).

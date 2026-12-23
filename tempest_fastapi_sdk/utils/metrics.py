@@ -11,9 +11,10 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import os
 from dataclasses import dataclass, field
 from functools import partial
-from typing import Any, TypedDict
+from typing import Any, ClassVar, TypedDict
 
 try:
     import psutil as _psutil
@@ -129,6 +130,108 @@ class SystemMetricsDict(TypedDict):
     memory: MemoryMetricsDict
     disks: list[DiskMetricsDict]
     gpus: list[GPUMetricsDict]
+
+
+class ProcessMetricsDict(TypedDict):
+    """Plain-dict form of :class:`ProcessMetrics`, from its ``to_dict``.
+
+    Attributes:
+        pid (int): Process id.
+        cpu_percent (float): CPU use since the previous reading; may pass 100.
+        rss_bytes (int): Resident set size.
+        vms_bytes (int): Virtual memory size.
+        num_threads (int): Threads of the process.
+        num_fds (int | None): Open file descriptors; ``None`` when the
+            platform or the permissions do not give it.
+    """
+
+    pid: int
+    cpu_percent: float
+    rss_bytes: int
+    vms_bytes: int
+    num_threads: int
+    num_fds: int | None
+
+
+@dataclass(slots=True)
+class ProcessMetrics:
+    """Resource usage of one process.
+
+    Attributes:
+        pid (int): Process id.
+        cpu_percent (float): CPU use since the previous reading of this
+            process. It is per core, as in ``top``: a process busy on two
+            cores reads about 200.
+        rss_bytes (int): Resident set size.
+        vms_bytes (int): Virtual memory size.
+        num_threads (int): Threads of the process.
+        num_fds (int | None): Open file descriptors (POSIX); ``None`` on
+            Windows or when reading them is not permitted.
+    """
+
+    pid: int
+    cpu_percent: float
+    rss_bytes: int
+    vms_bytes: int
+    num_threads: int
+    num_fds: int | None = None
+
+    def to_dict(self) -> ProcessMetricsDict:
+        """Return the metrics as a plain dict.
+
+        Returns:
+            ProcessMetricsDict: The dataclass fields.
+        """
+        return {
+            "pid": self.pid,
+            "cpu_percent": self.cpu_percent,
+            "rss_bytes": self.rss_bytes,
+            "vms_bytes": self.vms_bytes,
+            "num_threads": self.num_threads,
+            "num_fds": self.num_fds,
+        }
+
+
+def _open_process(pid: int) -> Any:
+    """Return a ``psutil.Process`` with its CPU counter already primed.
+
+    Args:
+        pid (int): The process id.
+
+    Returns:
+        Any: The ``psutil.Process``; its next ``cpu_percent`` measures from
+        now.
+    """
+    process = _require_psutil().Process(pid)
+    process.cpu_percent(interval=None)
+    return process
+
+
+def _read_process(process: Any) -> ProcessMetrics:
+    """Read one ``psutil.Process``.
+
+    Args:
+        process (Any): The ``psutil.Process``.
+
+    Returns:
+        ProcessMetrics: The reading; CPU is measured since the previous one
+        on this same object.
+    """
+    with process.oneshot():
+        memory = process.memory_info()
+        cpu = float(process.cpu_percent(interval=None))
+        threads = int(process.num_threads())
+    num_fds: int | None = None
+    with contextlib.suppress(AttributeError, _require_psutil().AccessDenied):
+        num_fds = int(process.num_fds())
+    return ProcessMetrics(
+        pid=int(process.pid),
+        cpu_percent=cpu,
+        rss_bytes=int(memory.rss),
+        vms_bytes=int(memory.vms),
+        num_threads=threads,
+        num_fds=num_fds,
+    )
 
 
 @dataclass(slots=True)
@@ -312,19 +415,59 @@ class MetricsUtils:
     via :func:`asyncio.to_thread` so they never stall the event loop
     when a longer sampling ``interval`` is requested.
 
-    Stateless — instantiation is unnecessary; every method is a
-    classmethod.
+    Instantiation is unnecessary; every method is a classmethod. The only
+    state kept between calls is one ``psutil.Process`` per PID read by
+    :meth:`process`, which is what its ``cpu_percent`` is measured against.
     """
 
+    _processes: ClassVar[dict[int, Any]] = {}
+
     @classmethod
-    def cpu(cls, *, interval: float = 0.1) -> CPUMetrics:
+    def process(cls, pid: int | None = None) -> ProcessMetrics:
+        """Sample one process, without blocking.
+
+        ``cpu_percent`` covers the time since the previous call for the same
+        PID, so the **first** call for a PID returns ``0.0``. It is per core,
+        as in ``top``, and passes 100 on a multi-core process.
+
+        Args:
+            pid (int | None): Process to read; ``None`` reads this one.
+
+        Returns:
+            ProcessMetrics: The reading.
+
+        Raises:
+            psutil.NoSuchProcess: When there is no process with that PID.
+            psutil.AccessDenied: When the operating system refuses the read.
+        """
+        target = os.getpid() if pid is None else pid
+        process = cls._processes.get(target)
+        if process is None or not process.is_running():
+            cls._processes.pop(target, None)
+            process = cls._processes[target] = _open_process(target)
+        return _read_process(process)
+
+    @classmethod
+    async def process_async(cls, pid: int | None = None) -> ProcessMetrics:
+        """Asyncio-friendly wrapper around :meth:`process`.
+
+        Args:
+            pid (int | None): Process to read; ``None`` reads this one.
+
+        Returns:
+            ProcessMetrics: The reading.
+        """
+        return await asyncio.to_thread(cls.process, pid)
+
+    @classmethod
+    def cpu(cls, *, interval: float | None = 0.1) -> CPUMetrics:
         """Sample CPU usage.
 
         Args:
-            interval (float): Sampling window in seconds. ``0`` returns
-                the cumulative measure since the previous call (which
-                is meaningless on first invocation). Defaults to a
-                short blocking sample.
+            interval (float | None): Sampling window in seconds. ``0`` or
+                ``None`` returns the measure since the previous call without
+                blocking (which is meaningless on first invocation).
+                Defaults to a short blocking sample.
 
         Returns:
             CPUMetrics: The sampled metrics.
@@ -621,5 +764,7 @@ __all__: list[str] = [
     "GPUMetrics",
     "MemoryMetrics",
     "MetricsUtils",
+    "ProcessMetrics",
+    "ProcessMetricsDict",
     "SystemMetrics",
 ]
