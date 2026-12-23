@@ -31,8 +31,9 @@ from __future__ import annotations
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import Final
+from typing import Final, get_args
 
+from sqlalchemy.engine.interfaces import IsolationLevel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 TRANSACTION_DEPTH_KEY: Final[str] = "tempest_transaction_depth"
@@ -44,6 +45,50 @@ of them holding a reference to the others. The key is a named constant
 rather than an inline literal so a reader grepping for it finds every
 use, and so a typo cannot silently create a second counter.
 """
+
+_ISOLATION_KEY: Final[str] = "tempest_transaction_isolation"
+"""Key of the level the outermost open block asked for, in ``session.info``."""
+
+_BLOCK_ISOLATION_LEVELS: Final[tuple[str, ...]] = tuple(
+    level for level in get_args(IsolationLevel) if level != "AUTOCOMMIT"
+)
+"""Levels a block accepts; ``AUTOCOMMIT`` would commit write by write."""
+
+
+async def _apply_isolation_level(session: AsyncSession, level: str) -> None:
+    """Start the transaction of ``session`` at ``level``.
+
+    On SQLite nothing is sent: its transactions are serializable already,
+    and SQLAlchemy's SQLite dialect raises ``ArgumentError`` for
+    ``REPEATABLE READ`` and ``READ COMMITTED``, so a service that runs on
+    PostgreSQL could not run its tests.
+
+    Args:
+        session (AsyncSession): A session with no transaction open.
+        level (str): One of :data:`_BLOCK_ISOLATION_LEVELS`.
+
+    Raises:
+        ValueError: When ``level`` is not one of them.
+        RuntimeError: When the session is already in a transaction, whose
+            level can no longer change.
+    """
+    if level not in _BLOCK_ISOLATION_LEVELS:
+        raise ValueError(
+            f"isolation_level must be one of {_BLOCK_ISOLATION_LEVELS}, got {level!r}"
+        )
+    if session.in_transaction():
+        raise RuntimeError(
+            "isolation_level needs a new transaction, but the session is already "
+            "in a transaction. Open the block before the first query, or commit "
+            "or roll back first."
+        )
+    if session.get_bind().dialect.name == "sqlite":
+        return
+    try:
+        await session.connection(execution_options={"isolation_level": level})
+    except BaseException:
+        await session.rollback()
+        raise
 
 
 def transaction_depth(session: AsyncSession) -> int:
@@ -76,7 +121,11 @@ def in_transaction(session: AsyncSession) -> bool:
 
 
 @asynccontextmanager
-async def transaction(session: AsyncSession) -> AsyncGenerator[AsyncSession, None]:
+async def transaction(
+    session: AsyncSession,
+    *,
+    isolation_level: IsolationLevel | None = None,
+) -> AsyncGenerator[AsyncSession, None]:
     """Group every write on ``session`` into a single commit.
 
     While the block is open, repository writes flush instead of
@@ -91,12 +140,21 @@ async def transaction(session: AsyncSession) -> AsyncGenerator[AsyncSession, Non
     Args:
         session (AsyncSession): The session to bind the block to. Every
             repository sharing this session joins the same block.
+        isolation_level (IsolationLevel | None): Level of the transaction
+            the outermost block opens, e.g. ``"REPEATABLE READ"``. ``None``
+            keeps the engine's default. The block must then be the first
+            thing the transaction does, and a nested block may only repeat
+            the level of the outermost one. ``"AUTOCOMMIT"`` is refused. On
+            SQLite every level is accepted and nothing changes.
 
     Yields:
         AsyncSession: The same session, so ``async with transaction(s) as
         session:`` reads naturally at the call site.
 
     Raises:
+        ValueError: When ``isolation_level`` is not an accepted level.
+        RuntimeError: When the level cannot be honoured: the session is
+            already in a transaction, or an open block has another level.
         BaseException: Re-raises whatever the body raised, after rolling
             back at the outermost level.
 
@@ -107,17 +165,30 @@ async def transaction(session: AsyncSession) -> AsyncGenerator[AsyncSession, Non
         when you intend to recover from it.
     """
     depth = transaction_depth(session)
+    if depth == 0:
+        if isolation_level is not None:
+            await _apply_isolation_level(session, isolation_level)
+        session.info[_ISOLATION_KEY] = isolation_level
+    elif isolation_level is not None:
+        current = session.info.get(_ISOLATION_KEY)
+        if isolation_level != current:
+            raise RuntimeError(
+                f"cannot use isolation_level={isolation_level!r}: a transaction "
+                f"is already open with isolation_level={current!r}"
+            )
     session.info[TRANSACTION_DEPTH_KEY] = depth + 1
     try:
         yield session
     except BaseException:
         session.info[TRANSACTION_DEPTH_KEY] = depth
         if depth == 0:
+            session.info.pop(_ISOLATION_KEY, None)
             await session.rollback()
         raise
     else:
         session.info[TRANSACTION_DEPTH_KEY] = depth
         if depth == 0:
+            session.info.pop(_ISOLATION_KEY, None)
             await session.commit()
 
 

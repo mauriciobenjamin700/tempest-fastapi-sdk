@@ -142,6 +142,25 @@ own, 660 tokens later.
     `window_tokens` on your own data. `window_tokens=None` uses the model's
     whole context, and any value is capped there (512 for BERT).
 
+### Picking the `threshold` from your examples
+
+`ModerationResult.scores` holds the score of every label the backend rated,
+flagged or not. With the scores of examples you labelled, `choose_threshold`
+returns the highest cut that still flags the fraction of positives you ask for:
+
+```python
+from tempest_fastapi_sdk.genai import ThresholdChoice, choose_threshold
+
+scores: list[float] = [0.91, 0.62, 0.40, 0.35, 0.08]
+labels: list[bool] = [True, True, True, False, False]
+
+choice: ThresholdChoice = choose_threshold(scores, labels, target_sensitivity=1.0)
+print(choice.threshold, choice.sensitivity, choice.specificity)
+```
+
+Output: `0.4 1.0 1.0`. The rates describe **these** examples: with few
+positives the cut is a rough estimate.
+
 ## Per-user usage accounting (a table)
 
 `GenAIMetrics` above answers "how is the fleet doing right now". It does

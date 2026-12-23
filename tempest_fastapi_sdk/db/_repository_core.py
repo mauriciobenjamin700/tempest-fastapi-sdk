@@ -24,6 +24,7 @@ from sqlalchemy import (
     inspect,
     select,
 )
+from sqlalchemy.engine.interfaces import IsolationLevel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import (
     ColumnProperty,
@@ -235,7 +236,11 @@ class _RepositoryCore(Generic[ModelType, ResponseT, PrimaryKeyT]):
             )
         await self.session.rollback()
 
-    def transaction(self) -> AbstractAsyncContextManager[AsyncSession]:
+    def transaction(
+        self,
+        *,
+        isolation_level: IsolationLevel | None = None,
+    ) -> AbstractAsyncContextManager[AsyncSession]:
         """Group every write on this session into a single commit.
 
         Sugar for
@@ -250,11 +255,16 @@ class _RepositoryCore(Generic[ModelType, ResponseT, PrimaryKeyT]):
             await items.add_all(rows)   # different repository, same block
         ```
 
+        Args:
+            isolation_level (IsolationLevel | None): Level of the
+                transaction, as in
+                :func:`~tempest_fastapi_sdk.db.transaction.transaction`.
+
         Returns:
             AbstractAsyncContextManager[AsyncSession]: The block; the
             session is yielded so it can be bound with ``as``.
         """
-        return transaction(self.session)
+        return transaction(self.session, isolation_level=isolation_level)
 
     def explain(
         self,

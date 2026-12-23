@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`transaction(..., isolation_level=)` e `BaseRepository.transaction(isolation_level=)`** (#1135). Keyword-only, padrão `None` (nada muda). No PostgreSQL o nível vale para a transação do bloco mais externo (medido no `postgres:16-alpine`: em `REPEATABLE READ`, a segunda leitura não vê o commit concorrente, e a transação seguinte volta a `read committed`; `tests/db/test_transaction_isolation.py`, classe `TestPostgres`). No SQLite todo nível é aceito e nada é enviado. Sessão que já está em transação ou bloco interno pedindo outro nível levantam `RuntimeError`; `AUTOCOMMIT` e nome que não é nível levantam `ValueError`.
+- **Bucket público no storage** (#1154): `STORAGE_PUBLIC_BUCKETS` em `StorageSettings` (lista vazia por padrão) e `public_buckets=` em `AsyncS3Client`, `BucketRoutedS3Client`, `LocalObjectStorageClient` e `FakeObjectStorageClient`. A resposta de download de um arquivo desses buckets sai com `Cross-Origin-Resource-Policy: cross-origin` em vez de `same-site`; `nosniff` e o CSP `sandbox` continuam, e um CORP passado em `headers=` vence (`tests/storage/test_public_buckets.py`). A lista muda só headers, não quem pode ler.
+- **`tempest_fastapi_sdk.genai` re-exporta os nomes novos do `tempest-agents`** (#1155): `VisionLocator`, `BoxFormat`, `BoundingBox`, `GroundingResult`, `GroundingFormatError`, `SupportsVisionChat`, `parse_boxes`, `QWEN2_VL_BOXES` e `LOCATE_ANYTHING_BOXES` (módulo `genai.grounding`); `choose_threshold` e `ThresholdChoice` (módulo `genai.calibration`). O piso `tempest-agents>=0.3.0` já os traz.
+
+  O mesmo piso mudou o `OnnxEmbedder` sem que este changelog avisasse: provider pedido em `providers=` que o ONNX Runtime não atribui à sessão faz o `load` levantar `RuntimeError`, em vez de rodar na CPU. Para aceitar o fallback, passe `allow_provider_fallback=True`.
+
 ## [1.7.1] — 2026-12-22
 
 ### Security

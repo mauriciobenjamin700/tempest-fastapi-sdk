@@ -289,6 +289,8 @@ class LocalStorageKwargs(TypedDict):
             ``STORAGE_LOCAL_ENCRYPTION_KEYS`` is non-empty.
         enabled (NotRequired[bool]): Present as ``False`` when
             ``STORAGE_ENABLED`` is off; omitted when enabled.
+        public_buckets (NotRequired[list[str]]): Public buckets
+            (``STORAGE_PUBLIC_BUCKETS``), present only when non-empty.
     """
 
     base_dir: str
@@ -300,6 +302,7 @@ class LocalStorageKwargs(TypedDict):
     encryption_keys: NotRequired[dict[str, bytes]]
     allow_plaintext_read: NotRequired[bool]
     enabled: NotRequired[bool]
+    public_buckets: NotRequired[list[str]]
 
 
 class StorageKwargs(TypedDict):
@@ -325,6 +328,8 @@ class StorageKwargs(TypedDict):
             (``STORAGE_ACCEL_PREFIX``).
         enabled (NotRequired[bool]): Present as ``False`` when
             ``STORAGE_ENABLED`` is off; omitted when enabled.
+        public_buckets (NotRequired[list[str]]): Public buckets
+            (``STORAGE_PUBLIC_BUCKETS``), present only when non-empty.
     """
 
     endpoint: str
@@ -338,6 +343,7 @@ class StorageKwargs(TypedDict):
     accel_redirect: bool
     accel_prefix: str
     enabled: NotRequired[bool]
+    public_buckets: NotRequired[list[str]]
 
 
 class AnthropicKwargs(TypedDict):

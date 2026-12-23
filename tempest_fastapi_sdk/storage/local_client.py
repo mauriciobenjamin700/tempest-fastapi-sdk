@@ -8,7 +8,8 @@ adds only ``download_response``, ``verify_link`` and
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Collection, Mapping
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from tempest_common.storage.local_client import (
@@ -70,6 +71,53 @@ class LocalObjectStorageClient(CommonLocalObjectStorageClient):
     :meth:`download_response`, :meth:`verify_link` and
     :meth:`signature_dependency`.
     """
+
+    def __init__(
+        self,
+        base_dir: Path | str,
+        *,
+        public_url: str,
+        signing_secret: str,
+        default_bucket: str = "uploads",
+        route_prefix: str = DEFAULT_LOCAL_STORAGE_ROUTE_PREFIX,
+        max_upload_bytes: int = DEFAULT_LOCAL_MAX_UPLOAD_BYTES,
+        enabled: bool = True,
+        encryption_keys: Mapping[str, bytes] | None = None,
+        allow_plaintext_read: bool = False,
+        public_buckets: Collection[str] = (),
+    ) -> None:
+        """Create the store and remember which buckets are public.
+
+        Args:
+            base_dir (Path | str): Root directory of the store.
+            public_url (str): Scheme and host where the app is reached.
+            signing_secret (str): Secret used to sign URLs.
+            default_bucket (str): Default bucket name.
+            route_prefix (str): Sub-path where signed routes are mounted.
+            max_upload_bytes (int): Maximum body size for signed uploads.
+            enabled (bool): ``False`` skips creating directories and raises
+                :class:`IntegrationDisabledError` on every operation.
+            encryption_keys (Mapping[str, bytes] | None): Optional AES-256
+                key ring for encryption at rest.
+            allow_plaintext_read (bool): Whether plaintext objects may be
+                read when ``encryption_keys`` is set.
+            public_buckets (Collection[str]): Buckets whose files
+                :meth:`download_response` serves with
+                ``Cross-Origin-Resource-Policy: cross-origin``. It changes
+                response headers only, never who may read the bucket.
+        """
+        super().__init__(
+            base_dir,
+            public_url=public_url,
+            signing_secret=signing_secret,
+            default_bucket=default_bucket,
+            route_prefix=route_prefix,
+            max_upload_bytes=max_upload_bytes,
+            enabled=enabled,
+            encryption_keys=encryption_keys,
+            allow_plaintext_read=allow_plaintext_read,
+        )
+        self.public_buckets: frozenset[str] = frozenset(public_buckets)
 
     async def download_response(
         self,

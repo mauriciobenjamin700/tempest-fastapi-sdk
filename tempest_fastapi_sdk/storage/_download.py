@@ -11,7 +11,7 @@ the store is a ``stat_object`` and a ranged ``stream_object``.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Collection
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
@@ -66,6 +66,38 @@ class DownloadableStore(Protocol):
         ...
 
 
+def _public_bucket_headers(
+    store: DownloadableStore,
+    bucket: str | None,
+    headers: dict[str, str] | None,
+) -> dict[str, str] | None:
+    """Open the resource policy of a file in one of the store's public buckets.
+
+    A store says which buckets are public in its ``public_buckets``
+    attribute; one without it has none. Only
+    ``Cross-Origin-Resource-Policy`` changes, and a value the caller passed,
+    in any casing, is kept.
+
+    Args:
+        store (DownloadableStore): Where the object lives.
+        bucket (str | None): The bucket of the call; ``None`` is the store's
+            ``default_bucket``.
+        headers (dict[str, str] | None): Headers the caller passed.
+
+    Returns:
+        dict[str, str] | None: ``headers`` unchanged, or a copy with
+        ``Cross-Origin-Resource-Policy: cross-origin``.
+    """
+    public: Collection[str] = getattr(store, "public_buckets", ())
+    target: str | None = bucket or getattr(store, "default_bucket", None)
+    if target not in public:
+        return headers
+    name = "Cross-Origin-Resource-Policy"
+    if any(header.lower() == name.lower() for header in headers or {}):
+        return headers
+    return {**(headers or {}), name: "cross-origin"}
+
+
 async def object_download_response(
     store: DownloadableStore,
     key: str,
@@ -105,7 +137,10 @@ async def object_download_response(
         headers (dict[str, str] | None): Extra response headers.
 
     Returns:
-        StreamingResponse: ``200``, ``206``, ``304`` or ``416``.
+        StreamingResponse: ``200``, ``206``, ``304`` or ``416``. A file in one
+        of the store's ``public_buckets`` carries
+        ``Cross-Origin-Resource-Policy: cross-origin`` instead of
+        ``same-site``.
     """
     from starlette.responses import StreamingResponse
 
@@ -132,7 +167,9 @@ async def object_download_response(
         or "application/octet-stream"
     )
     etag = f'"{stat.etag}"' if stat.etag else None
-    response_headers: dict[str, str] = _with_security_headers(headers)
+    response_headers: dict[str, str] = _with_security_headers(
+        _public_bucket_headers(store, bucket, headers)
+    )
     response_headers["accept-ranges"] = "bytes"
     if etag is not None:
         response_headers["etag"] = etag
