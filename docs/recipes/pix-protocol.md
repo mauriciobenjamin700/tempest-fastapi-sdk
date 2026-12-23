@@ -1076,7 +1076,7 @@ Você decide sobre `PaymentStatusEnum`, não sobre a string do provedor:
 | `CHARGED_BACK` | revertida pela instituição do pagador |
 | `IN_ANALYSIS` | retida para revisão |
 | `FAILED` | recusada |
-| `UNKNOWN` | um estado que esta versão do SDK não classifica |
+| `UNKNOWN` | um estado que esta versão do SDK não classifica, ou uma cobrança liquidada com valor pago menor que o devido (ou ilegível) |
 
 A string original não se perde: ela fica em `provider_status`, que é o que
 você põe no log e mostra no suporte.
