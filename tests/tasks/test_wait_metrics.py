@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
@@ -277,23 +278,56 @@ class TestScheduleDelay:
         assert _delays(sink) == []
 
     async def test_the_real_scheduler_loop_stamps_an_interval_task(self) -> None:
+        """TaskIQ's own loop fires the interval, and the delay is the stamp's.
+
+        Both clocks read ``time.monotonic`` shifted to the epoch, and record
+        every reading. The default ``time.time`` is the wall clock, which on
+        a WSL2 host jumps forward by seconds with no stall at all (#1181:
+        the old ``delay < 2000`` bound failed with 3585 and 3586 ms, the
+        size of the jump), and how late the loop wakes up is the runner's
+        load, not the SDK's. So the delay is checked against the readings
+        themselves: the second firing is due one interval after the first,
+        and the recorded delay is the send's reading minus that, clamped at
+        zero — exact under any load or clock jump.
+        """
+        offset = time.time() - time.monotonic()
+        fired_at: list[float] = []
+        sent_at: list[float] = []
+
+        def scheduler_clock() -> float:
+            fired_at.append(offset + time.monotonic())
+            return fired_at[-1]
+
+        def metrics_clock() -> float:
+            sent_at.append(offset + time.monotonic())
+            return sent_at[-1]
+
         sink = RecordingSink()
         broker = InMemoryBroker()
         tq = TaskQueue(broker)
         tq.enable_metrics(
-            TaskMetrics(sink=sink, prometheus=False, measure_schedule_delay=True)
+            TaskMetrics(
+                sink=sink,
+                prometheus=False,
+                measure_schedule_delay=True,
+                clock=metrics_clock,
+            )
         )
 
         @tq.interval(1, name="jobs:every_second")
         async def every_second() -> None:
             return None
 
+        scheduler = tq.scheduler
+        assert isinstance(scheduler, StampingTaskiqScheduler)
+        scheduler.clock = scheduler_clock
+
         await tq.connect()
         await tq.start_scheduler()
         try:
-            await asyncio.wait_for(_until(lambda: bool(_delays(sink))), timeout=10)
+            await asyncio.wait_for(_until(lambda: bool(_delays(sink))), timeout=30)
         finally:
             await tq.stop_scheduler()
             await tq.disconnect()
-        delay = _delays(sink)[0]
-        assert 0.0 <= delay < 2000.0
+        expected = max(0.0, sent_at[0] - (fired_at[0] + 1.0)) * 1000.0
+        assert _delays(sink)[0] == pytest.approx(expected, abs=1e-6)
