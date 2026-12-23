@@ -6,6 +6,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -19,8 +20,9 @@ from tempest_fastapi_sdk.exceptions.wallet import (
     PayoutRejectedException,
     PayoutUncertainException,
 )
+from tempest_fastapi_sdk.integrations.payment.adapters import OpenPixPayoutProvider
 from tempest_fastapi_sdk.testing.fakes import FakePayoutProvider
-from tempest_fastapi_sdk.utils import PixKeyType
+from tempest_fastapi_sdk.utils import HTTPClient, PixKeyType, RetryPolicy
 from tempest_fastapi_sdk.wallet import (
     WalletBalanceMixin,
     WalletEntryKindEnum,
@@ -282,6 +284,33 @@ class TestWithdraw:
         assert await _stored_balance(session, user_id) == 0
         assert "w-42" in caplog.text
         assert any(r.levelno == logging.CRITICAL for r in caplog.records)
+
+    @pytest.mark.parametrize("status", [408, 409, 425, 429])
+    async def test_an_openpix_4xx_that_proves_nothing_keeps_the_debit(
+        self, session: AsyncSession, status: int
+    ) -> None:
+        """Up to 1.7.1 every OpenPix ``4xx`` gave the balance back (#1160)."""
+        user_id = await _user(session)
+        service = _service(session)
+        await service.credit(user_id, 500, kind="SALE")
+        transport = httpx.MockTransport(
+            lambda _: httpx.Response(status, json={"error": "x"})
+        )
+        async with HTTPClient(
+            base_url="https://openpix.test",
+            retry_policy=RetryPolicy(max_attempts=1),
+            transport=transport,
+        ) as http:
+            with pytest.raises(PayoutUncertainException):
+                await service.withdraw(
+                    user_id,
+                    payout=OpenPixPayoutProvider(http),
+                    pix_key="ana@example.com",
+                    pix_key_type=PixKeyType.EMAIL,
+                    correlation_id="saque-1",
+                )
+
+        assert await _stored_balance(session, user_id) == 0
 
     async def test_nothing_available_is_refused_before_calling_the_provider(
         self, session: AsyncSession

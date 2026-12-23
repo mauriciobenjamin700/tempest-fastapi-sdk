@@ -32,6 +32,7 @@ from tempest_fastapi_sdk.integrations.payment.base import (
     PixPaymentEvent,
     PixRefund,
     PixRefundStatusEnum,
+    _refund_reference,
 )
 from tempest_fastapi_sdk.testing.fakes._control import _Steerable
 
@@ -216,8 +217,9 @@ class FakePixProvider(_Steerable):
 
         Raises:
             KeyError: When no charge carries that id.
-            ValueError: When ``amount_cents`` is not positive, or the charge
-                was never paid.
+            ValueError: When ``refund_reference`` is blank (it is stripped
+                first, as the adapters do), ``amount_cents`` is not positive,
+                or the charge was never paid.
             PixRefundReferenceConflictException: When the reference names a
                 refund of another amount.
             PixRefundExceedsBalanceException: When less is left than asked.
@@ -226,6 +228,7 @@ class FakePixProvider(_Steerable):
                 refund is applied first).
         """
         self._record("refund_pix_charge")
+        refund_reference = _refund_reference(refund_reference)
         if amount_cents is not None and amount_cents <= 0:
             raise ValueError(f"amount_cents must be positive: {amount_cents!r}")
         charge = self._charges[charge_id]

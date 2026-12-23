@@ -113,6 +113,8 @@ _EXPORTS: dict[str, str] = {
     "make_mercado_pago_simulation_router": "mercado_pago_simulator",
     "OpenPixPayoutProvider": "openpix",
     "OpenPixPixProvider": "openpix",
+    "PAYOUT_ALREADY_SENT_WORDS": "openpix",
+    "PAYOUT_REJECTED_HTTP_STATUSES": "openpix",
     "PAYOUT_REJECTED_STATUSES": "openpix",
     "EVENT_MAP": "openpix",
     "PROVIDER_NAME": "openpix",

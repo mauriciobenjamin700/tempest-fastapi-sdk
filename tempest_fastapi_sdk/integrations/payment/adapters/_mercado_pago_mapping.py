@@ -519,6 +519,29 @@ def _order_id(order: Mapping[str, Any]) -> str:
     return order_id
 
 
+def _paid_short(order: Mapping[str, Any], total_cents: int) -> bool:
+    """Tell whether an order's payment says less was paid than it asked.
+
+    Args:
+        order (Mapping[str, Any]): The order.
+        total_cents (int): Its ``total_amount``, in cents.
+
+    Returns:
+        bool: ``True`` when the first payment carries a ``paid_amount`` below
+        ``total_cents``, or one that cannot be read as cents — nothing then
+        says the order was covered. An order without ``paid_amount`` (every
+        unpaid one in the sandbox captures) says neither, and is ``False``.
+        The sandbox keeps ``paid_amount`` whole after a partial refund
+        (``pix_get_after_partial_refund``), so a refund does not read as a
+        short payment.
+    """
+    payment = _first_payment(order)
+    if payment.get("paid_amount") is None:
+        return False
+    paid = _optional_cents(payment, "paid_amount")
+    return paid is None or paid < total_cents
+
+
 def _to_pix_charge(order: Mapping[str, Any]) -> PixCharge:
     """Map an order onto the canonical Pix charge.
 
@@ -526,7 +549,13 @@ def _to_pix_charge(order: Mapping[str, Any]) -> PixCharge:
         order (Mapping[str, Any]): The order, as decoded.
 
     Returns:
-        PixCharge: The charge. ``raw`` is the order verbatim.
+        PixCharge: The charge. ``raw`` is the order verbatim. A paid order
+        whose payment carries a ``paid_amount`` below ``total_amount``, or
+        an unreadable one, is :attr:`PaymentStatusEnum.UNKNOWN`: the charge
+        only carries the full amount, which a settlement check would accept
+        (#1162; up to 1.7.1 it was ``PAID``). Cards are mapped by
+        :func:`_to_card_charge`, where installments make ``paid_amount``
+        differ from the price on purpose.
 
     Raises:
         ValueError: If the order has no id or no readable ``total_amount`` —
@@ -535,13 +564,17 @@ def _to_pix_charge(order: Mapping[str, Any]) -> PixCharge:
     """
     method = _payment_method(order)
     raw_status = order.get("status")
+    total_cents = _cents(order, "total_amount")
+    status = _status(order)
+    if status is PaymentStatusEnum.PAID and _paid_short(order, total_cents):
+        status = PaymentStatusEnum.UNKNOWN
     return PixCharge(
         provider=PROVIDER_NAME,
         provider_charge_id=_order_id(order),
         reference=_as_optional_str(order.get("external_reference")) or "",
-        amount_cents=_cents(order, "total_amount"),
+        amount_cents=total_cents,
         currency=_as_optional_str(order.get("currency")) or "BRL",
-        status=_status(order),
+        status=status,
         provider_status=raw_status if isinstance(raw_status, str) else "",
         br_code=_as_optional_str(method.get("qr_code")),
         qr_code_base64=_as_optional_str(method.get("qr_code_base64")),

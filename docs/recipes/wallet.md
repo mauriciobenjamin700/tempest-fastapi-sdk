@@ -294,8 +294,14 @@ payout: OpenPixPayoutProvider = OpenPixPayoutProvider(http)
 
 - O adapter manda `autoApprove: true`: cria e aprova o pagamento numa
   chamada só, sem a janela "criado, ainda não aprovado".
-- HTTP 4xx, ou pagamento `DENIED`/`FAILED`, viram
-  `PayoutRejectedException`. `CONFIRMED` vira `PayoutStatusEnum.CONFIRMED`.
+- Pagamento `DENIED`/`FAILED`, ou um status HTTP que prova a recusa
+  (`PAYOUT_REJECTED_HTTP_STATUSES`: `400`–`406`, `411`, `413`–`415`, `422`,
+  `431`), viram `PayoutRejectedException`, e a carteira devolve o saldo. O
+  resto dos `4xx` (`408`, `409`, `425`, `429`...) e um `400` cuja mensagem
+  fala de `correlationID` repetido ou pagamento duplicado sobem como
+  `httpx.HTTPStatusError`, que o `withdraw` responde como
+  `PayoutUncertainException`: o Pix pode ter saído, e o débito fica para
+  conciliação. `CONFIRMED` vira `PayoutStatusEnum.CONFIRMED`.
   `CREATED`, `APPROVED` ou um estado que o adapter não conhece viram
   `PayoutStatusEnum.PENDING`, com o valor original em `provider_status` — a
   liquidação chega depois pelos webhooks `OPENPIX:MOVEMENT_*`.

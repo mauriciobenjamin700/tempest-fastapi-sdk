@@ -169,6 +169,47 @@ async def test_a_400_is_rejected() -> None:
         await _provider(wire).transfer_to_pix_key(REQUEST)
 
 
+@pytest.mark.parametrize(
+    "status", [400, 401, 402, 403, 404, 405, 406, 411, 413, 414, 415, 422, 431]
+)
+async def test_a_status_that_proves_nothing_was_paid_is_rejected(status: int) -> None:
+    wire = _Wire(status, {"error": "Saldo insuficiente"})
+
+    with pytest.raises(PayoutRejectedException, match=str(status)):
+        await _provider(wire).transfer_to_pix_key(REQUEST)
+
+
+@pytest.mark.parametrize("status", [407, 408, 409, 410, 412, 416, 418, 425, 429, 451])
+async def test_a_4xx_that_does_not_prove_a_refusal_keeps_the_debit(status: int) -> None:
+    """``408``/``409``/``425``/``429`` do not say the payment was not made (#1160)."""
+    with pytest.raises(httpx.HTTPStatusError):
+        await _provider(_Wire(status, {"error": "x"})).transfer_to_pix_key(REQUEST)
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "correlationID already exists",
+        "Payment with this correlationID already exists",
+        "Duplicate payment",
+        "Pagamento duplicado",
+        "Este pagamento já foi criado",
+    ],
+)
+async def test_a_400_saying_the_payment_exists_keeps_the_debit(message: str) -> None:
+    """A repeated ``correlationID`` means the payment exists (#1160)."""
+    with pytest.raises(httpx.HTTPStatusError):
+        await _provider(_Wire(400, {"error": message})).transfer_to_pix_key(REQUEST)
+
+
+async def test_a_400_with_a_text_body_naming_the_correlation_keeps_the_debit() -> None:
+    def text(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, text="correlationID em uso")
+
+    with pytest.raises(httpx.HTTPStatusError):
+        await OpenPixPayoutProvider(_http(text)).transfer_to_pix_key(REQUEST)
+
+
 async def test_a_500_is_not_a_rejection() -> None:
     """The payment may exist: the wallet must keep the debit."""
     with pytest.raises(httpx.HTTPStatusError):

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import copy
 import dataclasses
-from datetime import datetime
 from typing import Any, Final
 
 import httpx
@@ -20,6 +19,12 @@ from tempest_fastapi_sdk.exceptions.payment import (
     PixRefundReferenceConflictException,
 )
 from tempest_fastapi_sdk.exceptions.wallet import PayoutRejectedException
+from tempest_fastapi_sdk.integrations.payment.adapters._openpix_mapping import (
+    _as_optional_str,
+    _paid_short,
+    _parse_datetime,
+    _webhook_cents,
+)
 from tempest_fastapi_sdk.integrations.payment.base import (
     PaymentStatusEnum,
     PayoutRequest,
@@ -31,6 +36,7 @@ from tempest_fastapi_sdk.integrations.payment.base import (
     PixPaymentEvent,
     PixRefund,
     PixRefundStatusEnum,
+    _refund_reference,
 )
 from tempest_fastapi_sdk.integrations.payment.openpix import (
     ChargePayload,
@@ -114,26 +120,6 @@ walks the generated enum and fails on a member missing here.
 """
 
 
-def _parse_datetime(value: object) -> datetime | None:
-    """Read an ISO 8601 timestamp that OpenPix types as a bare string.
-
-    Args:
-        value (object): The field as the generated model produced it.
-
-    Returns:
-        datetime | None: The parsed timestamp, or ``None`` when the field
-        is absent or does not parse. A malformed date is not worth raising
-        over here — the charge is still a charge, and refusing it would
-        turn a cosmetic field into a failed payment.
-    """
-    if not isinstance(value, str) or not value:
-        return None
-    try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-
-
 def _to_status(raw: object) -> PaymentStatusEnum:
     """Read OpenPix's status string into the canonical state.
 
@@ -157,69 +143,6 @@ def _to_status(raw: object) -> PaymentStatusEnum:
         return STATUS_MAP[ChargeStatus(raw)]
     except (KeyError, ValueError):
         return PaymentStatusEnum.UNKNOWN
-
-
-def _webhook_cents(payload: dict[str, Any], value: Any) -> int:
-    """Read a webhook charge's ``value`` into cents, or refuse the delivery.
-
-    Args:
-        payload (dict[str, Any]): The ``charge`` object, for the error
-            message — a rejected delivery is worth naming the charge it
-            was about.
-        value (Any): The ``value`` field exactly as JSON parsed it.
-
-    Returns:
-        int: The amount in cents.
-
-    The message keeps ``to_cents``'s own reason verbatim. "Not a whole
-    number of cents" and "cannot be negative" are different mistakes with
-    different fixes, and a wrapper that replaces both with one sentence
-    tells an operator only that something was wrong.
-
-    Raises:
-        ValueError: If the value cannot be read as a whole, non-negative
-            number of cents. The guard here used to be
-            ``isinstance(value, (int, float))`` with ``else 0`` — narrower
-            than :func:`to_cents`, which accepts ``str`` on purpose
-            because its documented input is a raw payload. The document
-            types ``value`` as a string in two schemas, so ``"1990"`` is a
-            body OpenPix can legitimately send, and it arrived as a charge
-            *paid for nothing*: no exception, no log, and a divergence
-            that surfaces at reconciliation rather than at the call.
-            Zero is a number a service credits; "unreadable" is not zero.
-
-    A ``value`` the delivery omits is refused with the rest rather than
-    read as ``0``: every example body in the vendored document that
-    carries a ``charge`` object carries the field too — 10 of 10,
-    measured — so its absence is not a shape the provider documents.
-
-    Refusing makes the webhook route answer non-2xx, which OpenPix
-    retries. That is the point: a delivery this SDK cannot read is worth
-    retrying, and is not worth booking as a settlement of nothing.
-    """
-    try:
-        return to_cents(value)
-    except (ValueError, TypeError) as error:
-        reference = payload.get("correlationID") or payload.get("identifier")
-        raise ValueError(
-            f"OpenPix delivered a charge whose value cannot be read as cents: "
-            f"{value!r} (correlationID={reference!r}) — {error}"
-        ) from error
-
-
-def _as_optional_str(value: object) -> str | None:
-    """Narrow a field the specification types as ``Any`` to a string.
-
-    Args:
-        value (object): The field as the generated model produced it.
-            OpenPix's specification types ``qrCodeImage``, ``globalID`` and
-            ``transactionID`` as untyped, so the generated model carries
-            ``Any``.
-
-    Returns:
-        str | None: The value when it is a non-empty string, else ``None``.
-    """
-    return value if isinstance(value, str) and value else None
 
 
 def _single_attempt(client: OpenPixClient) -> OpenPixClient:
@@ -424,7 +347,9 @@ class OpenPixPixProvider:
             charge_id (str): :attr:`PixCharge.provider_charge_id`.
             amount_cents (int | None): How much to refund; ``None`` refunds
                 what is left.
-            refund_reference (str): The refund's ``correlationID``.
+            refund_reference (str): The refund's ``correlationID``. Stripped
+                before anything else, so ``" ticket-7 "`` and ``"ticket-7"``
+                find the same refund.
 
         Returns:
             PixRefund: The refund — the existing one when the reference was
@@ -436,9 +361,11 @@ class OpenPixPixProvider:
             PixRefundReferenceConflictException: When the reference names an
                 existing refund of another amount.
             httpx.HTTPStatusError: For any non-2xx answer from OpenPix.
-            ValueError: If ``amount_cents`` is not positive, or the charge
+            ValueError: If ``refund_reference`` is blank or ``amount_cents``
+                is not positive (both before any request), or the charge
                 cannot be read.
         """
+        refund_reference = _refund_reference(refund_reference)
         if amount_cents is not None and amount_cents <= 0:
             raise ValueError(f"amount_cents must be positive: {amount_cents!r}")
         response = await self._client.get_charge(charge_id)
@@ -638,7 +565,12 @@ class OpenPixPixProvider:
         Returns:
             PixPaymentEvent: The canonical event. Its ``charge`` is filled
             only when the delivery carried a ``charge`` object; the raw body
-            is always kept.
+            is always kept. A settlement whose ``pix.value`` is below what
+            the charge asked for (``valueWithDiscount``, else ``value``), or
+            cannot be read, is :attr:`PixEventTypeEnum.UNKNOWN` with the
+            charge :attr:`PaymentStatusEnum.UNKNOWN`: ``amount_cents`` is the
+            charge's, which a settlement check would accept (#1162; up to
+            1.7.1 it was ``CHARGE_PAID``).
 
         Raises:
             TypeError: If handed something other than an
@@ -652,16 +584,23 @@ class OpenPixPixProvider:
                 f"got {type(event).__name__}."
             )
         payload = event.payload.get("charge")
+        event_type = (
+            EVENT_MAP.get(event.event, PixEventTypeEnum.UNKNOWN)
+            if event.event is not None
+            else PixEventTypeEnum.UNKNOWN
+        )
         charge: PixCharge | None = None
         if isinstance(payload, dict):
             charge = self._from_webhook_payload(payload)
+            if charge.status is PaymentStatusEnum.PAID and _paid_short(
+                payload, event.payload, charge.amount_cents
+            ):
+                charge = charge.model_copy(update={"status": PaymentStatusEnum.UNKNOWN})
+                if event_type is PixEventTypeEnum.CHARGE_PAID:
+                    event_type = PixEventTypeEnum.UNKNOWN
         return PixPaymentEvent(
             provider=PROVIDER_NAME,
-            type=(
-                EVENT_MAP.get(event.event, PixEventTypeEnum.UNKNOWN)
-                if event.event is not None
-                else PixEventTypeEnum.UNKNOWN
-            ),
+            type=event_type,
             provider_event_name=event.event_name,
             charge=charge,
             raw=event.payload,
@@ -809,6 +748,63 @@ state is treated as money possibly in flight.
 """
 
 
+PAYOUT_REJECTED_HTTP_STATUSES: Final[frozenset[int]] = frozenset(
+    {400, 401, 402, 403, 404, 405, 406, 411, 413, 414, 415, 422, 431}
+)
+"""HTTP statuses that prove the payout was refused before anything was paid.
+
+Each one is about the request itself — malformed, unauthenticated, not
+allowed, too large, not processable — so the payment was never created.
+Every other ``4xx`` propagates unchanged and the wallet keeps the debit:
+``408`` (the request was cut, maybe after it was forwarded), ``409`` (a
+conflict with the state, which may be the payment itself), ``425`` (a
+possible replay of something already sent), ``429`` (does not say nothing
+was done), and anything this list does not name. The same table as
+``tempest-rust-sdk`` 0.3.0 (decision D136).
+"""
+
+PAYOUT_ALREADY_SENT_WORDS: Final[tuple[str, ...]] = (
+    "correlation",
+    "already",
+    "duplicat",
+    "duplicad",
+    "já ",
+)
+"""Words that make a refusal read as "this payout exists already".
+
+Compared against the lowercased ``error`` field of the answer (or its text,
+when the body is not JSON). OpenPix documents only ``200`` and ``400`` on
+``POST /api/v1/payment``, and neither what it answers to a repeated
+``correlationID`` nor the text of that error, so the list errs on the side
+of keeping the debit: a ``400`` that mentions any of them is not read as a
+refusal. Ported from ``tempest-rust-sdk``'s ``ALREADY_SENT_WORDS``.
+"""
+
+
+def _payout_refused(response: httpx.Response) -> bool:
+    """Tell whether a non-2xx payout answer proves nothing was paid.
+
+    Args:
+        response (httpx.Response): OpenPix's answer.
+
+    Returns:
+        bool: ``True`` only for a status in
+        :data:`PAYOUT_REJECTED_HTTP_STATUSES` whose message does not hint,
+        through :data:`PAYOUT_ALREADY_SENT_WORDS`, that the payment exists.
+    """
+    if response.status_code not in PAYOUT_REJECTED_HTTP_STATUSES:
+        return False
+    message = response.text
+    try:
+        decoded = response.json()
+    except ValueError:
+        decoded = None
+    if isinstance(decoded, dict) and isinstance(decoded.get("error"), str):
+        message = decoded["error"]
+    lowered = message.lower()
+    return not any(word in lowered for word in PAYOUT_ALREADY_SENT_WORDS)
+
+
 class OpenPixPayoutProvider:
     """OpenPix as a :class:`~...payment.base.PayoutProvider`.
 
@@ -821,11 +817,15 @@ class OpenPixPayoutProvider:
 
     Error mapping (the contract the wallet relies on):
 
-    * HTTP 4xx, or a payment answered ``DENIED``/``FAILED`` ->
-      :class:`~tempest_fastapi_sdk.exceptions.PayoutRejectedException`;
-    * anything else that goes wrong — HTTP 5xx, timeout, connection error,
-      a body that does not validate — propagates unchanged, because the
-      payment may have been made.
+    * a status in :data:`PAYOUT_REJECTED_HTTP_STATUSES` whose message does
+      not say the payment exists, or a payment answered ``DENIED``/``FAILED``
+      -> :class:`~tempest_fastapi_sdk.exceptions.PayoutRejectedException`;
+    * anything else that goes wrong — any other ``4xx`` (``408``, ``409``,
+      ``425``, ``429``...), a ``400`` naming a repeated ``correlationID``,
+      HTTP 5xx, timeout, connection error, a body that does not validate —
+      propagates unchanged, because the payment may have been made. Up to
+      1.7.1 every ``4xx`` was a refusal, and the wallet gave back the
+      balance of a payout that may have left (#1160).
 
     Attributes:
         provider_name (str): Always ``"openpix"``.
@@ -874,8 +874,11 @@ class OpenPixPayoutProvider:
             know; the raw value stays in ``provider_status``.
 
         Raises:
-            PayoutRejectedException: On HTTP 4xx, or a ``DENIED`` /
-                ``FAILED`` payment.
+            PayoutRejectedException: On a status in
+                :data:`PAYOUT_REJECTED_HTTP_STATUSES` that does not say the
+                payment exists, or a ``DENIED`` / ``FAILED`` payment.
+            httpx.HTTPStatusError: On any other non-2xx answer: the payment
+                may exist, and the wallet keeps the debit.
         """
         body = CreatePaymentBodyPixKey(
             type=PaymentCreatePayloadPixKeyType.PIX_KEY,
@@ -891,7 +894,7 @@ class OpenPixPayoutProvider:
         try:
             response = await self._client.create_payment(body=body)
         except httpx.HTTPStatusError as exc:
-            if 400 <= exc.response.status_code < 500:
+            if _payout_refused(exc.response):
                 raise PayoutRejectedException(
                     f"OpenPix refused the payout ({exc.response.status_code})",
                 ) from exc
@@ -917,6 +920,8 @@ class OpenPixPayoutProvider:
 
 __all__: list[str] = [
     "EVENT_MAP",
+    "PAYOUT_ALREADY_SENT_WORDS",
+    "PAYOUT_REJECTED_HTTP_STATUSES",
     "PAYOUT_REJECTED_STATUSES",
     "PROVIDER_NAME",
     "REFUND_STATUS_MAP",
