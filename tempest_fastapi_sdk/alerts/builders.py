@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Final
 
 from tempest_fastapi_sdk.alerts.schemas import AlertSchema, AlertSourceEnum
 from tempest_fastapi_sdk.api.redaction import redact_database_errors
+from tempest_fastapi_sdk.api.routing import route_template
 from tempest_fastapi_sdk.core.context import get_request_id
 from tempest_fastapi_sdk.core.redaction import RedactionPolicy
 from tempest_fastapi_sdk.db.integrity import dotted_type_name
@@ -120,9 +121,7 @@ def route_of(request: Request) -> str:
     Returns:
         str: The template, or :data:`UNMATCHED_ROUTE`.
     """
-    route = request.scope.get("route")
-    path = getattr(route, "path", None)
-    return path if isinstance(path, str) and path else UNMATCHED_ROUTE
+    return route_template(request.scope) or UNMATCHED_ROUTE
 
 
 def frames_of(exc: BaseException, limit: int = ALERT_TRACEBACK_MAX_FRAMES) -> list[str]:

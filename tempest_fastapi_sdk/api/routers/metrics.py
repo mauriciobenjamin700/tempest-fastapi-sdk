@@ -23,6 +23,7 @@ from fastapi import APIRouter, Depends, Response, params
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from tempest_fastapi_sdk.api.dependencies.auth import require_x_token
+from tempest_fastapi_sdk.api.routing import route_template
 
 if TYPE_CHECKING:
     from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
@@ -187,10 +188,7 @@ class PrometheusMiddleware:
             str: The matched route's template, or ``"<unmatched>"`` when
             no route matched.
         """
-        route = scope.get("route")
-        if route is not None and hasattr(route, "path"):
-            return str(route.path)
-        return _UNMATCHED_ROUTE_LABEL
+        return route_template(scope) or _UNMATCHED_ROUTE_LABEL
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Wrap the request with counters, gauge, and latency timer.

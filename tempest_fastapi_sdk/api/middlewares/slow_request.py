@@ -49,6 +49,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from tempest_fastapi_sdk.api.middlewares._exempt import PathExemption
 from tempest_fastapi_sdk.api.middlewares.latency import UNMATCHED_ROUTE_LABEL
 from tempest_fastapi_sdk.api.middlewares.request_id import _REQUEST_ID_SCOPE_KEY
+from tempest_fastapi_sdk.api.routing import route_template
 from tempest_fastapi_sdk.core.context import get_request_id
 from tempest_fastapi_sdk.core.timing import (
     clear_layer_timings,
@@ -158,10 +159,7 @@ def _route_template(scope: Scope) -> str:
         str: The matched route's ``path`` template, or
         ``UNMATCHED_ROUTE_LABEL`` when no route matched.
     """
-    route = scope.get("route")
-    if route is not None and hasattr(route, "path"):
-        return str(route.path)
-    return UNMATCHED_ROUTE_LABEL
+    return route_template(scope) or UNMATCHED_ROUTE_LABEL
 
 
 def _is_async_callable(func: object) -> bool:

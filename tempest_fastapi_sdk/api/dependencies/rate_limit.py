@@ -36,6 +36,7 @@ from tempest_fastapi_sdk.api.middlewares.rate_limit import (
     _rate_limit_details,
     _rate_limit_headers,
 )
+from tempest_fastapi_sdk.api.routing import route_template
 from tempest_fastapi_sdk.exceptions.too_many_requests import (
     TooManyRequestsException,
 )
@@ -159,8 +160,7 @@ def _route_scope(request: Request) -> str:
     Returns:
         str: ``"<METHOD> <path template>"``.
     """
-    route = request.scope.get("route")
-    path = getattr(route, "path_format", None) or request.url.path
+    path = route_template(request.scope, path_format=True) or request.url.path
     return f"{request.method} {path}"
 
 
