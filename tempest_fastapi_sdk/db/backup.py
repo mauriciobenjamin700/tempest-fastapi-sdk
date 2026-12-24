@@ -17,7 +17,8 @@ it never shows up in ``ps`` output.
 
 :meth:`DatabaseBackup.backup_dir` archives a folder beside the dumps (local
 uploads, usually) and :meth:`DatabaseBackup.prune` deletes what is past its
-retention, both by the ``<stem>_<YYYYmmdd-HHMMSS>.<ext>`` name.
+retention, both by the ``<stem>_<YYYYmmdd-HHMMSS>.<ext>`` name. A backup only
+gets that name once it is complete.
 """
 
 from __future__ import annotations
@@ -27,6 +28,9 @@ import re
 import shutil
 import subprocess
 import tarfile
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -52,12 +56,92 @@ BACKUP_DIRECTORY: str = "backups"
 BACKUP_STAMP_FORMAT: str = "%Y%m%d-%H%M%S"
 """UTC timestamp in every default backup name, and what :meth:`prune` reads."""
 
+PARTIAL_SUFFIX: str = ".partial"
+"""Ends the name of a backup still being written, or left by a killed run."""
+
+PARTIAL_GRACE: timedelta = timedelta(days=1)
+"""How long :meth:`DatabaseBackup.prune` takes an incomplete file for a run
+that may still be writing it."""
+
 _STAMPED_NAME: re.Pattern[str] = re.compile(
     r"(?P<stem>.+)_(?P<stamp>\d{8}-\d{6})\.(?P<ext>dump|sql|sqlite|tar\.gz)"
+    rf"(?P<partial>{re.escape(PARTIAL_SUFFIX)})?"
 )
 
 
-def _open_backup_file(dest: Path) -> None:
+@dataclass(frozen=True, order=True)
+class _StoredBackup:
+    """One of a database's own files in the backup directory.
+
+    Attributes:
+        taken_at (datetime): The UTC time in the name.
+        path (Path): The file.
+        kind (str): What it is a copy of: the database, or one folder.
+        complete (bool): Whether it can be the last good copy. ``False`` for
+            an empty file and for one a run never finished.
+    """
+
+    taken_at: datetime
+    path: Path
+    kind: str
+    complete: bool
+
+
+def _label_in_name(label: str) -> str:
+    """Write a folder's label so that it holds no dot and no slash.
+
+    The dot separates the database from the folder in an archive's name, and
+    either part may hold one: with the folder's escaped, ``app.prod.uploads``
+    can only be ``uploads`` of the database ``app.prod``. Percent-encoding
+    keeps two different labels different.
+
+    Args:
+        label (str): The label, or the folder's name.
+
+    Returns:
+        str: The label with ``%``, ``.`` and ``/`` percent-encoded.
+    """
+    return label.replace("%", "%25").replace(".", "%2E").replace("/", "%2F")
+
+
+@contextmanager
+def _written_whole(dest: Path, *, overwrite: bool) -> Iterator[Path]:
+    """Yield the path to write a backup to, and name it ``dest`` at the end.
+
+    The content goes to ``<dest>.partial`` and is renamed when the block
+    succeeds: a run killed half way through leaves no file that looks like a
+    finished backup. A ``dest`` that already exists is written in place, since
+    it may be a link or a mounted file that a rename would replace.
+
+    Args:
+        dest (Path): The backup's final path.
+        overwrite (bool): Whether an existing ``dest`` may be written over.
+
+    Yields:
+        Path: Where to write, already created owner-only.
+
+    Raises:
+        FileExistsError: Without ``overwrite``, when ``dest`` exists or
+            another run is writing it.
+    """
+    if os.path.lexists(dest) and overwrite:
+        target = dest
+        _open_backup_file(target)
+    else:
+        target = dest.with_name(dest.name + PARTIAL_SUFFIX)
+        _open_backup_file(target, exclusive=not overwrite)
+    try:
+        if target != dest and not overwrite and os.path.lexists(dest):
+            raise FileExistsError(f"{dest} already exists")
+        yield target
+        if target != dest:
+            target.replace(dest)
+    except BaseException:
+        target.unlink(missing_ok=True)
+        raise
+
+
+def _open_backup_file(dest: Path, *, exclusive: bool = False) -> None:
     """Create ``dest`` empty and owner-only before anything is written.
 
     The parent directory is created with :data:`BACKUP_DIR_MODE` when
@@ -68,9 +152,14 @@ def _open_backup_file(dest: Path) -> None:
 
     Args:
         dest (Path): The backup file about to be written.
+        exclusive (bool): Refuse a file that is already there.
+
+    Raises:
+        FileExistsError: With ``exclusive``, when ``dest`` exists.
     """
     dest.parent.mkdir(parents=True, exist_ok=True, mode=BACKUP_DIR_MODE)
-    fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, BACKUP_FILE_MODE)
+    disposition = os.O_EXCL if exclusive else os.O_TRUNC
+    fd = os.open(dest, os.O_WRONLY | os.O_CREAT | disposition, BACKUP_FILE_MODE)
     os.close(fd)
     dest.chmod(BACKUP_FILE_MODE)
 
@@ -337,7 +426,10 @@ class DatabaseBackup:
             The dialect, the required tooling and the source are validated
             **before** the destination directory is created, so a failed
             backup never leaves an empty ``backups/`` behind for someone to
-            mistake for a successful run.
+            mistake for a successful run. The dump is written to
+            ``<output>.partial`` and renamed once complete, unless ``output``
+            already exists, which is written in place. A failure removes the
+            partial file.
         """
         if plain is None:
             plain = output is not None and output.suffix == ".sql"
@@ -347,30 +439,28 @@ class DatabaseBackup:
             fmt = [] if plain else ["-Fc"]
             if self.docker_container is not None:
                 prefix, conn, env = self._docker_pg("pg_dump")
-                _open_backup_file(dest)
-                _run_to_file([*prefix, *fmt, *conn], dest, env=env)
+                with _written_whole(dest, overwrite=True) as target:
+                    _run_to_file([*prefix, *fmt, *conn], target, env=env)
             else:
                 tool = _require_tool("pg_dump")
                 conn, env = self._pg_conn()
-                _open_backup_file(dest)
-                try:
-                    _run([tool, *fmt, "-f", str(dest), *conn], env=env)
-                except RuntimeError:
-                    dest.unlink(missing_ok=True)
-                    raise
+                with _written_whole(dest, overwrite=True) as target:
+                    _run([tool, *fmt, "-f", str(target), *conn], env=env)
         elif self.backend == "sqlite":
             source = self._sqlite_path()
             if not source.is_file():
                 raise RuntimeError(f"SQLite database file not found: {source}")
-            _open_backup_file(dest)
-            shutil.copyfile(source, dest)
+            with _written_whole(dest, overwrite=True) as target:
+                shutil.copyfile(source, target)
         else:
             raise UnsupportedBackupBackendError(
                 f"backup is not supported for backend {self.backend!r}."
             )
         return dest
 
-    def backup_dir(self, path: Path, output: Path | None = None) -> Path:
+    def backup_dir(
+        self, path: Path, output: Path | None = None, *, label: str | None = None
+    ) -> Path:
         """Archive a folder as ``.tar.gz`` and return the written path.
 
         For files the database only points at, such as local uploads. The
@@ -381,9 +471,14 @@ class DatabaseBackup:
         Args:
             path (Path): The folder to archive.
             output (Path | None): Destination file. When ``None``, it is
-                ``backups/<db>.<folder>_<timestamp>.tar.gz``: the database's
+                ``backups/<db>.<label>_<timestamp>.tar.gz``: the database's
                 name goes first so that :meth:`prune` recognizes its own
                 archives in a directory several services share.
+            label (str | None): What tells this folder from the others in the
+                name, and in :meth:`prune`, which keeps the last archive of
+                each label. ``None`` is the folder's name; give one when two
+                folders share it (``a/uploads`` and ``b/uploads``). A ``%``,
+                ``.`` or ``/`` in it is percent-encoded.
 
         Returns:
             Path: The path the archive was written to, created owner-only
@@ -391,28 +486,38 @@ class DatabaseBackup:
 
         Raises:
             NotADirectoryError: When ``path`` is not a folder.
-            ValueError: When the archive would be written inside the folder
-                it archives, so that each run would pack the previous ones.
+            FileExistsError: When the destination exists, which two folders
+                of the same name archived in the same second reach. Nothing
+                is overwritten.
+            ValueError: When ``label`` is blank, or the archive would be
+                written inside the folder it archives, so that each run would
+                pack the previous ones.
             OSError: When a file cannot be read, or shrinks or disappears
                 while being archived. The partial archive is removed.
         """
         if not path.is_dir():
             raise NotADirectoryError(f"not a folder: {path}")
         name = Path(os.path.abspath(path)).name
+        if label is not None and not label.strip():
+            raise ValueError("label must not be blank")
+        kind = _label_in_name(label if label is not None else name)
         stamp = utcnow().strftime(BACKUP_STAMP_FORMAT)
         dest = output or (
-            Path(BACKUP_DIRECTORY) / f"{self._stem()}.{name}_{stamp}.tar.gz"
+            Path(BACKUP_DIRECTORY) / f"{self._stem()}.{kind}_{stamp}.tar.gz"
         )
         source = path.resolve()
         if dest.resolve().is_relative_to(source):
             raise ValueError(f"{dest} is inside {path}, the folder being archived")
-        _open_backup_file(dest)
-        try:
-            with tarfile.open(dest, "w:gz") as archive:
-                archive.add(source, arcname=name)
-        except BaseException:
-            dest.unlink(missing_ok=True)
-            raise
+        if os.path.lexists(dest):
+            raise FileExistsError(
+                f"{dest} already exists; give each folder of the same name its "
+                f"own `label`"
+            )
+        with (
+            _written_whole(dest, overwrite=False) as target,
+            tarfile.open(target, "w:gz") as archive,
+        ):
+            archive.add(source, arcname=name)
         return dest
 
     def prune(
@@ -422,14 +527,18 @@ class DatabaseBackup:
 
         Only names this class writes by default are considered: dumps
         (``<db>_<timestamp>.dump`` / ``.sql`` / ``.sqlite``) and
-        :meth:`backup_dir` archives (``<db>.<folder>_<timestamp>.tar.gz``).
-        Another database's files, and anything named by hand, are never
-        touched. The age comes from the timestamp in the name, so a copy that
+        :meth:`backup_dir` archives (``<db>.<label>_<timestamp>.tar.gz``).
+        Files of a database with another name, and anything named by hand, are
+        never touched; two databases with the **same** name need a directory
+        each. The age comes from the timestamp in the name, so a copy that
         reset the file's modification time does not make an old dump young.
 
-        The most recent backup of each kind (the dumps, and each archived
-        folder) always stays, however old: a job that stopped running weeks
-        ago must not end with its last good copy deleted.
+        The most recent backup of each kind (the dumps, and each label)
+        always stays, however old: a job that stopped running weeks ago must
+        not end with its last good copy deleted. An empty file, or one a
+        killed run left as ``.partial``, is not a backup: it does not count as
+        the most recent, and goes once it is past the retention and at least
+        a day old.
 
         Args:
             retention_days (int): Age, in days, up to which backups stay.
@@ -449,49 +558,54 @@ class DatabaseBackup:
         folder = directory if directory is not None else Path(BACKUP_DIRECTORY)
         if not folder.is_dir():
             return []
-        kinds: dict[str, list[tuple[datetime, Path]]] = {}
-        for file in folder.iterdir():
-            owned = self._own_backup(file)
-            if owned is not None:
-                stem, taken_at = owned
-                kinds.setdefault(stem, []).append((taken_at, file))
-        cutoff = utcnow() - timedelta(days=retention_days)
-        expired = sorted(
+        stored = sorted(
             backup
-            for backups in kinds.values()
-            for backup in sorted(backups)[:-1]
-            if backup[0] < cutoff
+            for backup in (self._own_backup(file) for file in folder.iterdir())
+            if backup is not None
         )
-        for _, file in expired:
+        latest = {backup.kind: backup for backup in stored if backup.complete}
+        now = utcnow()
+        cutoff = now - timedelta(days=retention_days)
+        expired = [
+            backup.path
+            for backup in stored
+            if backup.taken_at < cutoff
+            and backup is not latest.get(backup.kind)
+            and (backup.complete or backup.taken_at < now - PARTIAL_GRACE)
+        ]
+        for file in expired:
             file.unlink(missing_ok=True)
-        return [file for _, file in expired]
+        return expired
 
-    def _own_backup(self, file: Path) -> tuple[str, datetime] | None:
-        """Read the stem and the time of one of this database's backups.
+    def _own_backup(self, file: Path) -> _StoredBackup | None:
+        """Read a file of the backup directory, when it is this database's.
 
         Args:
             file (Path): A file in the backup directory.
 
         Returns:
-            tuple[str, datetime] | None: The stem and the UTC time in the
-            name, or ``None`` when it is not a file this class would have
-            written by default for this database.
+            _StoredBackup | None: What its name says, or ``None`` when it is
+            not a file this class would have written by default for this
+            database.
         """
         match = _STAMPED_NAME.fullmatch(file.name)
         if match is None or not file.is_file():
             return None
-        stem = match["stem"]
+        database = kind = match["stem"]
         if match["ext"] == "tar.gz":
-            owned = stem.startswith(f"{self._stem()}.")
-        else:
-            owned = stem == self._stem()
-        if not owned:
+            database, _, _ = kind.rpartition(".")
+        if database != self._stem():
             return None
         try:
             taken_at = datetime.strptime(match["stamp"], BACKUP_STAMP_FORMAT)
         except ValueError:
             return None
-        return stem, taken_at.replace(tzinfo=UTC)
+        return _StoredBackup(
+            taken_at=taken_at.replace(tzinfo=UTC),
+            path=file,
+            kind=kind,
+            complete=match["partial"] is None and file.stat().st_size > 0,
+        )
 
     def restore(self, source: Path, *, clean: bool = True) -> None:
         """Restore the database from ``source``.

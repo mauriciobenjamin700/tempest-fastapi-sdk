@@ -35,8 +35,10 @@ def frozen_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return backups
 
 
-def _file(folder: Path, stem: str, days_old: float, ext: str = "dump") -> Path:
-    """Create an empty backup named as if taken ``days_old`` days ago.
+def _file(
+    folder: Path, stem: str, days_old: float, ext: str = "dump", content: str = "x"
+) -> Path:
+    """Create a backup named as if taken ``days_old`` days ago.
 
     Its modification time is *now*, so only the name tells the age.
 
@@ -45,13 +47,14 @@ def _file(folder: Path, stem: str, days_old: float, ext: str = "dump") -> Path:
         stem (str): The part before the timestamp.
         days_old (float): Age in days.
         ext (str): The extension, without the dot.
+        content (str): What is in it.
 
     Returns:
         Path: The file.
     """
     stamp = (NOW - timedelta(days=days_old)).strftime("%Y%m%d-%H%M%S")
     path = folder / f"{stem}_{stamp}.{ext}"
-    path.touch()
+    path.write_text(content, encoding="utf-8")
     return path
 
 
@@ -126,6 +129,57 @@ class TestPrune:
             [fresh_dump, uploads, invoices]
         )
 
+    @pytest.mark.parametrize(
+        ("database", "deleted"),
+        [("app", []), ("app.prod", ["app.prod.uploads_20260522-120000.tar.gz"])],
+    )
+    def test_a_database_whose_name_starts_like_ours(
+        self, tmp_path: Path, database: str, deleted: list[str]
+    ) -> None:
+        """``app.prod.uploads`` is ``app.prod``'s folder, not one of ``app``."""
+        folder = tmp_path / "uploads"
+        folder.mkdir()
+        other = DatabaseBackup("postgresql+asyncpg://u:p@h/app.prod")
+        for days in (39, 10):
+            taken = other.backup_dir(folder)
+            stamp = (NOW - timedelta(days=days)).strftime("%Y%m%d-%H%M%S")
+            taken.rename(taken.with_name(f"app.prod.uploads_{stamp}.tar.gz"))
+
+        removed = DatabaseBackup(f"postgresql+asyncpg://u:p@h/{database}").prune(7)
+
+        assert [path.name for path in removed] == deleted
+
+    def test_an_empty_dump_does_not_replace_the_last_good_one(
+        self, frozen_project: Path
+    ) -> None:
+        """A killed ``pg_dump`` left 0 bytes under the newest name."""
+        good = _file(frozen_project, "shop", 20)
+        older = _file(frozen_project, "shop", 30)
+        empty = _file(frozen_project, "shop", 1, content="")
+
+        assert _shop().prune(7, directory=frozen_project) == [older]
+        assert sorted(frozen_project.iterdir()) == sorted([good, empty])
+
+    def test_an_expired_empty_dump_goes(self, frozen_project: Path) -> None:
+        """It protects nothing, itself included."""
+        empty = _file(frozen_project, "shop", 9, content="")
+        good = _file(frozen_project, "shop", 20)
+
+        assert _shop().prune(7, directory=frozen_project) == [empty]
+        assert [*frozen_project.iterdir()] == [good]
+
+    @pytest.mark.parametrize("ext", ["dump.partial", "sqlite.partial"])
+    def test_what_an_interrupted_run_left_goes_a_day_later(
+        self, frozen_project: Path, ext: str
+    ) -> None:
+        """Before that it may be a run still writing, even with no retention."""
+        stale = _file(frozen_project, "shop", 1.5, ext)
+        running = _file(frozen_project, "shop", 0.1, ext)
+        good = _file(frozen_project, "shop", 60)
+
+        assert _shop().prune(0, directory=frozen_project) == [stale]
+        assert sorted(frozen_project.iterdir()) == sorted([running, good])
+
     def test_sqlite_and_another_directory(self, tmp_path: Path) -> None:
         """``directory`` points at wherever the job writes."""
         folder = tmp_path / "elsewhere"
@@ -187,6 +241,75 @@ class TestBackupDir:
         assert _shop().prune(7) == [first]
         assert second.exists()
 
+    @staticmethod
+    def _twins(root: Path) -> tuple[Path, Path]:
+        """Create ``a/uploads`` and ``b/uploads``, with a file each.
+
+        Args:
+            root (Path): Where to create them.
+
+        Returns:
+            tuple[Path, Path]: The two folders.
+        """
+        folders = (root / "a" / "uploads", root / "b" / "uploads")
+        for folder in folders:
+            folder.mkdir(parents=True)
+            (folder / f"{folder.parent.name}.txt").write_text("x", encoding="utf-8")
+        return folders
+
+    def test_two_folders_of_the_same_name_do_not_overwrite(
+        self, tmp_path: Path
+    ) -> None:
+        """In the same second both would get one name: the second is refused."""
+        first, second = self._twins(tmp_path)
+        written = _shop().backup_dir(first)
+
+        with pytest.raises(FileExistsError, match="label"):
+            _shop().backup_dir(second)
+
+        with tarfile.open(written) as archive:
+            assert archive.getnames() == ["uploads", "uploads/a.txt"]
+        assert [*(tmp_path / "backups").iterdir()] == [tmp_path / written]
+
+    def test_a_label_tells_them_apart(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Each label is a kind of its own for ``prune``."""
+        first, second = self._twins(tmp_path)
+        a = _shop().backup_dir(first, label="a/uploads")
+        b = _shop().backup_dir(second, label="b/uploads")
+        assert a.name == "shop.a%2Fuploads_20260630-120000.tar.gz"
+        monkeypatch.setattr(backup_mod, "utcnow", lambda: NOW + timedelta(days=30))
+        _shop().backup_dir(second, label="b/uploads")
+
+        assert _shop().prune(7) == [b]
+        assert a.exists()
+        with tarfile.open(a) as archive:
+            assert archive.getnames() == ["uploads", "uploads/a.txt"]
+
+    def test_labels_that_only_differ_in_punctuation(self, tmp_path: Path) -> None:
+        """Making a label safe for a file name does not merge two of them."""
+        folder, _ = self._twins(tmp_path)
+        labels = ["v.2", "v%2E2", "v/2", "v-2"]
+
+        written = {_shop().backup_dir(folder, label=label) for label in labels}
+
+        assert len(written) == len(labels)
+
+    def test_an_empty_label_is_refused(self, tmp_path: Path) -> None:
+        """It would leave the archive without a kind."""
+        with pytest.raises(ValueError, match="label"):
+            _shop().backup_dir(self._uploads(tmp_path), label=" ")
+
+    def test_an_existing_output_is_kept(self, tmp_path: Path) -> None:
+        """An archive written by hand is not replaced, not even on success."""
+        output = tmp_path / "backups" / "uploads.tar.gz"
+        output.write_text("previous", encoding="utf-8")
+
+        with pytest.raises(FileExistsError):
+            _shop().backup_dir(self._uploads(tmp_path), output)
+        assert output.read_text(encoding="utf-8") == "previous"
+
     def test_a_symlinked_folder_is_followed(self, tmp_path: Path) -> None:
         """``uploads -> /mnt/data`` archives the files, not the link."""
         self._uploads(tmp_path)
@@ -241,3 +364,59 @@ def test_the_stamp_is_utc(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     finally:
         monkeypatch.undo()
         time.tzset()
+
+
+class TestNameOnlyWhenComplete:
+    """A dump takes its final name once whole, so a killed run never has it."""
+
+    def test_pg_dump_writes_beside_the_final_name(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """While the tool runs, ``prune`` has no new dump to count."""
+        seen: list[list[str]] = []
+
+        def fake_run(args: list[str], env: dict[str, str] | None = None) -> None:
+            Path(args[args.index("-f") + 1]).write_text("dump", encoding="utf-8")
+            seen.append([path.name for path in (tmp_path / "backups").iterdir()])
+
+        monkeypatch.setattr(backup_mod, "_require_tool", lambda name: name)
+        monkeypatch.setattr(backup_mod, "_run", fake_run)
+
+        written = _shop().backup()
+
+        assert seen == [["shop_20260630-120000.dump.partial"]]
+        assert written.name == "shop_20260630-120000.dump"
+        assert [*(tmp_path / "backups").iterdir()] == [tmp_path / written]
+
+    @pytest.mark.parametrize("exists", [False, True])
+    def test_a_sqlite_copy_that_fails_leaves_nothing(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, exists: bool
+    ) -> None:
+        """A full disk half way through is the case that looked like a backup."""
+        (tmp_path / "app.db").write_text("0123456789", encoding="utf-8")
+        output = tmp_path / "backups" / "app.sqlite"
+        if exists:
+            output.write_text("before", encoding="utf-8")
+
+        def full_disk(source: Path, dest: Path) -> None:
+            Path(dest).write_text("01234", encoding="utf-8")
+            raise OSError(28, "No space left on device")
+
+        monkeypatch.setattr(backup_mod.shutil, "copyfile", full_disk)
+
+        with pytest.raises(OSError, match="No space"):
+            DatabaseBackup("sqlite+aiosqlite:///app.db").backup(output)
+        assert [*(tmp_path / "backups").iterdir()] == []
+
+    def test_an_existing_output_is_still_overwritten(self, tmp_path: Path) -> None:
+        """``--output latest.sqlite`` every night keeps working, link included."""
+        (tmp_path / "app.db").write_text("new", encoding="utf-8")
+        target = tmp_path / "backups" / "real.sqlite"
+        target.write_text("old", encoding="utf-8")
+        link = tmp_path / "backups" / "latest.sqlite"
+        link.symlink_to(target)
+
+        DatabaseBackup("sqlite+aiosqlite:///app.db").backup(link)
+
+        assert link.is_symlink()
+        assert target.read_text(encoding="utf-8") == "new"
