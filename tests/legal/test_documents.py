@@ -97,6 +97,16 @@ class TestFiles:
         with pytest.raises(ValueError, match="legal document"):
             LegalDocuments(tmp_path, kinds)
 
+    def test_a_version_the_column_cannot_hold(self, publish: Publish) -> None:
+        """It would be served, and then every acceptance would fail."""
+        root = publish("terms", 1, "x")
+        highest = (root / "terms" / "v1.md").rename(root / "terms/v2147483647.md")
+        LegalDocuments(root, ["terms"])
+
+        highest.rename(root / "terms" / "v2147483648.md")
+        with pytest.raises(ValueError, match="2147483647"):
+            LegalDocuments(root, ["terms"])
+
     async def test_reload_keeps_the_old_text_when_a_file_is_broken(
         self, publish: Publish
     ) -> None:

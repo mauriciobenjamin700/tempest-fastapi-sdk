@@ -271,6 +271,30 @@ from tempest_fastapi_sdk.legal import make_legal_acceptance_model
 LegalAcceptanceModel = make_legal_acceptance_model(ondelete="CASCADE")
 ```
 
+## No painel admin
+
+Um aceite é prova, então ninguém o edita, nem um operador. Registre a tabela só
+para leitura:
+
+```python
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
+
+from src.db.models import LegalAcceptanceModel
+
+
+def register_legal(site: AdminSite) -> None:
+    """Show the acceptances, and let nobody change them."""
+    site.register(
+        AdminModel(
+            model=LegalAcceptanceModel,
+            list_display=["user_id", "kind", "version", "accepted_at"],
+            can_create=False,
+            can_edit=False,
+            can_delete=False,
+        )
+    )
+```
+
 ## A migração
 
 É uma tabela só, e ela não muda quando sai uma versão nova.

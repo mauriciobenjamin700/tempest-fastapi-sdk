@@ -272,6 +272,30 @@ from tempest_fastapi_sdk.legal import make_legal_acceptance_model
 LegalAcceptanceModel = make_legal_acceptance_model(ondelete="CASCADE")
 ```
 
+## In the admin panel
+
+An acceptance is evidence, so nobody edits it, an operator included. Register the
+table for reading only:
+
+```python
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
+
+from src.db.models import LegalAcceptanceModel
+
+
+def register_legal(site: AdminSite) -> None:
+    """Show the acceptances, and let nobody change them."""
+    site.register(
+        AdminModel(
+            model=LegalAcceptanceModel,
+            list_display=["user_id", "kind", "version", "accepted_at"],
+            can_create=False,
+            can_edit=False,
+            can_delete=False,
+        )
+    )
+```
+
 ## The migration
 
 It is a single table, and it does not change when a new version comes out.

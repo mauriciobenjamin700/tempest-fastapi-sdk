@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import ClassVar
 from uuid import UUID
 
 from sqlalchemy import Integer, String, UniqueConstraint, Uuid
@@ -14,6 +15,9 @@ from tempest_fastapi_sdk.db.user_id import UserIdType, user_id_column
 
 KIND_MAX_LENGTH: int = 64
 """Longest document type."""
+
+VERSION_MAX: int = 2_147_483_647
+"""Highest version number: what an ``INTEGER`` column holds on PostgreSQL."""
 
 IP_ADDRESS_MAX_LENGTH: int = 45
 """Longest textual IP address, an IPv4-mapped IPv6 one."""
@@ -27,7 +31,7 @@ class BaseLegalAcceptanceModel(BaseModel):
 
     Unique over the three, which is what makes accepting twice, or twice at
     the same time, end in one row. The row is evidence: it is written once
-    and never updated.
+    and never updated, so every column of it is in ``__readonly_columns__``.
 
     Attributes:
         user_id (UUID | int): FK to who accepted (set by subclass).
@@ -42,6 +46,17 @@ class BaseLegalAcceptanceModel(BaseModel):
     """
 
     __abstract__ = True
+    __readonly_columns__: ClassVar[frozenset[str]] = frozenset(
+        {
+            "user_id",
+            "kind",
+            "version",
+            "content_sha256",
+            "accepted_at",
+            "ip_address",
+            "user_agent",
+        }
+    )
 
     user_id: Mapped[UUID | int] = mapped_column(
         Uuid, nullable=False, doc="FK to who accepted (set by subclass)."
@@ -126,6 +141,7 @@ __all__: list[str] = [
     "IP_ADDRESS_MAX_LENGTH",
     "KIND_MAX_LENGTH",
     "USER_AGENT_MAX_LENGTH",
+    "VERSION_MAX",
     "BaseLegalAcceptanceModel",
     "make_legal_acceptance_model",
 ]

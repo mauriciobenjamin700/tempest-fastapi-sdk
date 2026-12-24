@@ -26,7 +26,7 @@ from typing import Final, Protocol
 from pydantic import ValidationError
 
 from tempest_fastapi_sdk.exceptions.legal import LegalDocumentNotFoundException
-from tempest_fastapi_sdk.legal.models import KIND_MAX_LENGTH
+from tempest_fastapi_sdk.legal.models import KIND_MAX_LENGTH, VERSION_MAX
 from tempest_fastapi_sdk.legal.schemas import LegalDocumentSchema
 
 logger = logging.getLogger("tempest_fastapi_sdk.legal")
@@ -187,9 +187,10 @@ class LegalDocuments:
             dict[int, LegalDocumentSchema]: The versions, by number.
 
         Raises:
-            ValueError: When the folder is missing or has no version, or a
-                file is named almost like one (``V2.md``, ``v02.md``),
-                which would otherwise be ignored and never published.
+            ValueError: When the folder is missing or has no version, a
+                number is above :data:`VERSION_MAX`, or a file is named
+                almost like a version (``V2.md``, ``v02.md``), which would
+                otherwise be ignored and never published.
         """
         folder = self.root / kind
         if not folder.is_dir():
@@ -199,6 +200,8 @@ class LegalDocuments:
             match = _VERSION_FILE.fullmatch(path.name)
             if match is not None:
                 number = int(match.group(1))
+                if number > VERSION_MAX:
+                    raise ValueError(f"{path}: the highest version is {VERSION_MAX}")
                 versions[number] = _read(path, kind, number)
             elif _ALMOST_VERSION_FILE.fullmatch(path.name) is not None:
                 raise ValueError(f"{path}: name it v<N>.md, without leading zeros")

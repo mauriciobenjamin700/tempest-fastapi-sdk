@@ -209,6 +209,35 @@ async def test_deleting_the_user_does_not_drop_the_proof(
     assert len(await _rows(db)) == 1
 
 
+async def test_a_client_text_never_breaks_the_acceptance(
+    db: AsyncDatabaseManager, documents: LegalDocuments
+) -> None:
+    """PostgreSQL refuses a NUL and a text longer than the column."""
+    user_id = await add_user(db)
+    async with db.get_session_context() as session:
+        await LegalService(documents, BaseRepository(session, model=Acceptance)).accept(
+            user_id, "terms", ip_address="1" * 60, user_agent="App\x00" + "x" * 400
+        )
+
+    async with db.get_session_context() as session:
+        (row,) = list(await session.scalars(select(Acceptance)))
+    assert row.user_agent == "App" + "x" * 252
+    assert row.ip_address == "1" * 45
+
+
+def test_the_proof_is_written_by_code_only() -> None:
+    """An operator's form may not rewrite who accepted what, or when."""
+    assert Acceptance.__readonly_columns__ == {
+        "user_id",
+        "kind",
+        "version",
+        "content_sha256",
+        "accepted_at",
+        "ip_address",
+        "user_agent",
+    }
+
+
 def test_a_type_cannot_hide_a_route(publish: Publish) -> None:
     """``status`` is a path of the router."""
     documents = LegalDocuments(publish("status", 1, "x"), ["status"])

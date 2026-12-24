@@ -34,6 +34,23 @@ LegalAcceptanceModelT = TypeVar(
 """Concrete :class:`BaseLegalAcceptanceModel` a service writes."""
 
 
+def _client_text(text: str | None, limit: int) -> str | None:
+    """Fit a text the client controls in its column.
+
+    PostgreSQL refuses a ``NUL`` and a text longer than the column, and
+    neither may cost the acceptance.
+
+    Args:
+        text (str | None): The text.
+        limit (int): The column's length.
+
+    Returns:
+        str | None: The text without ``NUL``, cut, or ``None`` when nothing
+        is left.
+    """
+    return (text or "").replace("\x00", "")[:limit] or None
+
+
 class LegalService(Generic[LegalAcceptanceModelT]):
     """Accept the version in force and report the pending ones.
 
@@ -105,8 +122,8 @@ class LegalService(Generic[LegalAcceptanceModelT]):
                     version=document.version,
                     content_sha256=document.content_sha256,
                     accepted_at=utcnow(),
-                    ip_address=(ip_address or "")[:IP_ADDRESS_MAX_LENGTH] or None,
-                    user_agent=(user_agent or "")[:USER_AGENT_MAX_LENGTH] or None,
+                    ip_address=_client_text(ip_address, IP_ADDRESS_MAX_LENGTH),
+                    user_agent=_client_text(user_agent, USER_AGENT_MAX_LENGTH),
                 )
                 .on_conflict_do_nothing(index_elements=["user_id", "kind", "version"])
             )

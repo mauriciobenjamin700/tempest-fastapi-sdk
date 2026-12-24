@@ -145,7 +145,9 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   newer version. `LegalService.accept` is one `ON CONFLICT DO NOTHING` per
   user, type and version; sending the version read turns a stale screen
   into a `409`. `status` compares files with rows, so a new version is
-  pending with no migration. The user FK is `RESTRICT` by default. Not
+  pending with no migration. The user FK is `RESTRICT` by default, and the
+  acceptance's columns are in `__readonly_columns__`: evidence is not
+  edited. Not
   built: a dependency that blocks routes while something is pending.
   Recipe: `docs/recipes/legal-documents.md`.
 - **Per-user tables keyed by UUID or int** — `user_id_column` /
