@@ -20,14 +20,27 @@ the wire for the client to switch on — and the field
 :class:`~tempest_fastapi_sdk.AppException` warns about when a subclass
 does not declare one.
 
-Not to be confused with
-:class:`~tempest_fastapi_sdk.api.OAuthError`, which is the **transport**
-failure — the provider rejected the token exchange or the userinfo
-call — and answers 502. The classes here are the flow's own decisions
-about an exchange that succeeded.
+Not to be confused with :class:`OAuthError`, exported by
+:mod:`tempest_fastapi_sdk.api`, which is the **transport** failure — the
+provider rejected the token exchange or the userinfo call, or answered
+something that is not the document expected — and answers 502. The other
+classes here are the flow's own decisions about an exchange that succeeded.
+
+The five the clients of :mod:`tempest_common.security.oauth` raise also inherit
+from the framework-free class of the same meaning, so
+``tempest_common.errors.make_error`` builds them and an ``except`` written
+without a web framework catches them.
 """
 
 from typing import Any, ClassVar
+
+from tempest_common.security.oauth.errors import (
+    OAuthAudienceUnverifiableError,
+    OAuthProviderUnavailableError,
+    OAuthTokenAudienceMismatchError,
+    OAuthTokenRejectedError,
+)
+from tempest_common.security.oauth.errors import OAuthError as CommonOAuthError
 
 from tempest_fastapi_sdk.exceptions.base import AppException
 from tempest_fastapi_sdk.exceptions.conflict import ConflictException
@@ -35,6 +48,39 @@ from tempest_fastapi_sdk.exceptions.forbidden import ForbiddenException
 from tempest_fastapi_sdk.exceptions.not_found import NotFoundException
 from tempest_fastapi_sdk.exceptions.unauthorized import UnauthorizedException
 from tempest_fastapi_sdk.exceptions.validation import ValidationException
+
+
+class OAuthError(AppException, CommonOAuthError):
+    """Raised when an OAuth exchange fails — wraps the IdP message.
+
+    Also a :class:`tempest_common.security.oauth.OAuthError`, which the
+    clients name when they raise.
+    """
+
+    code: str = "OAUTH_ERROR"
+    status_code: int = 502
+
+
+class OAuthProviderUnavailableException(  # noqa: N818
+    OAuthError, OAuthProviderUnavailableError
+):
+    """Raised when the IdP cannot answer whether a token is valid.
+
+    The failure of token verification that is **not** the caller's
+    fault: the realm is unreachable, answered with an error status, or
+    served something that is not a usable JWK Set or introspection
+    response. ``details["reason"]`` names which call failed. It answers
+    502 because retrying later can succeed — unlike a token signed by a
+    key nobody published, which is refused with
+    :class:`OAuthTokenRejectedException` (401) since retrying the same
+    value can never work.
+
+    Subclasses :class:`OAuthError`, so ``except OAuthError`` keeps
+    catching every provider-side failure.
+    """
+
+    code: str = "OAUTH_PROVIDER_UNAVAILABLE"
+    message: str = "The identity provider could not be reached"
 
 
 class OAuthProviderNotConfiguredException(NotFoundException):
@@ -159,7 +205,9 @@ class OAuthAccountNotLinkedException(NotFoundException):
     code: str = "OAUTH_ACCOUNT_NOT_LINKED"
 
 
-class OAuthTokenRejectedException(UnauthorizedException):
+class OAuthTokenRejectedException(  # noqa: N818
+    UnauthorizedException, OAuthTokenRejectedError
+):
     """Raised when the provider refuses the token the client presented.
 
     Only the token-in-hand endpoint can hit this: the redirect flow
@@ -173,7 +221,9 @@ class OAuthTokenRejectedException(UnauthorizedException):
     code: str = "OAUTH_TOKEN_REJECTED"
 
 
-class OAuthTokenAudienceMismatchException(UnauthorizedException):
+class OAuthTokenAudienceMismatchException(  # noqa: N818
+    UnauthorizedException, OAuthTokenAudienceMismatchError
+):
     """Raised when the presented token was issued to a different app.
 
     This is the attack the token-in-hand endpoint exists to survive. A
@@ -194,7 +244,9 @@ class OAuthTokenAudienceMismatchException(UnauthorizedException):
     details_example: ClassVar[dict[str, Any]] = {"provider": "google"}
 
 
-class OAuthAudienceUnverifiableException(AppException):
+class OAuthAudienceUnverifiableException(  # noqa: N818
+    AppException, OAuthAudienceUnverifiableError
+):
     """Raised when the registered client cannot check a token's audience.
 
     Refusing is the only safe answer: without the audience check the
@@ -224,8 +276,10 @@ __all__: list[str] = [
     "OAuthEmailMissingException",
     "OAuthEmailTakenException",
     "OAuthEmailUnverifiedException",
+    "OAuthError",
     "OAuthProviderDeniedException",
     "OAuthProviderNotConfiguredException",
+    "OAuthProviderUnavailableException",
     "OAuthRegistrationDisabledException",
     "OAuthStateMismatchException",
     "OAuthTokenAudienceMismatchException",

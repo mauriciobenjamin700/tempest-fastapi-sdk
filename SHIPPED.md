@@ -6950,3 +6950,17 @@ escopo: rastrear as rotas do próprio `make_auth_router` e `exclude=` no
 `tests/auth/test_cookie_logout_all_sessions.py`,
 `tests/auth/test_logout_ends_every_session_store.py`,
 `tests/auth/test_optional_current_user.py`, `tests/auth/test_track_activity.py`.
+## OAuth, webhook, Web Push, claims de token e HTTP condicional vêm do `tempest-common` (#1243)
+
+Viram reexport, nos mesmos caminhos: `api/oauth.py` e os três `_oauth_*`,
+`api/oidc_verifier.py`, `webpush/dispatcher.py`, `webpush/schemas.py`,
+`utils/forms.py`, `utils/token_types.py`, `utils/vapid.py`,
+`utils/_http_cache.py` e `websockets/_token_lifetime.py`. Ficam no SDK o
+`.dependency()` dos dois verificadores de webhook (subclasses das do common), o
+`WebhookSender`, o `make_auth_router`, o router e o serviço do Web Push, e as
+exceções OAuth, que passam a morar todas em `exceptions/oauth.py`. O token do
+Google vai no corpo, um perfil sem id e um `2xx` malformado são `502`, header
+condicional ilegível é ignorado, e token, `endpoint` e `auth` ficam fora do
+`repr`. Testes: `tests/api/test_oauth_hostile_answers.py`,
+`tests/storage/test_hostile_conditional_headers.py`,
+`tests/webpush/test_secrets.py`.

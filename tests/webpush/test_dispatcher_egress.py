@@ -30,8 +30,8 @@ from cryptography.hazmat.primitives import hashes, serialization  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import ec  # noqa: E402
 from cryptography.x509.oid import NameOID  # noqa: E402
 from tempest_common.http import egress  # noqa: E402
+from tempest_common.webpush import dispatcher as dispatcher_module  # noqa: E402
 
-from tempest_fastapi_sdk.webpush import dispatcher as dispatcher_module  # noqa: E402
 from tempest_fastapi_sdk.webpush.dispatcher import (  # noqa: E402
     DEFAULT_WEBPUSH_TIMEOUT,
     WebPushDispatcher,

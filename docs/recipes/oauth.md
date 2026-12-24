@@ -320,7 +320,7 @@ Quem responde a pergunta é o client registrado, por
 
 | Client | Como confere |
 | --- | --- |
-| `GoogleOAuthClient` | `GET https://oauth2.googleapis.com/tokeninfo`, comparando `aud` e `azp` |
+| `GoogleOAuthClient` | `POST https://oauth2.googleapis.com/tokeninfo`, com o token no corpo, comparando `aud` e `azp` |
 | `GitHubOAuthClient` | `POST /applications/{client_id}/token` com o par `client_id:client_secret` em Basic — 200 só para token do próprio app, 404 para o de qualquer outro |
 | `OIDCProvider` | Offline, pelo `OIDCTokenVerifier` que você passar em `token_verifier=` ([abaixo](#verificar-o-token-do-realm-offline-oidctokenverifier-v02970)); ou o endpoint de introspection (RFC 7662) que você passar em `introspection_url=`; ou um tokeninfo no formato do Google em `tokeninfo_url=`; sem nenhum, a rota recusa |
 | Client próprio | Implemente `verify_token_audience`; sem o método, a rota recusa |
@@ -379,10 +379,10 @@ keycloak = OIDCProvider(
 
 !!! warning "`introspection_url`, não `tokeninfo_url`"
     Os dois perguntam a mesma coisa em formatos diferentes. O `tokeninfo_url`
-    chama `GET <url>?access_token=<token>`, o formato do Google. O
-    `introspection_url` faz o que a RFC 7662 pede: `POST token=<token>`
-    autenticando o client com `client_id` e `client_secret` no corpo, o mesmo
-    `client_secret_post` da troca do código.
+    chama `GET <url>?access_token=<token>`: o token vai na URL, e o `httpx`
+    registra a URL no log em `INFO`. O `introspection_url` faz o que a RFC 7662
+    pede: `POST token=<token>` autenticando o client com `client_id` e
+    `client_secret` no corpo, o mesmo `client_secret_post` da troca do código.
 
     Medido num Keycloak 26.3: o endpoint `/token/introspect` responde **405**
     ao `GET` — com `tokeninfo_url` apontando para ele, **todo** token é
@@ -875,6 +875,11 @@ Falha na troca do `code` ou no userinfo levanta **`OAuthError`** — uma
 provedor, não no cliente), com o corpo da resposta do provedor em `details`.
 Com `register_exception_handlers` montado, ela já sai no envelope canônico
 `{detail, code, details}`.
+
+Um `2xx` que não é o documento esperado é a mesma `OAuthError`: corpo que não é
+um objeto JSON, troca sem `access_token`, perfil sem `sub`/`id` (ou com ele
+`null`). Nesses casos `details` traz o provedor e, na troca, o `error` que ele mandou,
+nunca o corpo.
 
 O que o callback — e o token-in-hand — respondem, por causa:
 

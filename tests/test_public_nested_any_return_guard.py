@@ -202,7 +202,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     (
         "tempest_fastapi_sdk/api/middlewares/rate_limit.py::_JWTDecoder.decode_or_none"
     ): _JWT_CLAIMS,
-    "tempest_fastapi_sdk/api/oidc_verifier.py::OIDCTokenVerifier.verify": _JWT_CLAIMS,
     (
         "tempest_fastapi_sdk/api/openapi_pruning.py::prune_orphan_enum_schemas.pruned"
     ): _UPSTREAM_OPENAPI,

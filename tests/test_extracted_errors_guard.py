@@ -71,6 +71,9 @@ EXTRACTED_ROOT: re.Pattern[str] = re.compile(r"^tempest_(?!fastapi_sdk(?:\.|$))\
 """Import roots that hold code extracted from the SDK."""
 
 NOT_YET_FREE: dict[str, str] = {
+    "tempest_fastapi_sdk.api": (
+        "the package __init__ imports the routers and the middlewares"
+    ),
     "tempest_fastapi_sdk.authz": (
         "the package __init__ imports the FastAPI permission checker"
     ),

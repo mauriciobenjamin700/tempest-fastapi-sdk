@@ -505,11 +505,7 @@ class TestTheExtraIsRequired:
     def test_missing_crypto_raises_import_error_naming_oidc(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from tempest_fastapi_sdk.api import oidc_verifier
+        monkeypatch.setattr("jwt.algorithms.has_crypto", False)
 
-        monkeypatch.setattr(oidc_verifier, "_has_crypto", False)
-
-        with pytest.raises(
-            ImportError, match=r'pip install "tempest-fastapi-sdk\[oidc\]"'
-        ):
+        with pytest.raises(ImportError, match=r"tempest-fastapi-sdk\[oidc\]"):
             OIDCTokenVerifier(ISSUER, JWKS_URL, http_client=HTTPClient())

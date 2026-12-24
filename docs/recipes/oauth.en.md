@@ -323,7 +323,7 @@ The registered client is what answers the question, through
 
 | Client | How it checks |
 | --- | --- |
-| `GoogleOAuthClient` | `GET https://oauth2.googleapis.com/tokeninfo`, comparing `aud` and `azp` |
+| `GoogleOAuthClient` | `POST https://oauth2.googleapis.com/tokeninfo`, with the token in the body, comparing `aud` and `azp` |
 | `GitHubOAuthClient` | `POST /applications/{client_id}/token` with `client_id:client_secret` as Basic auth — 200 only for a token this app issued, 404 for anybody else's |
 | `OIDCProvider` | Offline, through the `OIDCTokenVerifier` you pass as `token_verifier=` ([below](#verifying-the-realm-token-offline-oidctokenverifier-v02970)); or the introspection endpoint (RFC 7662) you pass as `introspection_url=`; or a Google-shaped tokeninfo in `tokeninfo_url=`; with none, the route refuses |
 | Your own client | Implement `verify_token_audience`; without the method the route refuses |
@@ -383,10 +383,11 @@ keycloak = OIDCProvider(
 
 !!! warning "`introspection_url`, not `tokeninfo_url`"
     Both ask the same question in different shapes. `tokeninfo_url` calls
-    `GET <url>?access_token=<token>`, Google's shape. `introspection_url`
-    does what RFC 7662 asks: `POST token=<token>` authenticating the client
-    with `client_id` and `client_secret` in the body, the same
-    `client_secret_post` the code exchange uses.
+    `GET <url>?access_token=<token>`: the token goes in the URL, and `httpx`
+    logs the URL at `INFO`. `introspection_url` does what RFC 7662 asks:
+    `POST token=<token>` authenticating the client with `client_id` and
+    `client_secret` in the body, the same `client_secret_post` the code
+    exchange uses.
 
     Measured on Keycloak 26.3: the `/token/introspect` endpoint answers
     **405** to the `GET` — with `tokeninfo_url` pointing at it, **every**
@@ -886,6 +887,11 @@ A failure in the `code` exchange or in userinfo raises **`OAuthError`** — an
 the provider, not the client), carrying the provider's response body in
 `details`. With `register_exception_handlers` mounted it already comes out in
 the canonical `{detail, code, details}` envelope.
+
+A `2xx` that is not the expected document is the same `OAuthError`: a body that
+is not a JSON object, an exchange without `access_token`, a profile without
+`sub`/`id` (or with it `null`). In those cases `details` carries the provider
+and, on the exchange, the `error` it sent, never the body.
 
 What the callback answers, by cause:
 
