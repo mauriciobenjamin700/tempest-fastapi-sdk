@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 from fastapi import Request, Response, status
 
 from tempest_fastapi_sdk.auth._router_context import AuthRouterContext
+from tempest_fastapi_sdk.auth.flows import AuthFlowEnum
 from tempest_fastapi_sdk.auth.schemas import (
     EmailChangeResponseSchema,
     EmailRecoveryRequestSchema,
@@ -63,7 +64,8 @@ def install_session_routes(ctx: AuthRouterContext) -> None:
     session_dep = ctx.session_dep
 
     @_mount_if(
-        auth_settings.AUTH_EMAIL_RECOVERY_ENABLED,
+        auth_settings.AUTH_EMAIL_RECOVERY_ENABLED
+        and ctx.mounts(AuthFlowEnum.EMAIL_RECOVERY),
         router.post(
             "/email-recovery/request",
             response_model=EmailChangeResponseSchema,

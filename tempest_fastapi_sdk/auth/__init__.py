@@ -74,6 +74,7 @@ from tempest_fastapi_sdk.auth.firebase import (
 from tempest_fastapi_sdk.auth.firebase import (
     FirebaseUserResolver as FirebaseUserResolver,
 )
+from tempest_fastapi_sdk.auth.flows import AuthFlowEnum as AuthFlowEnum
 from tempest_fastapi_sdk.auth.form_csrf import FormCSRF as FormCSRF
 from tempest_fastapi_sdk.auth.form_csrf import is_local_path as is_local_path
 from tempest_fastapi_sdk.auth.guards import FlagGuard as FlagGuard
@@ -268,6 +269,7 @@ __all__: list[str] = [
     "ActivationWithheld",
     "AuthCookieConfig",
     "AuthExceptions",
+    "AuthFlowEnum",
     "AuthUserSchema",
     "EmailChangeConfirmSchema",
     "EmailChangeRequestSchema",

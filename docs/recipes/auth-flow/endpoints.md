@@ -1,5 +1,5 @@
 ---
-description: "Consulte todos os endpoints do fluxo de auth com payload e comportamento; contém sistema fechado, conta criada pelo admin, campos extras no cadastro e limite de tentativas."
+description: "Consulte os endpoints do fluxo de auth com payload e comportamento; contém sistema fechado, fluxo excluído (`exclude=`), conta criada pelo admin, campos extras no cadastro e limites."
 ---
 
 # Endpoints
@@ -129,6 +129,81 @@ $ curl -s -o /dev/null -w "%{http_code}\n" -X POST localhost:8000/auth/signup \
 **Recap.** `AUTH_SIGNUP_ENABLED=false` fecha o cadastro público sem tocar em
 nenhum outro endpoint; `allow_signup=` sobrescreve por router; a rota some do
 OpenAPI junto, que é o que o filtro manual nunca entregou.
+
+## Fluxos que o serviço não oferece — `exclude=`
+
+O mesmo vale para o resto do fluxo. Um serviço que troca senha e e-mail só pelo
+painel não precisa de `/auth/password-reset/*` nem de `/auth/email-change/*` no
+ar. Diga o que fica de fora pelo **nome do fluxo**, nunca pelo path:
+
+```python
+# src/api/app.py
+
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.auth import AuthFlowEnum, UserAuthService, make_auth_router
+
+from src.core.settings import settings
+from src.db.models import UserModel, UserTokenModel
+
+app = FastAPI()
+
+db = AsyncDatabaseManager(settings.DATABASE_URL)
+
+auth_service = UserAuthService(
+    db=db,
+    user_model=UserModel,
+    token_model=UserTokenModel,
+    auth_settings=settings,
+    jwt_settings=settings,
+    email=None,
+)
+
+app.include_router(
+    make_auth_router(
+        auth_service,
+        session_factory=db.session_dependency,
+        exclude={AuthFlowEnum.PASSWORD_RESET, AuthFlowEnum.EMAIL_CHANGE},
+    ),
+)
+```
+
+Todas as rotas de um fluxo saem juntas, da aplicação (`404`) e do
+`/openapi.json`, as páginas de `AUTH_BACKEND_LINKS` inclusive:
+
+| `AuthFlowEnum` | Rotas que saem |
+|---|---|
+| `ACTIVATION` | `/activate/{token}`, `/activation/request` |
+| `PASSWORD_RESET` | `/password-reset/request`, `/password-reset/confirm`, `/password-reset/{token}` |
+| `PASSWORD_CHANGE` | `/password-change` |
+| `EMAIL_VERIFY` | `/email-verify/request`, `/email-verify/confirm`, `/email-verify/{token}` |
+| `EMAIL_CHANGE` | `/email-change/request`, `/email-change/confirm`, `/email-change/{token}` |
+| `EMAIL_RECOVERY` | `/email-recovery/request` |
+| `MFA` | `/mfa/*` |
+| `WEBAUTHN` | `/webauthn/*` |
+| `OAUTH` | `/oauth/*` |
+
+`/login`, `/refresh`, `/logout` e `/me` ficam sempre montadas, e o cadastro tem a
+própria chave (`AUTH_SIGNUP_ENABLED` / `allow_signup=`, acima). Os métodos do
+`UserAuthService` por trás de um fluxo excluído continuam funcionando para uma
+rota sua, e o `make_auth_pages_router` não lê este parâmetro.
+
+!!! warning "O que a montagem recusa ou avisa"
+    - Nome que não é fluxo levanta `ValueError` com a lista dos válidos: um
+      typo não vira uma rota que você acha que saiu.
+    - `EMAIL_CHANGE` fora com `AUTH_EMAIL_RECOVERY_ENABLED=true` levanta
+      `RuntimeError`: o link da recuperação é confirmado em
+      `/email-change/confirm`. Exclua `EMAIL_RECOVERY` junto, ou mantenha os dois.
+    - `MFA` fora com `AUTH_MFA_ENABLED=true` registra um `WARNING`: o login de
+      quem já tem TOTP continua respondendo `mfa_required`, sem rota para o
+      segundo passo. O mesmo aviso sai para `ACTIVATION` fora com o cadastro
+      montado e `AUTH_AUTO_ACTIVATE=false`, porque a conta nova espera um link
+      que ninguém abre.
+
+**Recap.** `exclude=` tira fluxos inteiros por `AuthFlowEnum`, da aplicação e do
+OpenAPI. Sem o parâmetro, nada muda. Medido em `tests/auth/test_flow_exclusion.py`,
+que confere as rotas de cada fluxo com todos os grupos opcionais ligados.
 
 ## Conta criada pelo administrador, sem e-mail *(v0.364.0+)*
 

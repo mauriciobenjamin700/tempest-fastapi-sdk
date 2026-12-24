@@ -19,6 +19,7 @@ from tempest_fastapi_sdk.auth._router_support import (
 from tempest_fastapi_sdk.auth.exceptions import (
     SignupThrottledException,
 )
+from tempest_fastapi_sdk.auth.flows import AuthFlowEnum
 from tempest_fastapi_sdk.auth.schemas import (
     ActivationRequestSchema,
     ActivationResendResponseSchema,
@@ -219,11 +220,14 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
         ),
     )(signup)
 
-    @router.post(
-        "/activate/{token}",
-        response_model=ActivationResponseSchema,
-        summary=route_docs.summary("auth.activate"),
-        description=route_docs.description("auth.activate"),
+    @_mount_if(
+        ctx.mounts(AuthFlowEnum.ACTIVATION),
+        router.post(
+            "/activate/{token}",
+            response_model=ActivationResponseSchema,
+            summary=route_docs.summary("auth.activate"),
+            description=route_docs.description("auth.activate"),
+        ),
     )
     async def activate(
         token: str,
@@ -304,12 +308,15 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
             refresh_token=refresh,
         )
 
-    @router.post(
-        "/activation/request",
-        response_model=ActivationResendResponseSchema,
-        status_code=status.HTTP_202_ACCEPTED,
-        summary=route_docs.summary("auth.activation_request"),
-        description=route_docs.description("auth.activation_request"),
+    @_mount_if(
+        ctx.mounts(AuthFlowEnum.ACTIVATION),
+        router.post(
+            "/activation/request",
+            response_model=ActivationResendResponseSchema,
+            status_code=status.HTTP_202_ACCEPTED,
+            summary=route_docs.summary("auth.activation_request"),
+            description=route_docs.description("auth.activation_request"),
+        ),
     )
     async def activation_request(
         payload: ActivationRequestSchema,
@@ -322,12 +329,15 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
             return ActivationResendResponseSchema(message=message, activation_url=None)
         return ActivationResendResponseSchema(message=message, activation_url=token.url)
 
-    @router.post(
-        "/password-reset/request",
-        response_model=PasswordResetResponseSchema,
-        status_code=status.HTTP_202_ACCEPTED,
-        summary=route_docs.summary("auth.password_reset_request"),
-        description=route_docs.description("auth.password_reset_request"),
+    @_mount_if(
+        ctx.mounts(AuthFlowEnum.PASSWORD_RESET),
+        router.post(
+            "/password-reset/request",
+            response_model=PasswordResetResponseSchema,
+            status_code=status.HTTP_202_ACCEPTED,
+            summary=route_docs.summary("auth.password_reset_request"),
+            description=route_docs.description("auth.password_reset_request"),
+        ),
     )
     async def password_reset_request(
         payload: PasswordResetRequestSchema,
@@ -340,11 +350,14 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
             return PasswordResetResponseSchema(message=message, reset_url=None)
         return PasswordResetResponseSchema(message=message, reset_url=token.url)
 
-    @router.post(
-        "/password-reset/confirm",
-        response_model=LoginResponseSchema,
-        summary=route_docs.summary("auth.password_reset_confirm"),
-        description=route_docs.description("auth.password_reset_confirm"),
+    @_mount_if(
+        ctx.mounts(AuthFlowEnum.PASSWORD_RESET),
+        router.post(
+            "/password-reset/confirm",
+            response_model=LoginResponseSchema,
+            summary=route_docs.summary("auth.password_reset_confirm"),
+            description=route_docs.description("auth.password_reset_confirm"),
+        ),
     )
     async def password_reset_confirm(
         payload: PasswordResetConfirmSchema,
@@ -396,13 +409,16 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
         """
         return user
 
-    @router.post(
-        "/password-change",
-        dependencies=[refuse_impersonated],
-        responses=authenticated_responses,
-        response_model=LoginResponseSchema,
-        summary=route_docs.summary("auth.password_change"),
-        description=route_docs.description("auth.password_change"),
+    @_mount_if(
+        ctx.mounts(AuthFlowEnum.PASSWORD_CHANGE),
+        router.post(
+            "/password-change",
+            dependencies=[refuse_impersonated],
+            responses=authenticated_responses,
+            response_model=LoginResponseSchema,
+            summary=route_docs.summary("auth.password_change"),
+            description=route_docs.description("auth.password_change"),
+        ),
     )
     async def password_change(
         payload: PasswordChangeSchema,
@@ -512,14 +528,17 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
             refresh_token=refresh,
         )
 
-    @router.post(
-        "/email-change/request",
-        dependencies=[refuse_impersonated],
-        responses=authenticated_responses,
-        response_model=EmailChangeResponseSchema,
-        status_code=status.HTTP_202_ACCEPTED,
-        summary=route_docs.summary("auth.email_change_request"),
-        description=route_docs.description("auth.email_change_request"),
+    @_mount_if(
+        ctx.mounts(AuthFlowEnum.EMAIL_CHANGE),
+        router.post(
+            "/email-change/request",
+            dependencies=[refuse_impersonated],
+            responses=authenticated_responses,
+            response_model=EmailChangeResponseSchema,
+            status_code=status.HTTP_202_ACCEPTED,
+            summary=route_docs.summary("auth.email_change_request"),
+            description=route_docs.description("auth.email_change_request"),
+        ),
     )
     async def email_change_request(
         payload: EmailChangeRequestSchema,
@@ -538,11 +557,14 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
             return EmailChangeResponseSchema(message=message, confirm_url=None)
         return EmailChangeResponseSchema(message=message, confirm_url=token.url)
 
-    @router.post(
-        "/email-change/confirm",
-        response_model=EmailChangeResponseSchema,
-        summary=route_docs.summary("auth.email_change_confirm"),
-        description=route_docs.description("auth.email_change_confirm"),
+    @_mount_if(
+        ctx.mounts(AuthFlowEnum.EMAIL_CHANGE),
+        router.post(
+            "/email-change/confirm",
+            response_model=EmailChangeResponseSchema,
+            summary=route_docs.summary("auth.email_change_confirm"),
+            description=route_docs.description("auth.email_change_confirm"),
+        ),
     )
     async def email_change_confirm(
         payload: EmailChangeConfirmSchema,
@@ -555,13 +577,16 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
             confirm_url=None,
         )
 
-    @router.post(
-        "/email-verify/request",
-        responses=authenticated_responses,
-        response_model=EmailChangeResponseSchema,
-        status_code=status.HTTP_202_ACCEPTED,
-        summary=route_docs.summary("auth.email_verify_request"),
-        description=route_docs.description("auth.email_verify_request"),
+    @_mount_if(
+        ctx.mounts(AuthFlowEnum.EMAIL_VERIFY),
+        router.post(
+            "/email-verify/request",
+            responses=authenticated_responses,
+            response_model=EmailChangeResponseSchema,
+            status_code=status.HTTP_202_ACCEPTED,
+            summary=route_docs.summary("auth.email_verify_request"),
+            description=route_docs.description("auth.email_verify_request"),
+        ),
     )
     async def email_verify_request(
         session: AsyncSession = session_dep,
@@ -574,11 +599,14 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
             return EmailChangeResponseSchema(message=message, confirm_url=None)
         return EmailChangeResponseSchema(message=message, confirm_url=token.url)
 
-    @router.post(
-        "/email-verify/confirm",
-        response_model=EmailChangeResponseSchema,
-        summary=route_docs.summary("auth.email_verify_confirm"),
-        description=route_docs.description("auth.email_verify_confirm"),
+    @_mount_if(
+        ctx.mounts(AuthFlowEnum.EMAIL_VERIFY),
+        router.post(
+            "/email-verify/confirm",
+            response_model=EmailChangeResponseSchema,
+            summary=route_docs.summary("auth.email_verify_confirm"),
+            description=route_docs.description("auth.email_verify_confirm"),
+        ),
     )
     async def email_verify_confirm(
         payload: EmailChangeConfirmSchema,

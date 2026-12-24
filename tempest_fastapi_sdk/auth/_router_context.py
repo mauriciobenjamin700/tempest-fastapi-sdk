@@ -21,6 +21,7 @@ from tempest_fastapi_sdk.auth._router_support import (
     SignupHook,
 )
 from tempest_fastapi_sdk.auth.exceptions import ImpersonatedSessionForbiddenException
+from tempest_fastapi_sdk.auth.flows import AuthFlowEnum
 from tempest_fastapi_sdk.auth.locale import LOCALE_QUERY_PARAM, resolve_locale
 from tempest_fastapi_sdk.auth.page_renderer import render_auth_page
 from tempest_fastapi_sdk.utils.client_ip import get_client_ip
@@ -154,6 +155,8 @@ class AuthRouterContext:
         webauthn (WebAuthnService | None): The passkey service.
         oauth_clients (Mapping[str, OAuthClient] | None): Social login
             clients by provider name.
+        excluded_flows (frozenset[AuthFlowEnum]): Flows the service left
+            out with ``make_auth_router(exclude=...)``.
     """
 
     service: UserAuthService
@@ -196,6 +199,18 @@ class AuthRouterContext:
     refuse_impersonated_dep: Callable[..., Awaitable[None]]
     webauthn: WebAuthnService | None
     oauth_clients: Mapping[str, OAuthClient] | None
+    excluded_flows: frozenset[AuthFlowEnum]
+
+    def mounts(self, flow: AuthFlowEnum) -> bool:
+        """Tell whether the routes of ``flow`` are registered.
+
+        Args:
+            flow (AuthFlowEnum): The flow the route belongs to.
+
+        Returns:
+            bool: ``False`` when the service excluded the flow.
+        """
+        return flow not in self.excluded_flows
 
     def client_ip(self, request: Request) -> str:
         """Resolve the client IP the IP-keyed throttles count against.

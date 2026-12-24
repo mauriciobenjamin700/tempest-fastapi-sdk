@@ -18,6 +18,7 @@ from tempest_fastapi_sdk.auth._router_support import (
     _reload_if_expired,
     _require_jinja2,
 )
+from tempest_fastapi_sdk.auth.flows import AuthFlowEnum
 from tempest_fastapi_sdk.auth.locale import (
     auth_page_message,
 )
@@ -47,6 +48,7 @@ def install_backend_link_routes(ctx: AuthRouterContext) -> None:
         ctx (AuthRouterContext): The state built by
             :func:`~tempest_fastapi_sdk.auth.router.make_auth_router`.
     """
+    _mount_if = ctx.mount_if
     _page_locale = ctx.page_locale
     _render_error = ctx.render_error
     auth_settings = ctx.auth_settings
@@ -62,23 +64,26 @@ def install_backend_link_routes(ctx: AuthRouterContext) -> None:
     if backend_links:
         _require_jinja2()
 
-        @router.get(
-            "/activate/{token}",
-            response_class=HTMLResponse,
-            include_in_schema=False,
-            summary="Activate an account from the emailed link (HTML page)",
-            description=(
-                "Backend-rendered activation landing page (mounted only "
-                "when ``AUTH_BACKEND_LINKS=True``). This is the URL the "
-                "activation **email button points at** when you have no "
-                "frontend: the user clicks it, the browser issues this "
-                "GET, the backend consumes the token and renders a "
-                "localized HTML success page "
-                "(``AUTH_ACTIVATION_SUCCESS_TEMPLATE``) — or an error "
-                "page (``AUTH_ACTIVATION_ERROR_TEMPLATE``) on a bad / "
-                "expired token. The page language follows the ``?lang=`` on "
-                "the emailed link, then the user's stored ``locale``, "
-                "then ``Accept-Language``, then ``AUTH_DEFAULT_LOCALE``."
+        @_mount_if(
+            ctx.mounts(AuthFlowEnum.ACTIVATION),
+            router.get(
+                "/activate/{token}",
+                response_class=HTMLResponse,
+                include_in_schema=False,
+                summary="Activate an account from the emailed link (HTML page)",
+                description=(
+                    "Backend-rendered activation landing page (mounted only "
+                    "when ``AUTH_BACKEND_LINKS=True``). This is the URL the "
+                    "activation **email button points at** when you have no "
+                    "frontend: the user clicks it, the browser issues this "
+                    "GET, the backend consumes the token and renders a "
+                    "localized HTML success page "
+                    "(``AUTH_ACTIVATION_SUCCESS_TEMPLATE``) — or an error "
+                    "page (``AUTH_ACTIVATION_ERROR_TEMPLATE``) on a bad / "
+                    "expired token. The page language follows the ``?lang=`` on "
+                    "the emailed link, then the user's stored ``locale``, "
+                    "then ``Accept-Language``, then ``AUTH_DEFAULT_LOCALE``."
+                ),
             ),
         )
         async def activate_html(
@@ -114,23 +119,26 @@ def install_backend_link_routes(ctx: AuthRouterContext) -> None:
             )
             return HTMLResponse(content=html)
 
-        @router.get(
-            "/password-reset/{token}",
-            response_class=HTMLResponse,
-            include_in_schema=False,
-            summary="Render the password-reset form (HTML page)",
-            description=(
-                "Backend-rendered password-reset form (mounted only when "
-                "``AUTH_BACKEND_LINKS=True``). This is the URL the reset "
-                "**email button points at** when you have no frontend: "
-                "the user clicks it and the backend validates the token, "
-                "then renders a localized HTML form "
-                "(``AUTH_PASSWORD_RESET_FORM_TEMPLATE``) that POSTs back "
-                "to the same path. A bad / expired token renders the "
-                "error page (``AUTH_PASSWORD_RESET_ERROR_TEMPLATE``) "
-                "instead. The page language follows the ``?lang=`` on "
-                "the emailed link, then the user's stored ``locale``, "
-                "then ``Accept-Language``, then ``AUTH_DEFAULT_LOCALE``."
+        @_mount_if(
+            ctx.mounts(AuthFlowEnum.PASSWORD_RESET),
+            router.get(
+                "/password-reset/{token}",
+                response_class=HTMLResponse,
+                include_in_schema=False,
+                summary="Render the password-reset form (HTML page)",
+                description=(
+                    "Backend-rendered password-reset form (mounted only when "
+                    "``AUTH_BACKEND_LINKS=True``). This is the URL the reset "
+                    "**email button points at** when you have no frontend: "
+                    "the user clicks it and the backend validates the token, "
+                    "then renders a localized HTML form "
+                    "(``AUTH_PASSWORD_RESET_FORM_TEMPLATE``) that POSTs back "
+                    "to the same path. A bad / expired token renders the "
+                    "error page (``AUTH_PASSWORD_RESET_ERROR_TEMPLATE``) "
+                    "instead. The page language follows the ``?lang=`` on "
+                    "the emailed link, then the user's stored ``locale``, "
+                    "then ``Accept-Language``, then ``AUTH_DEFAULT_LOCALE``."
+                ),
             ),
         )
         async def password_reset_form(
@@ -174,23 +182,26 @@ def install_backend_link_routes(ctx: AuthRouterContext) -> None:
             )
             return HTMLResponse(content=html)
 
-        @router.post(
-            "/password-reset/{token}",
-            response_class=HTMLResponse,
-            include_in_schema=False,
-            summary="Process the password-reset form (HTML, form-encoded)",
-            description=(
-                "Form-encoded submit target for the backend password-"
-                "reset form (mounted only when "
-                "``AUTH_BACKEND_LINKS=True``). Validates that "
-                "``new_password`` and ``confirm_password`` match and "
-                "satisfy the password policy, consumes the token, stores "
-                "the new password, then re-renders the form with a "
-                "localized inline error on any problem, or the success "
-                "page (``AUTH_PASSWORD_RESET_SUCCESS_TEMPLATE``) when it "
-                "works. The page language follows the ``?lang=`` on "
-                "the emailed link, then the user's stored ``locale``, "
-                "then ``Accept-Language``, then ``AUTH_DEFAULT_LOCALE``."
+        @_mount_if(
+            ctx.mounts(AuthFlowEnum.PASSWORD_RESET),
+            router.post(
+                "/password-reset/{token}",
+                response_class=HTMLResponse,
+                include_in_schema=False,
+                summary="Process the password-reset form (HTML, form-encoded)",
+                description=(
+                    "Form-encoded submit target for the backend password-"
+                    "reset form (mounted only when "
+                    "``AUTH_BACKEND_LINKS=True``). Validates that "
+                    "``new_password`` and ``confirm_password`` match and "
+                    "satisfy the password policy, consumes the token, stores "
+                    "the new password, then re-renders the form with a "
+                    "localized inline error on any problem, or the success "
+                    "page (``AUTH_PASSWORD_RESET_SUCCESS_TEMPLATE``) when it "
+                    "works. The page language follows the ``?lang=`` on "
+                    "the emailed link, then the user's stored ``locale``, "
+                    "then ``Accept-Language``, then ``AUTH_DEFAULT_LOCALE``."
+                ),
             ),
         )
         async def password_reset_form_submit(
@@ -288,24 +299,27 @@ def install_backend_link_routes(ctx: AuthRouterContext) -> None:
             )
             return HTMLResponse(content=html)
 
-        @router.get(
-            "/email-change/{token}",
-            response_class=HTMLResponse,
-            include_in_schema=False,
-            summary="Confirm an email change from the emailed link (HTML page)",
-            description=(
-                "Backend-rendered email-change confirmation page (mounted "
-                "only when ``AUTH_BACKEND_LINKS=True``). This is the URL "
-                "the confirmation **email button points at** when you have "
-                "no frontend: the user clicks it, the backend consumes the "
-                "token and applies the new address, then renders a "
-                "localized success page "
-                "(``AUTH_EMAIL_CHANGE_SUCCESS_TEMPLATE``) — or an error "
-                "page (``AUTH_EMAIL_CHANGE_ERROR_TEMPLATE``) on a bad / "
-                "expired token or a target address taken meanwhile. "
-                "The page language follows the ``?lang=`` on "
-                "the emailed link, then the user's stored ``locale``, "
-                "then ``Accept-Language``, then ``AUTH_DEFAULT_LOCALE``."
+        @_mount_if(
+            ctx.mounts(AuthFlowEnum.EMAIL_CHANGE),
+            router.get(
+                "/email-change/{token}",
+                response_class=HTMLResponse,
+                include_in_schema=False,
+                summary="Confirm an email change from the emailed link (HTML page)",
+                description=(
+                    "Backend-rendered email-change confirmation page (mounted "
+                    "only when ``AUTH_BACKEND_LINKS=True``). This is the URL "
+                    "the confirmation **email button points at** when you have "
+                    "no frontend: the user clicks it, the backend consumes the "
+                    "token and applies the new address, then renders a "
+                    "localized success page "
+                    "(``AUTH_EMAIL_CHANGE_SUCCESS_TEMPLATE``) — or an error "
+                    "page (``AUTH_EMAIL_CHANGE_ERROR_TEMPLATE``) on a bad / "
+                    "expired token or a target address taken meanwhile. "
+                    "The page language follows the ``?lang=`` on "
+                    "the emailed link, then the user's stored ``locale``, "
+                    "then ``Accept-Language``, then ``AUTH_DEFAULT_LOCALE``."
+                ),
             ),
         )
         async def email_change_html(
@@ -334,20 +348,24 @@ def install_backend_link_routes(ctx: AuthRouterContext) -> None:
             )
             return HTMLResponse(content=html)
 
-        @router.get(
-            "/email-verify/{token}",
-            response_class=HTMLResponse,
-            include_in_schema=False,
-            summary="Verify your current email from the emailed link (HTML page)",
-            description=(
-                "Backend-rendered email-verification page (mounted only "
-                "when ``AUTH_BACKEND_LINKS=True``). Consumes the token, "
-                "marks the account active, and renders a localized success "
-                "page (``AUTH_EMAIL_VERIFICATION_SUCCESS_TEMPLATE``) — or "
-                "an error page (``AUTH_EMAIL_VERIFICATION_ERROR_TEMPLATE``) "
-                "on a bad / expired token. The page language follows the ``?lang=`` on "
-                "the emailed link, then the user's stored ``locale``, "
-                "then ``Accept-Language``, then ``AUTH_DEFAULT_LOCALE``."
+        @_mount_if(
+            ctx.mounts(AuthFlowEnum.EMAIL_VERIFY),
+            router.get(
+                "/email-verify/{token}",
+                response_class=HTMLResponse,
+                include_in_schema=False,
+                summary="Verify your current email from the emailed link (HTML page)",
+                description=(
+                    "Backend-rendered email-verification page (mounted only "
+                    "when ``AUTH_BACKEND_LINKS=True``). Consumes the token, "
+                    "marks the account active, and renders a localized success "
+                    "page (``AUTH_EMAIL_VERIFICATION_SUCCESS_TEMPLATE``) — or "
+                    "an error page (``AUTH_EMAIL_VERIFICATION_ERROR_TEMPLATE``) "
+                    "on a bad / expired token. The page language follows the "
+                    "``?lang=`` on the emailed link, then the user's stored "
+                    "``locale``, "
+                    "then ``Accept-Language``, then ``AUTH_DEFAULT_LOCALE``."
+                ),
             ),
         )
         async def email_verify_html(
