@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi import FastAPI
@@ -182,6 +183,66 @@ class TestRefreshDBService:
         # The still-valid descendant is now dead too (family killed).
         with pytest.raises(InvalidTokenException):
             await service.refresh_tokens(session, refresh_token=refresh2)
+
+    async def test_reuse_inside_a_begin_block_revokes_the_family(
+        self, session: AsyncSession
+    ) -> None:
+        """``session.begin()`` takes no statement after the rollback."""
+        service = _service()
+        user = await _make_user(session=session, service=service, email="begin@a.com")
+        _access, first = await service.issue_token_pair(session, user)
+        _user, _access2, child = await service.refresh_tokens(
+            session, refresh_token=first
+        )
+        await session.commit()
+
+        with pytest.raises(InvalidTokenException, match="reuse"):
+            async with session.begin():
+                await service.refresh_tokens(session, refresh_token=first)
+
+        with pytest.raises(InvalidTokenException, match="revoked"):
+            await service.refresh_tokens(session, refresh_token=child)
+
+    async def test_reuse_with_a_bind_per_model(self, session: AsyncSession) -> None:
+        """A sessionmaker with ``binds=`` has no engine of its own."""
+        service = _service()
+        user = await _make_user(session=session, service=service, email="binds@a.com")
+        _access, first = await service.issue_token_pair(session, user)
+        _user, _access2, child = await service.refresh_tokens(
+            session, refresh_token=first
+        )
+        await session.commit()
+
+        async with AsyncSession(binds={BaseModel: session.bind}) as routed:
+            with pytest.raises(InvalidTokenException, match="reuse"):
+                async with routed.begin():
+                    await service.refresh_tokens(routed, refresh_token=first)
+
+        with pytest.raises(InvalidTokenException, match="revoked"):
+            await service.refresh_tokens(session, refresh_token=child)
+
+    async def test_a_failing_revoker_inside_a_begin_block(
+        self, session: AsyncSession
+    ) -> None:
+        """The store's failure goes out and the refresh token is dead."""
+
+        async def broken(user_id: UUID) -> int:
+            raise ConnectionError("the store is down")
+
+        service = _service()
+        user = await _make_user(session=session, service=service, email="store@a.com")
+        _access, token = await service.issue_token_pair(session, user)
+        await session.commit()
+        service.session_revokers.append(broken)
+
+        with pytest.raises(ConnectionError):
+            async with session.begin():
+                await service.revoke_refresh_token(
+                    session, refresh_token=token, all_sessions=True
+                )
+
+        with pytest.raises(InvalidTokenException, match="revoked"):
+            await service.refresh_tokens(session, refresh_token=token)
 
     async def test_unknown_token_rejected(
         self,
