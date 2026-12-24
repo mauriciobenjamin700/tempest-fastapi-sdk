@@ -1,6 +1,7 @@
 """File-upload related exceptions."""
 
 from tempest_common.errors import PayloadTooLargeError
+from tempest_common.media.errors import InvalidFileTypeError
 
 from tempest_fastapi_sdk.exceptions.base import AppException
 
@@ -42,8 +43,13 @@ class FileTooSmallException(AppException):
     code: str = "FILE_TOO_SMALL"
 
 
-class InvalidFileTypeException(AppException):
-    """Raised when an uploaded file's extension or MIME is not allowed."""
+class InvalidFileTypeException(AppException, InvalidFileTypeError):  # noqa: N818
+    """Raised when an uploaded file's extension or MIME is not allowed.
+
+    Also a :class:`tempest_common.media.InvalidFileTypeError`, so the upload
+    backends and ``strip_image_metadata`` of ``tempest-common`` build this
+    class, and code without a web framework catches it by that name.
+    """
 
     status_code: int = 415
     message: str = "Invalid file type"

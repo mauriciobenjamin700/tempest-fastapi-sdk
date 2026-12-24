@@ -76,9 +76,33 @@ entries also cover the raise sites that name a kind.
 EXTRACTED_ERRORS: Mapping[str, Mapping[str, str]] = {
     "tempest_agents": {},
     "tempest_common.authz": {},
+    "tempest_common.email": {
+        "tempest_common.email.errors:EmailDeliveryError": (
+            "tempest_fastapi_sdk.exceptions.integration:EmailDeliveryException"
+        ),
+    },
     "tempest_common.eventsourcing": {
         "tempest_common.eventsourcing.errors:WrongExpectedVersionError": (
             "tempest_fastapi_sdk.exceptions.eventsourcing:WrongExpectedVersionException"
+        ),
+    },
+    "tempest_common.images": {
+        "tempest_common.images.errors:ImageDecodeError": (
+            "tempest_fastapi_sdk.exceptions.image:ImageDecodeException"
+        ),
+        "tempest_common.images.errors:ImageFormatUnsupportedError": (
+            "tempest_fastapi_sdk.exceptions.image:ImageFormatUnsupportedException"
+        ),
+        "tempest_common.images.errors:ImageTooLargeError": (
+            "tempest_fastapi_sdk.exceptions.image:ImageTooLargeException"
+        ),
+        "tempest_common.images.errors:ImageTypeMismatchError": (
+            "tempest_fastapi_sdk.exceptions.image:ImageTypeMismatchException"
+        ),
+    },
+    "tempest_common.media": {
+        "tempest_common.media.errors:InvalidFileTypeError": (
+            "tempest_fastapi_sdk.exceptions.upload:InvalidFileTypeException"
         ),
     },
     "tempest_common.pdf": {

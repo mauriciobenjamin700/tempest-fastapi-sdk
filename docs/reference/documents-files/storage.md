@@ -24,6 +24,15 @@ Object storage (S3 ou disco local), upload resumível (tus) e os clientes de sto
         - put_objects
         - get_objects_bytes
 ::: tempest_fastapi_sdk.storage.s3_client.ObjectStat
+::: tempest_fastapi_sdk.storage.ObjectStorageClient
+::: tempest_fastapi_sdk.storage.ReadableObjectStore
+::: tempest_fastapi_sdk.storage.ObjectUploadStorage
+::: tempest_fastapi_sdk.storage.copy_storage
+::: tempest_fastapi_sdk.storage.StorageCopyReport
+::: tempest_fastapi_sdk.storage.DirectoryObjectSource
+::: tempest_fastapi_sdk.storage.StoredPathLayout
+::: tempest_fastapi_sdk.storage.StoredPathKind
+::: tempest_fastapi_sdk.storage.check_object_key
 ::: tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError
 ::: tempest_fastapi_sdk.storage.bucket_router.BucketRoutedS3Client
 ::: tempest_fastapi_sdk.storage.local_client.LocalObjectStorageClient

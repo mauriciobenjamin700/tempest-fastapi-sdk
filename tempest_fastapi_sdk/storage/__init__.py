@@ -13,7 +13,40 @@ of the server and signs links to the app's own routes, which
 :class:`BucketRoutedS3Client` is the S3 client for a store that binds each
 access key to one bucket: every call is signed with the credential of the
 bucket it names.
+
+:class:`ObjectStorageClient` is the protocol the three clients satisfy, for code
+that runs over a directory and over S3. :class:`ObjectUploadStorage`,
+:func:`copy_storage` and :class:`StoredPathLayout` work over any of them; they
+come from ``tempest-common``.
 """
+
+from tempest_common.storage.client import (
+    ObjectStorageClient as ObjectStorageClient,
+)
+from tempest_common.storage.client import (
+    ReadableObjectStore as ReadableObjectStore,
+)
+from tempest_common.storage.copying import (
+    DirectoryObjectSource as DirectoryObjectSource,
+)
+from tempest_common.storage.copying import (
+    StorageCopyReport as StorageCopyReport,
+)
+from tempest_common.storage.copying import (
+    copy_storage as copy_storage,
+)
+from tempest_common.storage.object_upload import (
+    ObjectUploadStorage as ObjectUploadStorage,
+)
+from tempest_common.storage.path_layout import (
+    StoredPathKind as StoredPathKind,
+)
+from tempest_common.storage.path_layout import (
+    StoredPathLayout as StoredPathLayout,
+)
+from tempest_common.storage.path_layout import (
+    check_object_key as check_object_key,
+)
 
 from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
 from tempest_fastapi_sdk.settings.storage_credential import (
@@ -122,7 +155,9 @@ from tempest_fastapi_sdk.storage.tus import (
     make_tus_router as make_tus_router,
 )
 
-register_extracted_errors("tempest_common.storage", "tempest_common.security")
+register_extracted_errors(
+    "tempest_common.media", "tempest_common.storage", "tempest_common.security"
+)
 
 __all__: list[str] = [
     "DEFAULT_LOCAL_MAX_UPLOAD_BYTES",
@@ -142,6 +177,7 @@ __all__: list[str] = [
     "TUS_CORS_EXPOSE_HEADERS",
     "AsyncS3Client",
     "BucketRoutedS3Client",
+    "DirectoryObjectSource",
     "DownloadableStore",
     "LocalObjectCipher",
     "LocalObjectNotFoundError",
@@ -149,14 +185,22 @@ __all__: list[str] = [
     "LocalTusStore",
     "ObjectDeleteError",
     "ObjectStat",
+    "ObjectStorageClient",
+    "ObjectUploadStorage",
     "PresignedPost",
     "PutObjectItem",
+    "ReadableObjectStore",
     "S3TusStore",
     "StorageBucketCredential",
+    "StorageCopyReport",
+    "StoredPathKind",
+    "StoredPathLayout",
     "TusCompleteCallback",
     "TusObjectClient",
     "TusStore",
     "TusUpload",
+    "check_object_key",
+    "copy_storage",
     "make_local_storage_router",
     "make_tus_router",
     "object_download_response",

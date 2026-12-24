@@ -8,7 +8,6 @@ from typing import Any
 import aiosmtplib
 import pytest
 
-import tempest_fastapi_sdk.utils.email as email_module
 from tempest_fastapi_sdk.exceptions import (
     EmailDeliveryException,
     IntegrationDisabledException,
@@ -30,7 +29,7 @@ class FakeSendCalls:
 @pytest.fixture
 def fake_send(monkeypatch: pytest.MonkeyPatch) -> FakeSendCalls:
     fake = FakeSendCalls()
-    monkeypatch.setattr(email_module._aiosmtplib, "send", fake)
+    monkeypatch.setattr(aiosmtplib, "send", fake)
     return fake
 
 
@@ -448,7 +447,7 @@ class TestTransportFailure:
         mailer = EmailUtils(
             "127.0.0.1", port, from_addr="no-reply@tempest.dev", use_tls=True
         )
-        caplog.set_level(logging.ERROR, logger="tempest_fastapi_sdk.utils.email")
+        caplog.set_level(logging.ERROR, logger="tempest_common.email.client")
         try:
             with pytest.raises(EmailDeliveryException) as caught:
                 await mailer.send("ana@acme.com", "Hi", "Body")
@@ -482,7 +481,7 @@ class TestTransportFailure:
         mailer = EmailUtils(
             "127.0.0.1", port, from_addr="no-reply@tempest.dev", use_starttls=False
         )
-        caplog.set_level(logging.ERROR, logger="tempest_fastapi_sdk.utils.email")
+        caplog.set_level(logging.ERROR, logger="tempest_common.email.client")
         try:
             with pytest.raises(EmailDeliveryException) as caught:
                 await mailer.send("dead@acme.com", "Hi", "Body")
@@ -506,7 +505,7 @@ class TestTransportFailure:
         async def unreachable(*_args: Any, **_kwargs: Any) -> None:
             raise ConnectionResetError("reset by peer")
 
-        monkeypatch.setattr(email_module._aiosmtplib, "send", unreachable)
+        monkeypatch.setattr(aiosmtplib, "send", unreachable)
         mailer = EmailUtils("smtp.example.com", 587, from_addr="bot@example.com")
         with pytest.raises(EmailDeliveryException) as caught:
             await mailer.send("u@example.com", "Hi", "Body")
@@ -520,7 +519,7 @@ class TestTransportFailure:
         async def broken(*_args: Any, **_kwargs: Any) -> None:
             raise ValueError("bad argument")
 
-        monkeypatch.setattr(email_module._aiosmtplib, "send", broken)
+        monkeypatch.setattr(aiosmtplib, "send", broken)
         mailer = EmailUtils("smtp.example.com", 587, from_addr="bot@example.com")
         with pytest.raises(ValueError, match="bad argument"):
             await mailer.send("u@example.com", "Hi", "Body")

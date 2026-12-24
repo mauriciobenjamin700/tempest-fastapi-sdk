@@ -3,6 +3,7 @@
 import logging
 from typing import Any, ClassVar, overload
 
+from tempest_common.email.errors import EmailDeliveryError
 from tempest_common.storage.errors import IntegrationDisabledError
 
 from tempest_fastapi_sdk.exceptions.base import AppException
@@ -108,7 +109,7 @@ class IntegrationDisabledException(AppException, IntegrationDisabledError):  # n
         )
 
 
-class EmailDeliveryException(AppException):
+class EmailDeliveryException(AppException, EmailDeliveryError):  # noqa: N818
     """Raised when the SMTP server could not take a message.
 
     :meth:`~tempest_fastapi_sdk.utils.EmailUtils.send` raises it for every

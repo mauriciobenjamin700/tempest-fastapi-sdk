@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import tempest_common.storage.digest as digest_mod
 
-import tempest_fastapi_sdk.artifacts.digest as digest_mod
 from tempest_fastapi_sdk.artifacts import file_digest, object_digest
 
 
@@ -61,13 +61,13 @@ class TestFileDigest:
         digest_mod._file_cache.clear()
 
         calls = {"n": 0}
-        real = digest_mod._read_file_digest
+        real = digest_mod.read_file_digest
 
         def spy(target: Path) -> tuple[str, int]:
             calls["n"] += 1
             return real(target)
 
-        monkeypatch.setattr(digest_mod, "_read_file_digest", spy)
+        monkeypatch.setattr(digest_mod, "read_file_digest", spy)
 
         first = await file_digest(path)
         second = await file_digest(path)
