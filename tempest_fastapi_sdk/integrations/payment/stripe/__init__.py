@@ -137,61 +137,78 @@ from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
 from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
     StripeSubscription as StripeSubscription,
 )
-from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
-    DEFAULT_TOLERANCE_SECONDS as DEFAULT_TOLERANCE_SECONDS,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
-    STRIPE_SIGNATURE_HEADER as STRIPE_SIGNATURE_HEADER,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
-    StripeWebhookEvent as StripeWebhookEvent,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
-    make_stripe_webhook_dependency as make_stripe_webhook_dependency,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
-    parse_event as parse_event,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
-    parse_signature_header as parse_signature_header,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
-    sign_payload as sign_payload,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
-    verify_signature as verify_signature,
-)
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.integrations.payment.stripe.events import (
         StripeEvent as StripeEvent,
     )
+    from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
+        DEFAULT_TOLERANCE_SECONDS as DEFAULT_TOLERANCE_SECONDS,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
+        STRIPE_SIGNATURE_HEADER as STRIPE_SIGNATURE_HEADER,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
+        StripeWebhookEvent as StripeWebhookEvent,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
+        make_stripe_webhook_dependency as make_stripe_webhook_dependency,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
+        parse_event as parse_event,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
+        parse_signature_header as parse_signature_header,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
+        sign_payload as sign_payload,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
+        verify_signature as verify_signature,
+    )
 
-_LAZY_EXPORTS: frozenset[str] = frozenset({"StripeEvent"})
+_LAZY_WEBHOOK_NAMES: frozenset[str] = frozenset(
+    {
+        "DEFAULT_TOLERANCE_SECONDS",
+        "STRIPE_SIGNATURE_HEADER",
+        "StripeWebhookEvent",
+        "make_stripe_webhook_dependency",
+        "parse_event",
+        "parse_signature_header",
+        "sign_payload",
+        "verify_signature",
+    }
+)
+_LAZY_EXPORTS: frozenset[str] = frozenset({"StripeEvent"}) | _LAZY_WEBHOOK_NAMES
 """Names resolved on first access rather than at import.
 
-The event enum has 265 members. Nothing about ``to_minor_units`` needs it,
-so importing this package for the money helpers should not build it.
+The event enum has 265 members, and ``webhooks`` imports FastAPI.
 """
 
 
 def __getattr__(name: str) -> Any:
-    """Resolve the generated event enum on first access.
+    """Resolve lazy exports (``StripeEvent`` and webhook helpers) on first access.
 
     Args:
         name (str): The attribute requested.
 
     Returns:
-        Any: :class:`StripeEvent` when asked for it.
+        Any: The requested attribute.
 
     Raises:
         AttributeError: For any other name, matching normal module
             behaviour.
     """
-    if name in _LAZY_EXPORTS:
+    if name == "StripeEvent":
         from tempest_fastapi_sdk.integrations.payment.stripe import events
 
         value = getattr(events, name)
+        globals()[name] = value
+        return value
+    if name in _LAZY_WEBHOOK_NAMES:
+        from tempest_fastapi_sdk.integrations.payment.stripe import webhooks
+
+        value = getattr(webhooks, name)
         globals()[name] = value
         return value
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

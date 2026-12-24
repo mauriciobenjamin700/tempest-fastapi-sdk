@@ -17,10 +17,6 @@ from urllib.parse import urlencode
 import httpx
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk.exceptions.integration import (
-    IntegrationDisabledException,
-    LinkedInApiException,
-)
 from tempest_fastapi_sdk.integrations.social.linkedin._errors import (
     raise_for_linkedin_response,
 )
@@ -152,6 +148,10 @@ class LinkedInOAuthClient:
                 ``False``.
         """
         if not self._enabled:
+            from tempest_fastapi_sdk.exceptions.integration import (
+                IntegrationDisabledException,
+            )
+
             raise IntegrationDisabledException("linkedin")
 
     def authorization_url(
@@ -265,6 +265,8 @@ class LinkedInOAuthClient:
                 },
             )
         except (httpx.HTTPError, CircuitOpenError) as exc:
+            from tempest_fastapi_sdk.exceptions.integration import LinkedInApiException
+
             raise LinkedInApiException(
                 upstream_status=None,
                 reason="network_error",
@@ -277,12 +279,16 @@ class LinkedInOAuthClient:
         try:
             payload: object = response.json()
         except ValueError as exc:
+            from tempest_fastapi_sdk.exceptions.integration import LinkedInApiException
+
             raise LinkedInApiException(
                 upstream_status=response.status_code,
                 reason="invalid_response",
                 message="LinkedIn token endpoint returned invalid JSON",
             ) from exc
         if not isinstance(payload, Mapping):
+            from tempest_fastapi_sdk.exceptions.integration import LinkedInApiException
+
             raise LinkedInApiException(
                 upstream_status=response.status_code,
                 reason="invalid_response",
@@ -291,6 +297,8 @@ class LinkedInOAuthClient:
         try:
             return LinkedInTokenSchema.model_validate(payload)
         except ValidationError as exc:
+            from tempest_fastapi_sdk.exceptions.integration import LinkedInApiException
+
             raise LinkedInApiException(
                 upstream_status=response.status_code,
                 reason="invalid_response",
@@ -329,6 +337,8 @@ class LinkedInOAuthClient:
                 headers={"Authorization": f"Bearer {token}"},
             )
         except (httpx.HTTPError, CircuitOpenError) as exc:
+            from tempest_fastapi_sdk.exceptions.integration import LinkedInApiException
+
             raise LinkedInApiException(
                 upstream_status=None,
                 reason="network_error",
@@ -341,12 +351,16 @@ class LinkedInOAuthClient:
         try:
             payload: object = response.json()
         except ValueError as exc:
+            from tempest_fastapi_sdk.exceptions.integration import LinkedInApiException
+
             raise LinkedInApiException(
                 upstream_status=response.status_code,
                 reason="invalid_response",
                 message="LinkedIn userinfo endpoint returned invalid JSON",
             ) from exc
         if not isinstance(payload, Mapping):
+            from tempest_fastapi_sdk.exceptions.integration import LinkedInApiException
+
             raise LinkedInApiException(
                 upstream_status=response.status_code,
                 reason="invalid_response",
@@ -357,6 +371,8 @@ class LinkedInOAuthClient:
         try:
             return LinkedInUserInfoSchema.model_validate(payload)
         except ValidationError as exc:
+            from tempest_fastapi_sdk.exceptions.integration import LinkedInApiException
+
             raise LinkedInApiException(
                 upstream_status=response.status_code,
                 reason="invalid_response",
