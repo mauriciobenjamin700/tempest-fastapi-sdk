@@ -12,8 +12,8 @@ How the scoping is applied:
 
 * **Reads** — :meth:`_apply_filters` is overridden to always AND
   ``tenant_column == tenant_id`` onto the statement, and every
-  filter-taking method (``list``, ``first``, ``count``, ``paginate``,
-  ``cursor_paginate``, ``delete_many``, ``exists``,
+  filter-taking method (``list``, ``first``, ``count``, ``count_by``,
+  ``paginate``, ``cursor_paginate``, ``delete_many``, ``exists``,
   ``get``/``get_or_none``, ``search``/``full_text_search``,
   ``bulk_update``/``update_returning``) reaches it even when the caller
   passed no filters at all. The predicate is ANDed, never merged into
@@ -48,7 +48,8 @@ from __future__ import annotations
 
 import builtins
 from collections.abc import Sequence
-from typing import Any, cast
+from enum import Enum
+from typing import Any, Literal, cast
 from uuid import UUID
 
 from sqlalchemy import CursorResult, delete, inspect, select
@@ -64,6 +65,7 @@ from tempest_fastapi_sdk.db.repository import (
     BaseRepository,
     RepositoryModelProtocol,
 )
+from tempest_fastapi_sdk.db.search import ColumnRef
 from tempest_fastapi_sdk.exceptions.base import AppException
 from tempest_fastapi_sdk.exceptions.not_found import NotFoundException
 
@@ -562,6 +564,39 @@ class TenantScopedRepository(
             int: How many rows matched.
         """
         return await super().count(self._with_tenant(filters), where=where)
+
+    async def count_by[EnumT: Enum](
+        self,
+        column: ColumnRef,
+        enum_class: type[EnumT],
+        *,
+        filters: dict[str, Any] | None = None,
+        where: WhereClause | None = None,
+        unknown: Literal["raise", "ignore"] = "raise",
+    ) -> dict[EnumT, int]:
+        """See :meth:`BaseRepository.count_by` — scoped to the tenant.
+
+        Args:
+            column (ColumnRef): The column to group by.
+            enum_class (type[EnumT]): The enum whose members are the keys.
+            filters (dict[str, Any] | None): Same conventions as
+                :meth:`count`, ANDed with the tenant scope.
+            where (WhereClause | None): Extra filter narrowing the
+                tenant-scoped query.
+            unknown (Literal["raise", "ignore"]): What to do with stored
+                values that are no member of ``enum_class``.
+
+        Returns:
+            dict[EnumT, int]: Every member of ``enum_class`` to its row
+            count in this tenant.
+        """
+        return await super().count_by(
+            column,
+            enum_class,
+            filters=self._with_tenant(filters),
+            where=where,
+            unknown=unknown,
+        )
 
     async def paginate(
         self,

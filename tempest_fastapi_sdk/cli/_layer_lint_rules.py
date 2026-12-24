@@ -47,6 +47,7 @@ BASE_REPOSITORY_METHODS: frozenset[str] = frozenset(
         "changes_since",
         "commit",
         "count",
+        "count_by",
         "cursor_paginate",
         "delete",
         "delete_audited",

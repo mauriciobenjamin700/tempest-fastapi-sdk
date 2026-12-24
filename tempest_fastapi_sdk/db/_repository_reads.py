@@ -8,19 +8,25 @@ under the repository's file-size ceiling.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from enum import Enum
 from typing import (
     Any,
     List,
+    Literal,
     cast,
 )
 
+from sqlalchemy import Enum as SQLEnum
 from sqlalchemy import (
+    String,
     func,
     inspect,
     select,
+    type_coerce,
 )
 from sqlalchemy.orm import (
     InstanceState,
+    InstrumentedAttribute,
 )
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -607,3 +613,126 @@ class _RepositoryReads(_RepositoryCore[ModelType, ResponseT, PrimaryKeyT]):
         query = self._apply_where(query, where)
         result = await self.session.execute(query)
         return result.scalar() or 0
+
+    def _own_column(self, column: ColumnRef) -> InstrumentedAttribute[Any]:
+        """Resolve a column name or attribute to one mapped on :attr:`model`.
+
+        Args:
+            column (ColumnRef): The column name, or the mapped attribute.
+
+        Returns:
+            InstrumentedAttribute[Any]: The attribute of :attr:`model`.
+
+        Raises:
+            ValueError: When the name is not a mapped column, or the
+                attribute belongs to another model.
+        """
+        name = column if isinstance(column, str) else column.key
+        owner = self.model if isinstance(column, str) else column.class_
+        owned = isinstance(owner, type) and issubclass(self.model, owner)
+        if not owned or name not in self.model.__mapper__.columns:
+            raise ValueError(f"{self.model.__name__} does not map a column {column!s}")
+        return cast("InstrumentedAttribute[Any]", getattr(self.model, name))
+
+    def _read_enum_value(
+        self, column: InstrumentedAttribute[Any], raw: object
+    ) -> object:
+        """Turn one stored value into what ``Enum(value)`` would compare to.
+
+        A native enum column stores the member's value or its name, as its
+        type was declared, so the column type itself does the reading.
+
+        Args:
+            column (InstrumentedAttribute[Any]): The column it came from.
+            raw (object): The value as the driver returned it.
+
+        Returns:
+            object: The member's ``value``, or ``raw`` unchanged when the
+            column type holds no member for it.
+        """
+        value: object = raw
+        if isinstance(column.type, SQLEnum) and raw is not None:
+            dialect = self.session.get_bind().dialect
+            read = column.type.dialect_impl(dialect).result_processor(dialect, None)
+            try:
+                value = raw if read is None else read(raw)
+            except LookupError:
+                return raw
+        return value.value if isinstance(value, Enum) else value
+
+    async def count_by[EnumT: Enum](
+        self,
+        column: ColumnRef,
+        enum_class: type[EnumT],
+        *,
+        filters: dict[str, Any] | None = None,
+        where: WhereClause | None = None,
+        unknown: Literal["raise", "ignore"] = "raise",
+    ) -> dict[EnumT, int]:
+        """Count the rows per member of an enum, zeros included.
+
+        One ``SELECT column, count(*) ... GROUP BY column``: a member with
+        no row comes back as ``0`` instead of being absent, so a panel
+        never has to guess a missing key.
+
+        Example:
+
+            >>> counts = await orders.count_by(OrderModel.status, OrderStatusEnum)
+            >>> counts[OrderStatusEnum.PAID]
+            0
+
+        Args:
+            column (ColumnRef): The column to group by, as the mapped
+                attribute (``OrderModel.status``) or its name.
+            enum_class (type[EnumT]): The enum whose members are the keys,
+                in declaration order. It may be a different class from the
+                column's own: rows are matched by the member's ``value``,
+                so a plain ``String`` column works too.
+            filters (dict[str, Any] | None): Same conventions as
+                :meth:`count`.
+            where (WhereClause | None): A :class:`Q` condition tree ANDed
+                with ``filters``.
+            unknown (Literal["raise", "ignore"]): What to do with stored
+                values that are no member of ``enum_class``, ``NULL``
+                included. ``"raise"`` — the default — refuses to answer a
+                total that silently leaves rows out; ``"ignore"`` leaves
+                them out.
+
+        Returns:
+            dict[EnumT, int]: Every member of ``enum_class`` to its row
+            count.
+
+        Raises:
+            ValueError: When ``column`` is not mapped by :attr:`model`, or
+                when a stored value is no member of ``enum_class`` and
+                ``unknown`` is ``"raise"``. The message lists each such
+                value with its row count.
+        """
+        attribute = self._own_column(column)
+        stored = (
+            type_coerce(attribute, String())
+            if isinstance(attribute.type, SQLEnum)
+            else attribute
+        )
+        query = select(stored, func.count()).select_from(self.model)
+        if filters:
+            query = self._apply_filters(query, filters)
+        query = self._apply_where(query, where)
+        result = await self.session.execute(query.group_by(attribute))
+
+        members = {member.value: member for member in enum_class}
+        counts: dict[EnumT, int] = dict.fromkeys(enum_class, 0)
+        strays: List[str] = []
+        for raw, total in result.all():
+            member = members.get(self._read_enum_value(attribute, raw))
+            if member is None:
+                strays.append(f"{raw!r} ({total})")
+            else:
+                counts[member] += total
+        if strays and unknown == "raise":
+            raise ValueError(
+                f"{self.model.__name__}.{attribute.key} holds values that are no "
+                f"member of {enum_class.__name__}: {', '.join(sorted(strays))}. "
+                'Pass unknown="ignore" to leave those rows out.',
+            )
+        return counts

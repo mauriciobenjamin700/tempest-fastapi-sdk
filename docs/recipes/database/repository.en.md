@@ -426,6 +426,92 @@ mappers. 404 only on single lookups; collections return `[]`.
 `soft_delete` flips the `is_active` flag; `SoftDeleteMixin` (section 6)
 adds a `deleted_at` timestamp when you need temporal auditing.
 
+## Counting by status, zeros included — `count_by`
+
+Use it when a panel shows how many rows are in each status, the empty ones
+included. A bare `GROUP BY` leaves the empty status out, and whoever reads the
+answer has to handle the missing key:
+
+```python
+import asyncio
+
+from sqlalchemy.orm import Mapped
+
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+from tempest_fastapi_sdk.core import BaseStrEnum
+
+
+class OrderStatusEnum(BaseStrEnum):
+    """Where an order is."""
+
+    PENDING = "pending"
+    PAID = "paid"
+    CANCELED = "canceled"
+
+
+class OrderModel(BaseModel):
+    """One order."""
+
+    __tablename__ = "order"
+
+    status: Mapped[OrderStatusEnum]
+
+
+async def main() -> None:
+    """Count two orders by status."""
+    db = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+    await db.connect()
+    await db.create_tables()
+    async with db.get_session_context() as session:
+        repository = BaseRepository(session, model=OrderModel)
+        await repository.add_all(
+            [
+                OrderModel(status=OrderStatusEnum.PENDING),
+                OrderModel(status=OrderStatusEnum.PENDING),
+                OrderModel(status=OrderStatusEnum.PAID),
+            ]
+        )
+        counts = await repository.count_by(OrderModel.status, OrderStatusEnum)
+        for status, total in counts.items():
+            print(status.value, total)
+    await db.disconnect()
+
+
+asyncio.run(main())
+```
+
+```text
+pending 2
+paid 1
+canceled 0
+```
+
+The result is a dict with **every** member of the enum, in declaration order,
+from a single query. `filters=` and `where=` work as in `count`, and on a
+`TenantScopedRepository` the count is the tenant's alone. The column may be a
+native enum or a plain `String`/`Integer`: rows are matched by the member's
+value.
+
+A stored value that is no member of the enum (a retired status, or `NULL`)
+raises `ValueError` naming the value and how many rows hold it, because the
+returned total would be incomplete. If those rows really may stay out, say so:
+
+```python
+from tempest_fastapi_sdk import BaseRepository
+
+from src.core.enums import OrderStatusEnum
+from src.db.models import OrderModel
+
+
+async def known_only(
+    repository: BaseRepository[OrderModel],
+) -> dict[OrderStatusEnum, int]:
+    """Count only the rows whose status the enum knows."""
+    return await repository.count_by(
+        OrderModel.status, OrderStatusEnum, unknown="ignore"
+    )
+```
+
 ## Eager-loading relationships with `with_`
 
 Touching a relationship (`user.orders`) **after** the async session
