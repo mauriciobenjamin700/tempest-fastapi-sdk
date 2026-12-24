@@ -158,6 +158,7 @@ EXTRACTED_ERRORS: Mapping[str, Mapping[str, str]] = {
         "tempest_common.security.oauth.errors:OAuthTokenRejectedError": (
             "tempest_fastapi_sdk.exceptions.oauth:OAuthTokenRejectedException"
         ),
+    },
     "tempest_common.slides": {
         "tempest_common.slides.errors:MarkdownArchiveError": (
             "tempest_fastapi_sdk.exceptions.slides:MarkdownArchiveError"

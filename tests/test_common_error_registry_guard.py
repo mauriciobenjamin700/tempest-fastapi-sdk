@@ -128,7 +128,6 @@ from tempest_fastapi_sdk.exceptions.spreadsheet import (
     SpreadsheetRowError,
     SpreadsheetTooLargeError,
 )
-from tempest_fastapi_sdk.exceptions.status import InvalidStatusTransitionException
 
 ROOT: Path = Path(__file__).resolve().parent.parent
 
@@ -208,11 +207,6 @@ PINNED_SPECIFIC: dict[type[HTTPException], tuple[int, str, type[HTTPException]]]
     SlideSourceEmptyError: (422, "SLIDES_SOURCE_EMPTY", ValidationException),
     SlideSourceTooLargeError: (413, "SLIDES_SOURCE_TOO_LARGE", AppException),
     MarkdownArchiveError: (422, "MARKDOWN_ARCHIVE_INVALID", ValidationException),
-    InvalidStatusTransitionException: (
-        409,
-        "INVALID_STATUS_TRANSITION",
-        ConflictException,
-    ),
     InvalidSpreadsheetError: (422, "SPREADSHEET_INVALID", AppException),
     SheetNotFoundError: (422, "SPREADSHEET_SHEET_NOT_FOUND", AppException),
     SpreadsheetRowError: (422, "SPREADSHEET_ROW_INVALID", AppException),

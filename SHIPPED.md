@@ -6846,6 +6846,7 @@ arquivos com `ast` e as pastas pela configuração do Alembic (`alembic.ini`,
 `MIG003`. Ponto cego: `create_all` alcançado por uma função importada. Testes:
 `tests/cli/test_layer_lint_migrations.py`. Receita:
 `docs/recipes/database/migrations.md`.
+
 ## Lint: exemplo de lista, camada contornada e resposta de erro (#1197, #1209, #1220)
 
 `testing/schemas.py`: exemplo solto em campo de lista é achado do
@@ -6908,6 +6909,7 @@ passo a passo de cada extração está no `CLAUDE.md` da raiz. Ficou de fora:
 `storage` e `authz` ainda carregam FastAPI pelo próprio `__init__`, e `pdf` e
 `spreadsheet`, pela classe do SDK que reexportam. Teste:
 `tests/test_extracted_errors_guard.py`.
+
 ## Middlewares por rota e texto de router do SDK (#1221, #1232, #1223, #1224)
 
 - `BodySizeLimitMiddleware(overrides=, error_message=, error_code=)` (#1221):
@@ -6939,6 +6941,7 @@ benchmark. O rate limit (`RateLimitMiddleware`, `make_rate_limit_dependency`,
 mascarado por `loggable_target`. Testes: `tests/api/test_honeypot_private_ip.py`,
 `tests/api/test_rate_limit_private_ip.py`. Receita:
 `docs/recipes/http/client-ip.md`, medida com dois `nginx:alpine` em sequência.
+
 ## Catálogo de eventos SSE e rotas admin de envio (#1249)
 
 `sse/catalog.py`: `SSEEventCatalog` (mapa evento → schema, genérico no tipo da
@@ -6949,6 +6952,7 @@ como corpo) e `asyncapi()` (documento AsyncAPI 3.0 com
 `make_sse_admin_router`, com `admin_dependency` obrigatório e `user_id` `UserId`
 (`UUID` ou `int`). Testes:
 `tests/sse/test_catalog.py`. Receita: `docs/recipes/sse-events.md`.
+
 ## Auth: fluxos excluídos, logout de todos os dispositivos, visitante e última atividade (#1198, #1246, #1206, #1202)
 
 `auth/flows.py` (`AuthFlowEnum`) nomeia os grupos de rotas do `make_auth_router`;
@@ -6968,7 +6972,7 @@ escopo: rastrear as rotas do próprio `make_auth_router` e `exclude=` no
 `tests/auth/test_cookie_logout_all_sessions.py`,
 `tests/auth/test_logout_ends_every_session_store.py`,
 `tests/auth/test_optional_current_user.py`, `tests/auth/test_track_activity.py`.
-<<<<<<< HEAD
+
 ## OAuth, webhook, Web Push, claims de token e HTTP condicional vêm do `tempest-common` (#1243)
 
 Viram reexport, nos mesmos caminhos: `api/oauth.py` e os três `_oauth_*`,
@@ -7022,7 +7026,6 @@ padrão é `InvalidStatusTransitionException` (`409`), registrada em
 `EXTRACTED_ERRORS`. Testes: `tests/core/test_background.py` e
 `tests/core/test_status.py`. Receitas: `docs/recipes/background-tasks.md` e
 `docs/recipes/status-transitions.md`.
-=======
 
 ## Cliente MCP, `RedisFactStore`, impressão vocal e `RetryingGeocoder` (#1243, #1208)
 
@@ -7039,4 +7042,3 @@ no SDK, porque monta em FastAPI. `geo` reexporta `RetryingGeocoder` e
 `tests/test_agents_reexport_guard.py` (`MOVED`) e
 `tests/test_geo_reexport_guard.py`. Testes: `tests/mcp/test_client.py`,
 `tests/geo/test_retrying_geocoder.py`.
->>>>>>> ref/shim-agents-geo
