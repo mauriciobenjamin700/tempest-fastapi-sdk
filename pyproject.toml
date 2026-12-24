@@ -434,6 +434,10 @@ tempest = "tempest_fastapi_sdk.cli.entrypoint:main"
 requires = ["hatchling>=1.32.4,<2"]
 build-backend = "hatchling.build"
 
+[tool.uv.sources]
+tempest-agents = { git = "https://github.com/mauriciobenjamin700/tempest-agents", branch = "main" }
+tempest-geo = { git = "https://github.com/mauriciobenjamin700/tempest-geo", branch = "main" }
+
 [tool.hatch.build.targets.sdist]
 # Agent configuration is not source of the distribution. Un-ignoring .claude/
 # in git made it eligible for the sdist; measured, it added 33.7 kB of skill,

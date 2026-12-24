@@ -6799,15 +6799,11 @@ wheels = [
 [[package]]
 name = "tempest-agents"
 version = "0.5.0"
-source = { registry = "https://pypi.org/simple" }
+source = { git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main#48c59456068b60649e2c40c76389846ab22f0359" }
 dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
     { name = "tempest-common" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/00/f0/8ec97af7d6f73a721b380346180fd6f612789c5f3c257d9d514da8adcf35/tempest_agents-0.5.0.tar.gz", hash = "sha256:114d0ac51ec83ef265e28faf85df966d90399f9157cace5528820e97e84f3eae", size = 1215070, upload-time = "2026-12-24T01:27:02.725Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/29/1f/10eb0537f160629f5dd9aad5420665616ddce1928810b74eaad94121e2d7/tempest_agents-0.5.0-py3-none-any.whl", hash = "sha256:de0b5ed44e30146c165a6e14eb3c3fb94374d40731f32d32819c5a4081b84c50", size = 494931, upload-time = "2026-12-24T01:26:51.592Z" },
 ]
 
 [package.optional-dependencies]
@@ -7437,22 +7433,22 @@ requires-dist = [
     { name = "taskiq-aio-pika", marker = "extra == 'tasks'", specifier = ">=0.6.0" },
     { name = "taskiq-redis", marker = "extra == 'all'", specifier = ">=1.2.3" },
     { name = "taskiq-redis", marker = "extra == 'tasks-redis'", specifier = ">=1.2.3" },
-    { name = "tempest-agents", specifier = ">=0.3.0" },
-    { name = "tempest-agents", extras = ["audio"], marker = "extra == 'genai-audio'", specifier = ">=0.3.0" },
-    { name = "tempest-agents", extras = ["chroma"], marker = "extra == 'genai-chroma'", specifier = ">=0.3.0" },
-    { name = "tempest-agents", extras = ["diarization"], marker = "extra == 'genai-diarization'", specifier = ">=0.3.0" },
-    { name = "tempest-agents", extras = ["hosted"], marker = "extra == 'genai-hosted'", specifier = ">=0.3.0" },
-    { name = "tempest-agents", extras = ["hub"], marker = "extra == 'genai-hub'", specifier = ">=0.3.0" },
-    { name = "tempest-agents", extras = ["image"], marker = "extra == 'genai-image'", specifier = ">=0.3.0" },
-    { name = "tempest-agents", extras = ["local"], marker = "extra == 'genai'", specifier = ">=0.3.0" },
-    { name = "tempest-agents", extras = ["ollama"], marker = "extra == 'genai-ollama'", specifier = ">=0.3.0" },
-    { name = "tempest-agents", extras = ["onnx"], marker = "extra == 'genai-onnx'", specifier = ">=0.3.0" },
-    { name = "tempest-agents", extras = ["quant"], marker = "extra == 'genai-quant'", specifier = ">=0.3.0" },
-    { name = "tempest-agents", extras = ["rag"], marker = "extra == 'genai-rag'", specifier = ">=0.3.0" },
-    { name = "tempest-agents", extras = ["sound"], marker = "extra == 'genai-sound'", specifier = ">=0.3.0" },
-    { name = "tempest-agents", extras = ["structured"], marker = "extra == 'genai-structured'", specifier = ">=0.3.0" },
-    { name = "tempest-agents", extras = ["tts-coqui"], marker = "extra == 'genai-tts-coqui'", specifier = ">=0.3.0" },
-    { name = "tempest-agents", extras = ["vlm"], marker = "extra == 'genai-vlm'", specifier = ">=0.3.0" },
+    { name = "tempest-agents", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
+    { name = "tempest-agents", extras = ["audio"], marker = "extra == 'genai-audio'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
+    { name = "tempest-agents", extras = ["chroma"], marker = "extra == 'genai-chroma'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
+    { name = "tempest-agents", extras = ["diarization"], marker = "extra == 'genai-diarization'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
+    { name = "tempest-agents", extras = ["hosted"], marker = "extra == 'genai-hosted'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
+    { name = "tempest-agents", extras = ["hub"], marker = "extra == 'genai-hub'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
+    { name = "tempest-agents", extras = ["image"], marker = "extra == 'genai-image'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
+    { name = "tempest-agents", extras = ["local"], marker = "extra == 'genai'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
+    { name = "tempest-agents", extras = ["ollama"], marker = "extra == 'genai-ollama'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
+    { name = "tempest-agents", extras = ["onnx"], marker = "extra == 'genai-onnx'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
+    { name = "tempest-agents", extras = ["quant"], marker = "extra == 'genai-quant'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
+    { name = "tempest-agents", extras = ["rag"], marker = "extra == 'genai-rag'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
+    { name = "tempest-agents", extras = ["sound"], marker = "extra == 'genai-sound'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
+    { name = "tempest-agents", extras = ["structured"], marker = "extra == 'genai-structured'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
+    { name = "tempest-agents", extras = ["tts-coqui"], marker = "extra == 'genai-tts-coqui'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
+    { name = "tempest-agents", extras = ["vlm"], marker = "extra == 'genai-vlm'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
     { name = "tempest-cli", marker = "extra == 'all'", specifier = ">=0.8.0" },
     { name = "tempest-cli", marker = "extra == 'cli'", specifier = ">=0.8.0" },
     { name = "tempest-common", specifier = ">=0.6.0" },
@@ -7463,9 +7459,9 @@ requires-dist = [
     { name = "tempest-common", extras = ["s3"], marker = "extra == 's3'", specifier = ">=0.6.0" },
     { name = "tempest-common", extras = ["spreadsheet"], marker = "extra == 'spreadsheet'", specifier = ">=0.6.0" },
     { name = "tempest-common", extras = ["storage-encryption"], marker = "extra == 'storage-encryption'", specifier = ">=0.6.0" },
-    { name = "tempest-geo", specifier = ">=0.2.0" },
-    { name = "tempest-geo", marker = "extra == 'all'", specifier = ">=0.2.0" },
-    { name = "tempest-geo", marker = "extra == 'geo'", specifier = ">=0.2.0" },
+    { name = "tempest-geo", git = "https://github.com/mauriciobenjamin700/tempest-geo?branch=main" },
+    { name = "tempest-geo", marker = "extra == 'all'", git = "https://github.com/mauriciobenjamin700/tempest-geo?branch=main" },
+    { name = "tempest-geo", marker = "extra == 'geo'", git = "https://github.com/mauriciobenjamin700/tempest-geo?branch=main" },
     { name = "tempestweb", marker = "extra == 'all'", specifier = ">=0.141.1" },
     { name = "tempestweb", marker = "extra == 'ssr'", specifier = ">=0.141.1" },
     { name = "typer", marker = "extra == 'all'", specifier = ">=0.27.2" },
@@ -7552,15 +7548,11 @@ docs = [
 [[package]]
 name = "tempest-geo"
 version = "0.2.0"
-source = { registry = "https://pypi.org/simple" }
+source = { git = "https://github.com/mauriciobenjamin700/tempest-geo?branch=main#be3f669d0fa21a276219b8c5a06c2ff54673954c" }
 dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
     { name = "tempest-common" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/c0/36/cbe67b33195c7b1474e445de476e0ba6880ceca53983c94f26a339f909e1/tempest_geo-0.2.0.tar.gz", hash = "sha256:84bf8c81b9607bf9564b517817b58d17705dd319663a5576048997c92508c2a0", size = 513444, upload-time = "2026-12-22T19:26:27.16Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/83/e0/a3dc22497e959a1a39f68cb8b2af612728a921950559f9527c8bda99bbf8/tempest_geo-0.2.0-py3-none-any.whl", hash = "sha256:81373d7f4201b14a6904a76a676da5a9183dc30be54decf6e5cd63261c948076", size = 264087, upload-time = "2026-12-22T19:26:25.776Z" },
 ]
 
 [[package]]
