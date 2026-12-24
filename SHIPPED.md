@@ -6700,6 +6700,9 @@ histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
   (`api/middlewares/private_response.py`, #1223): `Cache-Control: private` e
   `Vary` em todo status da rota marcada. Testes:
   `tests/api/test_private_response.py`.
+- `apply_endpoint_docs(router, docs)` (`api/endpoint_doc.py`, #1224): texto do
+  OpenAPI por nome de handler em router de factory. Testes:
+  `tests/api/test_apply_endpoint_docs.py`.
 
 Receitas: `docs/recipes/http/body-cache.md`, `docs/recipes/http/rate-limit.md`
 e `docs/service-standard.md`.

@@ -48,6 +48,9 @@ from tempest_fastapi_sdk.api.dependencies import (
 from tempest_fastapi_sdk.api.endpoint_doc import (
     EndpointDoc as EndpointDoc,
 )
+from tempest_fastapi_sdk.api.endpoint_doc import (
+    apply_endpoint_docs as apply_endpoint_docs,
+)
 from tempest_fastapi_sdk.api.error_docs import (
     RAISES_ATTRIBUTE as RAISES_ATTRIBUTE,
 )
@@ -577,6 +580,7 @@ __all__: list[str] = [
     "WebhookSignatureVerifier",
     "app_exception_handler",
     "apply_cors",
+    "apply_endpoint_docs",
     "carry_dependency_headers",
     "clear_cookie",
     "clear_log_files",
