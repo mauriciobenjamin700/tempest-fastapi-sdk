@@ -324,6 +324,11 @@ class TestTheMessageRule:
             ("odd amount 4217", 4217),
             ("no @@@ allowed", "@@@"),
             (f"wrong {SECRET}", SimpleNamespace(password=SECRET)),
+            (f"bad token x{SECRET}y", {"token": SECRET}),
+            ("wrong cvv123", {"cvv": "123"}),
+            ("CVV 1-2-3 refused", {"cvv": "123"}),
+            ("unknown contact ana@example.com", {"by": {"ana@example.com": 1}}),
+            ("unknown document 12345678900", {"by": {"12345678900": None}}),
         ],
     )
     def test_a_message_that_quotes_a_value_is_withheld(
@@ -331,6 +336,22 @@ class TestTheMessageRule:
     ) -> None:
         assert self._text(message, value) == (
             f"1 validation error; cpf: {WITHHELD_VALIDATION_MESSAGE} [value_error]"
+        )
+
+    @pytest.mark.parametrize(
+        ("message", "value"),
+        [
+            ("invalid period", {"id": 77, "name": "Zuleide"}),
+            ("start must come before end", {"start": "2026-02", "end": "2026-01"}),
+            ("quantity must be at most 10", {"quantity": 1}),
+            ("resposta fora do prazo", {"uf": "SP"}),
+        ],
+    )
+    def test_a_field_name_or_a_short_value_inside_a_word_is_not_a_quote(
+        self, message: str, value: object
+    ) -> None:
+        assert self._text(message, value) == (
+            f"1 validation error; cpf: {message} [value_error]"
         )
 
     def test_a_custom_type_is_checked_and_a_template_is_not(self) -> None:

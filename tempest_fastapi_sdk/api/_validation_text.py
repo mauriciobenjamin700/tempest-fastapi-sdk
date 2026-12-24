@@ -7,6 +7,7 @@ purpose, so importing it from there later changes no log line.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Iterator, Mapping
 from typing import Final, get_args
 
@@ -26,6 +27,16 @@ Ported from tempest-common's ``WITHHELD_VALIDATION_MESSAGE``.
 
 _MAX_INPUT_VALUES: Final[int] = 10_000
 """Values of the input compared with a message before giving up on it."""
+
+_SHORT_VALUE: Final[int] = 4
+"""Below this many letters and digits a value must stand alone in the message.
+
+``1`` is inside ``10`` and ``SP`` is inside ``resposta`` without being quoted.
+A longer value counts wherever it is, even glued to other letters.
+"""
+
+_RUN: Final[re.Pattern[str]] = re.compile(r"\d+|[^\W\d_]+")
+"""One run of digits or of letters: ``cvv123`` is ``cvv`` and ``123``."""
 
 _ECHOING_ERROR_TYPES: Final[frozenset[str]] = frozenset(
     {
@@ -80,15 +91,57 @@ def _comparable(text: str) -> str:
     return "".join(char for char in text.casefold() if char.isalnum())
 
 
+def _short_runs(message: str) -> frozenset[str]:
+    """Return the short texts that stand alone in a message.
+
+    Neighbouring runs are joined too, so ``1-2-3`` yields ``123``.
+
+    Args:
+        message (str): The message.
+
+    Returns:
+        frozenset[str]: Each text of fewer than :data:`_SHORT_VALUE` letters
+        and digits, case folded.
+    """
+    runs: list[str] = _RUN.findall(message.casefold())
+    found: set[str] = set()
+    for start in range(len(runs)):
+        joined = ""
+        for run in runs[start : start + _SHORT_VALUE]:
+            joined += run
+            if len(joined) >= _SHORT_VALUE:
+                break
+            found.add(joined)
+    return frozenset(found)
+
+
+def _is_field_name(key: object) -> bool:
+    """Tell whether a mapping key reads as a field name instead of as data.
+
+    Args:
+        key (object): The key.
+
+    Returns:
+        bool: ``True`` for an identifier such as ``start_date``. ``False`` for
+        an e-mail, a document number or anything that is not a string.
+    """
+    return isinstance(key, str) and key.isidentifier()
+
+
 def _input_texts(value: object) -> Iterator[str]:
     """Walk an input and yield the text of every value inside it.
+
+    A field name is not a value: ``loc`` already writes it, and a message such
+    as ``start must come before end`` names two of them. Attribute names of an
+    object are left out for the same reason.
 
     Args:
         value (object): What a validator received: a scalar, a mapping, a
             sequence or an object with attributes.
 
     Yields:
-        str: The text of each scalar, mapping keys included.
+        str: The text of each scalar, and of each mapping key that does not
+        read as a field name.
     """
     seen: set[int] = set()
     pending: list[object] = [value]
@@ -107,7 +160,7 @@ def _input_texts(value: object) -> Iterator[str]:
         seen.add(id(current))
         attributes: object = getattr(current, "__dict__", None)
         if isinstance(current, Mapping):
-            pending.extend(current.keys())
+            pending.extend(key for key in current if not _is_field_name(key))
             pending.extend(current.values())
         elif isinstance(current, list | tuple | set | frozenset):
             pending.extend(current)
@@ -129,12 +182,14 @@ def _repeats_input(message: str, value: object) -> bool:
         is too large to tell.
     """
     reduced = _comparable(message)
+    alone = _short_runs(message)
     for count, text in enumerate(_input_texts(value)):
         if count >= _MAX_INPUT_VALUES:
             return True
         needle = _comparable(text)
         if needle:
-            if needle in reduced:
+            short = len(needle) < _SHORT_VALUE
+            if needle in (alone if short else reduced):
                 return True
         elif text.strip() and text.strip() in message:
             return True
