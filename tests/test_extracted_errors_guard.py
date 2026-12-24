@@ -74,6 +74,9 @@ NOT_YET_FREE: dict[str, str] = {
     "tempest_fastapi_sdk.authz": (
         "the package __init__ imports the FastAPI permission checker"
     ),
+    "tempest_fastapi_sdk.mcp": (
+        "the package __init__ imports mount_mcp, which mounts on a FastAPI app"
+    ),
     "tempest_fastapi_sdk.storage": (
         "the package __init__ imports the download responses and the routers"
     ),

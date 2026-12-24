@@ -606,6 +606,7 @@ plugins:
         python:
           options:
             preload_modules:
+              - tempest_agents
               - tempest_common
               - tempest_geo
             show_source: false

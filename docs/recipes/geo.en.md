@@ -1065,8 +1065,7 @@ None
   logged at `WARNING` (with the traceback) and the chain moves to the next
   step; the worst outcome is the state centroid.
 - **Retrying belongs to the geocoder you inject.** The function only sees the
-  failure after that geocoder's attempts are spent. Wrap the backend in
-  `RetryingGeocoder`:
+  failure after its attempts are spent. Wrap the backend in `RetryingGeocoder`:
 
 ```python
 import httpx
@@ -1083,8 +1082,7 @@ geocoder: RetryingGeocoder = RetryingGeocoder(
 )
 ```
 
-`RetryingGeocoder` works for any `GeocodingBackend`, in `geocode` and in
-`reverse`:
+`RetryingGeocoder` works for any `GeocodingBackend`, both ways:
 
 | What happened | What it does |
 | --- | --- |
@@ -1100,9 +1098,8 @@ attempts are spent, the backend's last error is raised unchanged.
 !!! warning "If you copied the class this page used to teach"
     Up to 1.9.0, this recipe told you to write a `RetryingGeocoder` with
     `@async_retry(..., (httpx.HTTPError,))`. With `NominatimBackend` it never
-    retried: the backend raises `RuntimeError` from the httpx error, and the
-    decorator only looks at the exception's type. Replace the class with the
-    import above.
+    retried: the backend raises `RuntimeError`, and the decorator only looks at
+    the exception's type. Replace the class with the import above.
 
 !!! warning "Keep public Nominatim off the request path"
     The public instance limits you to ~1 req/s and requires your own

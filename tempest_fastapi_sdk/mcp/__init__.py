@@ -20,6 +20,7 @@ extra; the import itself works without it, and each helper raises an
 ``ImportError`` naming the extra.
 """
 
+from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
 from tempest_fastapi_sdk.mcp.client import (
     DEFAULT_MCP_CALL_TIMEOUT as DEFAULT_MCP_CALL_TIMEOUT,
 )
@@ -37,6 +38,8 @@ from tempest_fastapi_sdk.mcp.server import add_agent_tools as add_agent_tools
 from tempest_fastapi_sdk.mcp.server import add_fastapi_routes as add_fastapi_routes
 from tempest_fastapi_sdk.mcp.server import mcp_principal as mcp_principal
 from tempest_fastapi_sdk.mcp.server import mount_mcp as mount_mcp
+
+register_extracted_errors("tempest_agents")
 
 __all__: list[str] = [
     "DEFAULT_FORWARDED_HEADERS",
