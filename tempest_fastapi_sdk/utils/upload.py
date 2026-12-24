@@ -44,6 +44,13 @@ from tempest_common.media.sniff import SNIFFABLE_MIMETYPES as SNIFFABLE_MIMETYPE
 from tempest_common.media.sniff import _canonical_mime as _canonical_mime
 from tempest_common.media.sniff import _is_heic_ftyp as _is_heic_ftyp
 from tempest_common.media.sniff import sniff_mime as sniff_mime
+from tempest_common.media.sniff_audio import (
+    SNIFFABLE_AUDIO_MIMETYPES as SNIFFABLE_AUDIO_MIMETYPES,
+)
+from tempest_common.media.sniff_audio import (
+    canonical_audio_mime as canonical_audio_mime,
+)
+from tempest_common.media.sniff_audio import sniff_audio as sniff_audio
 
 from tempest_fastapi_sdk.exceptions.upload import (
     InvalidFileTypeException,

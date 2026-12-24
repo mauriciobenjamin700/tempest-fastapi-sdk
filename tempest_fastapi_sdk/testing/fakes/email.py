@@ -12,6 +12,8 @@ still renders the bundled activation and password-reset e-mails and catches the
 SDK classes.
 """
 
+from tempest_common.email import EmailAttachment as EmailAttachment
+from tempest_common.email import EmailUtils as EmailUtils
 from tempest_common.testing.email import FakeEmailUtils as FakeEmailUtils
 from tempest_common.testing.email import SentEmail as SentEmail
 
@@ -20,4 +22,9 @@ from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
 
 register_extracted_errors("tempest_common.email", "tempest_common.storage")
 
-__all__: list[str] = ["FakeEmailUtils", "SentEmail"]
+__all__: list[str] = [
+    "EmailAttachment",
+    "EmailUtils",
+    "FakeEmailUtils",
+    "SentEmail",
+]

@@ -510,6 +510,9 @@ if TYPE_CHECKING:
         HEIF_STRUCTURAL_BRANDS as HEIF_STRUCTURAL_BRANDS,
     )
     from tempest_fastapi_sdk.utils.upload import (
+        SNIFFABLE_AUDIO_MIMETYPES as SNIFFABLE_AUDIO_MIMETYPES,
+    )
+    from tempest_fastapi_sdk.utils.upload import (
         SNIFFABLE_MIMETYPES as SNIFFABLE_MIMETYPES,
     )
     from tempest_fastapi_sdk.utils.upload import (
@@ -519,7 +522,13 @@ if TYPE_CHECKING:
         UploadUtils as UploadUtils,
     )
     from tempest_fastapi_sdk.utils.upload import (
+        canonical_audio_mime as canonical_audio_mime,
+    )
+    from tempest_fastapi_sdk.utils.upload import (
         read_upload_capped as read_upload_capped,
+    )
+    from tempest_fastapi_sdk.utils.upload import (
+        sniff_audio as sniff_audio,
     )
     from tempest_fastapi_sdk.utils.upload import (
         sniff_mime as sniff_mime,
@@ -722,7 +731,10 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "TOTPHelper": "tempest_fastapi_sdk.utils.totp",
     "HEIC_BRANDS": "tempest_fastapi_sdk.utils.upload",
     "HEIF_STRUCTURAL_BRANDS": "tempest_fastapi_sdk.utils.upload",
+    "SNIFFABLE_AUDIO_MIMETYPES": "tempest_fastapi_sdk.utils.upload",
     "SNIFFABLE_MIMETYPES": "tempest_fastapi_sdk.utils.upload",
+    "canonical_audio_mime": "tempest_fastapi_sdk.utils.upload",
+    "sniff_audio": "tempest_fastapi_sdk.utils.upload",
     "UPLOAD_READ_CHUNK_BYTES": "tempest_fastapi_sdk.utils.upload",
     "UploadUtils": "tempest_fastapi_sdk.utils.upload",
     "read_upload_capped": "tempest_fastapi_sdk.utils.upload",
@@ -812,6 +824,7 @@ __all__: list[str] = [
     "REQUEST_ID_HEADER",
     "SIGNED_URL_EXPIRES_PARAM",
     "SIGNED_URL_SIGNATURE_PARAM",
+    "SNIFFABLE_AUDIO_MIMETYPES",
     "SNIFFABLE_MIMETYPES",
     "STREAM_TOKEN_TYPE",
     "UPLOAD_READ_CHUNK_BYTES",
@@ -905,6 +918,7 @@ __all__: list[str] = [
     "UploadUtils",
     "async_retry",
     "build_content_disposition",
+    "canonical_audio_mime",
     "check_password_policy",
     "check_vapid_subject",
     "cities_by_uf",
@@ -956,6 +970,7 @@ __all__: list[str] = [
     "region_choices",
     "relative_luminance",
     "sign_path",
+    "sniff_audio",
     "sniff_mime",
     "states_by_region",
     "strip_image_metadata",

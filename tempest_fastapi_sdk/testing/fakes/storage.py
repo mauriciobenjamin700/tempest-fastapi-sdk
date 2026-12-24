@@ -16,6 +16,7 @@ from types import MappingProxyType
 from typing import BinaryIO
 from urllib.parse import urlencode
 
+from tempest_fastapi_sdk.exceptions.upload import FileTooLargeException
 from tempest_fastapi_sdk.storage.presign import (
     PresignedPost,
     check_post_limits,
@@ -138,6 +139,113 @@ class FakeObjectStorageClient(_Steerable):
         """
         return self._buckets.setdefault(bucket or self.default_bucket, {})
 
+    async def bucket_exists(self, bucket: str | None = None) -> bool:
+        """Tell whether a bucket was created, by a call or by a first write.
+
+        Args:
+            bucket (str | None): The bucket, ``None`` for the default.
+
+        Returns:
+            bool: ``True`` when it was.
+
+        Raises:
+            BaseException: Whatever :meth:`fail_next` queued.
+        """
+        self._record("bucket_exists")
+        return (bucket or self.default_bucket) in self._buckets
+
+    async def ensure_bucket(self, bucket: str | None = None) -> bool:
+        """Create a bucket when it does not exist yet.
+
+        Args:
+            bucket (str | None): The bucket, ``None`` for the default.
+
+        Returns:
+            bool: ``True`` when created, ``False`` when it already existed.
+
+        Raises:
+            BaseException: Whatever :meth:`fail_next` queued.
+        """
+        self._record("ensure_bucket")
+        created = (bucket or self.default_bucket) not in self._buckets
+        self._bucket(bucket)
+        return created
+
+    async def write_stream(
+        self,
+        key: str,
+        chunks: AsyncIterator[bytes],
+        *,
+        bucket: str | None = None,
+        content_type: str = "application/octet-stream",
+        metadata: dict[str, str] | None = None,
+        max_bytes: int | None = None,
+    ) -> str:
+        """Store one object from an async chunk stream.
+
+        A stream that raises, or that exceeds ``max_bytes``, leaves the store
+        as it was.
+
+        Args:
+            key (str): Object key.
+            chunks (AsyncIterator[bytes]): Payload chunks, in order.
+            bucket (str | None): Target bucket.
+            content_type (str): MIME type, reported back by
+                :meth:`stat_object`.
+            metadata (dict[str, str] | None): User metadata, reported back
+                by :meth:`stat_object`.
+            max_bytes (int | None): Largest payload accepted.
+
+        Returns:
+            str: The ETag, as :meth:`put_object` answers it.
+
+        Raises:
+            FileTooLargeException: When the stream exceeds ``max_bytes``.
+            BaseException: Whatever :meth:`fail_next` queued.
+        """
+        self._record("write_stream")
+        payload = bytearray()
+        async for chunk in chunks:
+            payload += chunk
+            if max_bytes is not None and len(payload) > max_bytes:
+                raise FileTooLargeException(details={"max_bytes": max_bytes})
+        return self._store(
+            key,
+            bytes(payload),
+            bucket=bucket,
+            content_type=content_type,
+            metadata=metadata,
+        )
+
+    def _store(
+        self,
+        key: str,
+        payload: bytes,
+        *,
+        bucket: str | None,
+        content_type: str,
+        metadata: dict[str, str] | None,
+    ) -> str:
+        """Keep a payload and what :meth:`stat_object` reports about it.
+
+        Args:
+            key (str): Object key.
+            payload (bytes): The whole object.
+            bucket (str | None): Target bucket.
+            content_type (str): MIME type.
+            metadata (dict[str, str] | None): User metadata.
+
+        Returns:
+            str: An ETag, the MD5 of the payload.
+        """
+        self._bucket(bucket)[key] = payload
+        self._stored[(bucket or self.default_bucket, key)] = _StoredObject(
+            content_type=content_type,
+            metadata=dict(metadata or {}),
+            last_modified=datetime.now(UTC),
+        )
+        return hashlib.md5(payload, usedforsecurity=False).hexdigest()
+
     async def put_object(
         self,
         key: str,
@@ -169,14 +277,13 @@ class FakeObjectStorageClient(_Steerable):
             BaseException: Whatever :meth:`fail_next` queued.
         """
         self._record("put_object")
-        payload = data if isinstance(data, bytes) else data.read()
-        self._bucket(bucket)[key] = payload
-        self._stored[(bucket or self.default_bucket, key)] = _StoredObject(
+        return self._store(
+            key,
+            data if isinstance(data, bytes) else data.read(),
+            bucket=bucket,
             content_type=content_type,
-            metadata=dict(metadata or {}),
-            last_modified=datetime.now(UTC),
+            metadata=metadata,
         )
-        return hashlib.md5(payload, usedforsecurity=False).hexdigest()
 
     def _payload(self, key: str, bucket: str | None) -> bytes:
         """Return a stored object's bytes, or fail the way S3 does.

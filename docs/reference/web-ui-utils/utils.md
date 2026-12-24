@@ -49,6 +49,9 @@ Utilitários: validação BR, senha, HTTP client, retry, upload, datas e formata
 ::: tempest_fastapi_sdk.utils.upload.UploadUtils
 ::: tempest_fastapi_sdk.utils.upload.SNIFFABLE_MIMETYPES
 ::: tempest_fastapi_sdk.utils.upload.sniff_mime
+::: tempest_fastapi_sdk.utils.upload.SNIFFABLE_AUDIO_MIMETYPES
+::: tempest_fastapi_sdk.utils.upload.sniff_audio
+::: tempest_fastapi_sdk.utils.upload.canonical_audio_mime
 ::: tempest_fastapi_sdk.utils.upload.HEIC_BRANDS
 ::: tempest_fastapi_sdk.utils.upload.HEIF_STRUCTURAL_BRANDS
 ::: tempest_fastapi_sdk.utils.upload.read_upload_capped

@@ -6241,6 +6241,23 @@ métodos herdados com `inherited_members`.
   Pg, admin, usage, fact stores) e os arquivos em que parte dos testes fixa
   comportamento HTTP.
 
+## E-mail, imagem, upload, KurrentDB, digest e storage por titular vêm do `tempest-common` (não lançado, #1243)
+
+- Reexport de `tempest_common`: `utils/email.py` e `utils/_email_models.py`
+  (`email`), `testing/fakes/email.py` (`testing`), `utils/images.py`
+  (`images`), `utils/storage_backends.py`, `privacy/storage.py` e
+  `artifacts/digest.py` (`storage`), `eventsourcing/kurrentdb.py`
+  (`eventsourcing`).
+- `_bundled_email_templates.py` registra os templates de `auth/templates` no
+  `tempest-common` e é dono do `DEFAULT_AUTH_LOCALE`. O mailer e o fluxo de
+  auth o importam, então o registro vale por qualquer um dos dois caminhos.
+- `_extracted_errors.py` ganha `tempest_common.email`, `.images` e `.media`.
+- `tempest_fastapi_sdk.storage` exporta também o protocolo
+  `ObjectStorageClient`, `ObjectUploadStorage`, `copy_storage` e
+  `StoredPathLayout`; `FakeObjectStorageClient` cumpre o protocolo.
+- Falta: `UploadUtils`, `DownloadUtils` e `FileStoreUtils` aceitarem qualquer
+  `ObjectStorageClient` (#1245) e o CLI `tempest storage` (#1213, #1247).
+
 ## Logging, redação, validadores BR, TOTP e moeda vêm do `tempest-common` (v1.3.2, #1104)
 
 Quinze módulos do SDK viram reexport do `tempest-common` 0.2.0, nos mesmos
