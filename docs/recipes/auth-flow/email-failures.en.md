@@ -99,11 +99,18 @@ token is consumed, so it still works once e-mail is back). Login, refresh,
 logout and MFA are unaffected.
 
 !!! info "When disabled e-mail refuses nothing"
-    With no mailer (`email=None`) or `AUTH_RETURN_TOKEN_IN_RESPONSE=true`
-    the link travels in the response body, so there is no mail to send
-    and the flow runs as always. Same for a signup with
+    With `AUTH_RETURN_TOKEN_IN_RESPONSE=true` (development) the link
+    travels in the response body, so there is no mail to send and the
+    flow runs as always. Same for a signup with
     `AUTH_AUTO_ACTIVATE=true`: the account is born active and needs no
     link.
+
+!!! warning "With no mailer (`email=None`) and no flag, the link goes nowhere"
+    Under `ENV=development` or `test` the routes answer as if the mail had
+    gone out, with no link in the body, and the
+    `tempest_fastapi_sdk.auth.service` logger records a `WARNING` naming
+    the flow, never the token. In any other environment (or with `ENV`
+    unset) the answer is the same `503 INTEGRATION_DISABLED` as above.
 
 !!! tip "The refusal comes before the lookup"
     On `/password-reset/request` and `/email-recovery/request` the `503`
