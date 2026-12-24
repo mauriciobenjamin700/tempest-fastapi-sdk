@@ -171,6 +171,8 @@ class TestDispatch:
         class Processor:
             """Counts the jobs it is running."""
 
+            delivery_log: None = None
+
             async def process(self, job: NotificationJobSchema) -> None:
                 """Take a moment.
 

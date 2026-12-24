@@ -14,8 +14,12 @@ import logging
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Any, Generic, TypeVar, cast
 
+from sqlalchemy.exc import SQLAlchemyError
+
+from tempest_fastapi_sdk.api.redaction import redact_database_errors
 from tempest_fastapi_sdk.db.device_token_model import BaseDeviceTokenModel
 from tempest_fastapi_sdk.db.repository import BaseRepository
+from tempest_fastapi_sdk.db.transaction import in_transaction
 from tempest_fastapi_sdk.db.user_id import UserIdT
 from tempest_fastapi_sdk.push.dispatcher import (
     PushDeviceGoneError,
@@ -192,7 +196,8 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
     async def unregister(self, token: str, *, user_id: UserIdT | None = None) -> bool:
         """Remove the device with ``token``, if present.
 
-        Idempotent: unregistering an unknown token is a no-op.
+        Idempotent: unregistering an unknown token is a no-op, and so is
+        losing the row to another request that deleted it first.
 
         With ``user_id`` the delete is scoped to that owner: a row holding
         ``token`` that belongs to someone else is left untouched and the
@@ -210,8 +215,9 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
                 ``None`` deletes regardless of owner.
 
         Returns:
-            bool: ``True`` when a row was deleted, ``False`` when none
-            matched (unknown token, or one owned by another user).
+            bool: ``True`` when this call deleted a row, ``False`` when
+            there was none to delete (unknown token, one owned by another
+            user, or one another request deleted meanwhile).
         """
         filters: dict[str, Any] = {"token": token}
         if user_id is not None:
@@ -219,7 +225,10 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
         existing = await self.repository.get_or_none(filters)
         if existing is None:
             return False
-        await self.repository.delete(existing.id)
+        try:
+            await self.repository.delete(existing.id)
+        except self.repository.not_found_exception:
+            return False
         return True
 
     async def list_for_user(self, user_id: UserIdT) -> list[DeviceModelT]:
@@ -254,7 +263,16 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
 
         With a ``delivery_log``, the result is recorded after the sends. A
         log that fails is reported in the application log and changes
-        nothing else: the notifications already went out.
+        nothing else: the notifications already went out. Call this
+        **after** the commit of whatever it announces: the log writes on a
+        connection of its own, and a transaction still holding the
+        recipient's row keeps this call waiting for the log's
+        ``write_timeout``.
+
+        A dead device that cannot be removed is reported in the application
+        log and tried again on the next call. Inside a
+        :func:`~tempest_fastapi_sdk.db.transaction` block the database error
+        is raised instead, because it already undid the block.
 
         Args:
             user_id (UserIdT): The recipient.
@@ -282,8 +300,11 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
                 await self.delivery_log.record_push(
                     user_id, result, kind=kind, source=source
                 )
-            except Exception:
-                logger.exception("Push deliveries of a fan-out were not recorded")
+            except Exception as error:
+                logger.error(
+                    "Push deliveries of a fan-out were not recorded",
+                    exc_info=redact_database_errors(error),
+                )
         return result
 
     async def _fan_out(
@@ -336,8 +357,29 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
             if result.pruned
         ]
         for token in gone:
-            await self.unregister(token)
+            await self._prune(token)
         return PushFanoutResult(results=tuple(results), skipped=tuple(skipped))
+
+    async def _prune(self, token: str) -> None:
+        """Remove a disowned device without losing the fan-out's result.
+
+        Args:
+            token (str): The device's token.
+
+        Raises:
+            SQLAlchemyError: Only inside a ``transaction()`` block, whose
+                work the failed statement took with it.
+        """
+        try:
+            await self.unregister(token)
+        except SQLAlchemyError as error:
+            if in_transaction(self.repository.session):
+                raise
+            logger.error(
+                "Push device %s was not removed",
+                mask_push_token(token),
+                exc_info=redact_database_errors(error),
+            )
 
     async def _deliver(
         self, row: DeviceModelT, payload: PushPayloadSchema

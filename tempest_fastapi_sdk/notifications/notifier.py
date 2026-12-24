@@ -7,6 +7,7 @@ from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from tempest_fastapi_sdk.api.redaction import redact_database_errors
 from tempest_fastapi_sdk.db.user_id import UserId
 from tempest_fastapi_sdk.exceptions.notifications import NotificationContentException
 from tempest_fastapi_sdk.notifications.dispatch import (
@@ -73,12 +74,16 @@ class UserNotifier:
         else:
             raise ValueError("pass a processor or a dispatcher, one of the two")
 
-    def _check(self, job: NotificationJobSchema, *, strict: bool) -> None:
+    def _check(self, job: NotificationJobSchema, *, strict: bool) -> bool | None:
         """Refuse a job nobody could read.
 
         Args:
             job (NotificationJobSchema): The job.
             strict (bool): Also refuse an event without text.
+
+        Returns:
+            bool | None: Whether the event has text, or ``None`` when there
+            is no event or no texts to look in.
 
         Raises:
             NotificationContentException: When the job has no readable
@@ -90,19 +95,20 @@ class UserNotifier:
                 raise NotificationContentException(
                     "A notification needs a title and a message, or an event"
                 )
-            return
+            return None
         if job.title is not None or job.message is not None:
             raise NotificationContentException(
                 "Pass a title and a message, or an event, not both",
                 details={"event": job.event},
             )
         if self.texts is not None:
-            self.texts.check(job.event, job.params, required=strict)
-        elif strict:
+            return self.texts.check(job.event, job.params, required=strict)
+        if strict:
             raise NotificationContentException(
                 f"Event {job.event!r} has no text: this notifier has no texts",
                 details={"event": job.event},
             )
+        return None
 
     async def notify(
         self,
@@ -166,12 +172,16 @@ class UserNotifier:
                 channels=None if channels is None else list(channels),
                 source=None if source is None else dict(source),
             )
-            self._check(job, strict=strict)
+            job.has_text = self._check(job, strict=strict)
             await self.dispatcher.dispatch(job)
-        except Exception:
+        except Exception as error:
             if strict:
                 raise
-            logger.exception("A notification of kind %r was not sent", kind)
+            logger.error(
+                "A notification of kind %r was not sent",
+                kind,
+                exc_info=redact_database_errors(error),
+            )
             return None
         return job.id
 

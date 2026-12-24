@@ -272,7 +272,7 @@ class SmsChannel:
 ```
 
 Pode deixar a exceção subir: a central registra a falha e segue com os outros
-canais.
+canais. O `name` tem no máximo 32 caracteres, o tamanho da coluna no registro.
 
 ## No idioma de quem lê
 
@@ -329,7 +329,8 @@ async def order_shipped(user_id: UUID, number: int) -> None:
 Faltou `number`? A notificação não sai e o log diz qual parâmetro falta. O
 `{number}` cru nunca chega ao usuário. A conferência passa por **todos** os
 idiomas antes de enviar, então um texto quebrado só em inglês aparece no seu
-teste em português.
+teste em português. Um evento com texto em algum idioma e sem texto no
+`default_locale` também é recusado: quase sempre é o `default_locale` esquecido.
 
 !!! tip "Evento sem texto é um sinal"
     `notify(user_id, event="cart.changed")`, sem texto no catálogo, não é algo
@@ -427,8 +428,8 @@ async def purge() -> int:
 
 !!! note "O registro nunca atrapalha"
     Ele grava em conexão própria e não levanta exceção. Se a gravação falhar, o
-    push sai mesmo assim e o erro vai para o log. O token do aparelho nunca é
-    gravado: `target` traz só o aparelho mascarado.
+    push sai mesmo assim e o erro vai para o log, sem o texto da notificação. O
+    token do aparelho nunca é gravado: `target` traz só o aparelho mascarado.
 
 ### Só push, sem a central
 
@@ -471,6 +472,16 @@ Sem `delivery_log`, o `DeviceService` se comporta como antes. O registro abre
 uma segunda conexão enquanto a sessão da requisição ainda segura a dela: conte
 com isso ao dimensionar o pool.
 
+!!! warning "Envie depois do commit"
+    O registro aponta para o usuário. Se a sua transação ainda segura a linha
+    dele (`for_update=True`, ou a troca do e-mail), a gravação espera por ela, e
+    ela espera pela gravação. O registro solta quem chamou depois de 5 segundos
+    (`write_timeout=`) e grava assim que a linha for liberada, mas a requisição
+    já perdeu esse tempo.
+
+No desligamento, chame `await log.drain()` antes de desconectar o banco, para as
+gravações que ainda esperam. O `notifier.drain()` já faz isso pela central.
+
 ## Entregar em um worker
 
 A entrega no próprio processo tem um limite: se ele morrer no meio, o que estava
@@ -478,9 +489,35 @@ em andamento se perde (o `drain()` no desligamento cobre o deploy normal). Quand
 o serviço já tem um broker, troque só o despacho. As chamadas de `notify` não
 mudam.
 
+Primeiro, a fila. Ela precisa de **nova tentativa**: sem isso, o banco fora do ar
+por um segundo custa a notificação. O exemplo é com RabbitMQ:
+
+```python
+from tempest_fastapi_sdk.queue import (
+    ConsumerRetryPolicy,
+    RetryTopology,
+    retry_queues,
+)
+
+TOPOLOGY: RetryTopology = retry_queues(
+    "notifications",
+    ConsumerRetryPolicy(max_attempts=5, delay_ms=30_000),
+    retry_exchange="notifications.retry",
+    main_exchange="notifications",
+    dead_exchange="notifications.dead",
+)
+```
+
+A API publica, o worker consome:
+
 === "API"
 
     ```python
+    from collections.abc import AsyncIterator
+    from contextlib import asynccontextmanager
+
+    from fastapi import FastAPI
+
     from tempest_fastapi_sdk.notifications import (
         BrokerNotificationDispatcher,
         UserNotifier,
@@ -488,36 +525,104 @@ mudam.
 
     from src.api.dependencies.resources import broker
     from src.notifications.texts import texts
+    from src.queue.topology import TOPOLOGY
 
     notifier: UserNotifier = UserNotifier(
-        dispatcher=BrokerNotificationDispatcher(broker, channel="notifications"),
+        dispatcher=BrokerNotificationDispatcher(broker, channel=TOPOLOGY.channel),
         texts=texts,
     )
+
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        """Connect the broker and make sure the queues exist."""
+        await broker.connect()
+        await broker.declare_retry_topology(TOPOLOGY)
+        yield
+        await broker.disconnect()
     ```
 
 === "Worker"
 
     ```python
     from tempest_fastapi_sdk.notifications import NotificationJobSchema
+    from tempest_fastapi_sdk.tasks import DbDeadLetterSink
 
-    from src.api.dependencies.resources import broker
+    from src.api.dependencies.resources import broker, db
+    from src.db.models import DeadLetterModel
     from src.notifications.processor import processor
+    from src.queue.topology import TOPOLOGY
+
+    broker.dead_letter(DbDeadLetterSink(db, DeadLetterModel), max_attempts=5)
 
 
-    @broker.on("notifications")
+    @broker.on(TOPOLOGY)
     async def deliver(job: NotificationJobSchema) -> None:
         """Store and deliver one notification."""
         await processor.process(job)
     ```
 
-Se a gravação na caixa falhar, `process` levanta e o broker tenta de novo. A
-mesma mensagem entregue duas vezes não duplica o item: o id nasce em quem envia.
-Com o registro de entrega ligado, a segunda passada só completa os canais que
-faltaram; sem ele, não reenvia nada.
+Se a gravação na caixa falhar, `process` levanta, a mensagem espera 30 segundos
+na fila de retry e volta. Depois de cinco tentativas ela vai para a
+[dead letter](queue-tasks/events-reliability.md), onde dá para reenviar.
+
+!!! warning "Assine a `TOPOLOGY`, não o nome da fila"
+    Com `@broker.on("notifications")` a mensagem que falha é rejeitada sem voltar
+    para a fila, e o RabbitMQ a descarta. A notificação some.
+
+### A mesma mensagem duas vezes
+
+Broker nenhum promete entregar só uma vez. O item na caixa não duplica: o id
+nasce em quem envia. Nos canais, depende do registro de entrega:
+
+- **com ele**, um worker reserva a notificação enquanto entrega. Outro com a mesma
+  mensagem espera, e no fim só completa os canais que faltaram;
+- **sem ele**, a segunda passada não envia nada.
+
+A reserva expira, então um worker que morre no meio não trava a próxima
+tentativa. Por isso cada canal tem um tempo máximo por notificação, 60 segundos
+por padrão (`delivery_timeout=`): o que passa dele é cortado e registrado como
+`failed`.
 
 !!! warning "Duplicata ainda é possível"
     Se o worker morrer depois de enviar o push e antes de registrar, a nova
     tentativa envia de novo. Nenhum canal externo permite evitar isso.
+
+### As abas abertas estão na API
+
+O `SSEBroker()` sem Redis só alcança as abas presas **naquele processo**, e quem
+entrega agora é o worker, que não tem nenhuma. O canal registra `delivered` e a
+tela não recebe nada. Use o `SSEBroker(redis=...)` dos dois lados, com o mesmo
+`channel_prefix`:
+
+```python
+from tempest_fastapi_sdk.cache import AsyncRedisManager
+from tempest_fastapi_sdk.notifications import SSENotificationChannel
+from tempest_fastapi_sdk.sse import SSEBroker
+
+from src.core.settings import settings
+
+cache: AsyncRedisManager = AsyncRedisManager(**settings.redis_kwargs())
+
+
+async def build_stream_channel() -> SSENotificationChannel:
+    """Publish on Redis, which the API's broker listens to."""
+    await cache.connect()
+    return SSENotificationChannel(
+        SSEBroker(redis=cache.client, channel_prefix="orders-api:sse")
+    )
+```
+
+A API monta o broker do mesmo jeito e ainda roda a task que escuta o Redis, como
+em [Multi-worker: bridge Redis](sse.md#multi-worker-bridge-redis-pronto-sem-codigo-extra).
+
+### O mesmo catálogo dos dois lados
+
+A API confere o texto antes de enviar e o worker escreve o texto na hora de
+entregar. Num deploy gradual, o worker antigo pode ainda não conhecer o evento.
+Nesse caso `process` levanta e a mensagem volta para a fila, até chegar num worker
+que já tem o texto. Passe `texts=` também ao `UserNotifier` da API: sem ele, a API
+não sabe dizer se o evento tinha texto, e o worker trata o evento como sinal.
 
 ## A migração
 
@@ -565,6 +670,7 @@ def upgrade() -> None:
         sa.Column("url", sa.Text(), nullable=True),
         sa.Column("data", sa.JSON(), nullable=False),
         sa.Column("read_at", UtcDateTime(timezone=True), nullable=True),
+        sa.Column("claimed_until", UtcDateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
     )

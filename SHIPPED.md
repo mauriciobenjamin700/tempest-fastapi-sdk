@@ -151,7 +151,11 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   feeds it without the rest of the center. It writes in its own session,
   never raises and never stores a token; retention is `purge_older_than`.
   A redelivered job writes the inbox once and only completes the channels
-  the log has no row for. Not built: an e-mail template (plain text only)
+  the log has no row for; two workers with the same job take turns through
+  `claimed_until` on the inbox row, which expires, and `delivery_timeout=`
+  cuts a channel that would outlive it. A worker subscribes to a
+  `retry_queues` topology: a plain `broker.on(name)` drops what fails.
+  Database errors reach the log without the notification's text. Not built: an e-mail template (plain text only)
   and a preferences table (the project answers `NotificationPreferences`).
   Recipe: `docs/recipes/notifications.md`.
 - **Per-user tables keyed by UUID or int** — `user_id_column` /

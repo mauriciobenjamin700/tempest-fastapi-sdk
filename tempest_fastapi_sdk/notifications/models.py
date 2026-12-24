@@ -14,7 +14,7 @@ the project ships the concrete ones, so the user foreign key and
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, ClassVar
 from uuid import UUID
 
 from sqlalchemy import JSON, ForeignKey, Index, Integer, String, Text, Uuid
@@ -24,6 +24,9 @@ from tempest_fastapi_sdk.db.datetime_type import UtcDateTime
 from tempest_fastapi_sdk.db.model import BaseModel
 from tempest_fastapi_sdk.db.user_id import UserIdType, user_id_column
 
+CHANNEL_MAX_LENGTH: int = 32
+"""Longest channel name the delivery table stores."""
+
 KIND_MAX_LENGTH: int = 64
 """Longest ``kind`` both tables store."""
 
@@ -32,6 +35,9 @@ ERROR_CODE_MAX_LENGTH: int = 64
 
 MESSAGE_ID_MAX_LENGTH: int = 255
 """Longest provider message id the delivery table stores."""
+
+TARGET_MAX_LENGTH: int = 64
+"""Longest masked device the delivery table stores."""
 
 
 class BaseNotificationModel(BaseModel):
@@ -51,9 +57,14 @@ class BaseNotificationModel(BaseModel):
         data (dict[str, Any]): Extra payload for the client.
         read_at (datetime | None): When the user read it. ``None`` while
             unread.
+        claimed_until (datetime | None): Until when one worker has the
+            deliveries to itself. Bookkeeping of the
+            :class:`~tempest_fastapi_sdk.notifications.NotificationProcessor`,
+            ``None`` once it finishes.
     """
 
     __abstract__ = True
+    __readonly_columns__: ClassVar[frozenset[str]] = frozenset({"claimed_until"})
 
     user_id: Mapped[UUID | int] = mapped_column(
         Uuid,
@@ -84,6 +95,12 @@ class BaseNotificationModel(BaseModel):
         nullable=True,
         default=None,
         doc="When the user read it; NULL while unread.",
+    )
+    claimed_until: Mapped[datetime | None] = mapped_column(
+        UtcDateTime,
+        nullable=True,
+        default=None,
+        doc="Until when one worker has the deliveries to itself.",
     )
 
     @declared_attr.directive
@@ -144,7 +161,7 @@ class BaseNotificationDeliveryModel(BaseModel):
         doc="The notification delivered; NULL outside the center.",
     )
     channel: Mapped[str] = mapped_column(
-        String(32),
+        String(CHANNEL_MAX_LENGTH),
         nullable=False,
         doc="Channel the attempt used.",
     )
@@ -160,7 +177,7 @@ class BaseNotificationDeliveryModel(BaseModel):
         doc="delivered, failed, pruned or skipped.",
     )
     target: Mapped[str | None] = mapped_column(
-        String(64),
+        String(TARGET_MAX_LENGTH),
         nullable=True,
         default=None,
         doc="Masked device. Never the token.",
@@ -277,9 +294,11 @@ def make_notification_delivery_model(
 
 
 __all__: list[str] = [
+    "CHANNEL_MAX_LENGTH",
     "ERROR_CODE_MAX_LENGTH",
     "KIND_MAX_LENGTH",
     "MESSAGE_ID_MAX_LENGTH",
+    "TARGET_MAX_LENGTH",
     "BaseNotificationDeliveryModel",
     "BaseNotificationModel",
     "make_notification_delivery_model",

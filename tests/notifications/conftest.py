@@ -11,6 +11,7 @@ import pytest_asyncio
 from tempest_fastapi_sdk import AsyncDatabaseManager
 from tests._postgres import postgres_server
 from tests.notifications._app import create_tables, drop_tables
+from tests.queue.test_fanout_live import amqp_url as amqp_url
 
 
 @pytest.fixture(scope="session")

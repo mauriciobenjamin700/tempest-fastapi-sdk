@@ -149,7 +149,7 @@ class NotificationTexts:
 
     def check(
         self, event: str, params: Mapping[str, NotificationParam], *, required: bool
-    ) -> None:
+    ) -> bool:
         """Refuse parameters that would fail for some reader.
 
         Runs before the notification leaves the sender, over **every**
@@ -161,19 +161,33 @@ class NotificationTexts:
             params (Mapping[str, NotificationParam]): Placeholder values.
             required (bool): Also refuse an event without text.
 
+        Returns:
+            bool: Whether the event has text. ``False`` is a signal.
+
         Raises:
             NotificationContentException: When a language cannot be
-                rendered, or ``required`` and the default language has no
-                text for the event.
+                rendered, when some language has text for the event and the
+                default one does not, or ``required`` and none has.
         """
-        default = self._render_in(event, params, self.default_locale)
-        if default is None and required:
+        translated = [
+            locale
+            for locale in self.catalog.locales
+            if self._render_in(event, params, locale) is not None
+        ]
+        if self._render_in(event, params, self.default_locale) is not None:
+            return True
+        if translated:
+            raise NotificationContentException(
+                f"Event {event!r} has text in {', '.join(translated)} and none in "
+                f"{self.default_locale}, the default_locale",
+                details={"event": event, "locale": self.default_locale},
+            )
+        if required:
             raise NotificationContentException(
                 f"Event {event!r} has no text",
                 details={"event": event, "locale": self.default_locale},
             )
-        for locale in self.catalog.locales:
-            self._render_in(event, params, locale)
+        return False
 
 
 __all__: list[str] = ["NotificationText", "NotificationTexts"]

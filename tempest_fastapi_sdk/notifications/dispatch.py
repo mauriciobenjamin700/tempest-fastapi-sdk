@@ -12,6 +12,7 @@ import logging
 from collections.abc import Awaitable
 from typing import TYPE_CHECKING, Final, Protocol
 
+from tempest_fastapi_sdk.api.redaction import redact_database_errors
 from tempest_fastapi_sdk.notifications.schemas import NotificationJobSchema
 
 if TYPE_CHECKING:
@@ -76,7 +77,7 @@ class InProcessNotificationDispatcher:
         self._pending: set[asyncio.Task[None]] = set()
 
     async def _run(self, job: NotificationJobSchema) -> None:
-        """Process one job, logging what escapes.
+        """Process one job, logging what escapes without the text it carried.
 
         Args:
             job (NotificationJobSchema): The job.
@@ -84,8 +85,12 @@ class InProcessNotificationDispatcher:
         async with self._slots:
             try:
                 await self._processor.process(job)
-            except Exception:
-                logger.exception("Notification %s was not processed", job.id)
+            except Exception as error:
+                logger.error(
+                    "Notification %s was not processed",
+                    job.id,
+                    exc_info=redact_database_errors(error),
+                )
 
     async def dispatch(self, job: NotificationJobSchema, /) -> None:
         """Schedule the job and return.
@@ -101,9 +106,14 @@ class InProcessNotificationDispatcher:
         task.add_done_callback(self._pending.discard)
 
     async def drain(self) -> None:
-        """Wait for every scheduled job, including ones added meanwhile."""
+        """Wait for every scheduled job and its delivery records.
+
+        Includes the ones added meanwhile.
+        """
         while self._pending:
             await asyncio.gather(*self._pending)
+        if self._processor.delivery_log is not None:
+            await self._processor.delivery_log.drain()
 
 
 class NotificationPublisher(Protocol):
@@ -134,6 +144,9 @@ class BrokerNotificationDispatcher:
     The worker rebuilds the job with
     ``NotificationJobSchema.model_validate(message)`` and hands it to
     :meth:`~tempest_fastapi_sdk.notifications.NotificationProcessor.process`.
+    On RabbitMQ it should subscribe to a
+    :func:`~tempest_fastapi_sdk.queue.retry_queues` topology: a plain
+    subscription rejects a message that fails, and the broker discards it.
 
     Attributes:
         channel (str): The queue.

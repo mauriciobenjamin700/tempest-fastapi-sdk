@@ -63,7 +63,8 @@ class NotificationChannel(Protocol):
 
         Returns:
             Awaitable[Sequence[DeliveryResult]]: One result per attempt. A
-            skip is a result too; an empty sequence records nothing.
+            skip is a result too; an empty sequence is recorded as a
+            ``NO_ADDRESS`` skip.
         """
         ...
 

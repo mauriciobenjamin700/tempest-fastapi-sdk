@@ -272,7 +272,8 @@ class SmsChannel:
 ```
 
 You can let the exception go up: the center records the failure and moves on to
-the other channels.
+the other channels. The `name` takes at most 32 characters, the size of the log's
+column.
 
 ## In the reader's language
 
@@ -329,7 +330,8 @@ async def order_shipped(user_id: UUID, number: int) -> None:
 Forgot `number`? The notification does not go out and the log says which
 parameter is missing. The raw `{number}` never reaches the user. The check covers
 **every** language before sending, so a text broken only in English shows up in
-your test in Portuguese.
+your test in Portuguese. An event with text in some language and none in the
+`default_locale` is refused too: it is almost always a forgotten `default_locale`.
 
 !!! tip "An event without text is a signal"
     `notify(user_id, event="cart.changed")`, with no text in the catalog, is not
@@ -426,8 +428,9 @@ async def purge() -> int:
 
 !!! note "The log never gets in the way"
     It writes on a connection of its own and does not raise. If the write fails,
-    the push still goes out and the error goes to the application log. The device
-    token is never stored: `target` only has the masked device.
+    the push still goes out and the error goes to the application log, without the
+    notification's text. The device token is never stored: `target` only has the
+    masked device.
 
 ### Push alone, without the center
 
@@ -471,15 +474,50 @@ Without `delivery_log`, `DeviceService` behaves as before. The log opens a secon
 connection while the request's session still holds its own: count on that when
 you size the pool.
 
+!!! warning "Send after the commit"
+    The record points to the user. If your transaction still holds that row
+    (`for_update=True`, or a changed e-mail), the write waits for it, and it waits
+    for the write. The log lets its caller go after 5 seconds (`write_timeout=`) and
+    writes as soon as the row is released, but the request already lost that time.
+
+On shutdown, call `await log.drain()` before disconnecting the database, for the
+writes still waiting. `notifier.drain()` already does it for the center.
+
 ## Delivering in a worker
 
 Delivering in the same process has a limit: if it dies half-way, what was in
 flight is lost (`drain()` on shutdown covers a normal deploy). When the service
 already has a broker, change only the dispatch. The `notify` calls stay the same.
 
+First, the queue. It needs a **retry**: without one, a database that is down for a
+second costs the notification. The example uses RabbitMQ:
+
+```python
+from tempest_fastapi_sdk.queue import (
+    ConsumerRetryPolicy,
+    RetryTopology,
+    retry_queues,
+)
+
+TOPOLOGY: RetryTopology = retry_queues(
+    "notifications",
+    ConsumerRetryPolicy(max_attempts=5, delay_ms=30_000),
+    retry_exchange="notifications.retry",
+    main_exchange="notifications",
+    dead_exchange="notifications.dead",
+)
+```
+
+The API publishes, the worker consumes:
+
 === "API"
 
     ```python
+    from collections.abc import AsyncIterator
+    from contextlib import asynccontextmanager
+
+    from fastapi import FastAPI
+
     from tempest_fastapi_sdk.notifications import (
         BrokerNotificationDispatcher,
         UserNotifier,
@@ -487,36 +525,103 @@ already has a broker, change only the dispatch. The `notify` calls stay the same
 
     from src.api.dependencies.resources import broker
     from src.notifications.texts import texts
+    from src.queue.topology import TOPOLOGY
 
     notifier: UserNotifier = UserNotifier(
-        dispatcher=BrokerNotificationDispatcher(broker, channel="notifications"),
+        dispatcher=BrokerNotificationDispatcher(broker, channel=TOPOLOGY.channel),
         texts=texts,
     )
+
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        """Connect the broker and make sure the queues exist."""
+        await broker.connect()
+        await broker.declare_retry_topology(TOPOLOGY)
+        yield
+        await broker.disconnect()
     ```
 
 === "Worker"
 
     ```python
     from tempest_fastapi_sdk.notifications import NotificationJobSchema
+    from tempest_fastapi_sdk.tasks import DbDeadLetterSink
 
-    from src.api.dependencies.resources import broker
+    from src.api.dependencies.resources import broker, db
+    from src.db.models import DeadLetterModel
     from src.notifications.processor import processor
+    from src.queue.topology import TOPOLOGY
+
+    broker.dead_letter(DbDeadLetterSink(db, DeadLetterModel), max_attempts=5)
 
 
-    @broker.on("notifications")
+    @broker.on(TOPOLOGY)
     async def deliver(job: NotificationJobSchema) -> None:
         """Store and deliver one notification."""
         await processor.process(job)
     ```
 
-If the inbox write fails, `process` raises and the broker tries again. The same
-message delivered twice does not duplicate the item: the id is born at the
-sender. With the delivery log on, the second run only completes the channels that
-were missing; without it, nothing is sent again.
+If the inbox write fails, `process` raises, the message waits 30 seconds in the
+retry queue and comes back. After five attempts it goes to the
+[dead letter](queue-tasks/events-reliability.md), from where it can be sent again.
+
+!!! warning "Subscribe to `TOPOLOGY`, not to the queue's name"
+    With `@broker.on("notifications")` a message that fails is rejected without
+    going back to the queue, and RabbitMQ discards it. The notification is gone.
+
+### The same message twice
+
+No broker promises to deliver only once. The inbox item is not duplicated: the id
+is born at the sender. On the channels, it depends on the delivery log:
+
+- **with it**, a worker claims the notification while it delivers. Another one with
+  the same message waits, and then only completes the channels that were missing;
+- **without it**, the second run sends nothing.
+
+The claim expires, so a worker that dies half-way does not block the next attempt.
+That is why each channel has a maximum time per notification, 60 seconds by
+default (`delivery_timeout=`): what goes past it is cut and recorded as `failed`.
 
 !!! warning "A duplicate is still possible"
     If the worker dies after sending the push and before recording it, the retry
     sends again. No external channel allows avoiding that.
+
+### The open tabs are in the API
+
+An `SSEBroker()` without Redis only reaches the tabs connected to **that process**,
+and the one delivering now is the worker, which has none. The channel records
+`delivered` and the screen gets nothing. Use `SSEBroker(redis=...)` on both sides,
+with the same `channel_prefix`:
+
+```python
+from tempest_fastapi_sdk.cache import AsyncRedisManager
+from tempest_fastapi_sdk.notifications import SSENotificationChannel
+from tempest_fastapi_sdk.sse import SSEBroker
+
+from src.core.settings import settings
+
+cache: AsyncRedisManager = AsyncRedisManager(**settings.redis_kwargs())
+
+
+async def build_stream_channel() -> SSENotificationChannel:
+    """Publish on Redis, which the API's broker listens to."""
+    await cache.connect()
+    return SSENotificationChannel(
+        SSEBroker(redis=cache.client, channel_prefix="orders-api:sse")
+    )
+```
+
+The API builds the broker the same way and also runs the task that listens to
+Redis, as in [Multi-worker: Redis bridge](sse.md#multi-worker-redis-bridge-ready-no-extra-code).
+
+### The same catalog on both sides
+
+The API checks the text before sending and the worker writes the text on delivery.
+In a gradual deploy, the old worker may not know the event yet. Then `process`
+raises and the message goes back to the queue, until it reaches a worker that has
+the text. Pass `texts=` to the API's `UserNotifier` too: without it, the API cannot
+tell whether the event had text, and the worker takes the event for a signal.
 
 ## The migration
 
@@ -564,6 +669,7 @@ def upgrade() -> None:
         sa.Column("url", sa.Text(), nullable=True),
         sa.Column("data", sa.JSON(), nullable=False),
         sa.Column("read_at", UtcDateTime(timezone=True), nullable=True),
+        sa.Column("claimed_until", UtcDateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
     )

@@ -8,7 +8,7 @@ from enum import StrEnum
 from typing import TypeAlias
 from uuid import UUID, uuid4
 
-from pydantic import Field, JsonValue
+from pydantic import ConfigDict, Field, JsonValue
 
 from tempest_fastapi_sdk.db.user_id import UserId
 from tempest_fastapi_sdk.notifications.models import KIND_MAX_LENGTH
@@ -145,6 +145,9 @@ class NotificationJobSchema(BaseSchema):
     the event and its parameters, not the final text, because the text
     depends on the recipient's language, resolved at delivery.
 
+    A validation error never quotes the rejected value: it ends in the log
+    of whoever called ``notify``, and the values are the user's.
+
     Attributes:
         id (UUID): The notification's id, chosen by the sender. A job
             delivered twice keeps it, which is how the second delivery is
@@ -157,6 +160,10 @@ class NotificationJobSchema(BaseSchema):
         event (str | None): Catalog event, instead of a ready-made text.
         params (dict[str, NotificationParam]): Values for the event's
             placeholders.
+        has_text (bool | None): Whether the sender found text for the
+            event. ``True`` makes a delivering side without that text raise
+            instead of taking the event for a signal. ``None`` when the
+            sender has no texts to look in.
         data (dict[str, str]): Extra payload for the client.
         url (str | None): Where a tap leads.
         channels (list[str] | None): Restrict to these channels. ``None``
@@ -164,6 +171,8 @@ class NotificationJobSchema(BaseSchema):
         source (dict[str, JsonValue] | None): What triggered it, for the
             delivery log.
     """
+
+    model_config = ConfigDict(hide_input_in_errors=True)
 
     id: UUID = Field(
         default_factory=uuid4,
@@ -213,6 +222,12 @@ class NotificationJobSchema(BaseSchema):
         title="Parameters",
         description="Values for the event's placeholders.",
         examples=[{}, {"number": 1024}],
+    )
+    has_text: bool | None = Field(
+        default=None,
+        title="Has text",
+        description="Whether the sender found text for the event.",
+        examples=[None, True],
     )
     data: dict[str, str] = Field(
         default_factory=dict,
