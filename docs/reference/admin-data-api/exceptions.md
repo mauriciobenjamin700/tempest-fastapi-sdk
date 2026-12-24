@@ -90,6 +90,7 @@ A hierarquia `AppException`, as exceções por domínio e os handlers que as vir
 ::: tempest_fastapi_sdk.exceptions.payment.PixRefundExceedsBalanceException
 ::: tempest_fastapi_sdk.exceptions.payment.PixRefundReferenceConflictException
 ::: tempest_fastapi_sdk.exceptions.eventsourcing.WrongExpectedVersionException
+::: tempest_fastapi_sdk.exceptions.status.InvalidStatusTransitionException
 ::: tempest_fastapi_sdk.exceptions.i18n.MessageCatalog
 ::: tempest_fastapi_sdk.exceptions.i18n.default_message_catalog
 ::: tempest_fastapi_sdk.exceptions.i18n.parse_accept_language

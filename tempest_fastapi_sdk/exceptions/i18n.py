@@ -104,6 +104,7 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "IMAGE_TYPE_MISMATCH": "O conteúdo da imagem não corresponde ao tipo declarado",
         "IMAGE_FORMAT_UNSUPPORTED": "Este tipo de imagem não pode ser processado",
         "IMAGE_TOO_LARGE": "A imagem tem mais pixels que o permitido",
+        "INVALID_STATUS_TRANSITION": "Esta mudança de status não é permitida",
         "EVENTSOURCING_WRONG_EXPECTED_VERSION": (
             "O registro foi alterado por outra operação; recarregue e tente de novo"
         ),
@@ -324,6 +325,7 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "IMAGE_TYPE_MISMATCH": "The image content does not match the declared type",
         "IMAGE_FORMAT_UNSUPPORTED": "This image type cannot be processed",
         "IMAGE_TOO_LARGE": "The image has more pixels than allowed",
+        "INVALID_STATUS_TRANSITION": "This status change is not allowed",
         "EVENTSOURCING_WRONG_EXPECTED_VERSION": (
             "The record was changed by another operation; reload and try again"
         ),

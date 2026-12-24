@@ -151,6 +151,7 @@ plugins:
                   - "Settings: environment variables": recipes/auth-flow/settings.md
                   - "Token delivery: bearer, cookie or both": recipes/auth-flow/token-delivery.md
                   - "Your product's error codes": recipes/auth-flow/errors.md
+              - Background tasks (no broker): recipes/background-tasks.md
               - "Backup to Google Drive with Gmail": recipes/google-drive-gmail-backup.md
               - Brazilian helpers: recipes/br-helpers.md
               - Cache: recipes/cache.md
@@ -324,6 +325,7 @@ plugins:
               - Spreadsheets (.xlsx): recipes/spreadsheets.md
               - SSR (typed pages): ssr.md
               - "SSR actions (confirmation, flash, redirect back)": recipes/ssr-actions.md
+              - Status transitions: recipes/status-transitions.md
               - Storage (S3): recipes/storage.md
               - Storage on local disk: recipes/local-storage.md
               - Stripe (cards + subscriptions): recipes/stripe.md
@@ -915,6 +917,7 @@ nav:
       - "Stripe (cartão + assinatura)": recipes/stripe.md
       - Sync offline-first (delta): recipes/offline-sync.md
       - "System checks (check-config)": recipes/system-checks.md
+      - Tarefas em segundo plano (sem broker): recipes/background-tasks.md
       - Tempo real: recipes/realtime.md
       - Testes:
           - "Índice": recipes/testing.md
@@ -923,6 +926,7 @@ nav:
           - "Suíte em paralelo": recipes/testing/parallel.md
       - "Tipagem (estático + runtime)": recipes/typing.md
       - "Transações (commit e savepoint)": recipes/transactions.md
+      - Transições de status: recipes/status-transitions.md
       - "Trânsito da frota (GPS anônimo)": recipes/fleet-traffic.md
       - "Upload resumível (tus)": recipes/resumable-upload.md
       - Uploads (backends): recipes/uploads.md

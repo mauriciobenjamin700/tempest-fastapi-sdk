@@ -75,6 +75,7 @@ from tempest_fastapi_sdk.exceptions import (
     ForbiddenException,
     IntegrationDisabledException,
     InvalidSignedURLException,
+    InvalidStatusTransitionException,
     InvalidTokenException,
     NotFoundException,
     OrderByNotAllowedException,
@@ -130,6 +131,11 @@ PINNED_SPECIFIC: dict[type[HTTPException], tuple[int, str, type[HTTPException]]]
     InvalidSignedURLException: (403, "SIGNED_URL_INVALID", ForbiddenException),
     ExpiredSignedURLException: (403, "SIGNED_URL_EXPIRED", ForbiddenException),
     OrderByNotAllowedException: (422, "ORDER_BY_NOT_ALLOWED", ValidationException),
+    InvalidStatusTransitionException: (
+        409,
+        "INVALID_STATUS_TRANSITION",
+        ConflictException,
+    ),
     WrongExpectedVersionException: (
         409,
         "EVENTSOURCING_WRONG_EXPECTED_VERSION",

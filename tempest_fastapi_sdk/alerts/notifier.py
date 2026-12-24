@@ -15,6 +15,7 @@ from tempest_common.alerts.notifier import (
     SUPPRESSED_COUNT_TTL_SECONDS as SUPPRESSED_COUNT_TTL_SECONDS,
 )
 from tempest_common.alerts.notifier import AlertNotifier as AlertNotifier
+from tempest_common.alerts.notifier import logger as logger
 
 from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
 

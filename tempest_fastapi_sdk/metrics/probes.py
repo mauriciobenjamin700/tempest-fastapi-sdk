@@ -31,6 +31,7 @@ from tempest_common.metrics.probes import ProcessResourceProbe as ProcessResourc
 from tempest_common.metrics.probes import RedisInfoClient as RedisInfoClient
 from tempest_common.metrics.probes import RedisInfoFieldEnum as RedisInfoFieldEnum
 from tempest_common.metrics.probes import RedisInfoProbe as RedisInfoProbe
+from tempest_common.metrics.probes import logger as logger
 
 __all__: list[str] = [
     "DEFAULT_HOST_INTERVAL_SECONDS",

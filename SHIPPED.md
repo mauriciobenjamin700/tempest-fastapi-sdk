@@ -6963,3 +6963,13 @@ middlewares, as rotas, `db.pool_metrics`, `metrics.rollup` (que usa
 `alerts.recipients` e `alerts.dead_letter`. Os registros do `AlertNotifier`, das
 sondas e do `MetricsUtils` saem com logger `tempest_common.*`. Guard:
 `tests/test_common_reexport_guard.py`.
+
+## Tarefas em segundo plano e transições de status
+
+`tempest_fastapi_sdk.core` reexporta do `tempest-common` o `spawn_background` e
+o `run_periodically` (tarefa avulsa e periódica no processo, sem broker) e o
+`StatusTransitions` (tabela de mudanças de status permitidas). A recusa
+padrão é `InvalidStatusTransitionException` (`409`), registrada em
+`EXTRACTED_ERRORS`. Testes: `tests/core/test_background.py` e
+`tests/core/test_status.py`. Receitas: `docs/recipes/background-tasks.md` e
+`docs/recipes/status-transitions.md`.

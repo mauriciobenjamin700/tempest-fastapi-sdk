@@ -186,6 +186,9 @@ from tempest_fastapi_sdk.exceptions.signed_url import (
 from tempest_fastapi_sdk.exceptions.signed_url import (
     InvalidSignedURLException as InvalidSignedURLException,
 )
+from tempest_fastapi_sdk.exceptions.status import (
+    InvalidStatusTransitionException as InvalidStatusTransitionException,
+)
 from tempest_fastapi_sdk.exceptions.storage import (
     PresignedUrlUnsupportedException as PresignedUrlUnsupportedException,
 )
@@ -339,6 +342,7 @@ __all__: list[str] = [
     "InvalidFileTypeException",
     "InvalidFilterValueException",
     "InvalidSignedURLException",
+    "InvalidStatusTransitionException",
     "InvalidTokenException",
     "LegalDocumentNotFoundException",
     "LegalVersionOutdatedException",

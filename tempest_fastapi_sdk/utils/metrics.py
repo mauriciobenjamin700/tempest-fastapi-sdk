@@ -21,6 +21,7 @@ from tempest_common.metrics.system import ProcessMetrics as ProcessMetrics
 from tempest_common.metrics.system import ProcessMetricsDict as ProcessMetricsDict
 from tempest_common.metrics.system import SystemMetrics as SystemMetrics
 from tempest_common.metrics.system import SystemMetricsDict as SystemMetricsDict
+from tempest_common.metrics.system import logger as logger
 
 __all__: list[str] = [
     "CPUMetrics",

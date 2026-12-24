@@ -89,6 +89,8 @@ REEXPORTS: dict[str, str] = {
     "tempest_fastapi_sdk.alerts.protocols": "tempest_common.alerts.protocols",
     "tempest_fastapi_sdk.alerts.schemas": "tempest_common.alerts.schemas",
     "tempest_fastapi_sdk.core.alerting": "tempest_common.alerts.vocabulary",
+    "tempest_fastapi_sdk.core.background": "tempest_common.lifecycle.background",
+    "tempest_fastapi_sdk.core.status": "tempest_common.status.transitions",
 }
 """Converted SDK module → the ``tempest-common`` module that defines its names."""
 
@@ -174,6 +176,18 @@ PRIVATE_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
     "tempest_fastapi_sdk.metrics.dependency": (
         "tempest_common.metrics.dependency",
         ("_validate_identifier",),
+    ),
+    "tempest_fastapi_sdk.metrics.probes": (
+        "tempest_common.metrics.probes",
+        ("logger",),
+    ),
+    "tempest_fastapi_sdk.utils.metrics": (
+        "tempest_common.metrics.system",
+        ("logger",),
+    ),
+    "tempest_fastapi_sdk.alerts.notifier": (
+        "tempest_common.alerts.notifier",
+        ("logger",),
     ),
     "tempest_fastapi_sdk.core.timing": (
         "tempest_common.metrics.timing",
@@ -422,9 +436,10 @@ def test_alerts_and_metrics_log_under_the_common_loggers(
         )
         await notifier.notify(
             AlertSchema(
-                source=AlertSourceEnum.SERVER_ERROR,
+                source=AlertSourceEnum.API_SERVER_ERROR,
                 title="guard",
                 fingerprint="guard",
+                summary="guard",
             )
         )
         await HostResourceProbe(sink=RecordingSink(), disk_path="/missing").probe()

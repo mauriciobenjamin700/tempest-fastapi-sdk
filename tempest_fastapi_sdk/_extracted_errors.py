@@ -138,6 +138,11 @@ EXTRACTED_ERRORS: Mapping[str, Mapping[str, str]] = {
             "tempest_fastapi_sdk.exceptions.spreadsheet:SpreadsheetTooLargeError"
         ),
     },
+    "tempest_common.status": {
+        "tempest_common.status.transitions:InvalidStatusTransitionError": (
+            "tempest_fastapi_sdk.exceptions.status:InvalidStatusTransitionException"
+        ),
+    },
     "tempest_common.storage": {
         "tempest_common.storage.errors:IntegrationDisabledError": (
             "tempest_fastapi_sdk.exceptions.integration:IntegrationDisabledException"
