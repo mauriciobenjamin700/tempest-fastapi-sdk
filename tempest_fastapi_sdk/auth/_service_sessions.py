@@ -427,7 +427,10 @@ class AuthSessionFlows(AuthMailFlows):
         Args:
             session (AsyncSession): Active SQLAlchemy session. The
                 update is flushed (the caller owns the commit), except when
-                a revoker fails.
+                a revoker fails. Do not wrap the call in ``async with
+                session.begin()``: SQLAlchemy accepts no statement there
+                after the rollback, so a failing revoker would leave the
+                refresh tokens alive.
             refresh_token (str): The refresh token to revoke.
             all_sessions (bool): When ``True``, end every session of the
                 user, not just this family. Defaults to ``False``.

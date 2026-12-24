@@ -433,6 +433,29 @@ class TestServiceContract:
         assert first.calls == second.calls == third.calls == [user_id]
         assert len(caplog.records) == 2
 
+    async def test_a_password_change_is_undone_with_the_revocation(
+        self, build: Callable[..., Awaitable[Stack]]
+    ) -> None:
+        """A credential change keeps being all or nothing."""
+        stack = await build()
+        user_id = await self._account(stack)
+        token = (await json_client(stack, "ana")).cookies["refresh_token"]
+        stack.service.session_revokers[:] = [FlakyRevoker().revoke]
+
+        async with stack.factory() as session:
+            user = await session.get(_StoresUser, user_id)
+            assert user is not None
+            with pytest.raises(ConnectionError):
+                await stack.service.change_password(
+                    session,
+                    user=user,
+                    current_password=PASSWORD,
+                    new_password="brand-new-password-99",
+                )
+
+        await json_client(stack, "ana")
+        assert await refresh_status(stack, token) == 200
+
     async def test_what_the_caller_had_staged_is_not_committed(
         self, build: Callable[..., Awaitable[Stack]]
     ) -> None:
