@@ -6687,3 +6687,13 @@ de observabilidade mora em `admin/_observability_texts.py`. Fora do escopo:
 histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
 `tests/api/test_latency_router.py` (`TestDiscoveredDependencies`). Receitas:
 `docs/recipes/admin/observability.md`, `docs/recipes/latency-store.md`.
+
+## Catálogo de eventos SSE e rotas admin de envio (#1249)
+
+`sse/catalog.py`: `SSEEventCatalog` (mapa evento → schema, genérico no tipo da
+chave) com `publish`, `broadcast`, `union()` (união discriminada gerada, usada
+como corpo) e `asyncapi()` (documento AsyncAPI 3.0 com
+`x-tempest-perspective: server`, o primeiro que o SDK **escreve**: o pacote
+`asyncapi/` só lê, para gerar cliente de WebSocket). `sse/admin_router.py`:
+`make_sse_admin_router`, com `admin_dependency` obrigatório. Testes:
+`tests/sse/test_catalog.py`. Receita: `docs/recipes/sse-events.md`.

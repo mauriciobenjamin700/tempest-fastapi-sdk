@@ -123,6 +123,20 @@ PLATFORM_ROUTES: dict[str, RouteDoc] = {
             "reconnect."
         ),
     ),
+    "sse.broadcast": RouteDoc(
+        summary="Send an event to every open stream",
+        description=(
+            "Publishes the event on every channel. `204` means it was "
+            "published, not that somebody was connected."
+        ),
+    ),
+    "sse.send_to_user": RouteDoc(
+        summary="Send an event to one user",
+        description=(
+            "Publishes the event on that user's channel. `204` means it was "
+            "published, not that the user was connected."
+        ),
+    ),
     "sse.stream": RouteDoc(
         summary="Open the event stream",
         description=(

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`SSEEventCatalog`: eventos SSE com um schema de payload por evento** (#1249), em `tempest_fastapi_sdk.sse`. `SSEEventCatalog({EventEnum.NEW_ORDER: NewOrderData})` publica com `catalog.publish(broker, channel, evento, dados)` e `catalog.broadcast(broker, evento, dados)`: payload de outro evento levanta `TypeError` e evento fora do catálogo levanta `ValueError`, antes de qualquer envio. Subclasse do schema é aceita, e só os campos declarados saem. `catalog.union()` é a união discriminada por `event`, gerada do mapa, e `catalog.asyncapi(title=, version=, address=)` devolve o documento AsyncAPI 3.0 do stream. `SSEBroker.publish` continua igual, sem catálogo.
+- **`make_sse_admin_router(broker, catalog, *, admin_dependency)`** (#1249): `POST /sse/admin/users/{user_id}` envia a um usuário e `POST /sse/admin/broadcast` a todos. `admin_dependency` é obrigatório. Payload que não é o do evento responde `422`, e os eventos com seus payloads aparecem em `components.schemas` do OpenAPI. `channel_for_user=` acompanha o `channel_for=` do `make_sse_router`.
+
 ## [1.9.0] — 2026-12-23
 
 ### Added
