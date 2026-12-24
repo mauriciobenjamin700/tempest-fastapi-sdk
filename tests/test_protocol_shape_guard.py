@@ -63,10 +63,19 @@ import tempfile
 from pathlib import Path
 
 import pytest
+import tempest_common
 import tempest_geo
 
 PACKAGE_ROOT: Path = Path(__file__).resolve().parent.parent / "tempest_fastapi_sdk"
 """The package this guard walks."""
+
+COMMON_ROOT: Path = Path(tempest_common.__file__).resolve().parent
+"""The installed ``tempest-common``: its ``metrics`` and ``alerts`` are walked.
+
+``LatencyRedisClient``, ``RedisInfoClient``, ``AdminMailer`` and the other
+protocols of the two moved there, and ``tempest-common`` has no protocol-shape
+guard of its own.
+"""
 
 GEO_ROOT: Path = Path(tempest_geo.__file__).resolve().parent
 """The installed ``tempest-geo``, walked too.
@@ -85,7 +94,7 @@ SKIP_MARKER: str = "protocol-shape-guard: skip"
 THIRD_PARTY_CLIENT_PROTOCOLS: dict[str, str] = {
     "_GeocodeRedisClient": "tempest_geo/cache.py",
     "_LivePositionRedisClient": "tempest_geo/live.py",
-    "LatencyRedisClient": "tempest_fastapi_sdk/metrics/redis_latency.py",
+    "LatencyRedisClient": "tempest_common/metrics/redis_latency.py",
     "RedisLike": "tempest_fastapi_sdk/api/middlewares/rate_limit.py",
     "RedisLockClient": "tempest_fastapi_sdk/tasks/lock.py",
     "RedisLockHandle": "tempest_fastapi_sdk/tasks/lock.py",
@@ -255,21 +264,29 @@ def _walked_files() -> list[Path]:
         list[Path]: The SDK's modules, then ``tempest-geo``'s
         (:data:`GEO_ROOT`).
     """
-    return [*sorted(PACKAGE_ROOT.rglob("*.py")), *sorted(GEO_ROOT.rglob("*.py"))]
+    return [
+        *sorted(PACKAGE_ROOT.rglob("*.py")),
+        *sorted(GEO_ROOT.rglob("*.py")),
+        *sorted((COMMON_ROOT / "metrics").rglob("*.py")),
+        *sorted((COMMON_ROOT / "alerts").rglob("*.py")),
+    ]
 
 
 def _listed_path(path: str) -> Path:
     """Resolve a :data:`THIRD_PARTY_CLIENT_PROTOCOLS` path to a file.
 
     Args:
-        path (str): ``tempest_fastapi_sdk/...`` or ``tempest_geo/...``.
+        path (str): ``tempest_fastapi_sdk/...``, ``tempest_geo/...`` or
+            ``tempest_common/...``.
 
     Returns:
         Path: The file, under this repository or the installed
-        ``tempest-geo``.
+        ``tempest-geo`` or ``tempest-common``.
     """
     if path.startswith("tempest_geo/"):
         return GEO_ROOT.parent / path
+    if path.startswith("tempest_common/"):
+        return COMMON_ROOT.parent / path
     return PACKAGE_ROOT.parent / path
 
 
@@ -283,7 +300,7 @@ def _label(path: Path) -> str:
         str: A repo-relative path when possible, the absolute one otherwise
         — this guard's own tests point it at a temporary directory.
     """
-    for root in (PACKAGE_ROOT.parent, GEO_ROOT.parent):
+    for root in (PACKAGE_ROOT.parent, GEO_ROOT.parent, COMMON_ROOT.parent):
         if path.is_relative_to(root):
             return str(path.relative_to(root))
     return str(path)
