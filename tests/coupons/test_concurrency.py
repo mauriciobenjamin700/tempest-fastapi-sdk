@@ -275,14 +275,20 @@ async def test_a_first_purchase_rule_across_two_coupons(
 @pytest.mark.parametrize("db", ["postgres"], indirect=True)
 @pytest.mark.docker
 async def test_the_naive_check_oversells(db: AsyncDatabaseManager) -> None:
-    """Reading the limit first and writing later loses the race."""
+    """Reading the limit first and writing later loses the race.
+
+    The barrier holds both buyers between the read and the write, so the
+    race happens on every run.
+    """
     await add_coupon(db, max_redemptions=1)
     start = asyncio.Event()
+    both_read = asyncio.Barrier(2)
 
     async def naive() -> bool:
         async with db.get_session_context() as session:
             await start.wait()
             used = await session.scalar(select(Coupon.redeemed_count))
+            await both_read.wait()
             if used is None or used >= 1:
                 return False
             await session.execute(
@@ -290,6 +296,6 @@ async def test_the_naive_check_oversells(db: AsyncDatabaseManager) -> None:
             )
             return True
 
-    answers = await _race(*(naive() for _ in range(BUYERS)), start=start)
+    answers = await _race(naive(), naive(), start=start)
 
-    assert answers.count(True) > 1
+    assert answers == [True, True]
