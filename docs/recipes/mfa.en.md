@@ -875,7 +875,7 @@ come in the signup body, not be written by the hook.
     the JWT pair as always. The reset flows stay closed for it.
 
 !!! warning "In dev mode, the body tells them apart"
-    With `AUTH_RETURN_TOKEN_IN_RESPONSE=true` (or no `EmailUtils`) an
+    With `AUTH_RETURN_TOKEN_IN_RESPONSE=true` an
     ordinary signup returns the `activation_url` in the body and a refused
     one returns `null` — the same thing `POST /auth/activation/request`
     already does in that mode. The identical response holds when the link

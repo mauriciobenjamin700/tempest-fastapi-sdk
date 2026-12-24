@@ -513,7 +513,7 @@ The SDK sets the column only where it saw the proof itself:
 | Account created by social login with `email_verified is True` | set |
 | Activation from the admin site or `tempest user activate` | **unchanged** |
 | `AUTH_AUTO_ACTIVATE=true` (the row is active at signup) | **unchanged** |
-| `AUTH_RETURN_TOKEN_IN_RESPONSE=true` or `UserAuthService(email=None)` (the link comes back in the response) | **unchanged**; an email change confirmed that way **clears** it |
+| `AUTH_RETURN_TOKEN_IN_RESPONSE=true` (the link comes back in the response) or `UserAuthService(email=None)` (no email goes out) | **unchanged**; an email change confirmed that way **clears** it |
 | Any ORM flush that changes `email` without writing the column (admin, script) | **cleared** |
 
 The activation and verification links remember the address they were mailed
