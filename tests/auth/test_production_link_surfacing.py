@@ -1,14 +1,15 @@
-"""Production never hands an e-mailed link to the caller in the response.
+"""Production refuses a flow whose e-mailed link could not go by mail.
 
-``UserAuthService(email=None)`` — the constructor default — returns the
-activation, reset, e-mail change and recovery links in the response body.
-That is the development mode the recipes describe. Before this check it
-also held under ``ENV=production``, where the production guard is meant to
-refuse development-only values: an anonymous ``POST
+``UserAuthService(email=None)`` — the constructor default — once returned
+the activation, reset, e-mail change and recovery links in the response
+body, under ``ENV=production`` too: an anonymous ``POST
 /auth/password-reset/request`` answered ``202`` with a working
 ``reset_url`` for any registered address. Now every flow carrying a link
 answers ``503 INTEGRATION_DISABLED`` there, before reading or writing
-anything, and a service with a mailer wired keeps working.
+anything, and a service with a mailer wired keeps working. Under ``ENV=
+development`` or ``test`` only ``AUTH_RETURN_TOKEN_IN_RESPONSE`` returns the
+link; ``test_missing_mailer_hides_link.py`` covers the service without
+either (#1253).
 """
 
 from __future__ import annotations
@@ -68,13 +69,21 @@ class _Settings(EnvironmentSettings, AuthSettings, BaseAppSettings):
 def build_settings(env: AppEnvironment) -> _Settings:
     """Build settings that pass the production guard.
 
+    Outside production ``AUTH_RETURN_TOKEN_IN_RESPONSE`` is on, the mode the
+    recipes describe for development without SMTP.
+
     Args:
         env (AppEnvironment): The ``ENV`` value.
 
     Returns:
         _Settings: The composed settings.
     """
-    return _Settings(_env_file=None, ENV=env, **LINKS)  # type: ignore[call-arg, arg-type]
+    return _Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        ENV=env,
+        AUTH_RETURN_TOKEN_IN_RESPONSE=env != "production",
+        **LINKS,  # type: ignore[arg-type]
+    )
 
 
 def build_service(
@@ -230,7 +239,7 @@ class TestAnonymousRoutes:
     async def test_development_still_surfaces_the_link(
         self, engine: AsyncEngine, session: AsyncSession
     ) -> None:
-        """The documented development mode is unchanged."""
+        """The documented development mode: the flag returns the link."""
         await seed_user(session)
         async with build_client(engine, build_service(env="development")) as client:
             response = await client.post(
@@ -342,9 +351,9 @@ class TestAuthSettingsWithoutEnvironment:
             self._service().require_mail_delivery()
 
     @pytest.mark.parametrize("environment", ["development", "test"])
-    def test_development_variable_surfaces_the_link(
+    def test_development_variable_is_not_refused(
         self, monkeypatch: pytest.MonkeyPatch, environment: str
     ) -> None:
-        """The development mode the recipes describe keeps working."""
+        """Outside production a missing mailer does not answer ``503``."""
         monkeypatch.setenv("ENV", environment)
         self._service().require_mail_delivery()
