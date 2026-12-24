@@ -76,8 +76,9 @@ The rules:
   ``services/`` importing from ``controllers/`` or ``api/``. Only the
   project's own packages count, and a model imported to annotate a type is
   not a layer. ``controllers/`` and ``routers/`` are one at the source root
-  or next to another layer: ``src/hardware/controllers/`` commands motors. The providers in ``api/dependencies/`` are not in
-  ``routers/``: composing the layers is their job.
+  or next to another layer: ``src/hardware/controllers/`` commands motors.
+  The providers in ``api/dependencies/`` are not in ``routers/``: composing
+  the layers is their job.
 * ``REPO002`` (warning) — a module in ``repositories/`` imports a
   ``*Repository`` name from another repository module (an absolute import
   whose path has a ``repositories`` segment, or a relative import). A
