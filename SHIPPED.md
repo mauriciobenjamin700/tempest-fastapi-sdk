@@ -2282,6 +2282,11 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `list_comments`/`rate` upsert/`get_user_rating`/`aggregate` → avg +
   count + per-star distribution), `make_reviews_router`; `RatingField`
   (`Annotated[int, 0..5]`) in `utils.fields`. Submodule import.
+- **`BaseModel.__readonly_columns__`** (#1203) — columns only the code
+  writes, declared on the model and merged along the MRO
+  (`get_readonly_columns`). Every `AdminModel` shows them and takes no value
+  for them on any form, with no `readonly_fields`. Recipe:
+  `docs/recipes/admin/forms.md`.
 - **Discount coupons** — `tempest_fastapi_sdk.coupons` (#1203).
   `CouponService.evaluate` quotes and returns the `rejection`; `claim` joins
   the caller's transaction, increments `redeemed_count` first (that `UPDATE`

@@ -750,10 +750,11 @@ class AdminModel(_AdminModelChecks[ModelT]):
             instance (ModelT): The stored row.
 
         Returns:
-            set[str]: ``readonly_fields`` plus what ``readonly_fields_for``
+            set[str]: ``readonly_fields`` and the model's
+            ``__readonly_columns__``, plus what ``readonly_fields_for``
             returns for ``instance``.
         """
-        names = set(self.readonly_fields)
+        names = {*self.readonly_fields, *self.model.get_readonly_columns()}
         if self.readonly_fields_for is not None:
             names |= set(_normalize_fields(self.readonly_fields_for(instance)))
         return names
@@ -765,9 +766,9 @@ class AdminModel(_AdminModelChecks[ModelT]):
 
         Excludes the primary key, the audit timestamps
         (``created_at`` / ``updated_at``), the password hash, the
-        model's ``__secret_columns__``, and any column listed in
-        ``readonly_fields`` or ``exclude_fields`` — none of which a user
-        edits directly through the generic admin form.
+        model's ``__secret_columns__`` and ``__readonly_columns__``, and any
+        column listed in ``readonly_fields`` or ``exclude_fields`` — none of
+        which a user edits directly through the generic admin form.
 
         A secret column that is ``NOT NULL`` with no default comes back
         when ``creating``: the create form starts blank, so it shows no
@@ -799,7 +800,7 @@ class AdminModel(_AdminModelChecks[ModelT]):
         locked = (
             self.readonly_field_names_for(instance)
             if instance is not None
-            else set(self.readonly_fields)
+            else {*self.readonly_fields, *self.model.get_readonly_columns()}
         )
         skip = (
             (
