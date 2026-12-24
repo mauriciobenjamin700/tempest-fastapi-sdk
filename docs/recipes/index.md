@@ -530,6 +530,7 @@ aqui pra plugar cada capacidade conforme precisar.
 | **[Cupom de desconto »](coupons.md)** | `CouponService` (`evaluate` / `claim` / `release`), limite total e por usuário com a linha travada, `CouponRule` para o escopo, `make_coupons_router` |
 | **[Dependências de lifespan »](lifespan-dependencies.md)** | `lifespan_dependency` em `AsyncDatabaseManager`, `AsyncRedisManager`, `MessageBroker`, `AsyncQueueManager`, `TaskQueue`, `AsyncTaskBrokerManager` e `AsyncTaskScheduler` (`Depends(scope="lifespan")`, FastAPI 0.166), `LifespanDependencyMixin`, ordem de abertura, falha no startup, testes com `TestClient`, e `max_concurrency` para limitar rota cara |
 | **[Deploy seguro »](deploy-safety.md)** | `AlembicHelper.safe_upgrade` (barra DROPs), `GracefulShutdownMiddleware` |
+| **[Documentos legais e aceite (LGPD) »](legal-documents.md)** | `LegalDocuments` (`v<N>.md` por versão), `LegalService` (aceite idempotente com SHA-256 e status pendente), `make_legal_router`, `LegalDocumentStore` opcional |
 | **[Downloads »](downloads.md)** | `DownloadUtils` — `file_response`, `stream`, `build_content_disposition`, anti path-traversal |
 | **[Email transacional »](email.md)** | `EmailUtils` — SMTP, corpo texto/HTML, anexos, templates Jinja2 |
 | **[Erros do app (relatados pelo cliente) »](app-errors.md)** | `make_app_error_model` (FK de usuário nullable, `SET NULL`, `created_at` indexado), `AppErrorService` (trunca em vez de recusar), listagem admin opt-in, intervalo de datas semiaberto |

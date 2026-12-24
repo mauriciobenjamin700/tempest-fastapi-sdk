@@ -13,7 +13,7 @@ from collections.abc import AsyncIterator, Callable
 from functools import cache
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 from fastapi import APIRouter, Depends, FastAPI
 
@@ -69,6 +69,7 @@ from tempest_fastapi_sdk.integrations.payment.adapters import (
 from tempest_fastapi_sdk.integrations.subscriptions.revenuecat import (
     make_revenuecat_webhook_router,
 )
+from tempest_fastapi_sdk.legal import make_legal_router
 from tempest_fastapi_sdk.modelops import make_prediction_router
 from tempest_fastapi_sdk.notifications import make_notifications_router
 from tempest_fastapi_sdk.pdf import PdfRenderer, make_pdf_router
@@ -280,6 +281,13 @@ ROUTER_BUILDERS: dict[str, Callable[[dict[str, Any]], APIRouter]] = {
         **kw,
     ),
     "coupons": lambda kw: make_coupons_router(
+        service_factory=_anything,
+        session_factory=_session_factory,
+        current_user_id=_current_user,
+        **kw,
+    ),
+    "legal": lambda kw: make_legal_router(
+        documents=cast(Any, SimpleNamespace(kinds=("terms",))),
         service_factory=_anything,
         session_factory=_session_factory,
         current_user_id=_current_user,

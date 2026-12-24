@@ -3,8 +3,8 @@
 Covers ``make_chat_router``, ``make_reviews_router``, ``make_wallet_router``,
 ``make_hostbridge_router``, ``make_htmx_router``, ``make_web_app_router``,
 ``make_notifications_router``, ``make_sync_router``,
-``make_zap_webhook_router``, ``make_coupons_router`` and
-``make_revenuecat_webhook_router``.
+``make_zap_webhook_router``, ``make_coupons_router``, ``make_legal_router``
+and ``make_revenuecat_webhook_router``.
 
 Only the RevenueCat webhook ever declared a ``summary``; it keeps it.
 Every other entry is left ``None``, so FastAPI keeps deriving the summary
@@ -62,6 +62,9 @@ APPS_ROUTES: dict[str, RouteDoc] = {
     "notifications.mark_read": RouteDoc(),
     "notifications.mark_all_read": RouteDoc(),
     "coupons.quote": RouteDoc(),
+    "legal.accept": RouteDoc(),
+    "legal.get_document": RouteDoc(),
+    "legal.get_status": RouteDoc(),
     "reviews.add_comment": RouteDoc(),
     "reviews.list_comments": RouteDoc(),
     "reviews.rate": RouteDoc(),

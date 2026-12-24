@@ -20,6 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from tempest_fastapi_sdk import BaseModel, BaseRepository
 from tempest_fastapi_sdk.coupons import make_coupon_model, make_coupon_redemption_model
 from tempest_fastapi_sdk.db import make_device_token_model, user_id_column
+from tempest_fastapi_sdk.legal import make_legal_acceptance_model
 from tempest_fastapi_sdk.notifications import (
     make_notification_delivery_model,
     make_notification_model,
@@ -57,6 +58,7 @@ FACTORIES: dict[str, Callable[..., Any]] = {
     "make_device_token_model": make_device_token_model,
     "make_notification_delivery_model": make_notification_delivery_model,
     "make_notification_model": make_notification_model,
+    "make_legal_acceptance_model": make_legal_acceptance_model,
 }
 """Every factory that takes ``user_id_type``, by name."""
 
