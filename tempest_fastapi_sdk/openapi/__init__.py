@@ -55,9 +55,13 @@ from tempest_fastapi_sdk.openapi.loader import (
     parse_header_options as parse_header_options,
 )
 from tempest_fastapi_sdk.openapi.parse import parse_spec as parse_spec
+from tempest_fastapi_sdk.openapi.runtime import (
+    ClientRuntimeEnum as ClientRuntimeEnum,
+)
 
 __all__: list[str] = [
     "ClientIR",
+    "ClientRuntimeEnum",
     "FieldIR",
     "GenerationResult",
     "OperationIR",

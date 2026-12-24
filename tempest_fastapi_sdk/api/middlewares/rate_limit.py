@@ -705,6 +705,15 @@ class RateLimitMiddleware:
     set, ``max_requests`` / ``window_seconds`` / ``store`` are unused,
     and the counters live in ``quota_store``.
 
+    **Limiting only some routes.** ``only_paths`` and ``only_methods``
+    narrow the limit to the requests that match **both**; everything else
+    passes without being counted and without a ``RateLimit-*`` header. A
+    path in ``exempt_paths`` or ``exempt_prefixes`` stays exempt even when
+    ``only_paths`` names it: the scope says where the limit may apply, the
+    exemption takes away from it. A scoped instance needs a ``name``, which
+    prefixes its counter keys — two instances on the same store would
+    otherwise add up in one counter.
+
     **Running behind a proxy:** the default IP key is the direct
     transport peer, which is the *proxy* once a reverse proxy fronts the
     app — so every client collapses into one bucket. Pass
@@ -737,6 +746,9 @@ class RateLimitMiddleware:
         quota_store: QuotaStore | None = None,
         exempt_paths: tuple[str, ...] = (),
         exempt_prefixes: tuple[str, ...] = (),
+        only_paths: tuple[str, ...] = (),
+        only_methods: tuple[str, ...] = (),
+        name: str | None = None,
         retry_after_header: bool = True,
         limit_headers: bool = True,
         error_message: str = "Too many requests",
@@ -785,6 +797,18 @@ class RateLimitMiddleware:
                 ``/api/sse-legacy``. Prefer ``exempt_paths`` here: an
                 exemption is a hole in the rate limit, and a prefix
                 makes a hole larger than the route you meant to name.
+            only_paths (tuple[str, ...]): Exact paths the limit applies to,
+                compared by equality like ``exempt_paths``. Empty (default)
+                applies it to every path.
+            only_methods (tuple[str, ...]): HTTP methods the limit applies
+                to, in any case. Empty (default) applies it to every
+                method. ``("POST",)`` leaves the ``OPTIONS`` of a CORS
+                preflight out of the budget.
+            name (str | None): Name of this limiter, prefixed to every
+                counter key (``"<name>:<key>"``). Required with
+                ``only_paths`` or ``only_methods``. Give each instance on
+                the same store its own; ``None`` (default) keeps the key as
+                ``key_func`` returned it.
             retry_after_header (bool): Whether to add a
                 ``Retry-After`` header on 429 responses.
             limit_headers (bool): Whether to advertise the limit with
@@ -806,9 +830,10 @@ class RateLimitMiddleware:
         Raises:
             ValueError: If ``max_requests`` is not a finite number >= 1,
                 ``window_seconds`` is not a finite number > 0 (``nan`` and
-                ``inf`` included), or both ``policy`` and ``store`` are passed (the two
+                ``inf`` included), both ``policy`` and ``store`` are passed (the two
                 select different counter backends, so honoring one would
-                silently ignore the other).
+                silently ignore the other), or ``only_paths`` /
+                ``only_methods`` is set without a ``name``.
         """
         self.app: ASGIApp = app
         _validate_window(max_requests, window_seconds)
@@ -816,6 +841,11 @@ class RateLimitMiddleware:
             raise ValueError(
                 "pass either store= (single-window mode) or policy= with "
                 "quota_store= (policy mode), not both",
+            )
+        if (only_paths or only_methods) and not name:
+            raise ValueError(
+                "only_paths= and only_methods= need name=, which keeps this "
+                "limiter's counters apart from another one on the same store",
             )
         self.max_requests: int = max_requests
         self.window_seconds: float = window_seconds
@@ -832,10 +862,32 @@ class RateLimitMiddleware:
         self._exempt: PathExemption = PathExemption(
             paths=exempt_paths, prefixes=exempt_prefixes
         )
+        self._only_paths: frozenset[str] = frozenset(only_paths)
+        self._only_methods: frozenset[str] = frozenset(
+            method.upper() for method in only_methods
+        )
+        self._name: str | None = name
         self._retry_after_header: bool = retry_after_header
         self._limit_headers: bool = limit_headers
         self._error_message: str = error_message
         self._error_code: str = error_code
+
+    def _applies_to(self, request: Request) -> bool:
+        """Tell whether the limit covers a request.
+
+        Args:
+            request (Request): The inbound request.
+
+        Returns:
+            bool: ``True`` when the method and the path are in scope and the
+            path is not exempt.
+        """
+        path = request.url.path
+        if self._only_methods and request.method.upper() not in self._only_methods:
+            return False
+        if self._only_paths and path not in self._only_paths:
+            return False
+        return not self._exempt.matches(path)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Apply the rate limit before forwarding to the route handler.
@@ -849,11 +901,13 @@ class RateLimitMiddleware:
             await self.app(scope, receive, send)
             return
         request = Request(scope, receive)
-        if self._exempt.matches(request.url.path):
+        if not self._applies_to(request):
             await self.app(scope, receive, send)
             return
 
         key = self._key_func(request)
+        if self._name:
+            key = f"{self._name}:{key}"
         if self._policy is not None:
             quota = await self._quota_store.consume(
                 key,

@@ -36,8 +36,8 @@ curl -X POST localhost:8000/auth/activation/request \
 }
 ```
 
-O `activation_url` só aparece quando você mesmo entrega o link —
-`AUTH_RETURN_TOKEN_IN_RESPONSE=True` ou `EmailUtils` não configurado. Em
+O `activation_url` só aparece quando você mesmo entrega o link, com
+`AUTH_RETURN_TOKEN_IN_RESPONSE=True` em desenvolvimento. Em
 produção ele vem `null` e o link viaja por e-mail, no idioma que o
 [i18n](i18n.md#idioma-dos-e-mails-e-paginas-i18n) resolver.
 
@@ -143,13 +143,15 @@ curl -X POST localhost:8000/auth/password-reset/confirm \
     - `request` **nunca** erra por e-mail inexistente — sempre **202**.
 
 !!! note "Modo dev: link no body (sem SMTP)"
-    Sem o extra `[email]`, ou com `AUTH_RETURN_TOKEN_IN_RESPONSE=True`, o
-    `reset_url` volta **no corpo** do `request` em vez de ir por e-mail —
-    você dispara o fluxo inteiro sem inbox. Em produção ele fica `null`:
-    com `ENV=production` (`EnvironmentSettings` composto), a flag derruba o
-    boot, e um `UserAuthService` sem `email=` responde **503**
-    `INTEGRATION_DISABLED` a todo fluxo que levaria link — o link nunca
-    volta para quem só digitou o e-mail.
+    Com `AUTH_RETURN_TOKEN_IN_RESPONSE=True`, o `reset_url` volta **no
+    corpo** do `request` em vez de ir por e-mail — você dispara o fluxo
+    inteiro sem inbox. Só a flag faz isso: um `UserAuthService` sem
+    `email=` responde o mesmo **202** com `reset_url: null` e registra no
+    log do servidor um aviso de que o link não foi entregue, sem o token.
+    Em produção (`ENV` diferente de `development` e `test`, ou ausente) o
+    link nunca volta: a flag derruba o boot quando o `Settings` compõe
+    `EnvironmentSettings`, e sem `email=` todo fluxo que levaria link
+    responde **503** `INTEGRATION_DISABLED`.
 
 !!! tip "Conta que não usa link de e-mail *(v0.316.0+)*"
     O `UserAuthService(refuses_email_link=...)` fecha este fluxo (e o de

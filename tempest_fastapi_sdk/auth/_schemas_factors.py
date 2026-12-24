@@ -116,9 +116,8 @@ class EmailChangeResponseSchema(BaseSchema):
     """Response body for the email change / verify / recovery ``request`` endpoints.
 
     ``message`` is a generic, constant string. ``confirm_url`` is
-    populated only when ``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` or when
-    the ``[email]`` extra isn't installed — otherwise the link travels
-    only through email.
+    populated only when ``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` —
+    otherwise the link travels only through email.
 
     Attributes:
         message (str): Human-readable summary of the next step.
@@ -136,8 +135,8 @@ class EmailChangeResponseSchema(BaseSchema):
         title="Confirmation URL",
         description=(
             "Set only when ``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` "
-            "(dev mode) or when the ``[email]`` extra is missing. "
-            "``None`` in production — the link only goes via email."
+            "(dev mode). ``None`` in production — the link only goes "
+            "via email."
         ),
         examples=[None, "http://localhost:3000/confirm-email?token=…"],
     )
@@ -148,8 +147,8 @@ class EmailChangeToken(BaseSchema):
 
     Returned by :meth:`UserAuthService.request_email_change` /
     :meth:`request_email_recovery` when the caller asked the service to
-    surface the link (``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` or no
-    :class:`EmailUtils` wired). The plaintext token is one-shot, hashed
+    surface the link (``AUTH_RETURN_TOKEN_IN_RESPONSE=True``). The
+    plaintext token is one-shot, hashed
     at rest, and expires after ``AUTH_EMAIL_CHANGE_TTL_SECONDS``.
 
     Attributes:

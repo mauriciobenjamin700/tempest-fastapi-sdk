@@ -5,13 +5,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, NoReturn
 
-from tempest_fastapi_sdk.exceptions.integration import (
-    LinkedInApiException,
-    LinkedInForbiddenException,
-    LinkedInRateLimitException,
-    LinkedInUnauthorizedException,
-)
-
 if TYPE_CHECKING:
     import httpx
 
@@ -100,6 +93,13 @@ def raise_for_linkedin_response(response: httpx.Response) -> NoReturn:
         LinkedInRateLimitException: When ``response.status_code == 429``.
         LinkedInApiException: For every other non-2xx HTTP status.
     """
+    from tempest_fastapi_sdk.exceptions.integration import (
+        LinkedInApiException,
+        LinkedInForbiddenException,
+        LinkedInRateLimitException,
+        LinkedInUnauthorizedException,
+    )
+
     status: int = response.status_code
     reason, service_error_code, upstream_message = _extract_error_fields(response)
 

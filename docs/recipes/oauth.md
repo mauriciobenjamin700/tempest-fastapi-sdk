@@ -506,7 +506,7 @@ O SDK preenche a coluna só onde ele mesmo viu a prova:
 | Conta criada pelo login social com `email_verified is True` | preenchido |
 | Ativação pelo admin ou por `tempest user activate` | **não** muda |
 | `AUTH_AUTO_ACTIVATE=true` (a linha nasce ativa no cadastro) | **não** muda |
-| `AUTH_RETURN_TOKEN_IN_RESPONSE=true` ou `UserAuthService(email=None)` (o link volta na resposta) | **não** muda; a troca de e-mail confirmada assim o **limpa** |
+| `AUTH_RETURN_TOKEN_IN_RESPONSE=true` (o link volta na resposta) ou `UserAuthService(email=None)` (nenhum e-mail sai) | **não** muda; a troca de e-mail confirmada assim o **limpa** |
 | Qualquer flush do ORM que muda `email` sem escrever a coluna (admin, script) | **limpo** |
 
 O link de ativação e o de verificação guardam o endereço para o qual foram

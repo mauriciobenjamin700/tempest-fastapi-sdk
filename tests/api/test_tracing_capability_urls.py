@@ -3,22 +3,31 @@
 The ASGI instrumentation records the raw path in ``http.target`` and the
 full URL, query included, in ``http.url``. Without a hook, the token of
 ``/auth/password-reset/{token}``, the ``signature`` of a signed URL and the
-OAuth callback's ``code`` / ``state`` reached whatever read the traces.
+OAuth callback's ``code`` / ``state`` reached whatever read the traces. The
+WebSocket handshake gets a server span too, with the ``?token=`` in it.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterator
+from uuid import UUID
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, WebSocket
 from fastapi.testclient import TestClient
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
     InMemorySpanExporter,
 )
+from starlette.websockets import WebSocketDisconnect
 
 from tempest_fastapi_sdk.api import setup_tracing
+from tempest_fastapi_sdk.settings import WebSocketSettings
+from tempest_fastapi_sdk.websockets import (
+    WebSocketConnection,
+    WebSocketHub,
+    make_websocket_router,
+)
 
 TOKEN: str = "SPANRESETTOKEN0001"
 SIGNATURE: str = "SPANSIGNATURE0002"
@@ -113,3 +122,35 @@ def test_opt_out_exports_the_raw_url(spans: InMemorySpanExporter) -> None:
     exported = _exported(spans)
     assert TOKEN in exported
     assert SIGNATURE in exported
+
+
+def test_websocket_handshake_span_hides_the_token(
+    spans: InMemorySpanExporter,
+) -> None:
+    async def resolve(token: str) -> UUID | None:
+        return None
+
+    async def handler(
+        ws: WebSocket, connection: WebSocketConnection, hub: WebSocketHub
+    ) -> None:
+        return None
+
+    app = FastAPI()
+    app.include_router(
+        make_websocket_router(
+            handler,
+            hub=WebSocketHub(),
+            bearer_resolver=resolve,
+            settings=WebSocketSettings(_env_file=None),
+        )
+    )
+    setup_tracing(app, service_name="svc", otlp_endpoint=None)
+    with (
+        TestClient(app) as client,
+        client.websocket_connect("/ws?token=SPANWSTOKEN0005&v=1") as ws,
+        pytest.raises(WebSocketDisconnect),
+    ):
+        ws.receive_text()
+    exported = _exported(spans)
+    assert "/ws?token=[REDACTED]&v=1" in exported
+    assert "SPANWSTOKEN0005" not in exported

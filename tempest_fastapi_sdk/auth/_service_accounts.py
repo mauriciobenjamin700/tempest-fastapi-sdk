@@ -539,9 +539,9 @@ class AuthAccountFlows(AuthDependencyFlows):
 
         Returns:
             ActivationToken | None: The token bundle when the caller
-            surfaces the link (``AUTH_RETURN_TOKEN_IN_RESPONSE``, or no
-            ``EmailUtils`` wired) and the account was indeed pending;
-            ``None`` otherwise, including when the mail failed.
+            surfaces the link (``AUTH_RETURN_TOKEN_IN_RESPONSE``) and the
+            account was indeed pending; ``None`` otherwise, including when
+            the mail failed or no ``EmailUtils`` is wired.
 
         Raises:
             IntegrationDisabledException: When the e-mail integration is
@@ -570,7 +570,7 @@ class AuthAccountFlows(AuthDependencyFlows):
         if activation is None:
             return None
 
-        if self.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE or self.email is None:
+        if self.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE:
             return ActivationToken(
                 user_id=user.id,
                 token=activation[0],

@@ -840,7 +840,7 @@ async function openEvents(accessToken) {
     access token, que carrega o canal no claim `ch` e vive **60 segundos**.
     Toda dependency bearer do SDK (`current_user_dependency`,
     `make_bearer_token_dependency`) recusa esse `typ`, então um ticket
-    copiado de um log abre **aquele** stream por um minuto e não chama mais
+    copiado de um log (o do SDK o esconde; o [do uvicorn, não](websocket.md#log-do-uvicorn)) abre **aquele** stream por um minuto e não chama mais
     nada — nem compra outro ticket. Não é de uso único: dentro desse minuto
     ele abre o stream quantas vezes for apresentado. Medido em `tests/sse/test_router.py`
     (`TestTicketIsNotASession`, `TestTicketIssuance`,

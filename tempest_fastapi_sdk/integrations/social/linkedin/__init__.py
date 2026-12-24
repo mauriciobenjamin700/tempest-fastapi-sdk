@@ -13,18 +13,10 @@ Import everything needed for LinkedIn publishing from this package:
     )
 """
 
-from tempest_fastapi_sdk.exceptions.integration import (
-    LinkedInApiException as LinkedInApiException,
-)
-from tempest_fastapi_sdk.exceptions.integration import (
-    LinkedInForbiddenException as LinkedInForbiddenException,
-)
-from tempest_fastapi_sdk.exceptions.integration import (
-    LinkedInRateLimitException as LinkedInRateLimitException,
-)
-from tempest_fastapi_sdk.exceptions.integration import (
-    LinkedInUnauthorizedException as LinkedInUnauthorizedException,
-)
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 from tempest_fastapi_sdk.integrations.social.linkedin.client import (
     LinkedInClient as LinkedInClient,
 )
@@ -97,6 +89,49 @@ from tempest_fastapi_sdk.integrations.social.linkedin.schemas import (
 from tempest_fastapi_sdk.integrations.social.linkedin.schemas import (
     LinkedInVisibilityEnum as LinkedInVisibilityEnum,
 )
+
+if TYPE_CHECKING:
+    from tempest_fastapi_sdk.exceptions.integration import (
+        LinkedInApiException as LinkedInApiException,
+    )
+    from tempest_fastapi_sdk.exceptions.integration import (
+        LinkedInForbiddenException as LinkedInForbiddenException,
+    )
+    from tempest_fastapi_sdk.exceptions.integration import (
+        LinkedInRateLimitException as LinkedInRateLimitException,
+    )
+    from tempest_fastapi_sdk.exceptions.integration import (
+        LinkedInUnauthorizedException as LinkedInUnauthorizedException,
+    )
+
+_LAZY_EXCEPTION_NAMES: frozenset[str] = frozenset(
+    {
+        "LinkedInApiException",
+        "LinkedInForbiddenException",
+        "LinkedInRateLimitException",
+        "LinkedInUnauthorizedException",
+    }
+)
+
+if not TYPE_CHECKING:
+
+    def __getattr__(name: str) -> Any:
+        """Resolve LinkedIn exception classes lazily to avoid eager FastAPI imports."""
+        if name in _LAZY_EXCEPTION_NAMES:
+            from importlib import import_module
+
+            value = getattr(
+                import_module("tempest_fastapi_sdk.exceptions.integration"), name
+            )
+            globals()[name] = value
+            return value
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__() -> list[str]:
+    """List exported names, lazy exception classes included."""
+    return sorted({*globals(), *__all__})
+
 
 __all__: list[str] = [
     "LINKEDIN_API_VERSION",

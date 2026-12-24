@@ -84,8 +84,10 @@ class AuthRecoveryFlows(AuthOAuthFlows):
 
         Returns:
             PasswordResetToken | None: The token bundle when the
-            caller is configured to surface the link, ``None``
-            when the link is meant to live only in the email.
+            caller is configured to surface the link
+            (``AUTH_RETURN_TOKEN_IN_RESPONSE``), ``None`` otherwise —
+            a service without ``EmailUtils`` included, which logs a
+            warning instead of handing the link over.
 
         Raises:
             IntegrationDisabledException: When the e-mail integration is
@@ -115,7 +117,7 @@ class AuthRecoveryFlows(AuthOAuthFlows):
         if reset is None:
             return None
 
-        if self.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE or self.email is None:
+        if self.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE:
             return PasswordResetToken(
                 user_id=user.id,
                 token=reset[0],
@@ -303,9 +305,8 @@ class AuthRecoveryFlows(AuthOAuthFlows):
 
         Returns:
             EmailChangeToken | None: The token bundle when the caller is
-            configured to surface the link (``AUTH_RETURN_TOKEN_IN_RESPONSE``
-            or no ``EmailUtils``), ``None`` when the link only travels by
-            email.
+            configured to surface the link
+            (``AUTH_RETURN_TOKEN_IN_RESPONSE``), ``None`` otherwise.
 
         Raises:
             IntegrationDisabledException: When the e-mail integration is
@@ -344,7 +345,7 @@ class AuthRecoveryFlows(AuthOAuthFlows):
             payload=normalized,
         )
         await self._maybe_send_email_change_email(user, normalized, bundle)
-        if self.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE or self.email is None:
+        if self.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE:
             return EmailChangeToken(
                 user_id=user.id,
                 new_email=normalized,
@@ -467,8 +468,8 @@ class AuthRecoveryFlows(AuthOAuthFlows):
 
         Returns:
             EmailVerificationToken | None: The token bundle when the
-            caller surfaces the link, ``None`` when it only travels by
-            email.
+            caller surfaces the link (``AUTH_RETURN_TOKEN_IN_RESPONSE``),
+            ``None`` otherwise.
 
         Raises:
             IntegrationDisabledException: When the e-mail integration is
@@ -488,7 +489,7 @@ class AuthRecoveryFlows(AuthOAuthFlows):
             payload=self._mailed_address(user),
         )
         await self._maybe_send_email_verification_email(user, bundle)
-        if self.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE or self.email is None:
+        if self.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE:
             return EmailVerificationToken(
                 user_id=user.id,
                 token=bundle[0],
@@ -604,8 +605,9 @@ class AuthRecoveryFlows(AuthOAuthFlows):
 
         Returns:
             EmailChangeToken | None: The token bundle when the caller
-            surfaces the link, ``None`` otherwise (including every soft
-            identity-proof failure and every spent budget).
+            surfaces the link (``AUTH_RETURN_TOKEN_IN_RESPONSE``), ``None``
+            otherwise (including every soft identity-proof failure and
+            every spent budget).
 
         Raises:
             ValidationException: When ``recovery_code_model`` is missing
@@ -688,7 +690,7 @@ class AuthRecoveryFlows(AuthOAuthFlows):
             payload=normalized_new,
         )
         await self._maybe_send_email_change_email(user, normalized_new, bundle)
-        if self.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE or self.email is None:
+        if self.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE:
             return EmailChangeToken(
                 user_id=user.id,
                 new_email=normalized_new,
