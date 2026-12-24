@@ -255,6 +255,44 @@ class TestConfiguredExceptionsAreReached:
             "CoinPackAlreadyExistsException"
         ]
 
+    def test_delete_reaches_the_configured_delete_conflict(self, tree: Path) -> None:
+        """``delete_conflict_exception`` answers for the delete, and only that."""
+        repositories = tree / "db" / "repositories.py"
+        source = repositories.read_text()
+        kwarg = "create_conflict_exception=CoinPackAlreadyExistsException"
+        assert kwarg in source
+        repositories.write_text(
+            source.replace(
+                kwarg, "delete_conflict_exception=CoinPackAlreadyExistsException"
+            )
+        )
+
+        assert _undocumented(tree, "delete_coin_pack") == [
+            "CoinPackAlreadyExistsException",
+            "CoinPackNotFoundException",
+        ]
+        assert _undocumented(tree, "create_coin_pack") == []
+
+    def test_the_blanket_conflict_is_not_attributed_to_a_delete(
+        self, tree: Path
+    ) -> None:
+        """``conflict_exception`` does not cover a delete, so neither does the report.
+
+        The delete raises the ``IntegrityError`` itself until
+        ``delete_conflict_exception`` names a class.
+        """
+        repositories = tree / "db" / "repositories.py"
+        repositories.write_text(
+            repositories.read_text().replace(
+                "create_conflict_exception=", "conflict_exception="
+            )
+        )
+
+        assert _undocumented(tree, "delete_coin_pack") == ["CoinPackNotFoundException"]
+        assert _undocumented(tree, "create_coin_pack") == [
+            "CoinPackAlreadyExistsException"
+        ]
+
     def test_the_kinds_do_not_leak_into_each_other(self, tree: Path) -> None:
         """A create conflict is not attributed to a delete, nor a 404 to a create.
 

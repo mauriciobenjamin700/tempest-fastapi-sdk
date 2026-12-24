@@ -164,6 +164,72 @@ with the file fed to `pg_restore`/`psql` on stdin. Without it, nothing changes.
     Both are raised **before** `backups/` is created, so a failure never leaves
     an empty directory behind for someone to mistake for a finished backup.
 
+### The nightly job: uploads folder and retention
+
+The dump holds the database, not the files it points at. `backup_dir` packs a
+folder into a `.tar.gz` beside the dumps, and `prune` deletes what is past its
+retention:
+
+```python
+# scripts/nightly_backup.py
+from pathlib import Path
+
+from tempest_fastapi_sdk.db import DatabaseBackup
+
+from src.core.settings import settings
+
+backup: DatabaseBackup = DatabaseBackup(settings.DATABASE_URL)
+print(f"dump: {backup.backup()}")
+print(f"uploads: {backup.backup_dir(Path('var/uploads'))}")
+for removed in backup.prune(retention_days=14):
+    print(f"removed: {removed}")
+```
+
+```text
+dump: backups/app_20261224-141003.sqlite
+uploads: backups/app.uploads_20261224-141003.tar.gz
+removed: backups/app.uploads_20260101-030000.tar.gz
+removed: backups/app_20260101-030000.sqlite
+```
+
+`prune` only looks at the names this class writes on its own: the database's dumps
+(`<db>_<date>`) and the `backup_dir` archives (`<db>.<folder>_<date>.tar.gz`).
+The dump of a database with another name in the same folder, and a file you named
+by hand, stay where they are. The age comes from the date **in the name**, in UTC,
+so copying the backups to another disk does not make them young again.
+
+The most recent one of each kind always stays, however old: if the job stopped
+running a month ago, the last good copy is still there. An empty file does not
+count as a copy. The backup is written to `<name>.partial` and only takes its final
+name when it is complete, so a process killed half way does not count either;
+`prune` deletes that leftover once it is past the retention and a day old.
+
+Two folders of the same name need a label each. Without one, `prune` treats them as
+one, and the second archived in the same second fails with `FileExistsError`,
+because `backup_dir` never overwrites:
+
+```python
+from pathlib import Path
+
+from tempest_fastapi_sdk.db import DatabaseBackup
+
+from src.core.settings import settings
+
+backup: DatabaseBackup = DatabaseBackup(settings.DATABASE_URL)
+backup.backup_dir(Path("customers/uploads"), label="uploads-customers")
+backup.backup_dir(Path("drivers/uploads"), label="uploads-drivers")
+```
+
+!!! warning "Two databases of the same name, a folder each"
+    `prune` recognizes the files by the database's name. Two services with a SQLite
+    `app.db` each, writing to the same folder, would delete each other's backups.
+
+The `.tar.gz` is also created `0600`, and `tar -xzf` recreates the folder by its
+own name. If a file disappears while being read, `backup_dir` raises `OSError` and
+deletes the partial archive; run it again, or pause writes to the folder. Writing
+the archive inside the folder itself is refused with `ValueError`, otherwise each
+run would pack the ones before it.
+
 !!! info "Synchronous on purpose"
     `pg_dump` is a process and a file copy is disk I/O — neither gains anything
     from `async`. Call these from a CLI command or a deploy script; from async
@@ -281,6 +347,8 @@ the `preStop` `sleep` plus uvicorn's `--timeout-graceful-shutdown`.
 - `DatabaseBackup(url).backup()` / `.restore(path)` — per-dialect dump and
   restore (Postgres via `pg_dump`/`pg_restore`, SQLite by file copy) off the
   service's own `DATABASE_URL`.
+- `.backup_dir(folder, label=...)` packs local uploads and `.prune(retention_days)` deletes this
+  database's old backups, always keeping the most recent of each kind.
 - `GracefulShutdownMiddleware` replies `503` while draining and
   `wait_drained()` waits for in-flight requests. Under uvicorn, trigger
   draining **before** `SIGTERM` (`install_signal_handlers((signal.SIGUSR1,))`

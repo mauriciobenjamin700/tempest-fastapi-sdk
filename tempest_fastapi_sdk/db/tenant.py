@@ -12,8 +12,8 @@ How the scoping is applied:
 
 * **Reads** — :meth:`_apply_filters` is overridden to always AND
   ``tenant_column == tenant_id`` onto the statement, and every
-  filter-taking method (``list``, ``first``, ``count``, ``paginate``,
-  ``cursor_paginate``, ``delete_many``, ``exists``,
+  filter-taking method (``list``, ``first``, ``count``, ``count_by``,
+  ``paginate``, ``cursor_paginate``, ``delete_many``, ``exists``,
   ``get``/``get_or_none``, ``search``/``full_text_search``,
   ``bulk_update``/``update_returning``) reaches it even when the caller
   passed no filters at all. The predicate is ANDed, never merged into
@@ -48,21 +48,25 @@ from __future__ import annotations
 
 import builtins
 from collections.abc import Sequence
-from typing import Any, cast
+from enum import Enum
+from typing import Any, Literal, cast
 from uuid import UUID
 
 from sqlalchemy import CursorResult, delete, inspect, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstanceState, InstrumentedAttribute
 from sqlalchemy.sql.elements import ColumnElement
 from typing_extensions import TypeVar
 
+from tempest_fastapi_sdk.db._delete_conflict import has_pending_writes
 from tempest_fastapi_sdk.db.expressions import WhereClause
 from tempest_fastapi_sdk.db.pages import CursorPageDict, OffsetPageDict
 from tempest_fastapi_sdk.db.repository import (
     BaseRepository,
     RepositoryModelProtocol,
 )
+from tempest_fastapi_sdk.db.search import ColumnRef
 from tempest_fastapi_sdk.exceptions.base import AppException
 from tempest_fastapi_sdk.exceptions.not_found import NotFoundException
 
@@ -122,6 +126,8 @@ class TenantScopedRepository(
         update_conflict_message: str | None = None,
         bulk_create_conflict_message: str | None = None,
         bulk_update_conflict_message: str | None = None,
+        delete_conflict_exception: type[AppException] | None = None,
+        delete_conflict_message: str | None = None,
     ) -> None:
         """Initialize the tenant-scoped repository.
 
@@ -143,6 +149,10 @@ class TenantScopedRepository(
                 :class:`BaseRepository`.
             bulk_update_conflict_message (str | None): As in
                 :class:`BaseRepository`.
+            delete_conflict_exception (type[AppException] | None): As in
+                :class:`BaseRepository`.
+            delete_conflict_message (str | None): As in
+                :class:`BaseRepository`.
 
         Raises:
             TypeError: When ``model`` is not a mapped SQLAlchemy class,
@@ -159,6 +169,8 @@ class TenantScopedRepository(
             update_conflict_message=update_conflict_message,
             bulk_create_conflict_message=bulk_create_conflict_message,
             bulk_update_conflict_message=bulk_update_conflict_message,
+            delete_conflict_exception=delete_conflict_exception,
+            delete_conflict_message=delete_conflict_message,
         )
         if not isinstance(getattr(model, tenant_field, None), InstrumentedAttribute):
             raise AttributeError(
@@ -554,6 +566,39 @@ class TenantScopedRepository(
         """
         return await super().count(self._with_tenant(filters), where=where)
 
+    async def count_by[EnumT: Enum](
+        self,
+        column: ColumnRef,
+        enum_class: type[EnumT],
+        *,
+        filters: dict[str, Any] | None = None,
+        where: WhereClause | None = None,
+        unknown: Literal["raise", "ignore"] = "raise",
+    ) -> dict[EnumT, int]:
+        """See :meth:`BaseRepository.count_by` — scoped to the tenant.
+
+        Args:
+            column (ColumnRef): The column to group by.
+            enum_class (type[EnumT]): The enum whose members are the keys.
+            filters (dict[str, Any] | None): Same conventions as
+                :meth:`count`, ANDed with the tenant scope.
+            where (WhereClause | None): Extra filter narrowing the
+                tenant-scoped query.
+            unknown (Literal["raise", "ignore"]): What to do with stored
+                values that are no member of ``enum_class``.
+
+        Returns:
+            dict[EnumT, int]: Every member of ``enum_class`` to its row
+            count in this tenant.
+        """
+        return await super().count_by(
+            column,
+            enum_class,
+            filters=self._with_tenant(filters),
+            where=where,
+            unknown=unknown,
+        )
+
     async def paginate(
         self,
         filters: dict[str, Any] | None = None,
@@ -682,8 +727,13 @@ class TenantScopedRepository(
 
         Raises:
             AppException: ``self.not_found_exception`` when no row in
-                this tenant has that id.
+                this tenant has that id; ``self.delete_conflict_exception``,
+                when one was configured and a foreign key still references
+                the row.
+            IntegrityError: Any other integrity violation, and that one
+                too when no class was configured.
         """
+        pending = has_pending_writes(self.session)
         try:
             query = delete(self.model).where(
                 self._id_column == id,
@@ -692,11 +742,15 @@ class TenantScopedRepository(
             result = cast(CursorResult[Any], await self.session.execute(query))
             if result.rowcount == 0:
                 self._raise_not_found()
-            await self.session.commit()
+            await self._commit()
         except AppException:
             raise
+        except IntegrityError as exc:
+            await self._rollback_after_failure()
+            self._raise_delete_conflict(exc, "delete", pending=pending)
+            raise
         except Exception:
-            await self.session.rollback()
+            await self._rollback_after_failure()
             raise
 
     async def delete_batch(self, ids: builtins.list[TenantPrimaryKeyT]) -> int:
@@ -708,17 +762,29 @@ class TenantScopedRepository(
         Returns:
             int: The number of rows deleted (rows from other tenants are
             never touched).
+
+        Raises:
+            AppException: ``self.delete_conflict_exception``, when one was
+                configured and a foreign key still references one of the
+                rows; no row is deleted.
+            IntegrityError: Any other integrity violation, and that one
+                too when no class was configured.
         """
+        pending = has_pending_writes(self.session)
         try:
             query = delete(self.model).where(
                 self._id_column.in_(ids),
                 self.tenant_column == self.tenant_id,
             )
             result = cast(CursorResult[Any], await self.session.execute(query))
-            await self.session.commit()
+            await self._commit()
             return result.rowcount or 0
+        except IntegrityError as exc:
+            await self._rollback_after_failure()
+            self._raise_delete_conflict(exc, "delete_batch", pending=pending)
+            raise
         except Exception:
-            await self.session.rollback()
+            await self._rollback_after_failure()
             raise
 
 

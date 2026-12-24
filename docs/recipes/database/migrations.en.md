@@ -224,6 +224,74 @@ print("Schema is in sync.")
     `server_default=sa.text("...")` by hand to the `op.add_column` (or
     backfill + `alter_column` to drop the default afterwards).
 
+## A gate without a database — the revision graph
+
+`check()` above compares the schema with the models, so it needs a migrated
+database. A more common defect shows up earlier: two branches each create a
+migration on top of the same revision. Git merges both without a conflict, the tree
+is left with two heads, and `upgrade head` only fails in the deploy.
+
+`tempest check` already reports it, in its `lint-layers` step. It reads the revision
+files as text: it opens no connection, asks for no `DATABASE_URL` and does not import
+the project. On a tree with two heads and a baseline written with `create_all`:
+
+```bash
+tempest lint-layers --rule MIG001 --rule MIG002 --rule MIG003
+```
+
+```text
+alembic/versions:1: MIG001 2 heads: `b2d5` (20261210_b2d5_add_cart.py), `c3e6` (20261211_c3e6_add_coupon.py). `upgrade head` refuses to choose between them. Join them in a merge revision (`alembic merge -m "merge heads" b2d5 c3e6`), or, if one was not applied anywhere yet, point its `down_revision` at the other.
+alembic/versions/20261201_a1c4_baseline.py:6: MIG003 `create_all` creates the tables of today's models, not the ones of this revision, so on an empty database the revisions after it find a schema they did not expect (duplicate table). Write the operations out (`op.create_table(...)`).
+2 layer finding(s).
+```
+
+| Code | What it reports |
+| --- | --- |
+| `MIG001` | more than one head |
+| `MIG002` | a revision `upgrade` cannot reach: `down_revision` or `depends_on` names a revision no file defines, two files share one id, or the revisions form a circle |
+| `MIG003` | `create_all` or `drop_all` inside a migration, on the models' metadata. A `sa.MetaData()` declared in the revision itself passes |
+
+All three are errors. If your project only runs `pytest`, call the same check from a
+test:
+
+```python
+# tests/unit/architecture/test_migrations.py
+from pathlib import Path
+
+from tempest_fastapi_sdk.testing import assert_migration_graph
+
+PROJECT_ROOT: Path = Path(__file__).resolve().parents[3]
+
+
+def test_the_migrations_form_one_history() -> None:
+    """The project's revision files end in a single head."""
+    assert_migration_graph(PROJECT_ROOT)
+```
+
+!!! warning "Run it on the target branch too, after the merge"
+    Each PR on its own has a single head and passes. The two heads only exist once
+    the second one lands on `main`. The check has to run there as well — or on the PR
+    already updated with `main` — or the deploy is what finds out.
+
+A project with neither `alembic.ini` nor `[tool.alembic]` has nothing to check:
+`lint-layers` stays silent. `assert_migration_graph` fails in that case, because
+whoever called it expected migrations to be there; pass `allow_missing=True` when
+their absence is expected. A `versions/` that is still empty passes in both.
+
+A baseline with `create_all` that already ran in production is not rewritten. Declare
+the exception, with its reason, in `tests/architecture_exceptions.py`:
+
+```python
+ARCHITECTURE_EXCEPTIONS: dict[str, str] = {
+    "MIG003 alembic/versions/20261201_a1c4_baseline.py": (
+        "already applied in production; a new database starts from a dump"
+    ),
+}
+```
+
+The `MIG001` key is the directory (`"MIG001 alembic/versions"`), for a project that
+keeps two trees on purpose and runs `upgrade heads`.
+
 ## Migrate composite constraints from the old convention
 
 If your database was created before the composite naming fix, every unique,
@@ -360,6 +428,8 @@ returns `[]` on the renamed database, in `tests/db/test_naming_live.py`).
       and the function then skips it.
 
 **Recap:** `init` once, `revision --autogenerate` per change, `upgrade` on
-startup, `check` in CI, `safe_upgrade` to protect data. A database created
+startup, `check` in CI, `safe_upgrade` to protect data. The `MIG` rules of
+`tempest check` (or `assert_migration_graph`) report two heads without a database.
+A database created
 before the composite naming fix: `legacy_constraint_renames` writes the
 `RENAME`s, and you paste them into an empty revision.

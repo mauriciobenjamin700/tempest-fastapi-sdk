@@ -16,11 +16,13 @@ from sqlalchemy import (
     delete,
     inspect,
 )
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import (
     Mapper,
 )
 
+from tempest_fastapi_sdk.db._delete_conflict import has_pending_writes
 from tempest_fastapi_sdk.db._repository_get_or_create import _RepositoryGetOrCreate
 from tempest_fastapi_sdk.db._repository_types import (
     DEFAULT_SYNC_WATERMARK_LAG as DEFAULT_SYNC_WATERMARK_LAG,
@@ -173,8 +175,8 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
     Each message has a matching **exception class** kwarg
     (``not_found_exception``, ``conflict_exception`` and the
     per-operation ``create_conflict_exception`` / ``update_…`` /
-    ``bulk_create_…`` / ``bulk_update_…``). They exist because a message
-    alone cannot be branched on: the default ``ConflictException``
+    ``bulk_create_…`` / ``bulk_update_…`` / ``delete_…``). They exist
+    because a message alone cannot be branched on: the default ``ConflictException``
     answers ``code = "CONFLICT"``, so every duplicate-key failure in the
     service looks identical to a client. Passing a domain subclass —
     which declares its own ``code`` — makes the 409 identifiable without
@@ -197,6 +199,11 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
             ``add_all`` / ``bulk_create_values`` / ``bulk_upsert``.
         bulk_update_conflict_exception (type[AppException]): Same, for
             ``update_many`` / ``bulk_update`` / ``update_returning``.
+        delete_conflict_exception (type[AppException] | None): Exception
+            class raised when ``delete`` / ``delete_many`` /
+            ``delete_batch`` / ``delete_audited`` hit a row a foreign key
+            still references. ``None`` — the default — lets the
+            ``IntegrityError`` through.
         session (AsyncSession): The async database session.
         orderable_columns (ClassVar[frozenset[str] | None]): Class-level
             default for the columns ``order_by`` may name in
@@ -238,11 +245,13 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
         update_conflict_exception: type[AppException] | None = None,
         bulk_create_conflict_exception: type[AppException] | None = None,
         bulk_update_conflict_exception: type[AppException] | None = None,
+        delete_conflict_exception: type[AppException] | None = None,
         not_found_message: str | None = None,
         create_conflict_message: str | None = None,
         update_conflict_message: str | None = None,
         bulk_create_conflict_message: str | None = None,
         bulk_update_conflict_message: str | None = None,
+        delete_conflict_message: str | None = None,
         audit_model: type[BaseAuditLogModel] | None = None,
         autocommit: bool = True,
         orderable_columns: Iterable[str] | None = None,
@@ -266,6 +275,10 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
         ``create_conflict_exception`` if given, else
         ``conflict_exception``, else :class:`ConflictException` — so one
         kwarg can cover every write, or each write can differ.
+        ``delete_conflict_exception`` is the one that does not fall back:
+        a delete never translated its ``IntegrityError``, so covering it
+        with ``conflict_exception`` would change the exception existing
+        code catches.
 
         The class is instantiated as ``cls(message=...)``, the same
         contract ``not_found_exception`` already has, so a subclass must
@@ -288,9 +301,10 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
                 :func:`~tempest_fastapi_sdk.exceptions.not_found_exception` builds
                 a class that accepts both call shapes.
             conflict_exception (type[AppException]): Exception class
-                raised when a write hits ``IntegrityError``. Defaults to
+                raised when an insert or an update hits
+                ``IntegrityError``. Defaults to
                 :class:`ConflictException`; the per-operation kwargs
-                below override it.
+                below override it. It does not cover the deletes.
             create_conflict_exception (type[AppException] | None):
                 Overrides ``conflict_exception`` for ``add``,
                 ``save_with_outbox`` and ``add_audited``.
@@ -303,6 +317,14 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
             bulk_update_conflict_exception (type[AppException] | None):
                 Overrides ``conflict_exception`` for ``update_many``,
                 ``bulk_update`` and ``update_returning``.
+            delete_conflict_exception (type[AppException] | None):
+                Exception class raised when ``delete``, ``delete_many``,
+                ``delete_batch`` or ``delete_audited`` is refused by a
+                foreign key that still references the row (``ON DELETE
+                RESTRICT`` / ``NO ACTION``). The transaction is rolled
+                back first. Any other integrity violation keeps its
+                ``IntegrityError``, and so does this one when the kwarg
+                is ``None``.
             not_found_message (str | None): Message used when ``get``,
                 ``get_by_id``, ``delete``, ``soft_delete`` or
                 ``restore`` find no matching record.
@@ -315,6 +337,9 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
             bulk_update_conflict_message (str | None): Message used
                 when ``update_many``, ``bulk_update`` or
                 ``update_returning`` raises ``IntegrityError``.
+            delete_conflict_message (str | None): Message of
+                ``delete_conflict_exception``. Defaults to ``"Conflict
+                deleting <Model>"``.
             autocommit (bool): Whether a write method commits on its own.
                 ``True`` (the default) keeps the historical behavior —
                 ``add`` / ``update`` / ``delete`` each end in a
@@ -378,6 +403,9 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
         self.bulk_update_conflict_exception: type[AppException] = (
             bulk_update_conflict_exception or conflict_exception
         )
+        self.delete_conflict_exception: type[AppException] | None = (
+            delete_conflict_exception
+        )
         name = self.model.__name__
         self._not_found_message: str = not_found_message or f"{name} not found"
         self._create_conflict_message: str = (
@@ -391,6 +419,9 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
         )
         self._bulk_update_conflict_message: str = (
             bulk_update_conflict_message or f"Conflict updating {name} batch"
+        )
+        self._delete_conflict_message: str = (
+            delete_conflict_message or f"Conflict deleting {name}"
         )
         self._audit_model: type[BaseAuditLogModel] | None = audit_model
         self.autocommit: bool = autocommit
@@ -454,8 +485,13 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
 
         Raises:
             AppException: ``self.not_found_exception`` if no record
-                with ``id`` exists.
+                with ``id`` exists; ``self.delete_conflict_exception``,
+                when one was configured and a foreign key still
+                references the row.
+            IntegrityError: Any other integrity violation, and that one
+                too when no class was configured.
         """
+        pending = has_pending_writes(self.session)
         try:
             instance: ModelType | None = None
             wants_signals = has_handlers(
@@ -479,6 +515,10 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
             if instance is not None:
                 await self._emit_signal(RepositorySignalEnum.POST_DELETE, instance)
         except AppException:
+            raise
+        except IntegrityError as exc:
+            await self._rollback_after_failure()
+            self._raise_delete_conflict(exc, "delete", pending=pending)
             raise
         except Exception:
             await self._rollback_after_failure()
@@ -508,7 +548,15 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
 
         Returns:
             int: The number of rows deleted.
+
+        Raises:
+            AppException: ``self.delete_conflict_exception``, when one was
+                configured and a foreign key still references a matching
+                row; no row is deleted.
+            IntegrityError: Any other integrity violation, and that one
+                too when no class was configured.
         """
+        pending = has_pending_writes(self.session)
         try:
             query = delete(self.model)
             if filters:
@@ -517,6 +565,10 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
             result = cast(CursorResult[Any], await self.session.execute(query))
             await self._commit()
             return result.rowcount or 0
+        except IntegrityError as exc:
+            await self._rollback_after_failure()
+            self._raise_delete_conflict(exc, "delete_many", pending=pending)
+            raise
         except Exception:
             await self._rollback_after_failure()
             raise
@@ -529,12 +581,24 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
 
         Returns:
             int: The number of rows deleted.
+
+        Raises:
+            AppException: ``self.delete_conflict_exception``, when one was
+                configured and a foreign key still references one of the
+                rows; no row is deleted.
+            IntegrityError: Any other integrity violation, and that one
+                too when no class was configured.
         """
+        pending = has_pending_writes(self.session)
         try:
             query = delete(self.model).where(self._id_column.in_(ids))
             result = cast(CursorResult[Any], await self.session.execute(query))
             await self._commit()
             return result.rowcount or 0
+        except IntegrityError as exc:
+            await self._rollback_after_failure()
+            self._raise_delete_conflict(exc, "delete_batch", pending=pending)
+            raise
         except Exception:
             await self._rollback_after_failure()
             raise

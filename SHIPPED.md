@@ -6784,6 +6784,51 @@ histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
 `tests/api/test_latency_router.py` (`TestDiscoveredDependencies`). Receitas:
 `docs/recipes/admin/observability.md`, `docs/recipes/latency-store.md`.
 
+## Repository: conflito de FK no delete e contagem por status (#1248, #1251)
+
+`delete_conflict_exception=` / `delete_conflict_message=` no `BaseRepository` e
+no `TenantScopedRepository` convertem a recusa da chave estrangeira em
+`delete`, `delete_many`, `delete_batch` e `delete_audited` na exceção do
+projeto (`db/_delete_conflict.py`). Vira conflito a FK recusada num `DELETE`
+(`23503`, e `23001` do PostgreSQL 18) ou no `COMMIT`, e o `NOT NULL` do
+`UPDATE filho SET pai_id = NULL` que o ORM emite em `delete_audited` com uma
+`relationship()` sem `passive_deletes`; `CHECK` e a FK de um `INSERT`/`UPDATE`
+pendente seguem como `IntegrityError`. Sem configuração nada muda. `count_by(coluna, Enum,
+filters=, where=, unknown="raise")` devolve todo membro do enum, com zero para
+o ausente, numa query. Fora do escopo: as outras `*_conflict_exception` no
+`TenantScopedRepository`. Testes: `tests/db/test_repository_delete_conflict.py`,
+`tests/db/test_repository_delete_conflict_cause.py`,
+`tests/db/test_repository_postgres_live.py` (16 e 18, marker `docker`),
+`tests/db/test_repository_count_by.py`. Receita:
+`docs/recipes/database/repository.md`.
+
+## Seed aditivo e retenção de backup (#1200, #1225)
+
+`seed_missing` (`db/seed.py`) insere só as linhas cuja chave falta, lendo as
+chaves numa query, sem tocar na linha existente e sem commitar; compara a
+chave do `model(**row)` como o tipo da coluna a grava; devolve `SeedReport`,
+que o `tempest db seed` imprime. `DatabaseBackup.backup_dir` gera
+`backups/<db>.<label>_<data>.tar.gz` (label default: a pasta) sem sobrescrever,
+e `DatabaseBackup.prune` apaga os backups do próprio banco pela data do nome,
+mantendo o mais recente não vazio de cada tipo. Dump novo é escrito em
+`.partial` e renomeado no fim. Fora do escopo: comando de CLI para os dois. Testes:
+`tests/db/test_seed.py`, `tests/cli/test_db_seed.py`,
+`tests/db/test_backup_retention.py`. Receitas: `docs/recipes/cli/run.md`,
+`docs/recipes/deploy-safety.md`.
+
+## Grafo de migrations sem banco (#1196)
+
+`cli/_layer_lint_migrations.py`: `MIG001` (mais de um head), `MIG002` (revisão
+que o `upgrade` não alcança) e `MIG003` (`create_all`/`drop_all` numa
+migração), erros do `lint-layers` declaráveis em
+`tests/architecture_exceptions.py`, e `testing.assert_migration_graph`. Lê os
+arquivos com `ast` e as pastas pela configuração do Alembic (`alembic.ini`,
+`[tool.alembic]`, `version_locations`, `recursive_version_locations`), com
+`depends_on` por id ou `branch_labels`; `MetaData()` da própria revisão passa no
+`MIG003`. Ponto cego: `create_all` alcançado por uma função importada. Testes:
+`tests/cli/test_layer_lint_migrations.py`. Receita:
+`docs/recipes/database/migrations.md`.
+
 ## Valor recusado pela validação fora do log de 5xx (#1207 parte do SDK, #1222)
 
 `redact_rejected_values` (`api/redaction.py`) é o `redact_exception` padrão dos

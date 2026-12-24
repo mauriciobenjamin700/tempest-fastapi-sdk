@@ -164,6 +164,21 @@ The rules:
   imports the module on its own, collects different ids, and the run
   aborts. A bare ``uuid4()`` value is ided by position and passes.
 
+* ``MIG001`` — the Alembic revision files end in more than one head: two
+  branches each added a migration on top of the same revision, git merged
+  them without a conflict, and ``upgrade head`` only fails in the deploy.
+  The message lists the heads and the ``alembic merge`` that joins them.
+* ``MIG002`` — a revision ``upgrade`` cannot reach: its ``down_revision``
+  names a revision no file defines, two files share one id, or revisions
+  follow each other in a circle.
+* ``MIG003`` — a migration that uses ``create_all`` or ``drop_all`` of a
+  ``MetaData``. It builds the tables of today's models, so on an empty
+  database the migrations after it fail on a duplicate table. The revision
+  files are found through ``alembic.ini`` or ``[tool.alembic]`` at the
+  project root and read as text: no database, no ``DATABASE_URL``. A
+  project without either has nothing to check. ``MIG*`` run alone in a
+  suite with :func:`tempest_fastapi_sdk.testing.assert_migration_graph`.
+
 ``tests/`` is the project's suite: ``<target>/tests``, or the one beside
 a source-root target (``tempest lint-layers src`` reads ``./tests``).
 
@@ -221,6 +236,7 @@ from tempest_fastapi_sdk.cli._layer_lint_layers import (
     _check_router_returns,
     _check_services,
 )
+from tempest_fastapi_sdk.cli._layer_lint_migrations import _check_migrations
 from tempest_fastapi_sdk.cli._layer_lint_rules import API_PREFIX as API_PREFIX
 from tempest_fastapi_sdk.cli._layer_lint_rules import (
     API_ROUTER_BUILDER as API_ROUTER_BUILDER,
@@ -362,8 +378,8 @@ def lint_layers(
         list[LayerFinding]: Every violation not excused in
         :data:`EXCEPTIONS_PATH`, sorted by file and line. Empty for a
         clean project and for one with no ``services/``,
-        ``repositories/`` or ``routers/`` directory and no
-        ``BaseStrEnum`` subclass.
+        ``repositories/`` or ``routers/`` directory, no ``BaseStrEnum``
+        subclass and no Alembic revision.
     """
     roots = scan_roots(target)
     services: list[Path] = []
@@ -433,6 +449,7 @@ def lint_layers(
             *_check_plain_routers(router_modules),
             *_check_route_docs(router_modules),
             *_check_tests(test_modules),
+            *_check_migrations(project_root(target)),
         )
         if finding.code in selected
     ]

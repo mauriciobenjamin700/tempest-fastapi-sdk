@@ -2280,6 +2280,7 @@ class TestUsersAPI:
 | `drop_test_metadata(engine, metadata=None)` | Drop every table. |
 | `make_test_database(database_url="sqlite+aiosqlite:///:memory:", *, metadata=None)` | Async context manager — yields an `async_sessionmaker[AsyncSession]` bound to a fresh engine with metadata pre-created; drops everything and disposes on exit. |
 | `make_test_session(database_url="sqlite+aiosqlite:///:memory:", *, metadata=None)` | Async context manager — yields an `AsyncSession` on top of a fresh `make_test_database`. |
+| `assert_migration_graph(root=".", *, allow_missing=False)` | Fail when the Alembic revision files have more than one head, a revision `upgrade` cannot reach, or a `create_all`/`drop_all` — read as text, no database. |
 | `ModelFactory(session, Model, **defaults)` | Bind a model + defaults to a session; `build()` (unsaved), `create()`/`create_many(n)` (add + flush + refresh). Callable defaults/overrides get the row index. |
 | `seq(template, *, start=0)` | Index generator formatting `template` with `{n}` — `seq("user{n}@x.com")` yields unique values one per row. |
 | `fakes.FakePixProvider()` / `FakeCardProvider()` / `FakePayoutProvider()` / `FakeTextBackend()` / `FakeStructuredBackend()` / `FakeModerationBackend()` / `FakePushDispatcher()` / `FakeEmailUtils()` / `FakeGeocodingBackend()` / `FakeRoutingBackend()` / `FakeWebSearchBackend()` / `FakeObjectStorageClient()` | Steerable stand-ins for the third parties a service talks to — no credential, no network. Move the state (`advance`, `decline_next`, `flag`, `add_place`, `queue`), force the failing branch (`fail_next`), assert on what happened (`outbox`, `sent`, `charges`, `transfers`, `calls`). See the [Fakes recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/fakes/). |
@@ -4302,7 +4303,7 @@ tempest db seed                                  # run src.db.seeds:seed in one 
 tempest db seed --seed src.db.fixtures:demo      # custom seed callable
 ```
 
-`tempest db seed` runs a project seed callable (default `src.db.seeds:seed`, sync or async, taking one `AsyncSession`) inside a managed session — commit on success, rollback on error.
+`tempest db seed` runs a project seed callable (default `src.db.seeds:seed`, sync or async, taking one `AsyncSession`) inside a managed session — commit on success, rollback on error. For a catalog that must survive a second run, the callable returns `await seed_missing(session, CategoryModel, rows=[...], key="name")` (`tempest_fastapi_sdk.db`): it inserts only the rows whose key is missing, never writes to an existing one, and the command prints the `SeedReport`.
 
 `tempest db squash` collapses an ever-growing migration history into one fresh root revision (drops the dev DB, regenerates from the models, re-applies; old revisions backed up under `versions/_squashed_<oldhead>/`). Reconcile production with `tempest db stamp head`.
 

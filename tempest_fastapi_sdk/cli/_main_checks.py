@@ -371,7 +371,9 @@ def lint_layers_cmd(
     subclass whose name does not end in ``Enum``. RTR001: a
     ``*Controller`` / ``*Service`` class called inside routers/ (opt out
     with ``# tempest: router-builds`` on the line). RTR002: a route whose
-    return annotation or ``response_model`` names an ORM model.
+    return annotation or ``response_model`` names an ORM model. MIG001: an
+    Alembic tree with more than one head. MIG002: a revision ``upgrade``
+    cannot reach. MIG003: ``create_all`` / ``drop_all`` in a migration.
 
     Warnings (#616): LAY001, a second class or a module-level function in
     a controllers/, repositories/ or models/ module; LAY002, a module at

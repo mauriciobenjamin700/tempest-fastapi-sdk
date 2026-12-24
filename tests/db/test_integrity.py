@@ -44,6 +44,13 @@ PG_FOREIGN_KEY = (
     'DETAIL:  Key (user_id)=(9999) is not present in table "users".'
 )
 
+PG18_RESTRICT = (
+    "<class 'asyncpg.exceptions.RestrictViolationError'>: update or delete "
+    'on table "users" violates RESTRICT setting of foreign key constraint '
+    '"orders_user_id_fkey" on table "orders"\n'
+    'DETAIL:  Key (id)=(1) is referenced from table "orders".'
+)
+
 SQLITE_UNIQUE = "UNIQUE constraint failed: users.email"
 SQLITE_UNIQUE_COMPOSITE = "UNIQUE constraint failed: users.nickname, users.age"
 SQLITE_NOT_NULL = "NOT NULL constraint failed: users.email"
@@ -114,6 +121,14 @@ class TestPostgres:
         assert failure.constraint == "orders_user_id_fkey"
         assert failure.table == "orders"
         assert failure.column == "user_id"
+
+    def test_restrict_as_postgres_18_words_it(self) -> None:
+        """Postgres 16 calls the same refusal a plain foreign key violation."""
+        failure = parse_integrity_error(_error(PG18_RESTRICT))
+
+        assert failure.kind is IntegrityViolationEnum.FOREIGN_KEY
+        assert failure.constraint == "orders_user_id_fkey"
+        assert failure.column == "id"
 
 
 class TestSQLite:
@@ -372,6 +387,26 @@ class TestStructuredDiagnostics:
         assert failure.table == "users"
         assert failure.columns == ()
 
+    def test_restrict_violation_is_a_foreign_key(self) -> None:
+        """``23001``, captured from Postgres 18.4 on a refused delete."""
+        driver = _DriverError(
+            'update or delete on table "users" violates RESTRICT setting of '
+            'foreign key constraint "orders_user_id_fkey" on table "orders"',
+            sqlstate="23001",
+            detail='Key (id)=(1) is referenced from table "orders".',
+            constraint_name="orders_user_id_fkey",
+            table_name="orders",
+        )
+
+        failure = parse_integrity_error(_sqlalchemy_21(driver))
+
+        assert failure.kind is IntegrityViolationEnum.FOREIGN_KEY
+        assert (failure.constraint, failure.table, failure.column) == (
+            "orders_user_id_fkey",
+            "orders",
+            "id",
+        )
+
     def test_a_cyclic_chain_terminates(self) -> None:
         driver = _unique_driver()
         emulated = _EmulatedError(driver)
@@ -384,6 +419,7 @@ class TestStructuredDiagnostics:
         assert _PG_SQLSTATE_VIOLATIONS == {
             "23505": IntegrityViolationEnum.UNIQUE,
             "23503": IntegrityViolationEnum.FOREIGN_KEY,
+            "23001": IntegrityViolationEnum.FOREIGN_KEY,
             "23502": IntegrityViolationEnum.NOT_NULL,
             "23514": IntegrityViolationEnum.CHECK,
         }

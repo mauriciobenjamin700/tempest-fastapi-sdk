@@ -14,6 +14,7 @@ Helpers de teste para quem consome o SDK: app, banco, cliente e fixtures.
 ::: tempest_fastapi_sdk.testing.factories.seq
 ::: tempest_fastapi_sdk.testing.database.make_test_database
 ::: tempest_fastapi_sdk.testing.database.make_test_session
+::: tempest_fastapi_sdk.testing.migrations.assert_migration_graph
 ::: tempest_fastapi_sdk.testing.privacy.assert_subject_graph_valid
 ::: tempest_fastapi_sdk.testing.admin.admin_login
 ::: tempest_fastapi_sdk.testing.admin.admin_login_sync

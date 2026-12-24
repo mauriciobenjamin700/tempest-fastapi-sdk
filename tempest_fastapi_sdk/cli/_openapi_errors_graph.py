@@ -20,6 +20,7 @@ from tempest_fastapi_sdk.cli._openapi_errors_model import (
     CONFIGURED_RAISERS,
     CONFLICT_FALLBACK_KWARG,
     DELEGATION_ATTRS,
+    KWARGS_WITHOUT_FALLBACK,
     ClassInfo,
     FunctionInfo,
     _annotation_name,
@@ -491,7 +492,7 @@ def _configured_for(class_info: ClassInfo, method: str) -> set[str]:
         if method not in methods:
             continue
         found |= class_info.configured_exceptions.get(kwarg, set())
-        if kwarg != "not_found_exception":
+        if kwarg not in KWARGS_WITHOUT_FALLBACK:
             found |= class_info.configured_exceptions.get(
                 CONFLICT_FALLBACK_KWARG, set()
             )

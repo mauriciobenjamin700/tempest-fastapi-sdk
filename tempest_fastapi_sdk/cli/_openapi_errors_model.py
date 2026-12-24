@@ -308,6 +308,9 @@ CONFIGURED_RAISERS: dict[str, frozenset[str]] = {
     "bulk_update_conflict_exception": frozenset(
         {"update_many", "bulk_update", "update_returning"}
     ),
+    "delete_conflict_exception": frozenset(
+        {"delete", "delete_many", "delete_batch", "delete_audited"}
+    ),
 }
 """Which inherited method raises the class handed to each constructor kwarg.
 
@@ -326,7 +329,9 @@ update conflict as well as the 404. That pair was missing from the first version
 of this table and the test below is what caught it.
 
 ``conflict_exception`` is deliberately absent: it is the blanket fallback for
-the four conflict kwargs, so it is expanded to their union at lookup time.
+the insert and update conflict kwargs, so it is expanded to their union at
+lookup time. The kwargs in :data:`KWARGS_WITHOUT_FALLBACK` are the ones it does
+not cover.
 ``tests/cli/test_openapi_errors_configured.py`` asserts this table against
 ``BaseRepository`` itself — following ``self.*`` calls the same way — so it
 cannot drift as that API changes.
@@ -334,7 +339,18 @@ cannot drift as that API changes.
 
 
 CONFLICT_FALLBACK_KWARG: str = "conflict_exception"
-"""Kwarg whose class covers every conflict path not overridden individually."""
+"""Kwarg whose class covers every insert and update conflict not overridden."""
+
+
+KWARGS_WITHOUT_FALLBACK: frozenset[str] = frozenset(
+    {"not_found_exception", "delete_conflict_exception"}
+)
+"""Kwargs :data:`CONFLICT_FALLBACK_KWARG` never stands in for.
+
+A delete refused by a foreign key raises the ``IntegrityError`` itself until
+``delete_conflict_exception`` names a class (#1248), whatever
+``conflict_exception`` says.
+"""
 
 
 DELEGATION_ATTRS: frozenset[str] = frozenset({"service", "repository"})
