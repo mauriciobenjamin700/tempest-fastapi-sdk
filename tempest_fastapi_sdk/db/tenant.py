@@ -59,6 +59,7 @@ from sqlalchemy.orm import InstanceState, InstrumentedAttribute
 from sqlalchemy.sql.elements import ColumnElement
 from typing_extensions import TypeVar
 
+from tempest_fastapi_sdk.db._delete_conflict import has_pending_writes
 from tempest_fastapi_sdk.db.expressions import WhereClause
 from tempest_fastapi_sdk.db.pages import CursorPageDict, OffsetPageDict
 from tempest_fastapi_sdk.db.repository import (
@@ -732,6 +733,7 @@ class TenantScopedRepository(
             IntegrityError: Any other integrity violation, and that one
                 too when no class was configured.
         """
+        pending = has_pending_writes(self.session)
         try:
             query = delete(self.model).where(
                 self._id_column == id,
@@ -745,7 +747,7 @@ class TenantScopedRepository(
             raise
         except IntegrityError as exc:
             await self._rollback_after_failure()
-            self._raise_delete_conflict(exc, "delete")
+            self._raise_delete_conflict(exc, "delete", pending=pending)
             raise
         except Exception:
             await self._rollback_after_failure()
@@ -768,6 +770,7 @@ class TenantScopedRepository(
             IntegrityError: Any other integrity violation, and that one
                 too when no class was configured.
         """
+        pending = has_pending_writes(self.session)
         try:
             query = delete(self.model).where(
                 self._id_column.in_(ids),
@@ -778,7 +781,7 @@ class TenantScopedRepository(
             return result.rowcount or 0
         except IntegrityError as exc:
             await self._rollback_after_failure()
-            self._raise_delete_conflict(exc, "delete_batch")
+            self._raise_delete_conflict(exc, "delete_batch", pending=pending)
             raise
         except Exception:
             await self._rollback_after_failure()

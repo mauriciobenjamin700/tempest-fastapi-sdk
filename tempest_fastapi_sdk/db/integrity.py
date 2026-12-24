@@ -32,7 +32,7 @@ name, so ``asyncpg`` is never imported here and an installation without
 ``[postgres]`` loses nothing.
 
 Every pattern below was read off a real error from a real server —
-Postgres 16 in a container, SQLite through ``aiosqlite`` — not from
+Postgres 16 and 18 in a container, SQLite through ``aiosqlite`` — not from
 documentation. The fixtures in ``tests/db/test_integrity.py`` are those
 captured strings verbatim, and
 ``tests/db/test_integrity_live.py`` (marked ``docker``) reproduces them
@@ -77,7 +77,8 @@ class IntegrityViolationEnum(BaseStrEnum):
 
     Attributes:
         UNIQUE: A unique index or constraint already holds that value.
-        FOREIGN_KEY: The referenced row does not exist.
+        FOREIGN_KEY: The referenced row does not exist, or the row being
+            deleted is still referenced.
         NOT_NULL: A column that forbids ``NULL`` received one.
         CHECK: A ``CHECK`` expression evaluated false.
         UNKNOWN: The message matched no known pattern.
@@ -142,8 +143,18 @@ _PG_UNIQUE: re.Pattern[str] = re.compile(
     r'duplicate key value violates unique constraint "([^"]+)"',
 )
 _PG_FOREIGN_KEY: re.Pattern[str] = re.compile(
-    r'violates foreign key constraint "([^"]+)"',
+    r'violates (?:RESTRICT setting of )?foreign key constraint "([^"]+)"',
 )
+"""Postgres 18 words a refused ``ON DELETE RESTRICT`` with the extra clause."""
+
+_PG_REFUSED_REFERENCED: re.Pattern[str] = re.compile(r'\bupdate or delete on table "')
+"""How Postgres opens a foreign key violation of the referenced row."""
+
+_PG_REFUSED_REFERENCING: re.Pattern[str] = re.compile(
+    r'\binsert or update on table "',
+)
+"""How Postgres opens a foreign key violation of the row that references."""
+
 _PG_CHECK: re.Pattern[str] = re.compile(
     r'violates check constraint "([^"]+)"',
 )
@@ -159,14 +170,17 @@ _PG_DETAIL_KEY: re.Pattern[str] = re.compile(r"Key \(([^)]+)\)=")
 _PG_SQLSTATE_VIOLATIONS: Final[dict[str, IntegrityViolationEnum]] = {
     "23505": IntegrityViolationEnum.UNIQUE,
     "23503": IntegrityViolationEnum.FOREIGN_KEY,
+    "23001": IntegrityViolationEnum.FOREIGN_KEY,
     "23502": IntegrityViolationEnum.NOT_NULL,
     "23514": IntegrityViolationEnum.CHECK,
 }
-"""Postgres ``SQLSTATE`` codes of the four integrity violations.
+"""Postgres ``SQLSTATE`` codes of the integrity violations.
 
 Ported from the PostgreSQL manual's *Appendix A. PostgreSQL Error Codes*
 (class 23: ``unique_violation``, ``foreign_key_violation``,
-``not_null_violation``, ``check_violation``). The code does not depend
+``restrict_violation``, ``not_null_violation``, ``check_violation``). A
+delete refused by ``ON DELETE RESTRICT`` is ``23503`` on Postgres 16.16 and
+``23001`` on 18.4, both measured. The code does not depend
 on ``lc_messages``, so it classifies a violation whose sentence the
 server translated and no pattern below matches. Measured on Postgres 16
 with ``lc_messages=de_DE.utf8``, under SQLAlchemy 2.0.52 and 2.1.1: a
@@ -346,6 +360,30 @@ def _merge_server_fields(
         columns=columns or parsed.columns,
         message=parsed.message,
     )
+
+
+def refused_row_is_referenced(message: str) -> bool | None:
+    """Tell which side of a foreign key Postgres refused, from its sentence.
+
+    The structured fields are the same for both sides: ``sqlstate`` is
+    ``23503`` and ``table_name`` is the referencing table, whether the row
+    refused is the orphan or the one still referenced. Only the sentence
+    says which.
+
+    Args:
+        message (str): The driver message of a foreign key violation.
+
+    Returns:
+        bool | None: ``True`` when the refused row is still referenced,
+        ``False`` when it references a row that does not exist, ``None``
+        when the text does not say: SQLite, whose message is the same for
+        both, and a server that translates its messages.
+    """
+    if _PG_REFUSED_REFERENCED.search(message):
+        return True
+    if _PG_REFUSED_REFERENCING.search(message):
+        return False
+    return None
 
 
 def _sqlite_columns(raw: str) -> tuple[str | None, tuple[str, ...]]:

@@ -22,6 +22,7 @@ from sqlalchemy.orm import (
     Mapper,
 )
 
+from tempest_fastapi_sdk.db._delete_conflict import has_pending_writes
 from tempest_fastapi_sdk.db._repository_get_or_create import _RepositoryGetOrCreate
 from tempest_fastapi_sdk.db._repository_types import (
     DEFAULT_SYNC_WATERMARK_LAG as DEFAULT_SYNC_WATERMARK_LAG,
@@ -490,6 +491,7 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
             IntegrityError: Any other integrity violation, and that one
                 too when no class was configured.
         """
+        pending = has_pending_writes(self.session)
         try:
             instance: ModelType | None = None
             wants_signals = has_handlers(
@@ -516,7 +518,7 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
             raise
         except IntegrityError as exc:
             await self._rollback_after_failure()
-            self._raise_delete_conflict(exc, "delete")
+            self._raise_delete_conflict(exc, "delete", pending=pending)
             raise
         except Exception:
             await self._rollback_after_failure()
@@ -554,6 +556,7 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
             IntegrityError: Any other integrity violation, and that one
                 too when no class was configured.
         """
+        pending = has_pending_writes(self.session)
         try:
             query = delete(self.model)
             if filters:
@@ -564,7 +567,7 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
             return result.rowcount or 0
         except IntegrityError as exc:
             await self._rollback_after_failure()
-            self._raise_delete_conflict(exc, "delete_many")
+            self._raise_delete_conflict(exc, "delete_many", pending=pending)
             raise
         except Exception:
             await self._rollback_after_failure()
@@ -586,6 +589,7 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
             IntegrityError: Any other integrity violation, and that one
                 too when no class was configured.
         """
+        pending = has_pending_writes(self.session)
         try:
             query = delete(self.model).where(self._id_column.in_(ids))
             result = cast(CursorResult[Any], await self.session.execute(query))
@@ -593,7 +597,7 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
             return result.rowcount or 0
         except IntegrityError as exc:
             await self._rollback_after_failure()
-            self._raise_delete_conflict(exc, "delete_batch")
+            self._raise_delete_conflict(exc, "delete_batch", pending=pending)
             raise
         except Exception:
             await self._rollback_after_failure()

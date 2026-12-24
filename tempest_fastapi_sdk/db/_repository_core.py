@@ -36,6 +36,7 @@ from sqlalchemy.orm import (
 )
 from sqlalchemy.sql.elements import ColumnElement
 
+from tempest_fastapi_sdk.db._delete_conflict import row_is_still_referenced
 from tempest_fastapi_sdk.db._repository_types import (
     _EAGER_RELATIONSHIP_LOADERS,
     _RELOAD_BATCH_SIZE,
@@ -52,11 +53,7 @@ from tempest_fastapi_sdk.db.expressions import (
     WhereClause,
     build_filter_condition,
 )
-from tempest_fastapi_sdk.db.integrity import (
-    IntegrityViolationEnum,
-    describe_database_error,
-    parse_integrity_error,
-)
+from tempest_fastapi_sdk.db.integrity import describe_database_error
 from tempest_fastapi_sdk.db.model import BaseModel
 from tempest_fastapi_sdk.db.search import (
     ColumnRef,
@@ -81,9 +78,6 @@ from tempest_fastapi_sdk.exceptions.validation import (
 
 logger = logging.getLogger("tempest_fastapi_sdk.db.repository")
 """The repository's logger, under the public module's name so filters keep matching."""
-
-_ROW_WRITES: tuple[str, ...] = ("INSERT", "UPDATE")
-"""Statements whose foreign-key violation is never a refused ``DELETE``."""
 
 
 class _RepositoryCore(Generic[ModelType, ResponseT, PrimaryKeyT]):
@@ -874,23 +868,21 @@ class _RepositoryCore(Generic[ModelType, ResponseT, PrimaryKeyT]):
         """
         return None
 
-    def _raise_delete_conflict(self, error: IntegrityError, operation: str) -> None:
+    def _raise_delete_conflict(
+        self, error: IntegrityError, operation: str, *, pending: bool
+    ) -> None:
         """Raise :attr:`delete_conflict_exception` for a row still referenced.
 
         Called by every delete method after the rollback. Returns without
         raising — so the caller re-raises the ``IntegrityError`` — when no
-        class was configured, when the violation is not a foreign key, and
-        when the statement the database refused is an ``INSERT`` or an
-        ``UPDATE``: the delete's flush also runs whatever the session had
-        pending (the audit row of :meth:`delete_audited` included), and a
-        broken key there says nothing about the row being deleted. SQLite
-        names neither table nor constraint for a foreign key, so the
-        statement is what tells the two apart on both dialects. A deferred
-        constraint fails at ``COMMIT``, which has no statement, and counts.
+        class was configured, and when the violation is about another write
+        (:func:`~tempest_fastapi_sdk.db._delete_conflict.row_is_still_referenced`).
 
         Args:
             error (IntegrityError): What the database raised.
             operation (str): Method name, for the log line.
+            pending (bool): Whether the session held unflushed changes when
+                the delete started; its flush and ``COMMIT`` carry them too.
 
         Raises:
             AppException: ``self.delete_conflict_exception`` instantiated
@@ -898,9 +890,7 @@ class _RepositoryCore(Generic[ModelType, ResponseT, PrimaryKeyT]):
         """
         if self.delete_conflict_exception is None:
             return
-        if parse_integrity_error(error).kind is not IntegrityViolationEnum.FOREIGN_KEY:
-            return
-        if (error.statement or "").lstrip().upper().startswith(_ROW_WRITES):
+        if not row_is_still_referenced(error, self.model, pending=pending):
             return
         logger.warning(
             "IntegrityError on %s.%s: %s",

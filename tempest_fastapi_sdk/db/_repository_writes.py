@@ -18,6 +18,7 @@ from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
 
+from tempest_fastapi_sdk.db._delete_conflict import has_pending_writes
 from tempest_fastapi_sdk.db._repository_pagination import _RepositoryPagination
 from tempest_fastapi_sdk.db._repository_types import ModelType, PrimaryKeyT, ResponseT
 from tempest_fastapi_sdk.db.audit import (
@@ -392,6 +393,7 @@ class _RepositoryWrites(_RepositoryPagination[ModelType, ResponseT, PrimaryKeyT]
                 too when no class was configured.
         """
         audit_model = self._require_snapshot_audit_model()
+        pending = has_pending_writes(self.session)
         try:
             await self._check_instance_write(model)
             entry = audit_model.for_delete(
@@ -410,7 +412,7 @@ class _RepositoryWrites(_RepositoryPagination[ModelType, ResponseT, PrimaryKeyT]
             await self._commit()
         except IntegrityError as exc:
             await self._rollback_after_failure()
-            self._raise_delete_conflict(exc, "delete_audited")
+            self._raise_delete_conflict(exc, "delete_audited", pending=pending)
             raise
         except Exception:
             await self._rollback_after_failure()
