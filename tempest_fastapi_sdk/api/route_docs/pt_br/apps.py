@@ -334,6 +334,37 @@ APPS_ROUTES: dict[str, RouteDoc] = {
             "avaliações do alvo."
         ),
     ),
+    "sync.delete_record": RouteDoc(
+        summary="Excluir um registro",
+        description=(
+            "Marca o registro como excluído; o próximo pull entrega a "
+            "exclusão aos outros aparelhos. Repetir não muda nada. **404** "
+            "quando o registro não existe ou é de outra conta."
+        ),
+    ),
+    "sync.get_changes": RouteDoc(
+        summary="Buscar o que mudou",
+        description=(
+            "Devolve os registros de quem chama alterados depois de "
+            "``since``, excluídos inclusive, paginados por cursor. Guarde "
+            "``server_time`` e mande como ``since`` na próxima vez."
+        ),
+    ),
+    "sync.get_record": RouteDoc(
+        summary="Ler um registro",
+        description=(
+            "Devolve um registro de quem chama. **404** quando não existe, "
+            "é de outra conta ou foi excluído."
+        ),
+    ),
+    "sync.upsert": RouteDoc(
+        summary="Enviar um registro",
+        description=(
+            "Cria ou substitui o registro com o ``id`` gerado no aparelho. "
+            "Repetir não duplica, e um registro excluído volta. **404** "
+            "quando o ``id`` é de outra conta."
+        ),
+    ),
     "wallet.get_balance": RouteDoc(
         summary="Consultar o saldo da carteira",
         description=("Devolve o saldo de quem chama, separado em retido e disponível."),

@@ -158,6 +158,21 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   Database errors reach the log without the notification's text. Not built: an e-mail template (plain text only)
   and a preferences table (the project answers `NotificationPreferences`).
   Recipe: `docs/recipes/notifications.md`.
+- **Offline-first push with an owner** — `tempest_fastapi_sdk.sync` (#1228).
+  `OwnedSyncService` upserts by the client's `id` in one statement with the
+  owner in the `WHERE` of `DO UPDATE`; no row back means another account,
+  answered as the repository's `404`. It starts with an `UPDATE` that
+  changes nothing, which locks the stored row on PostgreSQL and takes
+  SQLite's write lock before any read. Last write wins, a tombstone is
+  revived, only `writable_fields` are copied, `_after_save` shares the
+  transaction, `_require_owned` checks a reference. A value its column
+  cannot hold (text length, `NUL`, integer range) is a `422` on every
+  database, so an offline queue does not retry it for ever.
+  `make_sync_router`
+  mounts the four routes. Underneath, `bulk_upsert(conflict_where=)`. Not
+  built: telling the account's other devices by Web Push (second step in
+  the issue). Recipe: `docs/recipes/offline-sync.md`, which lost its
+  hand-written upsert.
 - **Per-user tables keyed by UUID or int** — `user_id_column` /
   `UserIdType` / `UserIdT` in `tempest_fastapi_sdk.db` (module
   `db/user_id.py`): the one helper behind every `make_*_model` that takes

@@ -68,6 +68,12 @@ asyncio.run(main())
     `NotImplementedError` — caia para um loop `SELECT FOR UPDATE` +
     `UPDATE`.
 
+!!! tip "Atualizar só as linhas que você pode tocar"
+    `conflict_where=PedidoModel.owner_id == user_id` vira o `WHERE` do
+    `DO UPDATE`. Uma linha existente que não atende à condição fica intacta e
+    não volta em `returning="rows"` nem `"ids"`. É assim que o
+    [sync offline](../offline-sync.md) recusa um `id` de outra conta.
+
 ## Inserção idempotente (ON CONFLICT DO NOTHING)
 
 Às vezes o conflito **é o caso esperado**. Pense numa rotina que

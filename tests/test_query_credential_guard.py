@@ -67,6 +67,7 @@ HARMLESS: frozenset[str] = frozenset(
         "end",
         "error",
         "expires",
+        "filters",
         "flash",
         "flash_cat",
         "format",
@@ -111,7 +112,9 @@ HARMLESS: frozenset[str] = frozenset(
 A plain entry is a parameter name. ``=<expression>`` is a name computed at
 run time, by its source text; prefixed with a module path it holds for that
 module only, because ``query_param`` is a locale in ``error_locale`` and an
-access token in ``dependencies/auth``.
+access token in ``dependencies/auth``. ``filters`` is an argument, not a
+parameter: the ``SyncFilterSchema`` of ``sync/router``, whose fields are
+``since``, ``cursor``, ``limit`` and ``include_deleted``.
 """
 
 

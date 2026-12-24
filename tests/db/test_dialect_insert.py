@@ -17,7 +17,14 @@ from pathlib import Path
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import String, case, create_engine, create_mock_engine, select
+from sqlalchemy import (
+    ColumnElement,
+    String,
+    case,
+    create_engine,
+    create_mock_engine,
+    select,
+)
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.dialects.postgresql import Insert as PostgreSQLInsert
 from sqlalchemy.dialects.sqlite import Insert as SQLiteInsert
@@ -329,6 +336,79 @@ class TestBulkUpsertReturning:
                     set_={"occurrences": ErrorCount.occurrences + 1},
                 )
             assert (await repo.get({"fingerprint": "a"})).occurrences == 3
+
+
+class TestBulkUpsertConflictWhere:
+    async def test_a_row_that_fails_it_is_left_alone(
+        self, maker: async_sessionmaker[AsyncSession]
+    ) -> None:
+        """Only the matching conflict and the new row come back."""
+        async with maker() as session:
+            repo = _repo(session)
+            await repo.add_all(
+                [
+                    ErrorCount(fingerprint="open", level="info"),
+                    ErrorCount(fingerprint="closed", level="final"),
+                ]
+            )
+            rows = await repo.bulk_upsert(
+                [
+                    {"fingerprint": name, "occurrences": 9}
+                    for name in ("open", "closed", "new")
+                ],
+                conflict_columns=["fingerprint"],
+                update_columns=["occurrences"],
+                conflict_where=ErrorCount.level != "final",
+                returning="rows",
+            )
+            stored = {row.fingerprint: row.occurrences for row in await repo.list()}
+        assert {row.fingerprint for row in rows} == {"open", "new"}
+        assert stored == {"open": 9, "closed": 1, "new": 9}
+
+    async def test_it_adds_to_the_scope_of_the_repository(
+        self, maker: async_sessionmaker[AsyncSession]
+    ) -> None:
+        """A caller cannot widen what a scoped repository may update."""
+
+        class Scoped(BaseRepository[ErrorCount]):
+            """Updates only rows seen once."""
+
+            def _upsert_conflict_where(self) -> ColumnElement[bool]:
+                """Return the scope.
+
+                Returns:
+                    ColumnElement[bool]: The predicate.
+                """
+                return ErrorCount.occurrences == 1
+
+        async with maker() as session:
+            await _repo(session).add_all(
+                [
+                    ErrorCount(fingerprint="a", occurrences=1),
+                    ErrorCount(fingerprint="b", occurrences=2),
+                    ErrorCount(fingerprint="c", occurrences=1, level="final"),
+                ]
+            )
+            ids = await Scoped(session, model=ErrorCount).bulk_upsert(
+                [{"fingerprint": name, "occurrences": 9} for name in ("a", "b", "c")],
+                conflict_columns=["fingerprint"],
+                conflict_where=ErrorCount.level != "final",
+                returning="ids",
+            )
+        assert len(ids) == 1
+
+    async def test_with_nothing_is_refused(
+        self, maker: async_sessionmaker[AsyncSession]
+    ) -> None:
+        """There is no update for it to restrict."""
+        async with maker() as session:
+            with pytest.raises(ValueError, match="conflict_where only applies"):
+                await _repo(session).bulk_upsert(
+                    [{"fingerprint": "a"}],
+                    conflict_columns=["fingerprint"],
+                    on_conflict="nothing",
+                    conflict_where=ErrorCount.level != "final",
+                )
 
 
 class TestBulkUpsertCommit:
