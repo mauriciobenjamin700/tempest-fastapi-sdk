@@ -40,12 +40,6 @@ from tempest_common.storage.local_crypto import (
     check_encryption_keys as check_encryption_keys,
 )
 
-from tempest_fastapi_sdk.exceptions._common_errors import (
-    register_common_error_classes,
-)
-
-register_common_error_classes()
-
 __all__: list[str] = [
     "LOCAL_ENCRYPTION_BLOCK_SIZE",
     "LOCAL_ENCRYPTION_FORMAT_VERSION",

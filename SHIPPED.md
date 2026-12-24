@@ -6137,10 +6137,11 @@ métodos herdados com `inherited_members`.
   `RedisFactStore`, `DbAgentRunSink` e `VoiceProfileService` cumprem os
   protocolos do `tempest-agents`).
 - Exceções: o núcleo constrói o erro por `tempest_agents.errors.make_error`,
-  e `tempest_fastapi_sdk/_agents_errors.py` registra `ValidationException`,
-  `NotFoundException`, `ForbiddenException` e `FileTooLargeException` como
-  as factories (chamado pelo `__init__` de `genai` e de `agents`; importa a
-  classe só quando o núcleo levanta). Sem `register_exception_handlers` a
+  e o SDK registra `ValidationException`, `NotFoundException`,
+  `ForbiddenException` e `FileTooLargeException` (chamado pelo `__init__` de
+  `genai` e de `agents`; importa a classe só quando o núcleo levanta). Desde o
+  #1234 o registro é o `tempest_fastapi_sdk/_extracted_errors.py`, por pacote
+  extraído. Sem `register_exception_handlers` a
   rota segue em `422`/`413`: `tests/genai/test_agents_error_factories.py`.
 - Extras `[genai*]` viram passthrough para o extra do `tempest-agents`
   (`[genai]` → `[local]`, `[genai-rag]` → `[rag]` + `pgvector`, os outros
@@ -6701,3 +6702,17 @@ Mercado Pago em `payment/adapters/_mercado_pago_delivery.py`. Onze módulos
 continuam precisando do framework (dependency, router, tabela), listados em
 `EDGE_MODULES`. É o primeiro passo da extração para o `tempest-integrations`
 (#1237). Teste: `tests/test_integrations_framework_free_guard.py`.
+
+## Registro das exceções do SDK por pacote extraído (#1234)
+
+`tempest_fastapi_sdk/_extracted_errors.py` generaliza o antigo
+`_agents_errors.py`: `EXTRACTED_ERRORS` diz, por pacote extraído
+(`tempest_agents`, `tempest_common.security`, `.schemas`, `.storage`, `.pdf`,
+`.spreadsheet`, `.eventsourcing`, `.authz`), qual classe do SDK substitui cada
+erro sem framework, e `register_extracted_errors("<pacote>")` registra no
+`tempest_common.errors` sem importar FastAPI: a classe só é importada quando o
+`make_error` a constrói. `exceptions/_common_errors.py` lê a mesma tabela. O
+passo a passo de cada extração está no `CLAUDE.md` da raiz. Ficou de fora:
+`storage` e `authz` ainda carregam FastAPI pelo próprio `__init__`, e `pdf` e
+`spreadsheet`, pela classe do SDK que reexportam. Teste:
+`tests/test_extracted_errors_guard.py`.

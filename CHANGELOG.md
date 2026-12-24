@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`utils.password`, `utils.jwt`, `utils.signed_url`, `utils.throttle`, `schemas.pagination` e `schemas.search` importam sem FastAPI** (#1234). Eles reexportam o `tempest-common` e carregavam `tempest_fastapi_sdk.exceptions` só para registrar as exceções do SDK. O registro agora é preguiçoso e por pacote extraído (`tempest_fastapi_sdk/_extracted_errors.py`, que substitui o `_agents_errors.py` e atende também `genai` e `agents`): a classe do SDK é importada quando o código levanta, e a exceção que chega é a mesma, com o mesmo status e `code`. `python -I -c "import tempest_fastapi_sdk.utils.jwt"` caiu de 504 para 183 módulos. Uma factory que o projeto registrou por kind (`tempest_common.errors.register_error_factory`) deixa de ser trocada pela do SDK ao importar `genai` ou `agents`. Teste: `tests/test_extracted_errors_guard.py`.
+
 ### Fixed
 
 - **Importar um cliente de `integrations` não carrega mais FastAPI nem SQLAlchemy** (#1233). Até a 1.9.0, `integrations/__init__` importava `payment`, que importava `openpix`, cujo `__init__` importava o módulo do webhook, então `import tempest_fastapi_sdk.integrations.scraping.apify.client` levava os dois junto; e cada cliente importava no topo as exceções que levanta, que herdam de `fastapi.HTTPException`. Os `__init__` agora resolvem os nomes no primeiro uso e a exceção é importada na hora em que é levantada, com a mesma classe de antes. Nenhum caminho de import, nome ou tipo público mudou. No Python 3.12, `python -I -c "import tempest_fastapi_sdk.integrations.scraping.apify.client"` caiu de 1307 para 387 módulos e de cerca de 1 s para 0,1 s; `payment.openpix.client`, de 1309 para 486 módulos (mediana de 5 processos, com a máquina ocupada). Continuam precisando do framework os módulos que declaram dependency, router ou tabela: os `webhooks`, `messaging.zap.inbox`/`router`, `google_drive.oauth`, `mercado_pago_router` e `mercado_pago_simulator`. Teste: `tests/test_integrations_framework_free_guard.py`.
