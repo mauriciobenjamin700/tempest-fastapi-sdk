@@ -16,7 +16,7 @@ from uuid import UUID
 from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from tempest_fastapi_sdk.api.redaction import redact_database_errors
+from tempest_fastapi_sdk.api.redaction import redact_rejected_values
 from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
 from tempest_fastapi_sdk.db.retention import _as_manager
 from tempest_fastapi_sdk.db.upsert import dialect_insert
@@ -179,7 +179,7 @@ class NotificationProcessor:
         except Exception as error:
             logger.error(
                 "Recipient language lookup failed; using the default",
-                exc_info=redact_database_errors(error),
+                exc_info=redact_rejected_values(error),
             )
             return None
 
@@ -330,7 +330,7 @@ class NotificationProcessor:
             logger.error(
                 "The claim of notification %s was not released and has to expire",
                 notification_id,
-                exc_info=redact_database_errors(error),
+                exc_info=redact_rejected_values(error),
             )
 
     async def process(self, job: NotificationJobSchema) -> None:
@@ -365,7 +365,7 @@ class NotificationProcessor:
         try:
             return await self._process(job)
         except Exception as error:
-            failure = redact_database_errors(error)
+            failure = redact_rejected_values(error)
             if failure is error:
                 raise
         raise failure
@@ -458,7 +458,7 @@ class NotificationProcessor:
                 "Notification %s failed on channel %s",
                 notification.id,
                 channel.name,
-                exc_info=redact_database_errors(error),
+                exc_info=redact_rejected_values(error),
             )
             results = [
                 DeliveryResult(

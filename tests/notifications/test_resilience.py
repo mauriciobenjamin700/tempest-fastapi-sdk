@@ -12,6 +12,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select, update
 
 from tempest_fastapi_sdk import AsyncDatabaseManager, BaseRepository
@@ -80,6 +81,16 @@ def _secret_job(user_id: UUID) -> NotificationJobSchema:
         url=f"/reset?token={SECRETS[1]}",
         source={"cpf": SECRETS[2]},
     )
+
+
+class _ProviderPayload(BaseModel):
+    """What a channel of a service would send to its provider.
+
+    Attributes:
+        body (str): The text, too short to hold any of the secrets.
+    """
+
+    body: str = Field(max_length=3)
 
 
 class _SlowChannel(RecordingChannel):
@@ -187,6 +198,25 @@ class TestNothingLeaks:
         assert sent is None
         assert "data.code" in caplog.text
         assert SECRETS[0] not in caplog.text
+
+    async def test_a_channel_payload_that_does_not_validate(
+        self, db: AsyncDatabaseManager, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """A channel that builds a schema from the text must not log the text."""
+        (user_id,) = await add_users(db, None)
+        with pytest.raises(ValidationError) as raised:
+            _ProviderPayload(body=SECRETS[2])
+        processor = NotificationProcessor(
+            db=db,
+            model=Notice,
+            channels=[RecordingChannel("sms", error=raised.value)],
+        )
+
+        with caplog.at_level(logging.DEBUG, logger="tempest_fastapi_sdk"):
+            await processor.process(_secret_job(user_id))
+
+        assert "string_too_long" in caplog.text
+        assert SECRETS[2] not in caplog.text
 
 
 class TestTextOnTheDeliveringSide:

@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, Generic, TypeVar, cast
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from tempest_fastapi_sdk.api.redaction import redact_database_errors
+from tempest_fastapi_sdk.api.redaction import redact_rejected_values
 from tempest_fastapi_sdk.db.device_token_model import BaseDeviceTokenModel
 from tempest_fastapi_sdk.db.repository import BaseRepository
 from tempest_fastapi_sdk.db.transaction import in_transaction
@@ -303,7 +303,7 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
             except Exception as error:
                 logger.error(
                     "Push deliveries of a fan-out were not recorded",
-                    exc_info=redact_database_errors(error),
+                    exc_info=redact_rejected_values(error),
                 )
         return result
 
@@ -378,7 +378,7 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
             logger.error(
                 "Push device %s was not removed",
                 mask_push_token(token),
-                exc_info=redact_database_errors(error),
+                exc_info=redact_rejected_values(error),
             )
 
     async def _deliver(

@@ -28,7 +28,7 @@ from pydantic import JsonValue
 from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from tempest_fastapi_sdk.api.redaction import redact_database_errors
+from tempest_fastapi_sdk.api.redaction import redact_rejected_values
 from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
 from tempest_fastapi_sdk.db.pages import OffsetPageDict
 from tempest_fastapi_sdk.db.repository import BaseRepository
@@ -187,7 +187,7 @@ class NotificationDeliveryLog:
                 "%d delivery record(s) on channel %s were not written",
                 len(rows),
                 rows[0]["channel"],
-                exc_info=redact_database_errors(error),
+                exc_info=redact_rejected_values(error),
             )
 
     async def _append(self, rows: Sequence[dict[str, Any]]) -> None:

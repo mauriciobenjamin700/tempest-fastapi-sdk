@@ -12,7 +12,7 @@ import logging
 from collections.abc import Awaitable
 from typing import TYPE_CHECKING, Final, Protocol
 
-from tempest_fastapi_sdk.api.redaction import redact_database_errors
+from tempest_fastapi_sdk.api.redaction import redact_rejected_values
 from tempest_fastapi_sdk.notifications.schemas import NotificationJobSchema
 
 if TYPE_CHECKING:
@@ -89,7 +89,7 @@ class InProcessNotificationDispatcher:
                 logger.error(
                     "Notification %s was not processed",
                     job.id,
-                    exc_info=redact_database_errors(error),
+                    exc_info=redact_rejected_values(error),
                 )
 
     async def dispatch(self, job: NotificationJobSchema, /) -> None:

@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from tempest_fastapi_sdk.api.redaction import redact_database_errors
+from tempest_fastapi_sdk.api.redaction import redact_rejected_values
 from tempest_fastapi_sdk.db.user_id import UserId
 from tempest_fastapi_sdk.exceptions.notifications import NotificationContentException
 from tempest_fastapi_sdk.notifications.dispatch import (
@@ -180,7 +180,7 @@ class UserNotifier:
             logger.error(
                 "A notification of kind %r was not sent",
                 kind,
-                exc_info=redact_database_errors(error),
+                exc_info=redact_rejected_values(error),
             )
             return None
         return job.id
