@@ -36,6 +36,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [App bootstrap and the error envelope](http/bootstrap.md) | Use to create the app with `create_app`, get liveness/readiness, put every 4xx and the 422 in the error envelope, notify failures and localize messages. |
 | [JWT bearer, current user and role dependencies](http/jwt.md) | Use to guard routes by token, role and permission, with the `JWTUtils` built in `create_app`. |
 | [Rate limiting (middleware and per route)](http/rate-limit.md) | Use to limit requests by IP, user, tenant or plan, with state in Redis, token bucket, `RateLimit-*` headers and a limit on a single route. |
+| [The visitor's IP behind a proxy](http/client-ip.md) | Use to check that the proxy forwards the visitor's IP, fix two Nginx in a row, and see why the honeypot does not ban a private-network IP. |
 | [Body size limit and HTTP cache (ETag / 304)](http/body-cache.md) | Use to refuse a large body with 413 before parsing, answer 304 with ETag without mixing authenticated requests, put `private`/`Vary` on a response that depends on the reader and keep the `no-store` of a gated route that returns its own `Response`. |
 | [Slow requests (per-request callback)](http/slow-requests.md) | Use to keep every request that crossed a duration limit, with route, status, per-layer time, queries and application attributes, through `SlowRequestMiddleware`. |
 | [Webhooks: verify and send](http/webhooks.md) | Use to validate incoming signed webhooks (HMAC or RSA) and deliver outgoing webhooks with `WebhookSender`. |

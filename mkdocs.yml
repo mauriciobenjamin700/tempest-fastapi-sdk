@@ -222,6 +222,7 @@ plugins:
                   - "Pagination links, tool-spec, server and settings": recipes/http/extras.md
                   - "Rate limiting (middleware and per route)": recipes/http/rate-limit.md
                   - "Slow requests (per-request callback)": recipes/http/slow-requests.md
+                  - "The visitor's IP behind a proxy": recipes/http/client-ip.md
                   - "Webhooks: verify and send": recipes/http/webhooks.md
               - Idempotency: recipes/idempotency.md
               - "Image generation (local)": recipes/image-generation.md
@@ -733,6 +734,7 @@ nav:
           - "Autenticação de ponta a ponta": recipes/http/auth.md
           - "Bootstrap da aplicação e envelope de erro": recipes/http/bootstrap.md
           - "Dependências JWT bearer, usuário atual e role": recipes/http/jwt.md
+          - "IP do visitante atrás de proxy": recipes/http/client-ip.md
           - "Limite de body e cache HTTP (ETag / 304)": recipes/http/body-cache.md
           - "Link de paginação, tool-spec, servidor e settings": recipes/http/extras.md
           - "Rate limit (middleware e por rota)": recipes/http/rate-limit.md

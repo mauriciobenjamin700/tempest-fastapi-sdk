@@ -32,6 +32,11 @@ from typing import Protocol, runtime_checkable
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from tempest_fastapi_sdk.api.middlewares._exempt import PathExemption
+from tempest_fastapi_sdk.api.middlewares._shared_ip import (
+    OnceKeys,
+    is_shared_ip,
+    loggable_target,
+)
 from tempest_fastapi_sdk.utils.client_ip import get_client_ip_from_scope
 
 logger = logging.getLogger(__name__)
@@ -51,6 +56,9 @@ returns when neither a trusted header nor the transport peer names the client.
 It is one key shared by every unresolved client, so banning it would refuse
 all of them for ``ban_seconds`` on the strength of one probe.
 """
+
+_SHARED_IP_NOTICES: OnceKeys = OnceKeys(limit=100)
+"""Non-public IPs whose diagnosis this process already logged."""
 
 _HONEYPOT_SOURCES: tuple[str, ...] = (
     r"(?:^|/)\.env(\b|[./~])",
@@ -366,6 +374,17 @@ class HoneypotBanMiddleware:
     written and no ban is looked up: a ban on that shared key would refuse
     every unresolved client for ``ban_seconds``.
 
+    **A non-public IP is refused, not banned.** A private address behind a
+    proxy is usually the proxy's own (an inner nginx that overwrites
+    ``X-Real-IP``), so it stands for every visitor. Its probe gets the same
+    refusal, no ban is written or looked up, and an ``ERROR`` says once per
+    process and IP that the proxy is probably hiding the visitor. Non-public
+    means ``10/8``, ``172.16/12``, ``192.168/16``, ``127/8``, ``::1``,
+    ``fc00::/7``, link-local (``169.254/16``, ``fe80::/10``) and
+    ``100.64/10``, IPv4-mapped IPv6 included. The ranges reserved for
+    documentation, benchmarks and future use are left out, and are banned
+    like a public address. ``ban_private_ips=True`` bans them all.
+
     The path patterns are matched against the decoded ``scope["path"]`` and
     the query patterns against the raw query string, separately, so an
     encoded ``%3F`` in the path cannot move part of it into the "query".
@@ -402,6 +421,7 @@ class HoneypotBanMiddleware:
         exempt_prefixes: tuple[str, ...] = (),
         status_code: int = 403,
         ban_browser_requests: bool = False,
+        ban_private_ips: bool = False,
     ) -> None:
         """Initialize.
 
@@ -446,6 +466,12 @@ class HoneypotBanMiddleware:
                 page ban its visitors, and everyone behind their NAT, for
                 ``ban_seconds``. A scanner that forges the header is still
                 refused on every probe; it only keeps its other requests.
+            ban_private_ips (bool): Also ban a non-public IP, and honour a
+                ban already stored for one. ``False`` (the default) refuses
+                the probe and writes no ban, because behind a proxy that does
+                not forward the visitor's address that IP is everyone's.
+                Until 1.9.0 the ban was always written. Turn it on for a
+                service its clients reach directly over a private network.
         """
         self.app: ASGIApp = app
         self.store: BanStore = store
@@ -458,6 +484,7 @@ class HoneypotBanMiddleware:
         )
         self._status_code: int = status_code
         self._ban_browser_requests: bool = ban_browser_requests
+        self._ban_private_ips: bool = ban_private_ips
 
     def matches(self, target: str) -> bool:
         """Report whether a raw request target carries a scanner signature.
@@ -542,6 +569,49 @@ class HoneypotBanMiddleware:
                 exc,
             )
 
+    def _log_probe(
+        self, ip: str, target: str, method: str, *, shared: bool, outcome: str
+    ) -> None:
+        """Write the one line a probe leaves in the log.
+
+        Args:
+            ip (str): The resolved client IP.
+            target (str): The request target, already safe to log.
+            method (str): The HTTP method.
+            shared (bool): Whether the IP was not banned for being non-public.
+                The first such probe of each IP is an ``ERROR`` that explains
+                the cause; the next ones are the usual ``WARNING``.
+            outcome (str): What happened to the caller.
+        """
+        extra: dict[str, object] = {
+            "client_ip": ip,
+            "http_target": target,
+            "ban_seconds": self.ban_seconds if outcome == "banned" else 0,
+        }
+        if shared and _SHARED_IP_NOTICES.first(ip):
+            logger.error(
+                "honeypot: refused ip=%s target=%s method=%s without a ban, "
+                "because the IP is not public (trusted_ip_header=%s). The proxy "
+                "is probably not forwarding the visitor's address, and then "
+                "every visitor shares this IP. Fix the proxy, or pass "
+                "ban_private_ips=True if clients reach this service over a "
+                "private network",
+                ip,
+                target,
+                method,
+                self._trusted_ip_header,
+                extra=extra,
+            )
+            return
+        logger.warning(
+            "honeypot: %s ip=%s target=%s method=%s",
+            outcome,
+            ip,
+            target,
+            method,
+            extra=extra,
+        )
+
     async def _refuse(self, send: Send) -> None:
         """Answer without disclosing that a ban exists.
 
@@ -588,38 +658,32 @@ class HoneypotBanMiddleware:
             return
 
         query: str = scope.get("query_string", b"").decode("latin-1")
-        target: str = f"{path}?{query}" if query else path
         ip: str = get_client_ip_from_scope(
             scope,
             trusted_header=self._trusted_ip_header,
         )
         resolved: bool = ip != _UNRESOLVED_IP
+        shared: bool = not self._ban_private_ips and is_shared_ip(ip)
+        bannable: bool = resolved and not shared
 
-        if resolved and await self._is_banned(ip):
+        if bannable and await self._is_banned(ip):
             await self._refuse(send)
             return
 
         if self.matches_request(path, query):
+            target: str = loggable_target(f"{path}?{query}" if query else path)
             browser: bool = _has_header(scope, _FETCH_SITE_HEADER)
-            banning: bool = resolved and (self._ban_browser_requests or not browser)
-            if banning:
-                await self._ban(ip, target)
             outcome: str = "banned"
             if not resolved:
                 outcome = "refused unresolved"
-            elif not banning:
+            elif shared:
+                outcome = "refused non-public"
+            elif browser and not self._ban_browser_requests:
                 outcome = "refused browser"
-            logger.warning(
-                "honeypot: %s ip=%s target=%s method=%s",
-                outcome,
-                ip,
-                target,
-                scope.get("method", ""),
-                extra={
-                    "client_ip": ip,
-                    "http_target": target,
-                    "ban_seconds": self.ban_seconds if banning else 0,
-                },
+            else:
+                await self._ban(ip, target)
+            self._log_probe(
+                ip, target, scope.get("method", ""), shared=shared, outcome=outcome
             )
             await self._refuse(send)
             return

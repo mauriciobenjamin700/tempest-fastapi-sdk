@@ -6769,3 +6769,16 @@ passo a passo de cada extração está no `CLAUDE.md` da raiz. Ficou de fora:
 
 Receitas: `docs/recipes/http/body-cache.md`, `docs/recipes/http/rate-limit.md`
 e `docs/service-standard.md`.
+
+## Honeypot não bane IP que não é público (#1255)
+
+`HoneypotBanMiddleware(ban_private_ips=False)` recusa a sonda de um IP de
+`SHARED_NETWORKS` (`api/middlewares/_shared_ip.py`: privado, loopback, link-local
+e `100.64/10`, IPv4 mapeado incluído) sem gravar nem consultar ban, e loga um
+`ERROR` por IP e por processo, com teto (`OnceKeys`). A lista é escrita em vez de
+lida de `ipaddress.is_global`, que também recusa as faixas de documentação e de
+benchmark. O rate limit (`RateLimitMiddleware`, `make_rate_limit_dependency`,
+`key_by_*`) só avisa, por `rate_limit_client_ip`. O alvo da sonda sai escapado e
+mascarado por `loggable_target`. Testes: `tests/api/test_honeypot_private_ip.py`,
+`tests/api/test_rate_limit_private_ip.py`. Receita:
+`docs/recipes/http/client-ip.md`, medida com dois `nginx:alpine` em sequência.
