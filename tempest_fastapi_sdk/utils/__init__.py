@@ -1,25 +1,20 @@
 """Shared utility helpers exposed at the module level.
 
-The feature-rich helpers each require an optional extra
-(:class:`PasswordUtils` → ``[auth]``, :class:`JWTUtils` → ``[auth]``,
-:class:`EmailUtils` → ``[email]``, :class:`UploadUtils` → ``[upload]``,
-:class:`MetricsUtils` → ``[metrics]``,
-:func:`strip_image_metadata` → ``[image]``). The missing dependency is
-deferred until first instantiation, so ``import tempest_fastapi_sdk``
-keeps working when only a subset of extras is installed; the
-``ImportError`` is raised with a clear hint the moment the helper is
-actually constructed.
+Some need an extra: ``[auth]`` (:class:`PasswordUtils`, :class:`JWTUtils`),
+``[email]`` (:class:`EmailUtils`), ``[upload]`` (:class:`UploadUtils`),
+``[metrics]`` (:class:`MetricsUtils`) and ``[image]``
+(:func:`strip_image_metadata`). The extra is loaded on first use, where the
+:class:`ImportError` that names it is raised.
 
-Names load on first access (PEP 562) through :func:`__getattr__`, so importing
-this package — or any of its submodules — does not import every submodule
-it re-exports. Type checkers read them from the ``TYPE_CHECKING`` block.
+Names load on first access (PEP 562) through :func:`__getattr__`; type checkers
+read them from the ``TYPE_CHECKING`` block.
 """
 
 from __future__ import annotations
 
-import importlib
-import importlib.util
 from typing import TYPE_CHECKING, Any
+
+from tempest_fastapi_sdk._lazy import load_lazy_attribute
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.utils.client_ip import (
@@ -771,16 +766,9 @@ if not TYPE_CHECKING:
     def __getattr__(name: str) -> Any:
         """Import an exported name on first access and cache it.
 
-        Defined only when not type checking: a module-level ``__getattr__``
-        makes a checker type **every** unknown attribute as ``Any``, so a
-        misspelled ``tempest_fastapi_sdk.X`` would stop being an error in
-        the consumer's code. Checkers read the names from the
-        ``TYPE_CHECKING`` block instead.
-
-        A name outside the map that is a submodule is imported and returned,
-        as the eager imports used to leave every submodule reachable as an
-        attribute (``tempest_fastapi_sdk.db.BaseModel`` after a bare
-        ``import tempest_fastapi_sdk``).
+        Defined only when not type checking, so a misspelled name stays an
+        error for the consumer's checker. A submodule outside the map is
+        imported and returned.
 
         Args:
             name (str): The attribute being looked up.
@@ -791,15 +779,7 @@ if not TYPE_CHECKING:
         Raises:
             AttributeError: When ``name`` is not exported here.
         """
-        module_name = _LAZY_ATTRIBUTES.get(name)
-        if module_name is None:
-            submodule = f"{__name__}.{name}"
-            if importlib.util.find_spec(submodule) is None:
-                raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-            return importlib.import_module(submodule)
-        value = getattr(importlib.import_module(module_name), name)
-        globals()[name] = value
-        return value
+        return load_lazy_attribute(__name__, name, _LAZY_ATTRIBUTES, globals())
 
 
 def __dir__() -> list[str]:

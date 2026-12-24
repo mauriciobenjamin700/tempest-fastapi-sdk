@@ -10,7 +10,7 @@ the failure the switch replaces is a connection error against
 from __future__ import annotations
 
 import sys
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -35,6 +35,15 @@ async def call_stream(client: AsyncS3Client) -> Any:
         Any: Never returns; the call raises.
     """
     return await client.stream_object("a.txt")
+
+
+async def one_chunk() -> AsyncIterator[bytes]:
+    """Stream one byte.
+
+    Yields:
+        bytes: The payload.
+    """
+    yield b"x"
 
 
 OPERATIONS: dict[str, Operation] = {
@@ -63,6 +72,7 @@ OPERATIONS: dict[str, Operation] = {
     ),
     "put_objects": lambda c: c.put_objects([PutObjectItem(key="a.txt", data=b"x")]),
     "get_objects_bytes": lambda c: c.get_objects_bytes(["a.txt"]),
+    "write_stream": lambda c: c.write_stream("a.txt", one_chunk()),
 }
 """Every public operation of ``AsyncS3Client``."""
 

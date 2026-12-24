@@ -383,11 +383,10 @@ keycloak = OIDCProvider(
 
 !!! warning "`introspection_url`, not `tokeninfo_url`"
     Both ask the same question in different shapes. `tokeninfo_url` calls
-    `GET <url>?access_token=<token>`: the token goes in the URL, and `httpx`
-    logs the URL at `INFO`. `introspection_url` does what RFC 7662 asks:
-    `POST token=<token>` authenticating the client with `client_id` and
-    `client_secret` in the body, the same `client_secret_post` the code
-    exchange uses.
+    `GET <url>?access_token=<token>`: the token goes in the URL, which `httpx`
+    logs at `INFO`. `introspection_url` does what RFC 7662 asks:
+    `POST token=<token>` with `client_id` and `client_secret` in the body, the
+    same `client_secret_post` the code exchange uses.
 
     Measured on Keycloak 26.3: the `/token/introspect` endpoint answers
     **405** to the `GET` — with `tokeninfo_url` pointing at it, **every**
@@ -885,13 +884,10 @@ with `await google.aclose()` — it is a no-op if the client was injected.
 A failure in the `code` exchange or in userinfo raises **`OAuthError`** — an
 `AppException` with `code="OAUTH_ERROR"` and status **502** (the problem is at
 the provider, not the client), carrying the provider's response body in
-`details`. With `register_exception_handlers` mounted it already comes out in
-the canonical `{detail, code, details}` envelope.
-
-A `2xx` that is not the expected document is the same `OAuthError`: a body that
-is not a JSON object, an exchange without `access_token`, a profile without
-`sub`/`id` (or with it `null`). In those cases `details` carries the provider
-and, on the exchange, the `error` it sent, never the body.
+`details`. A `2xx` that is not the expected document (not a JSON object, no
+`access_token`, `sub`/`id` missing or `null`) raises it too, never with the
+body. With `register_exception_handlers` mounted it already comes out in the
+canonical `{detail, code, details}` envelope.
 
 What the callback answers, by cause:
 
@@ -996,11 +992,9 @@ Google for a `refresh_token`.
   because `userinfo` says whose token it is, never who it was issued for.
 - An OIDC realm that signs its tokens (Keycloak) verifies **offline** with
   `OIDCProvider(token_verifier=OIDCTokenVerifier(...))`: closed `alg` list,
-  `exp` required, `aud`+`azp` read together, JWK Set cached with a cooldown —
-  and each failure with the right status (401 bad credential, 502 only when
-  the realm is down).
+  `exp` required, `aud`+`azp` read together, JWK Set cached with a cooldown;
+  401 for a bad credential, 502 only when the realm is down.
 - A provider with no email gets a 422, not an invented address; a provider with
   no name gets `"Você"` / `"You"` depending on the locale.
-- The full local flow (signup, activation, reset) is in the
-  [auth recipe](auth-flow.en.md); cookie delivery and CSRF are in the
-  [HTTP recipe](http.en.md).
+- The full local flow (signup, activation, reset) is in the [auth recipe](auth-flow.en.md);
+  cookie delivery and CSRF are in the [HTTP recipe](http.en.md).

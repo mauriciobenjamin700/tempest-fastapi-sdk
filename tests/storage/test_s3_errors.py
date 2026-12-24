@@ -17,7 +17,7 @@ endpoint that does not answer gave ``503`` with ``MaxRetryError`` as the cause.
 from __future__ import annotations
 
 import inspect
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
@@ -144,6 +144,15 @@ async def _fput(client: AsyncS3Client, tmp: Path) -> object:
     return await client.fput_object(KEY, source)
 
 
+async def _one_chunk() -> AsyncIterator[bytes]:
+    """Stream one byte.
+
+    Yields:
+        bytes: The payload.
+    """
+    yield b"x"
+
+
 CALLS: dict[str, Call] = {
     "accel_redirect_response": lambda c, t: c.accel_redirect_response(KEY),
     "bucket_exists": lambda c, t: c.bucket_exists(),
@@ -170,6 +179,7 @@ CALLS: dict[str, Call] = {
     "serve_object": lambda c, t: c.serve_object(KEY),
     "stat_object": lambda c, t: c.stat_object(KEY),
     "stream_object": _stream,
+    "write_stream": lambda c, t: c.write_stream(KEY, _one_chunk()),
 }
 """One call per public coroutine of :class:`AsyncS3Client`."""
 
