@@ -248,8 +248,8 @@ alembic/versions/20261201_a1c4_baseline.py:6: MIG003 `create_all` creates the ta
 | Código | O que acusa |
 | --- | --- |
 | `MIG001` | mais de um head |
-| `MIG002` | revisão que o `upgrade` não alcança: `down_revision` aponta para uma revisão que nenhum arquivo define, dois arquivos têm o mesmo id, ou as revisões formam um círculo |
-| `MIG003` | `create_all` ou `drop_all` dentro de uma migração |
+| `MIG002` | revisão que o `upgrade` não alcança: `down_revision` ou `depends_on` aponta para uma revisão que nenhum arquivo define, dois arquivos têm o mesmo id, ou as revisões formam um círculo |
+| `MIG003` | `create_all` ou `drop_all` dentro de uma migração, sobre o metadata dos models. Um `sa.MetaData()` declarado na própria revisão passa |
 
 Os três são erro. Se o seu projeto só roda `pytest`, chame a mesma checagem de um
 teste:

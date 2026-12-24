@@ -7,7 +7,8 @@ conflict in git, and the merged tree has two heads that nothing notices until
 
 What they cannot see, because of that: a ``create_all`` reached through a
 function the migration imports, and a revision whose ``down_revision`` is
-computed, which is reported as unreadable instead of guessed.
+computed, which is reported as unreadable instead of guessed. A computed
+``depends_on`` is left out of the graph: the order is still known without it.
 """
 
 from __future__ import annotations
@@ -36,6 +37,9 @@ ALEMBIC_INI: str = "alembic.ini"
 METADATA_DDL: frozenset[str] = frozenset({"create_all", "drop_all"})
 """``MetaData`` methods whose effect follows the models, not the revision."""
 
+DECLARATIVE_BASES: frozenset[str] = frozenset({"declarative_base", "DeclarativeBase"})
+"""What a declarative base is built from, by call or by inheritance."""
+
 
 @dataclass(frozen=True)
 class _Revision:
@@ -48,12 +52,17 @@ class _Revision:
         revision (str): The revision id.
         parents (tuple[str, ...]): The ids in ``down_revision``; empty for a
             root, more than one for a merge.
+        dependencies (tuple[str, ...]): What ``depends_on`` names: ids, or
+            labels of other revisions.
+        labels (tuple[str, ...]): Its ``branch_labels``.
     """
 
     path: Path
     line: int
     revision: str
     parents: tuple[str, ...]
+    dependencies: tuple[str, ...] = ()
+    labels: tuple[str, ...] = ()
 
 
 def _alembic_config(root: Path) -> Config | None:
@@ -179,11 +188,78 @@ def _identifiers(value: ast.expr | None) -> tuple[str, ...] | None:
     return None
 
 
+def _last_name(node: ast.expr) -> str | None:
+    """Return the last part of a dotted name (``sa.MetaData`` → ``MetaData``).
+
+    Args:
+        node (ast.expr): Any expression.
+
+    Returns:
+        str | None: The name, or ``None`` when it is not a plain name.
+    """
+    if isinstance(node, ast.Attribute):
+        return node.attr
+    return node.id if isinstance(node, ast.Name) else None
+
+
+def _is_call_to(node: ast.expr | None, names: frozenset[str]) -> bool:
+    """Tell whether an expression calls one of the given functions.
+
+    Args:
+        node (ast.expr | None): The expression.
+        names (frozenset[str]): Function names, without their module.
+
+    Returns:
+        bool: ``True`` for a call to one of them.
+    """
+    return isinstance(node, ast.Call) and _last_name(node.func) in names
+
+
+def _own_metadata(module: ast.Module) -> tuple[set[str], set[str]]:
+    """Collect the names a revision file gives to metadata it builds itself.
+
+    Args:
+        module (ast.Module): The revision file.
+
+    Returns:
+        tuple[set[str], set[str]]: The names that only ever hold a
+        ``MetaData()``, and the ones that only ever hold a declarative base
+        created in the file. A name also bound to anything else is in neither.
+    """
+    bound: dict[str, list[ast.expr | None]] = {}
+    bases: set[str] = set()
+    for node in ast.walk(module):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    bound.setdefault(target.id, []).append(node.value)
+        elif isinstance(node, ast.AnnAssign | ast.NamedExpr):
+            if isinstance(node.target, ast.Name):
+                bound.setdefault(node.target.id, []).append(node.value)
+        elif isinstance(node, ast.ClassDef) and any(
+            _last_name(base) in DECLARATIVE_BASES for base in node.bases
+        ):
+            bases.add(node.name)
+    metadata = {
+        name
+        for name, values in bound.items()
+        if all(_is_call_to(value, frozenset({"MetaData"})) for value in values)
+    }
+    bases |= {
+        name
+        for name, values in bound.items()
+        if all(_is_call_to(value, DECLARATIVE_BASES) for value in values)
+    }
+    return metadata, bases
+
+
 def _metadata_ddl(path: Path, module: ast.Module) -> Iterator[LayerFinding]:
     """Report each ``create_all`` / ``drop_all`` of a revision (``MIG003``).
 
     The attribute is enough, called or not: ``run_sync(metadata.create_all)``
-    hands it over without a call.
+    hands it over without a call. A metadata the file builds itself is left
+    alone, because its tables are written in the revision and do not follow
+    the models.
 
     Args:
         path (Path): The revision file.
@@ -192,8 +268,21 @@ def _metadata_ddl(path: Path, module: ast.Module) -> Iterator[LayerFinding]:
     Yields:
         LayerFinding: One per reference.
     """
+    metadata, bases = _own_metadata(module)
     for node in ast.walk(module):
         if isinstance(node, ast.Attribute) and node.attr in METADATA_DDL:
+            owner = node.value
+            if (
+                _is_call_to(owner, frozenset({"MetaData"}))
+                or (isinstance(owner, ast.Name) and owner.id in metadata)
+                or (
+                    isinstance(owner, ast.Attribute)
+                    and owner.attr == "metadata"
+                    and isinstance(owner.value, ast.Name)
+                    and owner.value.id in bases
+                )
+            ):
+                continue
             verb = "creates" if node.attr == "create_all" else "drops"
             yield LayerFinding(
                 path=path,
@@ -210,37 +299,73 @@ def _metadata_ddl(path: Path, module: ast.Module) -> Iterator[LayerFinding]:
             )
 
 
-def _broken_links(revisions: dict[str, _Revision]) -> Iterator[LayerFinding]:
-    """Report the revisions whose parent no file defines (``MIG002``).
+def _links(revisions: dict[str, _Revision]) -> dict[str, tuple[str, ...]]:
+    """List what has to run before each revision.
 
     Args:
         revisions (dict[str, _Revision]): Every revision by id.
 
+    Returns:
+        dict[str, tuple[str, ...]]: For each id, its parents and its
+        dependencies, a label already turned into the revision it names.
+        What no file defines stays as it was written.
+    """
+    labelled = {
+        label: item.revision for item in revisions.values() for label in item.labels
+    }
+    return {
+        item.revision: (
+            *item.parents,
+            *(labelled.get(name, name) for name in item.dependencies),
+        )
+        for item in revisions.values()
+    }
+
+
+def _broken_links(
+    revisions: dict[str, _Revision], links: dict[str, tuple[str, ...]]
+) -> Iterator[LayerFinding]:
+    """Report the revisions that follow one no file defines (``MIG002``).
+
+    Args:
+        revisions (dict[str, _Revision]): Every revision by id.
+        links (dict[str, tuple[str, ...]]): What :func:`_links` returned.
+
     Yields:
-        LayerFinding: One per missing parent.
+        LayerFinding: One per missing parent or dependency.
     """
     for item in revisions.values():
-        for parent in item.parents:
-            if parent not in revisions:
-                yield LayerFinding(
-                    path=item.path,
-                    line=item.line,
-                    code="MIG002",
-                    subject=item.revision,
-                    message=(
-                        f"revision `{item.revision}` follows `{parent}`, which no "
-                        f"revision file defines, so neither it nor what comes "
-                        f"after it can be reached. Restore the file of `{parent}`, "
-                        f"or point `down_revision` at an existing revision."
-                    ),
+        for name in links[item.revision]:
+            if name in revisions:
+                continue
+            if name in item.parents:
+                message = (
+                    f"revision `{item.revision}` follows `{name}`, which no "
+                    f"revision file defines, so neither it nor what comes "
+                    f"after it can be reached. Restore the file of `{name}`, "
+                    f"or point `down_revision` at an existing revision."
                 )
+            else:
+                message = (
+                    f"the `depends_on` of revision `{item.revision}` names "
+                    f"`{name}`, which is neither the id nor a branch label of "
+                    f"any revision file, so Alembic cannot load the tree. "
+                    f"Restore that revision, or fix the `depends_on`."
+                )
+            yield LayerFinding(
+                path=item.path,
+                line=item.line,
+                code="MIG002",
+                subject=item.revision,
+                message=message,
+            )
 
 
-def _reachable(revisions: dict[str, _Revision]) -> set[str]:
+def _reachable(links: dict[str, tuple[str, ...]]) -> set[str]:
     """Collect the revisions that ``upgrade`` can get to from an empty database.
 
     Args:
-        revisions (dict[str, _Revision]): Every revision by id.
+        links (dict[str, tuple[str, ...]]): What :func:`_links` returned.
 
     Returns:
         set[str]: The ids whose whole ancestry exists and ends in a root.
@@ -249,38 +374,38 @@ def _reachable(revisions: dict[str, _Revision]) -> set[str]:
     grew = True
     while grew:
         found = {
-            item.revision
-            for item in revisions.values()
-            if item.revision not in reached and reached.issuperset(item.parents)
+            name
+            for name, before in links.items()
+            if name not in reached and reached.issuperset(before)
         }
         reached |= found
         grew = bool(found)
     return reached
 
 
-def _cycle(revisions: dict[str, _Revision], reached: set[str]) -> list[_Revision]:
-    """Find the revisions that follow each other in a circle.
+def _cycle(links: dict[str, tuple[str, ...]], reached: set[str]) -> list[str]:
+    """Find the revisions that wait for each other in a circle.
 
     Args:
-        revisions (dict[str, _Revision]): Every revision by id.
+        links (dict[str, tuple[str, ...]]): What :func:`_links` returned.
         reached (set[str]): What :func:`_reachable` returned.
 
     Returns:
-        list[_Revision]: The revisions of the cycle, empty without one. What
-        merely comes before a missing parent or after the cycle is left out.
+        list[str]: The ids in the cycle, empty without one. What merely comes
+        before a missing parent or after the cycle is left out.
     """
-    suspects = {name for name in revisions if name not in reached}
+    suspects = {name for name in links if name not in reached}
     shrank = True
     while shrank:
-        parents = {parent for name in suspects for parent in revisions[name].parents}
+        before = {name for suspect in suspects for name in links[suspect]}
         kept = {
             name
             for name in suspects
-            if name in parents and suspects.intersection(revisions[name].parents)
+            if name in before and suspects.intersection(links[name])
         }
         shrank = kept != suspects
         suspects = kept
-    return [revisions[name] for name in sorted(suspects)]
+    return sorted(suspects)
 
 
 def _several_heads(
@@ -372,7 +497,14 @@ def _read_revisions(
                     )
                 )
                 continue
-            revisions[own[0]] = _Revision(path, line, own[0], parents)
+            revisions[own[0]] = _Revision(
+                path,
+                line,
+                own[0],
+                parents,
+                _identifiers(values.get("depends_on")) or (),
+                _identifiers(values.get("branch_labels")) or (),
+            )
     return revisions, findings, complete
 
 
@@ -400,9 +532,10 @@ def _check_migrations(root: Path) -> Iterator[LayerFinding]:
     yield from findings
     if not complete:
         return
-    yield from _broken_links(revisions)
-    reached = _reachable(revisions)
-    cycle = _cycle(revisions, reached)
+    links = _links(revisions)
+    yield from _broken_links(revisions, links)
+    reached = _reachable(links)
+    cycle = [revisions[name] for name in _cycle(links, reached)]
     if cycle:
         names = ", ".join(f"`{item.revision}` ({item.path.name})" for item in cycle)
         yield LayerFinding(
@@ -412,7 +545,8 @@ def _check_migrations(root: Path) -> Iterator[LayerFinding]:
             subject=cycle[0].revision,
             message=(
                 f"revisions follow each other in a circle: {names}. None of them "
-                f"can be reached; one `down_revision` has to point outside."
+                f"can be reached; one `down_revision` or `depends_on` has to "
+                f"point outside."
             ),
         )
     heads = _several_heads(revisions, reached)

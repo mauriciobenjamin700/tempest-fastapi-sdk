@@ -15,6 +15,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
+from alembic.script.revision import DependencyCycleDetected
 from alembic.util import CommandError
 
 from tempest_fastapi_sdk.cli.layer_lint import RULES, LayerFinding, lint_layers
@@ -48,6 +49,7 @@ def revise(
     body: str = "pass",
     *,
     name: str | None = None,
+    extra: str = "",
 ) -> Path:
     """Write one revision file, the way Alembic's template does.
 
@@ -57,6 +59,7 @@ def revise(
         down (str | tuple[str, ...] | None): Its ``down_revision``.
         body (str): The body of ``upgrade``.
         name (str | None): The file name, when it is not the id.
+        extra (str): A module-level statement after ``down_revision``.
 
     Returns:
         Path: The file.
@@ -67,6 +70,7 @@ def revise(
             f"""\
             revision: str = "{revision}"
             down_revision: str | tuple[str, ...] | None = {down!r}
+            {extra}
 
 
             def upgrade() -> None:
@@ -244,6 +248,54 @@ class TestUnreachable:
         assert "`b1` (b1.py), `c1` (c1.py)" in finding.message
         assert "d1" not in finding.message
 
+    def test_a_missing_dependency(self, project: Path) -> None:
+        """Alembic does not even load the tree: ``KeyError: 'zzz'``."""
+        revise(project, "a1", None)
+        revise(project, "b1", "a1", extra='depends_on = "zzz"')
+
+        assert codes(project) == [("b1.py", "MIG002", "b1")]
+        (finding,) = lint_layers(project, rules={"MIG002"})
+        assert "`depends_on`" in finding.message
+        with pytest.raises(KeyError, match="zzz"):
+            heads(project)
+
+    def test_a_circle_through_a_dependency(self, project: Path) -> None:
+        """``a1`` waits for ``b1``, which comes after it."""
+        revise(project, "a1", None, extra='depends_on = ("b1",)')
+        revise(project, "b1", "a1")
+
+        (finding,) = lint_layers(project, rules={"MIG001", "MIG002"})
+
+        assert finding.code == "MIG002"
+        assert "`a1` (a1.py), `b1` (b1.py)" in finding.message
+        with pytest.raises(DependencyCycleDetected):
+            heads(project)
+
+    @pytest.mark.parametrize("target", ["a1", "core"])
+    def test_a_dependency_that_exists(self, project: Path, target: str) -> None:
+        """By id, or by the ``branch_labels`` of the revision it names."""
+        revise(project, "a1", None, extra='branch_labels = ("core",)')
+        revise(project, "b1", None, extra=f"depends_on = {target!r}")
+        revise(project, "c1", ("a1", "b1"))
+
+        assert codes(project) == []
+        assert heads(project) == ["c1"]
+
+    def test_a_dependency_does_not_join_two_heads(self, project: Path) -> None:
+        """``upgrade head`` still refuses to choose, so ``MIG001`` stays."""
+        revise(project, "a1", None)
+        revise(project, "b1", None, extra='depends_on = "a1"')
+
+        assert codes(project) == [(".", "MIG001", None)]
+        assert heads(project) == ["a1", "b1"]
+
+    def test_a_computed_dependency_is_left_alone(self, project: Path) -> None:
+        """The order of the revisions is still known without it."""
+        revise(project, "a1", None)
+        revise(project, "b1", "a1", extra="depends_on = previous()")
+
+        assert codes(project) == []
+
     def test_a_computed_parent_is_not_guessed(self, project: Path) -> None:
         """It says so, instead of reporting the graph around it as broken."""
         revise(project, "a1", None)
@@ -274,6 +326,44 @@ class TestMetadataDdl:
 
         assert found[:2] == ("a1.py", "MIG003")
         assert found[2] in body
+
+    @pytest.mark.parametrize(
+        ("extra", "body"),
+        [
+            ("meta = sa.MetaData()", "meta.create_all(op.get_bind())"),
+            ("meta: MetaData = MetaData()", "op.run_sync(meta.drop_all)"),
+            ("", "sa.MetaData().create_all(op.get_bind())"),
+            ("", "m = sa.MetaData(); m.create_all(op.get_bind())"),
+            ("Base = declarative_base()", "Base.metadata.create_all(op.get_bind())"),
+            ("class Base(DeclarativeBase): pass", "Base.metadata.create_all(bind)"),
+        ],
+    )
+    def test_tables_the_revision_itself_declares(
+        self, project: Path, extra: str, body: str
+    ) -> None:
+        """They are this revision's, frozen with it, not today's models."""
+        revise(project, "a1", None, body, extra=extra)
+
+        assert codes(project) == []
+
+    @pytest.mark.parametrize(
+        ("extra", "body"),
+        [
+            ("from src.db.models import meta", "meta.create_all(op.get_bind())"),
+            ("class Old(BaseModel): pass", "Old.metadata.create_all(op.get_bind())"),
+            (
+                "meta = sa.MetaData(); meta = BaseModel.metadata",
+                "meta.create_all(op.get_bind())",
+            ),
+        ],
+    )
+    def test_a_local_name_for_the_models(
+        self, project: Path, extra: str, body: str
+    ) -> None:
+        """Only a metadata built in the file is the file's own."""
+        revise(project, "a1", None, body, extra=extra)
+
+        assert [found[1] for found in codes(project)] == ["MIG003"]
 
     def test_a_declared_baseline_passes(self, project: Path) -> None:
         """The entry names the file; it goes stale once the baseline is fixed."""

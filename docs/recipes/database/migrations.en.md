@@ -248,8 +248,8 @@ alembic/versions/20261201_a1c4_baseline.py:6: MIG003 `create_all` creates the ta
 | Code | What it reports |
 | --- | --- |
 | `MIG001` | more than one head |
-| `MIG002` | a revision `upgrade` cannot reach: `down_revision` names a revision no file defines, two files share one id, or the revisions form a circle |
-| `MIG003` | `create_all` or `drop_all` inside a migration |
+| `MIG002` | a revision `upgrade` cannot reach: `down_revision` or `depends_on` names a revision no file defines, two files share one id, or the revisions form a circle |
+| `MIG003` | `create_all` or `drop_all` inside a migration, on the models' metadata. A `sa.MetaData()` declared in the revision itself passes |
 
 All three are errors. If your project only runs `pytest`, call the same check from a
 test:
