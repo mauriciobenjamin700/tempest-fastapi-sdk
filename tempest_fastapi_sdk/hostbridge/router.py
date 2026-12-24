@@ -34,6 +34,7 @@ from fastapi import APIRouter, Query
 
 from tempest_fastapi_sdk.api.error_docs import error_responses
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
+from tempest_fastapi_sdk.core.url_redaction import register_credential_query_keys
 from tempest_fastapi_sdk.exceptions import ForbiddenException, UnauthorizedException
 from tempest_fastapi_sdk.hostbridge.protocol import HostBridgeProtocol
 from tempest_fastapi_sdk.hostbridge.schemas import (
@@ -68,6 +69,11 @@ def make_hostbridge_router(
     docs_locale: str | None = None,
 ) -> APIRouter:
     """Build a router over a configured host bridge.
+
+    ``GET <prefix>/files/pdf`` takes the document's ``password`` in the query
+    string; the name is registered with
+    :func:`~tempest_fastapi_sdk.core.register_credential_query_keys`, so the
+    diagnostics the SDK writes hide its value.
 
     Args:
         bridge (HostBridgeProtocol): The configured bridge every route
@@ -106,6 +112,7 @@ def make_hostbridge_router(
             "run commands and power the machine off."
         )
 
+    register_credential_query_keys("password")
     route_docs: RouteDocs = RouteDocs(docs_locale)
     router = APIRouter(
         prefix=prefix,

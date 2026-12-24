@@ -6,7 +6,8 @@ the exception handlers logged ``request.url.path`` into ``error.log`` and
 ``500.log``, ``SlowRequestSample.path`` and the ``LatencyMiddleware`` exemplar
 (persisted by ``RedisLatencyStore`` and ``LatencyRollup``) copied the raw
 path, and nothing hid the OAuth callback ``code`` / ``state`` pair, which is
-enough to replay a refused callback.
+enough to replay a refused callback. The SSE ``?ticket=`` and any parameter
+name the application chose for a credential stayed in clear until #1244.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ import logging
 import fakeredis
 import httpx
 import pytest
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from tempest_fastapi_sdk import NotFoundException, register_exception_handlers
@@ -26,9 +27,13 @@ from tempest_fastapi_sdk.api import (
     LatencyMiddleware,
     SlowRequestMiddleware,
     SlowRequestSample,
+    make_bearer_token_dependency,
 )
 from tempest_fastapi_sdk.core import REDACTED
+from tempest_fastapi_sdk.exceptions import UnauthorizedException
 from tempest_fastapi_sdk.metrics import RecordingSink, RedisLatencyStore
+from tempest_fastapi_sdk.sse import SSEBroker, make_sse_router
+from tempest_fastapi_sdk.utils import JWTUtils
 
 TOKEN: str = "LIVERESETTOKEN0123456789"
 """A dummy password-reset token that must never be written anywhere."""
@@ -282,3 +287,68 @@ class TestOAuthCallbackAccessLog:
         [record] = [r for r in caplog.records if r.name == "tempest.access.oauth"]
         assert record.http_query == (f"code={REDACTED}&state={REDACTED}&scope=email")
         assert not _leaks(caplog.records, OAUTH_CODE, OAUTH_STATE)
+
+
+async def _refuse_user() -> object:
+    """Stand in for the ticket route's user dependency.
+
+    Returns:
+        object: Never; the routes under test do not reach it.
+
+    Raises:
+        UnauthorizedException: Always.
+    """
+    raise UnauthorizedException(message="no session")
+
+
+class TestQueryCredentials:
+    """The credentials the SDK's routes read from the query string (#1244)."""
+
+    @pytest.mark.parametrize(
+        ("url", "logged"),
+        [
+            (
+                "/sse/stream?ticket=SEGREDO&code=OAUTHCODE",
+                f"ticket={REDACTED}&code={REDACTED}",
+            ),
+            ("/live/stream?bilhete=SEGREDO&v=1", f"bilhete={REDACTED}&v=1"),
+            ("/export?jwt=SEGREDO", f"jwt={REDACTED}"),
+        ],
+    )
+    async def test_access_log_hides_them(
+        self,
+        caplog: pytest.LogCaptureFixture,
+        url: str,
+        logged: str,
+    ) -> None:
+        tokens = JWTUtils(secret="x" * 40)
+        app = FastAPI()
+        register_exception_handlers(app)
+        app.include_router(
+            make_sse_router(SSEBroker(), tokens=tokens, current_user=_refuse_user)
+        )
+        app.include_router(
+            make_sse_router(
+                SSEBroker(),
+                tokens=tokens,
+                current_user=_refuse_user,
+                prefix="/live",
+                ticket_param="bilhete",
+            )
+        )
+
+        @app.get(
+            "/export",
+            dependencies=[
+                Depends(make_bearer_token_dependency(tokens, query_param="jwt"))
+            ],
+        )
+        async def export() -> dict[str, str]:
+            return {}
+
+        app.add_middleware(AccessLogMiddleware, logger_name="tempest.access.query")
+        with caplog.at_level(logging.INFO):
+            assert await _get(app, url) == 401
+        [record] = [r for r in caplog.records if r.name == "tempest.access.query"]
+        assert record.http_query == logged
+        assert not _leaks(caplog.records, "SEGREDO", "OAUTHCODE")
