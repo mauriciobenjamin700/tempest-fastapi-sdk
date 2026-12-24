@@ -240,6 +240,9 @@ class TestPostgresLive(_SharedAssertions):
     def postgres_url(self) -> Iterator[str]:
         """Start a Postgres container and yield its URL.
 
+        The server is asked over TCP: the image runs a temporary one on the
+        socket while it creates the database, and then restarts it.
+
         Yields:
             str: An async SQLAlchemy URL for the container.
         """
@@ -273,7 +276,10 @@ class TestPostgresLive(_SharedAssertions):
         try:
             for _ in range(60):
                 ready = subprocess.run(
-                    ["docker", "exec", self.CONTAINER, "pg_isready", "-U", "postgres"],
+                    [
+                        *("docker", "exec", self.CONTAINER),
+                        *("pg_isready", "-h", "127.0.0.1", "-U", "postgres"),
+                    ],
                     capture_output=True,
                 )
                 if ready.returncode == 0:
