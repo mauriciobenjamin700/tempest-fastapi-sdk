@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`BodySizeLimitMiddleware` com teto por rota e mensagem do serviço** (#1221). `overrides: Mapping[str, int]` dá a um prefixo de path um teto próprio, maior ou menor: o prefixo mais longo vence, `0` tira o teto daquele prefixo e `exclude_paths` vence o `overrides`. `error_message=` e `error_code=` trocam `detail` e `code` do `413`, como no `RateLimitMiddleware`. O `details.max_bytes` traz o teto que recusou o request. Sem os parâmetros novos nada muda.
+
 ## [1.9.0] — 2026-12-23
 
 ### Added

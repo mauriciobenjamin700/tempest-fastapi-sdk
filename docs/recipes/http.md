@@ -15,7 +15,7 @@ Você vai montar aqui a superfície HTTP inteira de um serviço a partir dos pri
 - **Dependências JWT / bearer / role / permission** — controle de rota por token e por papel.
 - **`RateLimitMiddleware`** — janela deslizante, chave por IP/usuário/tenant, store em memória ou Redis.
 - **`make_rate_limit_dependency`** — o mesmo limite em uma rota só, com chave que pode ler o corpo (`key_by_body_field`).
-- **`BodySizeLimitMiddleware`** — teto de bytes no corpo do request, com 413 antes de qualquer parse.
+- **`BodySizeLimitMiddleware`** — teto de bytes no corpo do request, geral e por rota (`overrides`), com 413 antes de qualquer parse.
 - **`SlowRequestMiddleware`** — chama um callback com um `SlowRequestSample` (rota, status, duração, camadas, queries, atributos) para todo request acima de um limite.
 - **`WebhookSignatureVerifier` / `RSAWebhookSignatureVerifier`** — validação de webhooks assinados (HMAC ou RSA).
 - **`build_pagination_link_header`** — header `Link` RFC 8288 no estilo GitHub.

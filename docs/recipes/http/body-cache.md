@@ -23,8 +23,9 @@ app: FastAPI = FastAPI()
 
 app.add_middleware(
     BodySizeLimitMiddleware,
-    max_bytes=2 * 1024 * 1024,             # 2 MiB pra qualquer request
-    exclude_paths=("/api/files/upload",),  # rota de upload tem limite próprio
+    max_bytes=2 * 1024 * 1024,                           # 2 MiB pra qualquer request
+    overrides={"/api/files/upload": 200 * 1024 * 1024},  # 200 MiB só no upload
+    error_message="Arquivo maior que o permitido.",
 )
 ```
 
@@ -35,9 +36,25 @@ São **duas** checagens:
 2. **Streaming** — em upload `chunked` (sem `Content-Length`), o middleware
    conta os bytes das mensagens `http.request` e aborta ao cruzar o teto.
 
-A resposta é o envelope canônico do SDK:
-`{"detail": "Request body too large.", "code": "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": 1048576}}`
-com HTTP 413.
+A resposta é o envelope canônico do SDK, com HTTP 413 e o teto que recusou o
+request:
+`{"detail": "Arquivo maior que o permitido.", "code": "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": 2097152}}`.
+`error_message=` e `error_code=` trocam os dois primeiros campos; sem eles, o
+`detail` é `"Request body too large."`.
+
+### Um teto por rota (`overrides`)
+
+Use `overrides` *(v1.10.0+)* quando uma rota precisa de um teto **diferente**,
+maior ou menor. Cada chave é um prefixo de path e o valor é o teto em bytes:
+
+- o prefixo mais longo que casa vence, em qualquer ordem;
+- `0` tira o teto daquele prefixo, como `max_bytes=0` tira o geral. Com
+  `max_bytes=0`, só os `overrides` valem;
+- path em `exclude_paths` fica sem teto mesmo que um `overrides` case com ele.
+
+Isentar a rota de upload com `exclude_paths` a deixa **sem teto nenhum** aqui.
+Prefira `overrides`; `exclude_paths` serve para a rota que aplica o próprio
+limite.
 
 No caso do streaming (e do `Content-Length` mentiroso, que cai na mesma
 contagem), o middleware responde `413` e entrega `http.disconnect` à app, então

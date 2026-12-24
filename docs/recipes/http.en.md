@@ -15,7 +15,7 @@ Here you assemble a service's entire HTTP surface from the primitives `tempest_f
 - **JWT / bearer / role / permission dependencies** — gate routes by token and by role.
 - **`RateLimitMiddleware`** — sliding window, key by IP/user/tenant, memory or Redis store.
 - **`make_rate_limit_dependency`** — the same limit on one route, with a key that can read the body (`key_by_body_field`).
-- **`BodySizeLimitMiddleware`** — hard cap on the request body, answering 413 before any parsing.
+- **`BodySizeLimitMiddleware`** — hard cap on the request body, general and per route (`overrides`), answering 413 before any parsing.
 - **`SlowRequestMiddleware`** — calls a callback with a `SlowRequestSample` (route, status, duration, layers, queries, attributes) for every request over a limit.
 - **`WebhookSignatureVerifier` / `RSAWebhookSignatureVerifier`** — validate signed webhooks (HMAC or RSA).
 - **`build_pagination_link_header`** — GitHub-style RFC 8288 `Link` header.

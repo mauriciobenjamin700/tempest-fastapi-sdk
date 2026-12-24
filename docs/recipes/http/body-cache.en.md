@@ -23,8 +23,9 @@ app: FastAPI = FastAPI()
 
 app.add_middleware(
     BodySizeLimitMiddleware,
-    max_bytes=2 * 1024 * 1024,             # 2 MiB for any request
-    exclude_paths=("/api/files/upload",),  # the upload route caps itself
+    max_bytes=2 * 1024 * 1024,                           # 2 MiB for any request
+    overrides={"/api/files/upload": 200 * 1024 * 1024},  # 200 MiB for uploads only
+    error_message="File larger than allowed.",
 )
 ```
 
@@ -37,9 +38,25 @@ There are **two** checks:
    counts the bytes of the `http.request` messages and aborts once the cap is
    crossed.
 
-The response is the SDK's canonical envelope:
-`{"detail": "Request body too large.", "code": "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": 1048576}}`
-with HTTP 413.
+The response is the SDK's canonical envelope, with HTTP 413 and the cap that
+refused the request:
+`{"detail": "File larger than allowed.", "code": "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": 2097152}}`.
+`error_message=` and `error_code=` replace the first two fields; without them,
+`detail` is `"Request body too large."`.
+
+### One cap per route (`overrides`)
+
+Use `overrides` *(v1.10.0+)* when a route needs a **different** cap, higher or
+lower. Each key is a path prefix and the value is the cap in bytes:
+
+- the longest matching prefix wins, in any order;
+- `0` lifts the cap of that prefix, as `max_bytes=0` lifts the general one. With
+  `max_bytes=0`, only the `overrides` apply;
+- a path in `exclude_paths` has no cap even when an `overrides` entry matches it.
+
+Exempting the upload route with `exclude_paths` leaves it with **no cap at all**
+here. Prefer `overrides`; `exclude_paths` is for the route that enforces its own
+limit.
 
 In the streaming case (and with a lying `Content-Length`, which falls into the
 same count), the middleware answers `413` and hands `http.disconnect` to the
