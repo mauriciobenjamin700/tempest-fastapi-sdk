@@ -6837,6 +6837,9 @@ local = [
     { name = "torch" },
     { name = "transformers" },
 ]
+mcp = [
+    { name = "fastmcp" },
+]
 ollama = [
     { name = "httpx" },
 ]
@@ -7045,7 +7048,7 @@ faces = [
     { name = "pillow" },
 ]
 fastmcp = [
-    { name = "fastmcp" },
+    { name = "tempest-agents", extra = ["mcp"] },
 ]
 firebase = [
     { name = "firebase-admin" },
@@ -7336,7 +7339,6 @@ requires-dist = [
     { name = "email-validator", marker = "extra == 'all'", specifier = ">=2.3.0" },
     { name = "email-validator", marker = "extra == 'email'", specifier = ">=2.3.0" },
     { name = "fastapi", specifier = ">=0.166.0" },
-    { name = "fastmcp", marker = "extra == 'fastmcp'", specifier = ">=4.1.0" },
     { name = "faststream", extras = ["kafka"], marker = "extra == 'queue-kafka'", specifier = ">=0.7.5" },
     { name = "faststream", extras = ["nats"], marker = "extra == 'queue-nats'", specifier = ">=0.7.5" },
     { name = "faststream", extras = ["rabbit"], marker = "extra == 'queue'", specifier = ">=0.7.5" },
@@ -7441,6 +7443,7 @@ requires-dist = [
     { name = "tempest-agents", extras = ["hub"], marker = "extra == 'genai-hub'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
     { name = "tempest-agents", extras = ["image"], marker = "extra == 'genai-image'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
     { name = "tempest-agents", extras = ["local"], marker = "extra == 'genai'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
+    { name = "tempest-agents", extras = ["mcp"], marker = "extra == 'fastmcp'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
     { name = "tempest-agents", extras = ["ollama"], marker = "extra == 'genai-ollama'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
     { name = "tempest-agents", extras = ["onnx"], marker = "extra == 'genai-onnx'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },
     { name = "tempest-agents", extras = ["quant"], marker = "extra == 'genai-quant'", git = "https://github.com/mauriciobenjamin700/tempest-agents?branch=main" },

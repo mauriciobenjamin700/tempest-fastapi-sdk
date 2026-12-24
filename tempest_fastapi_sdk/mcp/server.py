@@ -342,7 +342,7 @@ def add_agent_tools(
         ImportError: When the ``[fastmcp]`` extra is not installed.
     """
     require_fastmcp()
-    from tempest_fastapi_sdk.mcp._agent_tool import AgentToolAdapter
+    from tempest_agents.mcp import AgentToolAdapter
 
     return [
         server.add_tool(AgentToolAdapter.wrap(tool, timeout=timeout)) for tool in tools

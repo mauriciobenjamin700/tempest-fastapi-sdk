@@ -172,8 +172,9 @@ fastmcp = [
     # add_fastapi_routes hands model-chosen arguments to exactly that code
     # path. fastmcp 4 brings its own HTTP stack (httpx2) and requires
     # starlette>=1.0.1, which is why it is an opt-in extra, imported lazily,
-    # and stays out of [all].
-    "fastmcp>=4.1.0",
+    # and stays out of [all]. The declaration, `fastmcp>=4.1.0`, lives in
+    # tempest-agents[mcp], next to the client that uses it.
+    "tempest-agents[mcp]>=0.3.0",
 ]
 pdf = [
     "tempest-common[pdf]>=0.6.0",

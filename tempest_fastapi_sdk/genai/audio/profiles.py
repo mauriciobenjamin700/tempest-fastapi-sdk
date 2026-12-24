@@ -14,11 +14,14 @@ Two refusals are deliberate and cannot be configured away:
 * **A profile from another model is never compared.** Similarity between
   vectors from different models is a number with no meaning, and a
   meaningless number that looks like a score is worse than an error.
+
+``VoiceMatch``, ``pack_embedding`` and ``unpack_embedding`` come from
+:mod:`tempest_agents.genai.audio.voiceprint` since #1243; this module keeps
+serving them, the very same objects, next to the SQLAlchemy service.
 """
 
 from __future__ import annotations
 
-import struct
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -31,7 +34,11 @@ from tempest_fastapi_sdk.genai.audio.voiceprint import (
     VoiceEmbedder,
     cosine_similarity,
 )
-from tempest_fastapi_sdk.schemas.base import BaseSchema
+from tempest_fastapi_sdk.genai.audio.voiceprint import VoiceMatch as VoiceMatch
+from tempest_fastapi_sdk.genai.audio.voiceprint import pack_embedding as pack_embedding
+from tempest_fastapi_sdk.genai.audio.voiceprint import (
+    unpack_embedding as unpack_embedding,
+)
 from tempest_fastapi_sdk.utils.datetime import utcnow
 
 if TYPE_CHECKING:
@@ -56,61 +63,6 @@ class ConsentRequired(ValidationException):
 
     code: str = "VOICE_CONSENT_REQUIRED"
     message: str = "Voice enrolment requires recorded consent"
-
-
-class VoiceMatch(BaseSchema):
-    """A voice matched against an enrolled profile.
-
-    Attributes:
-        profile_id (UUID): The profile that matched.
-        user_id (UUID): Who it belongs to.
-        similarity (float): Cosine similarity, ``0..1`` in practice.
-        label (str | None): The profile's label.
-    """
-
-    profile_id: UUID
-    user_id: UUID
-    similarity: float
-    label: str | None = None
-
-
-def pack_embedding(embedding: list[float]) -> bytes:
-    """Serialize a voiceprint for storage.
-
-    Little-endian float32, fixed by this function rather than by the
-    platform: a profile written on one architecture has to be readable on
-    another, and ``struct`` without an explicit byte order is not.
-
-    Args:
-        embedding (list[float]): The vector.
-
-    Returns:
-        bytes: The packed vector.
-    """
-    return struct.pack(f"<{len(embedding)}f", *embedding)
-
-
-def unpack_embedding(payload: bytes, dimensions: int) -> list[float]:
-    """Read a stored voiceprint back.
-
-    Args:
-        payload (bytes): The packed vector.
-        dimensions (int): How many values it should hold.
-
-    Returns:
-        list[float]: The vector.
-
-    Raises:
-        ValueError: When the byte length does not match ``dimensions`` —
-            a truncated or foreign row, which must not be compared.
-    """
-    expected = dimensions * 4
-    if len(payload) != expected:
-        raise ValueError(
-            f"stored embedding is {len(payload)} bytes, expected {expected} "
-            f"for {dimensions} dimensions",
-        )
-    return list(struct.unpack(f"<{dimensions}f", payload))
 
 
 class VoiceProfileService:
