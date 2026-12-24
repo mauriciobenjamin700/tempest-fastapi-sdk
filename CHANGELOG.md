@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Token malformado do FCM sai da base** (#1192). O FCM responde `InvalidArgumentError` para token malformado e para payload inválido, então o `FCMTransport` nunca podava, e o token ruim custava uma tentativa por envio para sempre. Agora a resposta com a frase "The registration token is not a valid FCM registration token" vira `PushDeviceGoneError`; qualquer outro `InvalidArgumentError` mantém o dispositivo, inclusive o que só traz `fieldViolations` em `message.token`. Teste: `tests/push/test_results.py` (`TestFcmOutcomes::test_refusals`).
+- **Select obrigatório do admin abre sem opção escolhida**: na criação e na edição em massa, a primeira opção já vinha marcada, e quem esquecia o campo a gravava sem aviso. Agora abre vazio, e o `required` do navegador barra o envio. A edição de uma linha não muda. Teste: `tests/admin/test_choices.py`.
 
 ## [1.9.0] — 2026-12-23
 

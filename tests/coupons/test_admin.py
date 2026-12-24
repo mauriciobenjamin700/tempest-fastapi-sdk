@@ -79,11 +79,15 @@ async def _coupon(db: AsyncDatabaseManager) -> Any:
         return await session.scalar(select(Coupon))
 
 
-@pytest.mark.parametrize("kind", ["PERCENT", "percentual"])
+@pytest.mark.parametrize("kind", ["PERCENT", "percentual", ""])
 async def test_the_kind_is_picked_from_a_list(
     db: AsyncDatabaseManager, kind: str
 ) -> None:
-    """A typed ``PERCENT`` made 50% off take 50.00 off."""
+    """A typed ``PERCENT`` made 50% off take 50.00 off.
+
+    The list opens on no kind: with the first one already chosen, whoever
+    forgets the field makes the same mistake.
+    """
     (user_id,) = await add_users(db)
     async with _panel(db) as client:
         page = await client.get(f"{PAGES}/new")
@@ -91,10 +95,9 @@ async def test_the_kind_is_picked_from_a_list(
             r'<select[^>]*name="discount_kind".*?</select>', page.text, re.DOTALL
         )
         assert select_box is not None
-        assert set(re.findall(r'value="(\w+)"', select_box.group(0))) == {
-            "percent",
-            "fixed",
-        }
+        options = re.findall(r'<option value="(\w*)"', select_box.group(0))
+        assert options == ["", "fixed", "percent"]
+        assert "required" in select_box.group(0)
         form = {
             "csrf_token": admin_csrf_token(page.text),
             "code": "half",
