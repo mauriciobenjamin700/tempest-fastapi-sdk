@@ -21,6 +21,7 @@ import asyncio
 import logging
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
+from enum import Enum
 from typing import Any, Final
 from uuid import UUID
 
@@ -315,6 +316,7 @@ class NotificationDeliveryLog:
             source (Mapping[str, JsonValue] | None): What triggered it.
         """
         shared = dict(source) if source is not None else None
+        code = str(reason.value) if isinstance(reason, Enum) else reason
         await self._append(
             [
                 {
@@ -322,7 +324,7 @@ class NotificationDeliveryLog:
                     "channel": channel[:CHANNEL_MAX_LENGTH],
                     "kind": _cut(kind, KIND_MAX_LENGTH),
                     "outcome": DeliveryOutcomeEnum.SKIPPED.value,
-                    "error_code": _cut(str(reason), ERROR_CODE_MAX_LENGTH),
+                    "error_code": _cut(code, ERROR_CODE_MAX_LENGTH),
                     "source": shared,
                 }
                 for user_id in user_ids

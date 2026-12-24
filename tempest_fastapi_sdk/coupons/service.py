@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 from collections.abc import Awaitable, Mapping
 from datetime import datetime
+from enum import Enum
 from typing import TYPE_CHECKING, Any, Generic, Protocol
 from uuid import UUID
 
@@ -514,7 +515,7 @@ class CouponService(Generic[CouponModelT]):
         if self._rule is not None:
             refused = await self._rule(self._session, coupon, purchase)
             if refused is not None:
-                return str(refused), 0
+                return refused.value if isinstance(refused, Enum) else refused, 0
         return None, discount
 
     async def _used_by(self, coupon_id: UUID, user_id: UserId) -> int:

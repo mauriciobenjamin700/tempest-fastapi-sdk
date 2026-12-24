@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
+from enum import Enum
 from typing import Any
 from uuid import UUID
 
@@ -220,6 +221,24 @@ class TestOwnTransaction:
 
 
 class TestSkippedInBatch:
+    async def test_a_reason_of_the_projects_own_enum_is_its_value(
+        self, db: AsyncDatabaseManager
+    ) -> None:
+        """``str()`` of a ``(str, Enum)`` member is ``Class.MEMBER``."""
+
+        class _Reason(str, Enum):  # noqa: UP042
+            """How a service of ours declares its reasons."""
+
+            QUIET = "QUIET_HOURS"
+
+        (user_id,) = await add_users(db, None)
+        await NotificationDeliveryLog(db, Delivery).record_skipped(
+            [user_id], channel="push", reason=_Reason.QUIET
+        )
+
+        async with db.get_session_context() as session:
+            assert await session.scalar(select(Delivery.error_code)) == "QUIET_HOURS"
+
     async def test_one_insert_for_the_whole_campaign(
         self, db: AsyncDatabaseManager
     ) -> None:

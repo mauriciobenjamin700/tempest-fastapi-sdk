@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from enum import Enum
 from typing import Any
 from uuid import uuid4
 
@@ -153,6 +154,29 @@ class TestEvaluate:
             )
         assert monthly.rejection == raised.value.details["rejection"] == "OUT_OF_SCOPE"
         assert annual.rejection is None
+
+    async def test_a_reason_of_the_projects_own_enum_is_its_value(
+        self, db: AsyncDatabaseManager
+    ) -> None:
+        """``str()`` of a ``(str, Enum)`` member is ``Class.MEMBER``."""
+
+        class _Refusal(str, Enum):  # noqa: UP042
+            """How a service of ours declares its reasons."""
+
+            BLOCKED = "BUYER_BLOCKED"
+
+        async def refuse(
+            session: AsyncSession, coupon: Coupon, purchase: CouponPurchase, /
+        ) -> str | None:
+            return _Refusal.BLOCKED
+
+        (user_id,) = await add_users(db)
+        await add_coupon(db)
+        async with db.get_session_context() as session:
+            quote = await service_for(session, rule=refuse).evaluate(
+                "TEN", user_id=user_id, amount_cents=5000
+            )
+        assert quote.rejection == "BUYER_BLOCKED"
 
     async def test_a_first_purchase_rule_ignores_the_order_being_paid(
         self, db: AsyncDatabaseManager
