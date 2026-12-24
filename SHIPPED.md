@@ -6693,3 +6693,20 @@ de observabilidade mora em `admin/_observability_texts.py`. Fora do escopo:
 histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
 `tests/api/test_latency_router.py` (`TestDiscoveredDependencies`). Receitas:
 `docs/recipes/admin/observability.md`, `docs/recipes/latency-store.md`.
+
+## Auth: fluxos excluídos, logout de todos os dispositivos, visitante e última atividade (#1198, #1246, #1206, #1202)
+
+`auth/flows.py` (`AuthFlowEnum`) nomeia os grupos de rotas do `make_auth_router`;
+`exclude=` tira grupos inteiros da aplicação e do OpenAPI, e toda rota nova do
+router precisa entrar num fluxo ou no núcleo (o primeiro teste de
+`tests/auth/test_flow_exclusion.py` cobra). O logout por cookie aceita
+`{"all_sessions": true}` (`CookieLogoutSchema`).
+`current_user_dependency(optional=True)` devolve `None` só sem token; a tabela
+dos três modos está em `docs/recipes/auth-flow/current-user.md`.
+`track_activity=` + `LastActiveMixin` gravam `last_active_at` por
+`auth/_activity.py`, antes de a sessão da request carregar o usuário: medido, a
+escrita depois disso derruba a escrita da própria request no SQLite. Fora do
+escopo: rastrear as rotas do próprio `make_auth_router` e `exclude=` no
+`make_auth_pages_router`. Testes: `tests/auth/test_flow_exclusion.py`,
+`tests/auth/test_cookie_logout_all_sessions.py`,
+`tests/auth/test_optional_current_user.py`, `tests/auth/test_track_activity.py`.
