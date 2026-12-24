@@ -6694,6 +6694,18 @@ histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
 `tests/api/test_latency_router.py` (`TestDiscoveredDependencies`). Receitas:
 `docs/recipes/admin/observability.md`, `docs/recipes/latency-store.md`.
 
+## Clientes de `integrations` sem framework no import (#1233)
+
+Importar um cliente, um adapter ou o contrato de `integrations` não carrega
+FastAPI, Starlette, SQLAlchemy nem Alembic. Os `__init__` que alcançam webhook,
+router ou tabela são lazy (PEP 562), e o cliente importa a exceção do SDK na
+hora do `raise` (#1254, de @Alberto7131). O evento verificado do webhook mora em
+`payment/{openpix,mercado_pago}/_webhook_event.py` e a dependency de entrega do
+Mercado Pago em `payment/adapters/_mercado_pago_delivery.py`. Onze módulos
+continuam precisando do framework (dependency, router, tabela), listados em
+`EDGE_MODULES`. É o primeiro passo da extração para o `tempest-integrations`
+(#1237). Teste: `tests/test_integrations_framework_free_guard.py`.
+
 ## Auth: fluxos excluídos, logout de todos os dispositivos, visitante e última atividade (#1198, #1246, #1206, #1202)
 
 `auth/flows.py` (`AuthFlowEnum`) nomeia os grupos de rotas do `make_auth_router`;

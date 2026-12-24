@@ -30,10 +30,6 @@ from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 import httpx
 
 from tempest_fastapi_sdk.core.redaction import RedactionPolicy
-from tempest_fastapi_sdk.exceptions.integration import (
-    GoogleDriveAuthRevokedException,
-    GoogleDriveException,
-)
 
 GOOGLE_TOKEN_URI: str = "https://oauth2.googleapis.com/token"
 """Google's OAuth 2.0 token endpoint, the ``token_uri`` of a service-account file."""
@@ -409,6 +405,8 @@ class ServiceAccountTokenProvider:
         except NotImplementedError as exc:
             raise ImportError(GOOGLE_DRIVE_EXTRA_HINT) from exc
         except (jwt.InvalidKeyError, ValueError, TypeError):
+            from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+
             raise GoogleDriveException(
                 upstream_status=None,
                 reason="invalid_private_key",
@@ -443,6 +441,8 @@ class ServiceAccountTokenProvider:
                 headers={"Accept": "application/json"},
             )
         except httpx.TransportError as exc:
+            from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+
             _logger.warning("Google token endpoint unreachable: %s", type(exc).__name__)
             raise GoogleDriveException(
                 upstream_status=None,
@@ -455,6 +455,8 @@ class ServiceAccountTokenProvider:
         except ValueError:
             body = None
         if response.status_code != 200:
+            from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+
             reason: str | None = None
             description = ""
             if isinstance(body, dict):
@@ -476,6 +478,8 @@ class ServiceAccountTokenProvider:
         token = body.get("access_token") if isinstance(body, dict) else None
         expires_in = body.get("expires_in") if isinstance(body, dict) else None
         if not isinstance(token, str) or not token:
+            from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+
             raise GoogleDriveException(
                 upstream_status=response.status_code,
                 reason="no_access_token",
@@ -628,6 +632,8 @@ class OAuthRefreshTokenProvider:
                 headers={"Accept": "application/json"},
             )
         except httpx.TransportError as exc:
+            from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+
             _logger.warning("Google token endpoint unreachable: %s", type(exc).__name__)
             raise GoogleDriveException(
                 upstream_status=None,
@@ -635,6 +641,11 @@ class OAuthRefreshTokenProvider:
                 message="Could not reach Google's token endpoint.",
             ) from exc
         if response.status_code != 200:
+            from tempest_fastapi_sdk.exceptions.integration import (
+                GoogleDriveAuthRevokedException,
+                GoogleDriveException,
+            )
+
             reason, message = _parse_token_error(
                 response,
                 summary_prefix="Google refused the OAuth refresh token",
@@ -666,6 +677,8 @@ class OAuthRefreshTokenProvider:
         token = body.get("access_token") if isinstance(body, dict) else None
         expires_in = body.get("expires_in") if isinstance(body, dict) else None
         if not isinstance(token, str) or not token:
+            from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+
             raise GoogleDriveException(
                 upstream_status=response.status_code,
                 reason="no_access_token",
