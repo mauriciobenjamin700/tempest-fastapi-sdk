@@ -50,13 +50,14 @@ def _layer_of(module: str, name: str | None, root: Path) -> str | None:
     Returns:
         str | None: The first layer in the path, so that
         ``src.services.api.client`` is a service; ``None`` for a module of
-        another package (``tempest_fastapi_sdk.api``) or of no layer.
+        another package (``tempest_fastapi_sdk.api``) or of no layer
+        (``src.utils.api``: only the ``api`` below the source root is one).
     """
     parts = module.split(".")
     if not (root / parts[0]).is_dir():
         return None
-    for part in parts:
-        if part in _LAYER_SEGMENTS:
+    for depth, part in enumerate(parts):
+        if part in _LAYER_SEGMENTS and (part != API_PACKAGE or depth == 1):
             return part
     if name is None or (len(parts) > 1 and parts[-1] != DB_PACKAGE):
         return None

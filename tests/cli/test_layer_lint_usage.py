@@ -151,6 +151,7 @@ class TestSkippedLayer:
                 "from tempest_fastapi_sdk.api import EndpointDoc",
             ),
             ("src/services/orders/order.py", "from src.services.api import client"),
+            ("src/services/orders/order.py", "from src.utils.api import client"),
             (
                 "src/api/dependencies/orders.py",
                 "from src.db.repositories import OrderRepository",
