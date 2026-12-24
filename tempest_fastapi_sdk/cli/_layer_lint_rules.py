@@ -47,6 +47,7 @@ BASE_REPOSITORY_METHODS: frozenset[str] = frozenset(
         "changes_since",
         "commit",
         "count",
+        "count_by",
         "cursor_paginate",
         "delete",
         "delete_audited",
@@ -240,6 +241,134 @@ TESTS_DIR: str = "tests"
 """The suite directory, beside the source root, that ``STR*`` also reads."""
 
 
+API_PACKAGE: str = "api"
+"""Package that holds the routers and their providers (``src/api``)."""
+
+
+DB_PACKAGE: str = "db"
+"""Package that may re-export the repositories (``from src.db import ...``)."""
+
+
+SKIPPED_LAYERS: dict[str, frozenset[str]] = {
+    ROUTERS_DIR: frozenset({REPOSITORIES_DIR}),
+    CONTROLLERS_DIR: frozenset({REPOSITORIES_DIR}),
+    SERVICES_DIR: frozenset({CONTROLLERS_DIR, API_PACKAGE, ROUTERS_DIR}),
+}
+"""Per layer, the layers ``LAY004`` does not let it import."""
+
+
+RAISING_LOOKUPS: frozenset[str] = frozenset({"get", "get_by_id"})
+"""``BaseRepository`` lookups that raise instead of returning ``None``."""
+
+
+REPOSITORY_ALIASES: tuple[str, ...] = ("repository", "repo")
+"""What the name of a variable holding a repository ends in (``REPO003``)."""
+
+
+NULLABLE_NAMES: frozenset[str] = frozenset({"Any", "Optional"})
+"""Names that let an annotation admit ``None`` without writing it."""
+
+
+PAGE_COUNT_KEY: str = "pages"
+"""Field of the page envelope that ``REPO004`` looks for."""
+
+
+PAGE_TOTAL_KEY: str = "total"
+"""Field that, with one of :data:`PAGE_POSITION_KEYS`, makes the envelope."""
+
+
+PAGE_POSITION_KEYS: frozenset[str] = frozenset({"page", "page_size"})
+"""Fields that say which page it is. A document has ``pages`` and ``size``."""
+
+
+PAGE_DIVISIONS: frozenset[str] = frozenset({"ceil", "divmod"})
+"""Functions that, like ``/`` and ``//``, tell a page count is computed."""
+
+
+PAGE_QUERY_METHODS: frozenset[str] = frozenset({"limit", "order_by", "select"})
+"""What the chain of an ``.offset(...)`` has when it pages a SQL query."""
+
+
+QUERY_TYPE: str = "Select"
+"""SQLAlchemy's class of a query, as an annotation names it."""
+
+
+HTTP_EXCEPTION: str = "HTTPException"
+"""The class ``SEC001`` does not let a project build."""
+
+
+HTTP_EXCEPTION_PACKAGES: frozenset[str] = frozenset({"fastapi", "starlette"})
+"""Packages :data:`HTTP_EXCEPTION` is imported from."""
+
+
+EXCEPTION_HANDLER_DECORATOR: str = "exception_handler"
+"""``FastAPI`` method that registers an exception handler."""
+
+
+EXCEPTION_SUFFIXES: tuple[str, ...] = ("Exception", "Error")
+"""What the name of an exception class ends in."""
+
+
+DATABASE_ERRORS: frozenset[str] = frozenset(
+    {
+        "SQLAlchemyError",
+        "StatementError",
+        "DBAPIError",
+        "DatabaseError",
+        "DataError",
+        "IntegrityError",
+        "InterfaceError",
+        "InternalError",
+        "OperationalError",
+        "ProgrammingError",
+    }
+)
+"""``sqlalchemy.exc`` classes whose text carries the SQL (``SEC002``)."""
+
+
+DETAIL_ARGUMENTS: frozenset[str] = frozenset({"detail", "details", "message"})
+"""Exception arguments the error envelope sends to the client."""
+
+
+LEAKY_ATTRIBUTES: frozenset[str] = frozenset({"args", "orig", "params", "statement"})
+"""Exception attributes that hold its text, or the query behind it."""
+
+
+TEXT_CALLS: frozenset[str] = frozenset({"format", "repr", "str"})
+"""Calls that turn an exception into its text, ``"{}".format(exc)`` included."""
+
+
+LOOKUP_METHODS: frozenset[str] = frozenset({"get", "pop"})
+"""Mapping methods whose first argument is a key, not part of the answer."""
+
+
+RESPONSE_CLASSES: frozenset[str] = frozenset(
+    {
+        "HTMLResponse",
+        "JSONResponse",
+        "ORJSONResponse",
+        "PlainTextResponse",
+        "Response",
+        "UJSONResponse",
+    }
+)
+"""Response classes whose content reaches the client whatever its keys."""
+
+
+RESPONSE_ARGUMENTS: frozenset[str] = frozenset({"content", "headers"})
+"""Keyword arguments of :data:`RESPONSE_CLASSES` the client receives."""
+
+
+CONFIG_NAMES: frozenset[str] = frozenset({"config", "settings"})
+"""Names of the settings object ``TST005`` does not let a mock replace."""
+
+
+PATCH_SUBSTITUTES: frozenset[str] = frozenset(
+    {"new", "new_callable", "spec", "spec_set", "autospec"}
+)
+"""``patch`` arguments that keep a wrong attribute from passing."""
+
+
 REPOSITORY_SUFFIX: str = "Repository"
 """Name suffix ``REPO002`` treats as a repository class."""
 
@@ -309,10 +438,16 @@ RULES: dict[str, LayerRule] = {
         LayerRule("ENUM001", "error", "BaseStrEnum subclass not named *Enum"),
         LayerRule("RTR001", "error", "controller or service built inside routers/"),
         LayerRule("RTR002", "error", "route that returns an ORM model"),
+        LayerRule("MIG001", "error", "Alembic tree with more than one head"),
+        LayerRule("MIG002", "error", "Alembic revision that cannot be reached"),
+        LayerRule("MIG003", "error", "create_all or drop_all inside a migration"),
         LayerRule("LAY001", "warning", "second class or a function in a layer module"),
         LayerRule("LAY002", "warning", "layer module outside a context package"),
         LayerRule("LAY003", "warning", "layer module named after its layer"),
+        LayerRule("LAY004", "warning", "import that skips a layer"),
         LayerRule("REPO002", "warning", "repository importing another repository"),
+        LayerRule("REPO003", "warning", "None test on a lookup that raises"),
+        LayerRule("REPO004", "warning", "pagination written by hand"),
         LayerRule("DI001", "warning", "AsyncSession in a service or controller"),
         LayerRule("DI002", "warning", "collaborator of the same layer injected"),
         LayerRule("DI003", "warning", "from_session self-assembly"),
@@ -326,10 +461,14 @@ RULES: dict[str, LayerRule] = {
         LayerRule("RTR004", "warning", "/api prefix outside build_api_router"),
         LayerRule("RTR005", "warning", "fastapi.APIRouter in a routers module"),
         LayerRule("RTR006", "warning", "summary=/description= in a route decorator"),
+        LayerRule("SEC001", "warning", "raw HTTPException"),
+        LayerRule("SEC002", "warning", "database error text in a response"),
+        LayerRule("SEC003", "warning", "caught exception text in a response"),
         LayerRule("TST001", "warning", "test docstring without Cenário/Esperado"),
         LayerRule("TST002", "warning", "test that checks nothing"),
         LayerRule("TST003", "warning", "pytest.raises(Exception)"),
         LayerRule("TST004", "warning", "non-deterministic parametrize value"),
+        LayerRule("TST005", "warning", "settings replaced by a bare mock"),
         LayerRule("EXC001", "error", "declared exception the checker cannot use"),
         LayerRule("EXC002", "warning", "declared exception that matches no finding"),
     )

@@ -390,9 +390,10 @@ class LogoutSchema(BaseSchema):
         refresh_token (str): The opaque refresh token to revoke.
             Its whole rotation *family* is revoked, so the
             descendant token a thief may hold dies too.
-        all_sessions (bool): When ``True``, revoke **every** active
-            refresh token the user owns (log out everywhere), not
-            just this token's family. Defaults to ``False``.
+        all_sessions (bool): When ``True``, end **every** session of
+            the user (log out everywhere), not just this token's
+            family: the active refresh tokens and the stores registered
+            with ``add_session_revoker``. Defaults to ``False``.
     """
 
     refresh_token: str = Field(
@@ -404,8 +405,33 @@ class LogoutSchema(BaseSchema):
         default=False,
         title="Revoke every session",
         description=(
-            "When ``True``, revoke every active refresh token of the "
-            "user (log out everywhere), not just this family."
+            "When ``True``, end every session of the user (log out "
+            "everywhere), not just this family."
+        ),
+        examples=[False, True],
+    )
+
+
+class CookieLogoutSchema(BaseSchema):
+    """Optional request body for the cookie-mode logout.
+
+    The refresh token rides in its ``HttpOnly`` cookie, which JavaScript
+    cannot read, so the body carries only how far the logout reaches.
+    Sending no body ends the current session alone.
+
+    Attributes:
+        all_sessions (bool): When ``True``, end **every** session of the
+            account the cookie belongs to (log out everywhere): the active
+            refresh tokens and the stores registered with
+            ``add_session_revoker``. Defaults to ``False``.
+    """
+
+    all_sessions: bool = Field(
+        default=False,
+        title="Revoke every session",
+        description=(
+            "When ``True``, end every session of the user (log out "
+            "everywhere), not just this one."
         ),
         examples=[False, True],
     )
@@ -493,7 +519,7 @@ class PasswordResetConfirmSchema(BaseSchema):
         min_length=16,
         title="Reset token",
         description="Opaque token from the reset email / response body.",
-        examples=["abc123def456…"],
+        examples=["example-reset-token-0123456789"],
     )
     new_password: str = Field(
         min_length=1,

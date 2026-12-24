@@ -7,6 +7,7 @@ and the column must be the same whichever factory built it.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from functools import partial
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -17,7 +18,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import Mapped, mapped_column
 
 from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.coupons import make_coupon_model, make_coupon_redemption_model
 from tempest_fastapi_sdk.db import make_device_token_model, user_id_column
+from tempest_fastapi_sdk.legal import make_legal_acceptance_model
+from tempest_fastapi_sdk.notifications import (
+    make_notification_delivery_model,
+    make_notification_model,
+)
 from tempest_fastapi_sdk.push import (
     DeviceRegistrationSchema,
     DeviceService,
@@ -42,8 +49,16 @@ class _UuidUser(BaseModel):
     __tablename__ = "user_id_uuid_users"
 
 
+make_coupon_model(tablename="uid_coupons", class_name="_UidCoupon")
+
 FACTORIES: dict[str, Callable[..., Any]] = {
+    "make_coupon_redemption_model": partial(
+        make_coupon_redemption_model, coupon_table="uid_coupons"
+    ),
     "make_device_token_model": make_device_token_model,
+    "make_notification_delivery_model": make_notification_delivery_model,
+    "make_notification_model": make_notification_model,
+    "make_legal_acceptance_model": make_legal_acceptance_model,
 }
 """Every factory that takes ``user_id_type``, by name."""
 

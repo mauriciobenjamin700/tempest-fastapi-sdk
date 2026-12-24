@@ -203,6 +203,50 @@ class MFAMixin:
         return self.totp_enabled_at is not None
 
 
+class LastActiveMixin:
+    """Add ``last_active_at`` — when the account was last used.
+
+    ``last_login_at`` does not answer that: with refresh tokens somebody
+    uses the app every day on a login of weeks ago. Mix this into the user
+    model and turn the tracking on where the current user is resolved:
+
+    ```python
+    from datetime import timedelta
+
+    from tempest_fastapi_sdk.db import BaseUserModel, LastActiveMixin
+
+
+    class UserModel(LastActiveMixin, BaseUserModel):
+        __tablename__ = "users"
+
+
+    get_current_user = auth_service.current_user_dependency(
+        track_activity=timedelta(minutes=5),
+    )
+    ```
+
+    The mixin alone only declares the column; nothing writes it without
+    ``track_activity``
+    (:meth:`~tempest_fastapi_sdk.auth.UserAuthService.current_user_dependency`).
+    ``signup(fields=...)`` refuses it on a model that has the mixin.
+
+    Attributes:
+        last_active_at (datetime | None): Last request that used the
+            account, as precise as the tracking interval. ``None`` until
+            the first one.
+    """
+
+    last_active_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime,
+        nullable=True,
+        default=None,
+        doc=(
+            "Last authenticated request of the account, written at most "
+            "once per tracking interval. NULL until the first one."
+        ),
+    )
+
+
 class NameMixin:
     """Add a display-name column to a user model.
 
@@ -279,6 +323,7 @@ class LocaleColumnMixin:
 
 __all__: list[str] = [
     "AuditMixin",
+    "LastActiveMixin",
     "LocaleColumnMixin",
     "MFAMixin",
     "NameMixin",

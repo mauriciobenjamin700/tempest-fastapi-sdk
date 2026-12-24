@@ -192,6 +192,7 @@ plugins:
                   - "9. Detect slow queries": recipes/database/slow-queries.md
                   - "Adopt an existing schema": recipes/database/existing-schema.md
                   - "Pool metrics": recipes/database/pool-metrics.md
+              - Discount coupons: recipes/coupons.md
               - Downloads: recipes/downloads.md
               - Enum columns (safe on both databases): recipes/enum-columns.md
               - Errors in OpenAPI (Swagger): recipes/openapi-errors.md
@@ -234,6 +235,7 @@ plugins:
               - "Latency history in the database (rollup)": recipes/latency-rollup.md
               - "Latency per route in Redis (multi-worker)": recipes/latency-store.md
               - Layer observability: recipes/layer-observability.md
+              - "Legal documents and consent (LGPD)": recipes/legal-documents.md
               - Lifespan dependencies: recipes/lifespan-dependencies.md
               - "LinkedIn (OAuth and Posts API)": recipes/linkedin.md
               - Live location: recipes/live-location.md
@@ -260,6 +262,7 @@ plugins:
                   - "Start here": recipes/modelops/start.md
               - Multi-tenant: recipes/multi-tenant.md
               - n8n (workflow automation): recipes/n8n.md
+              - Notification center: recipes/notifications.md
               - Object-level permissions: recipes/authz.md
               - Observability (tracing): recipes/observability.md
               - Offline-first sync (delta): recipes/offline-sync.md
@@ -372,6 +375,7 @@ plugins:
                   - "services, controllers": reference/admin-data-api/services-controllers.md
                   - "sessions": reference/admin-data-api/sessions.md
                   - "settings": reference/admin-data-api/settings.md
+                  - "sync": reference/admin-data-api/sync.md
               - "AI and computer vision":
                   - "Index": reference/ai-vision.md
                   - "agents": reference/ai-vision/agents.md
@@ -388,6 +392,7 @@ plugins:
               - "Documents and files":
                   - "Index": reference/documents-files.md
                   - "artifacts": reference/documents-files/artifacts.md
+                  - "legal": reference/documents-files/legal.md
                   - "pdf": reference/documents-files/pdf.md
                   - "privacy": reference/documents-files/privacy.md
                   - "share": reference/documents-files/share.md
@@ -398,6 +403,7 @@ plugins:
                   - "Index": reference/integrations-payments.md
                   - "alerts": reference/integrations-payments/alerts.md
                   - "app_errors": reference/integrations-payments/app-errors.md
+                  - "coupons": reference/integrations-payments/coupons.md
                   - "integrations.messaging.zap": reference/integrations-payments/integrations-messaging-zap.md
                   - "integrations.messaging.zap.inbox": reference/integrations-payments/integrations-messaging-zap-inbox.md
                   - "integrations.messaging.zap.router": reference/integrations-payments/integrations-messaging-zap-router.md
@@ -425,6 +431,7 @@ plugins:
                   - "eventsourcing": reference/realtime-messaging/eventsourcing.md
                   - "flags": reference/realtime-messaging/flags.md
                   - "mcp": reference/realtime-messaging/mcp.md
+                  - "notifications": reference/realtime-messaging/notifications.md
                   - "push": reference/realtime-messaging/push.md
                   - "queue": reference/realtime-messaging/queue.md
                   - "reviews": reference/realtime-messaging/reviews.md
@@ -745,6 +752,7 @@ nav:
       - "Camada UI (páginas e componentes)": recipes/ui.md
       - "Campos validados (tipos prontos)": recipes/fields.md
       - "Carteira e saque Pix": recipes/wallet.md
+      - Central de notificações: recipes/notifications.md
       - "Chat (conversas + mensagens)": recipes/chat.md
       - CLI:
           - "Índice": recipes/cli.md
@@ -766,8 +774,10 @@ nav:
       - "Console SQL no admin": recipes/admin-sql-console.md
       - "Controle do host (arquivos, comandos, energia)": recipes/hostbridge.md
       - "CSS tipado (StyleSheet e tokens)": recipes/ui-css.md
+      - Cupom de desconto: recipes/coupons.md
       - Dependências de lifespan: recipes/lifespan-dependencies.md
       - "Deploy seguro (migrations + shutdown)": recipes/deploy-safety.md
+      - "Documentos legais e aceite (LGPD)": recipes/legal-documents.md
       - Downloads: recipes/downloads.md
       - Email transacional: recipes/email.md
       - "Erros do app (relatados pelo cliente)": recipes/app-errors.md
@@ -944,9 +954,11 @@ nav:
           - "services, controllers": reference/admin-data-api/services-controllers.md
           - "sessions": reference/admin-data-api/sessions.md
           - "settings": reference/admin-data-api/settings.md
+          - "sync": reference/admin-data-api/sync.md
       - "Documentos e arquivos":
           - "Índice": reference/documents-files.md
           - "artifacts": reference/documents-files/artifacts.md
+          - "legal": reference/documents-files/legal.md
           - "pdf": reference/documents-files/pdf.md
           - "privacy": reference/documents-files/privacy.md
           - "share": reference/documents-files/share.md
@@ -974,6 +986,7 @@ nav:
           - "Índice": reference/integrations-payments.md
           - "alerts": reference/integrations-payments/alerts.md
           - "app_errors": reference/integrations-payments/app-errors.md
+          - "coupons": reference/integrations-payments/coupons.md
           - "integrations.messaging.zap": reference/integrations-payments/integrations-messaging-zap.md
           - "integrations.messaging.zap.inbox": reference/integrations-payments/integrations-messaging-zap-inbox.md
           - "integrations.messaging.zap.router": reference/integrations-payments/integrations-messaging-zap-router.md
@@ -997,6 +1010,7 @@ nav:
           - "eventsourcing": reference/realtime-messaging/eventsourcing.md
           - "flags": reference/realtime-messaging/flags.md
           - "mcp": reference/realtime-messaging/mcp.md
+          - "notifications": reference/realtime-messaging/notifications.md
           - "push": reference/realtime-messaging/push.md
           - "queue": reference/realtime-messaging/queue.md
           - "reviews": reference/realtime-messaging/reviews.md

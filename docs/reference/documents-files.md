@@ -17,6 +17,7 @@ Uma página por módulo; cada uma renderiza a API pública dele a partir das doc
 | Módulo | O que cobre |
 | --- | --- |
 | [`artifacts`](documents-files/artifacts.md) | Registro de artefatos binários versionados: no banco, ativáveis e com digest. |
+| [`legal`](documents-files/legal.md) | Documentos legais versionados em arquivo e registro de aceite, com cache em processo e store opcional. |
 | [`pdf`](documents-files/pdf.md) | Geração de PDF a partir de templates HTML. |
 | [`privacy`](documents-files/privacy.md) | Exportação e apagamento de dados do titular (LGPD art. 18, GDPR art. 15/17). |
 | [`share`](documents-files/share.md) | Prévia de link compartilhado: a página Open Graph e a imagem do card. |

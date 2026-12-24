@@ -5,12 +5,15 @@ Split out of ``auth/router.py`` (#1064).
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import Request, Response, status
+from pydantic import BeforeValidator
 
 from tempest_fastapi_sdk.auth._router_context import AuthRouterContext
+from tempest_fastapi_sdk.auth.flows import AuthFlowEnum
 from tempest_fastapi_sdk.auth.schemas import (
+    CookieLogoutSchema,
     EmailChangeResponseSchema,
     EmailRecoveryRequestSchema,
     LoginResponseSchema,
@@ -30,6 +33,23 @@ if TYPE_CHECKING:
     from typing import Any
 
     from sqlalchemy.ext.asyncio import AsyncSession
+
+
+def _ignore_non_json(body: object) -> object:
+    """Read a body that did not come as JSON as no body at all.
+
+    The cookie logout took no body before ``all_sessions`` existed, so a form
+    carrying a CSRF token was ignored and answered ``204``. FastAPI hands
+    a body of another content type over as raw ``bytes``; refusing it with
+    ``422`` would leave that client logged in.
+
+    Args:
+        body (object): The parsed JSON, or the raw bytes.
+
+    Returns:
+        object: ``body``, or ``None`` for raw bytes.
+    """
+    return None if isinstance(body, bytes) else body
 
 
 def install_session_routes(ctx: AuthRouterContext) -> None:
@@ -63,7 +83,8 @@ def install_session_routes(ctx: AuthRouterContext) -> None:
     session_dep = ctx.session_dep
 
     @_mount_if(
-        auth_settings.AUTH_EMAIL_RECOVERY_ENABLED,
+        auth_settings.AUTH_EMAIL_RECOVERY_ENABLED
+        and ctx.mounts(AuthFlowEnum.EMAIL_RECOVERY),
         router.post(
             "/email-recovery/request",
             response_model=EmailChangeResponseSchema,
@@ -234,14 +255,17 @@ def install_session_routes(ctx: AuthRouterContext) -> None:
         async def logout_cookie(
             request: Request,
             response: Response,
+            payload: Annotated[
+                CookieLogoutSchema | None, BeforeValidator(_ignore_non_json)
+            ] = None,
             session: AsyncSession = session_dep,
         ) -> None:
             token = request.cookies.get(cookies.refresh_name)
-            if token and service.refresh_token_model is not None:
+            if token:
                 await service.revoke_refresh_token(
                     session,
                     refresh_token=token,
-                    all_sessions=False,
+                    all_sessions=payload is not None and payload.all_sessions,
                 )
                 await session.commit()
             clear_auth_cookies(response, config=cookies)

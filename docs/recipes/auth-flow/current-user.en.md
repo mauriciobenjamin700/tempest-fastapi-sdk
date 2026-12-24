@@ -1,10 +1,10 @@
 ---
-description: "Use to inject the authenticated user into your routes via `current_user_dependency()`; covers header/cookie/query order, `soft=True` and guards in the service."
+description: "Use to inject the authenticated user into your routes via `current_user_dependency()`; covers header/cookie/query order, `optional=True`, `soft=True` and guards in the service."
 ---
 
 # Get the `current_user` from the request
 
-Use to inject the authenticated user into your routes, with optional auth (`soft=True`) and guards inside the service.
+Use to inject the authenticated user into your routes, with optional auth (`optional=True` or `soft=True`) and guards inside the service.
 
 Part of the [Bundled auth flow (signup / activate / login / reset)](../auth-flow.md) recipe.
 
@@ -16,17 +16,18 @@ Since v0.49.0, `UserAuthService` builds that dependency for you — `current_use
 2. Decodes and verifies the JWT with **the same `JWTUtils` the service signs with** — no second secret to keep in sync.
 3. Pulls the `sub` (user id) from the payload, opens a session from `db=`, and returns the persisted `UserModel`.
 4. Refuses a deactivated account with `403` *(v0.305.0+)* — see below.
-5. Answers `401` when the `sub` matches no account — an account deleted after the token was issued *(v0.344.0+; it used to be `404`, which a front end does not read as "session over")*. With `soft=True`, yields `None`.
+5. Answers `401` when the `sub` matches no account — an account deleted after the token was issued *(v0.344.0+; it used to be `404`, which a front end does not read as "session over")*. With `soft=True`, yields `None`; with `optional=True` it is still `401`.
 
 ## 1. Declare the dependency once
 
-The service already has `user_model`, `JWTUtils` and the session — so you don't write `load_user` by hand. Group both variants in `src/api/dependencies/auth.py`:
+The service already has `user_model`, `JWTUtils` and the session — so you don't write `load_user` by hand. Group the variants in `src/api/dependencies/auth.py`:
 
 ```python
 # src/api/dependencies/auth.py
 from src.api.dependencies.resources import auth_service
 
 get_current_user = auth_service.current_user_dependency()
+get_viewer = auth_service.current_user_dependency(optional=True)
 get_current_user_or_none = auth_service.current_user_dependency(soft=True)
 ```
 
@@ -186,9 +187,47 @@ async def profile(current: UserModel = Depends(get_current_user)) -> UserRespons
     touches the database. With `AsyncDatabaseManager`'s factory
     (`expire_on_commit=False`) there is no extra query at all.
 
-## 3. Optional auth — `soft=True`
+## 3. Optional auth — `optional=True` or `soft=True`
 
-For routes that work both authenticated **and** anonymous (e.g. a public feed that personalizes when logged in), use the `soft` variant — it returns `None` instead of raising:
+Both modes serve authenticated **and** anonymous callers. They differ on who **did** send a token that is no longer good:
+
+| The request carries | default | `optional=True` | `soft=True` |
+|---|---|---|---|
+| no token | `401 UNAUTHORIZED` | `None` | `None` |
+| a valid token | the user | the user | the user |
+| an expired token | `401 TOKEN_EXPIRED` | `401 TOKEN_EXPIRED` | `None` |
+| an invalid token | `401 INVALID_TOKEN` | `401 INVALID_TOKEN` | `None` |
+| a deactivated account's token | `403 ACCOUNT_INACTIVE` | `403 ACCOUNT_INACTIVE` | `None` |
+| a deleted account's token | `401 UNAUTHORIZED` | `401 UNAUTHORIZED` | `None` |
+
+**`optional=True`** is for a public route whose answer depends on who asks: the visitor gets the public version, the owner gets the full one, and the owner whose session expired gets `401` — the signal for the app to refresh the token. Under `soft=True` they would get the public version with `200`; an edit screen filled from it would save the missing fields as empty.
+
+```python
+from uuid import UUID
+
+from fastapi import APIRouter, Depends
+
+from src.api.dependencies.auth import get_viewer
+from src.db.models import UserModel
+from src.schemas import ProfileResponseSchema
+from src.services import ProfileService
+
+profile_service = ProfileService()
+
+router = APIRouter()
+
+
+@router.get("/profiles/{profile_id}")
+async def profile(
+    profile_id: UUID,
+    viewer: UserModel | None = Depends(get_viewer),
+) -> ProfileResponseSchema:
+    """Public profile; the owner also sees the private fields."""
+    is_owner: bool = viewer is not None and viewer.id == profile_id
+    return await profile_service.get(profile_id, include_private=is_owner)
+```
+
+**`soft=True`** is for a route that must answer even when the session is dead: receiving the app's error report, or a feed that only personalizes its order when it can:
 
 ```python
 from fastapi import APIRouter, Depends
@@ -212,6 +251,9 @@ async def feed(
         return await feed_service.public()
     return await feed_service.personalized(current.id)
 ```
+
+!!! warning "The two modes do not combine"
+    `soft=True` and `optional=True` together raise `ValueError` at construction: faced with an expired token, one returns `None` and the other answers `401`. The table above is covered by `tests/auth/test_optional_current_user.py`, with the token in the header and in the cookie.
 
 !!! tip "Role and permission are the next step"
     When the route needs a **role** (`admin`) or **permission** (`users:write`) and not just "logged in", swap for `make_role_dependency` / `make_permission_dependency`. See the [HTTP recipe »](../http.en.md) — same `JWTUtils`, same `Depends` pattern.
@@ -249,7 +291,45 @@ class ReportService:
         await self.repository.purge(by=admin.id)   # `admin` is no longer `| None`
 ```
 
-It pairs directly with `current_user_dependency(soft=True)`: the route passes `UserModel | None`, and the guard decides in the service.
+It pairs directly with `current_user_dependency(optional=True)`: the route passes `UserModel | None`, and the guard decides in the service.
 
 !!! tip "Already have `auth_service`? Use the static mirrors"
     The same guards exist as static methods on `UserAuthService` — `auth_service.require_admin(current)` — for when you already inject the service and don't want an extra import. Same semantics, same exception.
+
+## 5. Last activity of the account — `track_activity=`
+
+`last_login_at` does not say when somebody used the system: with refresh tokens they open the app every day on a login of weeks ago. Mix `LastActiveMixin` into the model and state the precision you need:
+
+```python
+# src/db/models/user.py
+from tempest_fastapi_sdk.db import BaseUserModel, LastActiveMixin
+
+
+class UserModel(LastActiveMixin, BaseUserModel):
+    """Users, with the date of the last use in ``last_active_at``."""
+
+    __tablename__ = "users"
+```
+
+```python
+# src/api/dependencies/auth.py
+from datetime import timedelta
+
+from src.api.dependencies.resources import auth_service
+
+get_current_user = auth_service.current_user_dependency(
+    track_activity=timedelta(minutes=5),
+)
+```
+
+The new column needs a migration. From then on, the first request of each account in each interval writes `user.last_active_at`; the others write nothing. The condition is in the `WHERE` of the `UPDATE`, so two replicas do not rewrite a value that is still recent: each process remembers up to 10,000 accounts and sends one `UPDATE` per account and interval, and only one of them finds the row due.
+
+- **Off by default.** Without `track_activity` the mixin only declares the column.
+- **The request's work is left alone.** The write has its own session, on the service's `db=`, and happens before the user is loaded. `updated_at` does not move.
+- **A failure does not break the request.** The `tempest_fastapi_sdk.auth.activity` logger records a `WARNING`, the request goes on, and the account is tried again 30 seconds later. Waiting for the write is cut at 2 seconds.
+- **Only the person counts.** An [admin impersonation](../admin/permissions.md) session does not, nor does an account the dependency refuses. The routes of `make_auth_router` itself use their own dependency, without tracking.
+
+!!! warning "SQLite: resolve the user before another dependency reads the database"
+    On SQLite, a second connection that writes while the request transaction is already open makes the **request's** write fail with `database is locked`. When another dependency used the session first, the SDK skips the record and says so in the log. This does not apply to PostgreSQL.
+
+Measured in `tests/auth/test_track_activity.py`: 5 requests in a row and 8 at once produce one `UPDATE` each, with the loaded user whole and the request's uncommitted work preserved.

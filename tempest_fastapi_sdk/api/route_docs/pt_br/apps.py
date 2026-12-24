@@ -284,6 +284,61 @@ APPS_ROUTES: dict[str, RouteDoc] = {
             "processamento acontece depois, fora desta rota."
         ),
     ),
+    "notifications.list_notifications": RouteDoc(
+        summary="Paginar as notificações",
+        description=(
+            "Pagina as notificações de quem chama, da mais nova para a mais "
+            "antiga. ``unread=true`` traz só as não lidas e ``unread=false`` "
+            "só as lidas. ``unread`` na resposta é o total de não lidas da "
+            "caixa inteira."
+        ),
+    ),
+    "notifications.get_unread_count": RouteDoc(
+        summary="Contar as notificações não lidas",
+        description=("Devolve só o número de não lidas de quem chama."),
+    ),
+    "notifications.mark_read": RouteDoc(
+        summary="Marcar uma notificação como lida",
+        description=(
+            "Marca a notificação de quem chama como lida. Repetir a chamada "
+            "mantém o primeiro horário de leitura. **404** quando ela não "
+            "existe ou é de outra pessoa."
+        ),
+    ),
+    "notifications.mark_all_read": RouteDoc(
+        summary="Marcar todas como lidas",
+        description=("Marca como lidas todas as notificações de quem chama."),
+    ),
+    "coupons.quote": RouteDoc(
+        summary="Consultar um cupom",
+        description=(
+            "Diz o que o cupom faz com o preço, sem gastar o uso. A recusa "
+            "de regra também responde **200**, com o motivo em "
+            "``rejection`` e desconto zero. A consulta não reserva o cupom."
+        ),
+    ),
+    "legal.accept": RouteDoc(
+        summary="Aceitar um documento",
+        description=(
+            "Registra que quem chama aceitou a versão vigente. Mande em "
+            "``version`` a versão que estava na tela: se saiu uma mais nova, "
+            "a resposta é **409**. Repetir o aceite devolve o primeiro."
+        ),
+    ),
+    "legal.get_document": RouteDoc(
+        summary="Ler um documento legal",
+        description=(
+            "Devolve a versão vigente, com o texto em Markdown e o SHA-256 "
+            "dele. Rota pública. **404** para um tipo que não existe."
+        ),
+    ),
+    "legal.get_status": RouteDoc(
+        summary="Consultar os aceites pendentes",
+        description=(
+            "Diz, por documento, a versão vigente e a última que quem chama "
+            "aceitou. Uma versão nova volta o documento a pendente."
+        ),
+    ),
     "reviews.add_comment": RouteDoc(
         summary="Comentar num alvo",
         description=(
@@ -307,6 +362,37 @@ APPS_ROUTES: dict[str, RouteDoc] = {
         description=(
             "Devolve a média, o total e a distribuição por estrela das "
             "avaliações do alvo."
+        ),
+    ),
+    "sync.delete_record": RouteDoc(
+        summary="Excluir um registro",
+        description=(
+            "Marca o registro como excluído; o próximo pull entrega a "
+            "exclusão aos outros aparelhos. Repetir não muda nada. **404** "
+            "quando o registro não existe ou é de outra conta."
+        ),
+    ),
+    "sync.get_changes": RouteDoc(
+        summary="Buscar o que mudou",
+        description=(
+            "Devolve os registros de quem chama alterados depois de "
+            "``since``, excluídos inclusive, paginados por cursor. Guarde "
+            "``server_time`` e mande como ``since`` na próxima vez."
+        ),
+    ),
+    "sync.get_record": RouteDoc(
+        summary="Ler um registro",
+        description=(
+            "Devolve um registro de quem chama. **404** quando não existe, "
+            "é de outra conta ou foi excluído."
+        ),
+    ),
+    "sync.upsert": RouteDoc(
+        summary="Enviar um registro",
+        description=(
+            "Cria ou substitui o registro com o ``id`` gerado no aparelho. "
+            "Repetir não duplica, e um registro excluído volta. **404** "
+            "quando o ``id`` é de outra conta."
         ),
     ),
     "wallet.get_balance": RouteDoc(

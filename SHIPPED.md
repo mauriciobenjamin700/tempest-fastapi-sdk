@@ -137,6 +137,55 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `PushResult` carries `message_id`, `error_code` (provider's word or
   `PushErrorCodeEnum`) and `status_code`; `PushDispatcher.send` returns
   `str | None`. Recipe: `docs/recipes/push.md`.
+- **Notification center** — `tempest_fastapi_sdk.notifications` (#1212,
+  #1193). `UserNotifier.notify` never raises unless `strict=True`; the
+  `NotificationProcessor` commits the inbox row first and then delivers on
+  each `NotificationChannel` independently (SSE, push, e-mail shipped).
+  Dispatch is in-process by default (`InProcessNotificationDispatcher`,
+  `drain()` on shutdown) or over any broker
+  (`BrokerNotificationDispatcher` + the `NotificationPublisher` protocol,
+  which `MessageBroker` satisfies). `NotificationTexts` renders an event in
+  the reader's language and refuses a missing placeholder at the sender; an
+  event without text is a signal, SSE only. `NotificationDeliveryLog` is the
+  single log of every channel, push included: `DeviceService(delivery_log=)`
+  feeds it without the rest of the center. It writes in its own session,
+  never raises and never stores a token; retention is `purge_older_than`.
+  A redelivered job writes the inbox once and only completes the channels
+  the log has no row for; two workers with the same job take turns through
+  `claimed_until` on the inbox row, which expires, and `delivery_timeout=`
+  cuts a channel that would outlive it. A worker subscribes to a
+  `retry_queues` topology: a plain `broker.on(name)` drops what fails.
+  Database errors reach the log without the notification's text. Not built: an e-mail template (plain text only)
+  and a preferences table (the project answers `NotificationPreferences`).
+  Recipe: `docs/recipes/notifications.md`.
+- **Offline-first push with an owner** — `tempest_fastapi_sdk.sync` (#1228).
+  `OwnedSyncService` upserts by the client's `id` in one statement with the
+  owner in the `WHERE` of `DO UPDATE`; no row back means another account,
+  answered as the repository's `404`. It starts with an `UPDATE` that
+  changes nothing, which locks the stored row on PostgreSQL and takes
+  SQLite's write lock before any read. Last write wins, a tombstone is
+  revived, only `writable_fields` are copied, `_after_save` shares the
+  transaction, `_require_owned` checks a reference. A value its column
+  cannot hold (text length, `NUL`, integer range) is a `422` on every
+  database, so an offline queue does not retry it for ever.
+  `make_sync_router`
+  mounts the four routes. Underneath, `bulk_upsert(conflict_where=)`. Not
+  built: telling the account's other devices by Web Push (second step in
+  the issue). Recipe: `docs/recipes/offline-sync.md`, which lost its
+  hand-written upsert.
+- **Legal documents and consent** — `tempest_fastapi_sdk.legal` (#1211).
+  `LegalDocuments` reads `<root>/<kind>/v<N>.md` at construction (a broken
+  file stops the boot) and keeps them in memory; `store=` takes anything
+  with `get`/`set` (`redis.asyncio.Redis` as is, no `[cache]` extra) so
+  replicas agree during a rolling deploy, and `warm_up` never replaces a
+  newer version. `LegalService.accept` is one `ON CONFLICT DO NOTHING` per
+  user, type and version; sending the version read turns a stale screen
+  into a `409`. `status` compares files with rows, so a new version is
+  pending with no migration. The user FK is `RESTRICT` by default, and the
+  acceptance's columns are in `__readonly_columns__`: evidence is not
+  edited. Not
+  built: a dependency that blocks routes while something is pending.
+  Recipe: `docs/recipes/legal-documents.md`.
 - **Per-user tables keyed by UUID or int** — `user_id_column` /
   `UserIdType` / `UserIdT` in `tempest_fastapi_sdk.db` (module
   `db/user_id.py`): the one helper behind every `make_*_model` that takes
@@ -2282,6 +2331,30 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `list_comments`/`rate` upsert/`get_user_rating`/`aggregate` → avg +
   count + per-star distribution), `make_reviews_router`; `RatingField`
   (`Annotated[int, 0..5]`) in `utils.fields`. Submodule import.
+- **`BaseModel.__readonly_columns__`** (#1203) — columns only the code
+  writes, declared on the model and merged along the MRO
+  (`get_readonly_columns`). Every `AdminModel` shows them and takes no value
+  for them on any form, with no `readonly_fields`. Recipe:
+  `docs/recipes/admin/forms.md`.
+- **Discount coupons** — `tempest_fastapi_sdk.coupons` (#1203).
+  `CouponService.evaluate` quotes and returns the `rejection`; `claim` joins
+  the caller's transaction, increments `redeemed_count` first (that `UPDATE`
+  is the row lock, on PostgreSQL and SQLite alike) and rechecks every rule
+  inside a savepoint, so a refusal undoes only the claim; `release` marks
+  the redemption and gives the use back once, also when the purchase is
+  being re-priced at that moment. One live redemption per purchase, by a
+  partial unique index on `reference_id`; it stores the currency, and a
+  repeated `claim` in another one is a conflict. Codes are normalized with
+  NFKC and lose invisible characters. `discount_kind` is an enum column and
+  `redeemed_count` is in `__readonly_columns__`. The scope is the
+  project's `CouponRule`, which gets `purchase.reference_id` on a claim; the
+  lock covers one coupon, so a first-purchase rule locks the buyer (recipe).
+  `tests/coupons/test_concurrency.py` races twelve sessions on PostgreSQL,
+  with a naive control that oversells, and
+  `tests/coupons/test_recipe_migration.py` runs the recipe's migration
+  against the models. Not built: stacking two coupons on one purchase, and
+  CRUD routes for coupons (the admin panel covers them). Recipe:
+  `docs/recipes/coupons.md`.
 - **Wallet (v0.304.0, `tempest_fastapi_sdk.wallet`, no extra, #400)** —
   balance in integer cents on the app's user row (`WalletBalanceMixin`,
   or `balance_attribute=` for an existing column) + ledger
@@ -6711,6 +6784,72 @@ histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
 `tests/api/test_latency_router.py` (`TestDiscoveredDependencies`). Receitas:
 `docs/recipes/admin/observability.md`, `docs/recipes/latency-store.md`.
 
+## Repository: conflito de FK no delete e contagem por status (#1248, #1251)
+
+`delete_conflict_exception=` / `delete_conflict_message=` no `BaseRepository` e
+no `TenantScopedRepository` convertem a recusa da chave estrangeira em
+`delete`, `delete_many`, `delete_batch` e `delete_audited` na exceção do
+projeto (`db/_delete_conflict.py`). Vira conflito a FK recusada num `DELETE`
+(`23503`, e `23001` do PostgreSQL 18) ou no `COMMIT`, e o `NOT NULL` do
+`UPDATE filho SET pai_id = NULL` que o ORM emite em `delete_audited` com uma
+`relationship()` sem `passive_deletes`; `CHECK` e a FK de um `INSERT`/`UPDATE`
+pendente seguem como `IntegrityError`. Sem configuração nada muda. `count_by(coluna, Enum,
+filters=, where=, unknown="raise")` devolve todo membro do enum, com zero para
+o ausente, numa query. Fora do escopo: as outras `*_conflict_exception` no
+`TenantScopedRepository`. Testes: `tests/db/test_repository_delete_conflict.py`,
+`tests/db/test_repository_delete_conflict_cause.py`,
+`tests/db/test_repository_postgres_live.py` (16 e 18, marker `docker`),
+`tests/db/test_repository_count_by.py`. Receita:
+`docs/recipes/database/repository.md`.
+
+## Seed aditivo e retenção de backup (#1200, #1225)
+
+`seed_missing` (`db/seed.py`) insere só as linhas cuja chave falta, lendo as
+chaves numa query, sem tocar na linha existente e sem commitar; compara a
+chave do `model(**row)` como o tipo da coluna a grava; devolve `SeedReport`,
+que o `tempest db seed` imprime. `DatabaseBackup.backup_dir` gera
+`backups/<db>.<label>_<data>.tar.gz` (label default: a pasta) sem sobrescrever,
+e `DatabaseBackup.prune` apaga os backups do próprio banco pela data do nome,
+mantendo o mais recente não vazio de cada tipo. Dump novo é escrito em
+`.partial` e renomeado no fim. Fora do escopo: comando de CLI para os dois. Testes:
+`tests/db/test_seed.py`, `tests/cli/test_db_seed.py`,
+`tests/db/test_backup_retention.py`. Receitas: `docs/recipes/cli/run.md`,
+`docs/recipes/deploy-safety.md`.
+
+## Grafo de migrations sem banco (#1196)
+
+`cli/_layer_lint_migrations.py`: `MIG001` (mais de um head), `MIG002` (revisão
+que o `upgrade` não alcança) e `MIG003` (`create_all`/`drop_all` numa
+migração), erros do `lint-layers` declaráveis em
+`tests/architecture_exceptions.py`, e `testing.assert_migration_graph`. Lê os
+arquivos com `ast` e as pastas pela configuração do Alembic (`alembic.ini`,
+`[tool.alembic]`, `version_locations`, `recursive_version_locations`), com
+`depends_on` por id ou `branch_labels`; `MetaData()` da própria revisão passa no
+`MIG003`. Ponto cego: `create_all` alcançado por uma função importada. Testes:
+`tests/cli/test_layer_lint_migrations.py`. Receita:
+`docs/recipes/database/migrations.md`.
+## Lint: exemplo de lista, camada contornada e resposta de erro (#1197, #1209, #1220)
+
+`testing/schemas.py`: exemplo solto em campo de lista é achado do
+`assert_schema_metadata`/`tempest lint-schemas` (com a forma certa em
+`expected_examples`), e `schema_example_findings` (`SCH001`, aviso) valida cada
+exemplo contra o tipo e os limites do campo, como JSON e com o `model_config`
+do schema. `cli/_layer_lint_usage.py`: `LAY004`, `REPO003`, `REPO004`;
+`_layer_lint_repositories.py`: a classe por trás de cada `repository`, e se o
+`get` dela levanta; `_layer_lint_tests.py`: `TST005`; `_layer_lint_security.py`:
+`SEC001` a `SEC003` — todas aviso, todas com exceção declarada. `testing/api_docs.py`: `assert_documented_routes` e
+`assert_endpoint_docs`. Fora do escopo: a `SEC002`/`SEC003` só segue exceção
+cuja classe está no projeto ou no SDK (a de outro pacote da empresa passa) e
+acusa a exceção do domínio cujo texto foi escrito para o cliente; a `REPO004`
+não vê página cortada em memória (`total=len(rows)`). Testes:
+`tests/testing/test_schema_examples.py`,
+`tests/testing/test_schema_examples_validators.py`,
+`tests/testing/test_api_docs.py`, `tests/cli/test_layer_lint_usage.py`,
+`tests/cli/test_layer_lint_security.py`,
+`tests/cli/test_layer_lint_security_reach.py`.
+Receitas: `docs/recipes/cli/lint-schemas.md`, `docs/recipes/cli/lint-layers.md`,
+`docs/recipes/testing/app.md`.
+
 ## Valor recusado pela validação fora do log de 5xx (#1207 parte do SDK, #1222)
 
 `redact_rejected_values` (`api/redaction.py`) é o `redact_exception` padrão dos
@@ -6792,3 +6931,22 @@ como corpo) e `asyncapi()` (documento AsyncAPI 3.0 com
 `make_sse_admin_router`, com `admin_dependency` obrigatório e `user_id` `UserId`
 (`UUID` ou `int`). Testes:
 `tests/sse/test_catalog.py`. Receita: `docs/recipes/sse-events.md`.
+## Auth: fluxos excluídos, logout de todos os dispositivos, visitante e última atividade (#1198, #1246, #1206, #1202)
+
+`auth/flows.py` (`AuthFlowEnum`) nomeia os grupos de rotas do `make_auth_router`;
+`exclude=` tira grupos inteiros da aplicação e do OpenAPI, e toda rota nova do
+router precisa entrar num fluxo ou no núcleo (o primeiro teste de
+`tests/auth/test_flow_exclusion.py` cobra). O logout por cookie aceita
+`{"all_sessions": true}` (`CookieLogoutSchema`), e o `all_sessions` dos dois
+logouts também chama os `session_revokers` (cookie das páginas, SSE, hub de
+WebSocket); se um falha, os refresh tokens são commitados antes de o erro subir.
+`current_user_dependency(optional=True)` devolve `None` só sem token; a tabela
+dos três modos está em `docs/recipes/auth-flow/current-user.md`.
+`track_activity=` + `LastActiveMixin` gravam `last_active_at` por
+`auth/_activity.py`, antes de a sessão da request carregar o usuário: medido, a
+escrita depois disso derruba a escrita da própria request no SQLite. Fora do
+escopo: rastrear as rotas do próprio `make_auth_router` e `exclude=` no
+`make_auth_pages_router`. Testes: `tests/auth/test_flow_exclusion.py`,
+`tests/auth/test_cookie_logout_all_sessions.py`,
+`tests/auth/test_logout_ends_every_session_store.py`,
+`tests/auth/test_optional_current_user.py`, `tests/auth/test_track_activity.py`.

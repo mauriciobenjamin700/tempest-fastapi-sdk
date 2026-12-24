@@ -29,6 +29,7 @@ form combined with ``__all__`` so every type-checker accepts
 "private import usage" diagnostic.
 """
 
+from tempest_fastapi_sdk.push.delivery_log import PushDeliveryLog as PushDeliveryLog
 from tempest_fastapi_sdk.push.dispatcher import (
     PushDeviceGoneError as PushDeviceGoneError,
 )
@@ -56,6 +57,7 @@ __all__: list[str] = [
     "DeviceRegistrationSchema",
     "DeviceService",
     "FCMTransport",
+    "PushDeliveryLog",
     "PushDevice",
     "PushDeviceGoneError",
     "PushDispatcher",

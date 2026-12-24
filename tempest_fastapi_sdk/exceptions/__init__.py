@@ -18,6 +18,12 @@ from tempest_fastapi_sdk.exceptions.base import (
 from tempest_fastapi_sdk.exceptions.conflict import (
     ConflictException as ConflictException,
 )
+from tempest_fastapi_sdk.exceptions.coupons import (
+    CouponReferenceConflictException as CouponReferenceConflictException,
+)
+from tempest_fastapi_sdk.exceptions.coupons import (
+    CouponRejectedException as CouponRejectedException,
+)
 from tempest_fastapi_sdk.exceptions.eventsourcing import (
     WrongExpectedVersionException as WrongExpectedVersionException,
 )
@@ -114,8 +120,20 @@ from tempest_fastapi_sdk.exceptions.jwt import (
 from tempest_fastapi_sdk.exceptions.jwt import (
     InvalidTokenException as InvalidTokenException,
 )
+from tempest_fastapi_sdk.exceptions.legal import (
+    LegalDocumentNotFoundException as LegalDocumentNotFoundException,
+)
+from tempest_fastapi_sdk.exceptions.legal import (
+    LegalVersionOutdatedException as LegalVersionOutdatedException,
+)
 from tempest_fastapi_sdk.exceptions.not_found import (
     NotFoundException as NotFoundException,
+)
+from tempest_fastapi_sdk.exceptions.notifications import (
+    NotificationContentException as NotificationContentException,
+)
+from tempest_fastapi_sdk.exceptions.notifications import (
+    NotificationNotFoundException as NotificationNotFoundException,
 )
 from tempest_fastapi_sdk.exceptions.oauth import (
     OAuthAccountInactiveException as OAuthAccountInactiveException,
@@ -298,6 +316,8 @@ __all__: list[str] = [
     "ApifyRequestException",
     "AppException",
     "ConflictException",
+    "CouponReferenceConflictException",
+    "CouponRejectedException",
     "EmailDeliveryException",
     "ExpiredSignedURLException",
     "ExpiredTokenException",
@@ -320,6 +340,8 @@ __all__: list[str] = [
     "InvalidFilterValueException",
     "InvalidSignedURLException",
     "InvalidTokenException",
+    "LegalDocumentNotFoundException",
+    "LegalVersionOutdatedException",
     "LinkedInApiException",
     "LinkedInForbiddenException",
     "LinkedInRateLimitException",
@@ -330,6 +352,8 @@ __all__: list[str] = [
     "ManualPayoutReceiptMissingException",
     "MessageCatalog",
     "NotFoundException",
+    "NotificationContentException",
+    "NotificationNotFoundException",
     "OAuthAccountInactiveException",
     "OAuthAccountNotLinkedException",
     "OAuthAudienceUnverifiableException",

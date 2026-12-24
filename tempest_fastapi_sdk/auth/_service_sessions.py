@@ -7,6 +7,7 @@ layer, each one subclassing the one below it.
 
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 from typing import TYPE_CHECKING, cast
 from uuid import UUID, uuid4
@@ -20,6 +21,7 @@ from tempest_fastapi_sdk.auth.guards import (
     require_active,
 )
 from tempest_fastapi_sdk.exceptions import (
+    ExpiredTokenException,
     InvalidTokenException,
 )
 from tempest_fastapi_sdk.utils._signature import accepts_keyword
@@ -50,6 +52,8 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.db.user_refresh_token_model import (
         BaseUserRefreshTokenModel,
     )
+
+_LOGGER: logging.Logger = logging.getLogger("tempest_fastapi_sdk.auth.service")
 
 
 class AuthSessionFlows(AuthMailFlows):
@@ -298,16 +302,8 @@ class AuthSessionFlows(AuthMailFlows):
             ForbiddenException: When the resolved user is inactive.
         """
         if self.refresh_token_model is None:
-            claims = self.jwt.decode(refresh_token)
-            is_refresh = (
-                claims.get("refresh") is True or claims.get("typ") == REFRESH_TOKEN_TYPE
-            )
-            if not is_refresh:
-                raise InvalidTokenException(message="not a refresh token")
-            subject = claims.get("sub")
-            if not subject:
-                raise InvalidTokenException(message="refresh token missing subject")
-            user = await self.get_user(subject, session)
+            claims = self._decode_refresh_claims(refresh_token)
+            user = await self.get_user(claims["sub"], session)
             require_active(user, exception=self.inactive_account_error)
             if accepts_keyword(self.issue_jwt_pair, "amr"):
                 access, refresh = self.issue_jwt_pair(user, amr=token_amr(claims))
@@ -325,6 +321,77 @@ class AuthSessionFlows(AuthMailFlows):
         )
         return user, access, refresh
 
+    def _decode_refresh_claims(self, refresh_token: str) -> dict[str, Any]:
+        """Verify a stateless refresh JWT and return its claims.
+
+        Args:
+            refresh_token (str): The refresh JWT.
+
+        Returns:
+            dict[str, Any]: The claims, with a non-empty ``sub``.
+
+        Raises:
+            ExpiredTokenException: When the JWT is past its ``exp`` claim.
+            InvalidTokenException: When the JWT does not verify, is not a
+                refresh token or carries no subject.
+        """
+        claims = self.jwt.decode(refresh_token)
+        is_refresh = (
+            claims.get("refresh") is True or claims.get("typ") == REFRESH_TOKEN_TYPE
+        )
+        if not is_refresh:
+            raise InvalidTokenException(message="not a refresh token")
+        if not claims.get("sub"):
+            raise InvalidTokenException(message="refresh token missing subject")
+        return claims
+
+    def _stateless_refresh_owner(self, refresh_token: str) -> UUID | None:
+        """Read whose stateless refresh JWT this is.
+
+        Args:
+            refresh_token (str): The refresh JWT.
+
+        Returns:
+            UUID | None: The user id, or ``None`` when the token does not
+            verify as a live refresh token — an access token names an account
+            too, and must not end sessions it could not refresh.
+        """
+        try:
+            return UUID(str(self._decode_refresh_claims(refresh_token)["sub"]))
+        except (ExpiredTokenException, InvalidTokenException, ValueError):
+            return None
+
+    async def _run_session_revokers(self, user_id: UUID) -> int:
+        """Ask every registered store to end the sessions of a user.
+
+        A store that fails does not spare the ones after it: each is asked,
+        each failure is logged, and the first one is raised at the end.
+
+        Args:
+            user_id (UUID): Owner whose sessions are being killed.
+
+        Returns:
+            int: The sum of what each revoker reported.
+
+        Raises:
+            Exception: The first failure, once every revoker has run.
+        """
+        revoked = 0
+        failure: Exception | None = None
+        for revoker in self.session_revokers:
+            try:
+                revoked += await revoker(user_id)
+            except Exception as exc:
+                _LOGGER.exception(
+                    "session revoker %s failed; its sessions may still be open",
+                    getattr(revoker, "__qualname__", type(revoker).__qualname__),
+                )
+                if failure is None:
+                    failure = exc
+        if failure is not None:
+            raise failure
+        return revoked
+
     async def revoke_refresh_token(
         self,
         session: AsyncSession,
@@ -338,38 +405,65 @@ class AuthSessionFlows(AuthMailFlows):
         it can no longer be exchanged at ``POST /auth/refresh``, even
         before its natural expiry. By default only the token's own
         **family** (the rotation lineage from one login) is revoked;
-        pass ``all_sessions=True`` to kill every active refresh token
-        the user owns (log out everywhere).
+        pass ``all_sessions=True`` to log out everywhere: every active
+        refresh token the user owns, plus every session held by a store in
+        :attr:`session_revokers`, as in :meth:`revoke_user_sessions`.
 
-        No-op when ``refresh_token_model`` is not wired (stateless JWTs
-        cannot be revoked) and when the token is unknown — the call
-        never raises so logout endpoints stay idempotent and never leak
-        whether a token existed.
+        Without ``refresh_token_model`` there is no row to flip, so a
+        stateless refresh JWT keeps working until it expires. With
+        ``all_sessions=True`` the JWT is still verified, and its ``sub``
+        names the account whose :attr:`session_revokers` run.
+
+        An unknown, expired or malformed token never raises, so logout
+        endpoints stay idempotent and never leak whether a token existed.
+
+        A revoker that raises must not keep the refresh tokens alive, and
+        the caller's commit does not run once this raises. So, as in
+        :meth:`_revoke_reused_family`, the caller's staged writes are rolled
+        back, the refresh tokens are revoked and **committed**, and only then
+        does the failure travel out. The presented token still identifies the
+        account afterwards: repeating the call runs the revokers again.
 
         Args:
             session (AsyncSession): Active SQLAlchemy session. The
-                update is flushed (the caller owns the commit).
-            refresh_token (str): The opaque refresh token to revoke.
-            all_sessions (bool): When ``True``, revoke every active
-                token of the user, not just this family. Defaults to
-                ``False``.
+                update is flushed (the caller owns the commit), except when
+                a revoker fails. Do not wrap the call in ``async with
+                session.begin()``: SQLAlchemy accepts no statement there
+                after the rollback, so a failing revoker would leave the
+                refresh tokens alive.
+            refresh_token (str): The refresh token to revoke.
+            all_sessions (bool): When ``True``, end every session of the
+                user, not just this family. Defaults to ``False``.
+
+        Raises:
+            Exception: With ``all_sessions=True`` only, what the first
+                failing revoker raised, after every revoker ran.
         """
         model = self.refresh_token_model
         if model is None:
+            owner = (
+                self._stateless_refresh_owner(refresh_token) if all_sessions else None
+            )
+            if owner is not None:
+                await self._run_session_revokers(owner)
             return
         digest = hash_opaque_token(refresh_token)
         result = await session.execute(select(model).where(model.token_hash == digest))
         record: BaseUserRefreshTokenModel | None = result.scalar_one_or_none()
         if record is None:
             return
-        if all_sessions:
-            await revoke_user_refresh_tokens(
-                session,
-                model,
-                user_id=record.user_id,
-            )
-        else:
+        if not all_sessions:
             await self._revoke_family(session, record.family_id)
+            return
+        user_id = record.user_id
+        try:
+            await self._run_session_revokers(user_id)
+        except Exception:
+            await session.rollback()
+            await revoke_user_refresh_tokens(session, model, user_id=user_id)
+            await session.commit()
+            raise
+        await revoke_user_refresh_tokens(session, model, user_id=user_id)
 
     async def revoke_user_sessions(
         self,
@@ -396,7 +490,10 @@ class AuthSessionFlows(AuthMailFlows):
 
         The revokers act on their own store as they run, outside the
         database transaction: a rollback afterwards does not bring a
-        revoked cookie session back.
+        revoked cookie session back. One that raises does not spare the
+        others; the first failure is raised after all of them ran, with the
+        refresh-token update flushed and **not** committed, so a credential
+        change in the same transaction is undone together with it.
 
         Args:
             session (AsyncSession): Active SQLAlchemy session. The
@@ -406,6 +503,9 @@ class AuthSessionFlows(AuthMailFlows):
         Returns:
             int: How many refresh-token rows were revoked, plus what each
             revoker reported.
+
+        Raises:
+            Exception: What the first failing revoker raised.
         """
         model = self.refresh_token_model
         revoked = (
@@ -413,9 +513,7 @@ class AuthSessionFlows(AuthMailFlows):
             if model is None
             else await revoke_user_refresh_tokens(session, model, user_id=user_id)
         )
-        for revoker in self.session_revokers:
-            revoked += await revoker(user_id)
-        return revoked
+        return revoked + await self._run_session_revokers(user_id)
 
     async def revoke_user_passkeys(
         self,
@@ -454,11 +552,13 @@ class AuthSessionFlows(AuthMailFlows):
         return int(result.rowcount or 0)
 
     def add_session_revoker(self, revoker: Callable[[UUID], Awaitable[int]]) -> None:
-        """Register a store of sessions that :meth:`revoke_user_sessions` ends.
+        """Register a store of sessions that a logout from everywhere ends.
 
         A session that is not a refresh-token row — the opaque cookie of
         :class:`~tempest_fastapi_sdk.sessions.SessionAuth` — is invisible to
         the refresh table, so a password reset would leave it alive.
+        :meth:`revoke_user_sessions` and :meth:`revoke_refresh_token` with
+        ``all_sessions=True`` call what is registered here.
         :func:`~tempest_fastapi_sdk.auth.make_auth_pages_router` registers
         its ``session_auth.revoke_all`` here; register your own when you
         open sessions over this service some other way. Registering the

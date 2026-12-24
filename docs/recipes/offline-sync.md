@@ -1,5 +1,5 @@
 ---
-description: "Use para sincronizar app móvel ou PWA offline-first por delta, incluindo deletados; contém `BaseRepository.changes_since`, push idempotente, pull, endpoint e protocolo de watermark."
+description: "Use para sincronizar app móvel ou PWA offline-first por delta, incluindo deletados; contém `OwnedSyncService` (push idempotente com dono), `make_sync_router`, pull e protocolo de watermark."
 ---
 
 # Sync offline-first (delta)
@@ -9,8 +9,9 @@ quando a conexão volta. O backend precisa responder uma pergunta só — *"o qu
 mudou desde a última vez que falei com você?"* — e isso inclui **registros
 deletados**, senão eles ficam órfãos para sempre no aparelho.
 
-Este recipe monta esse fluxo bidirecional (push + pull) com
-`BaseRepository.changes_since`, sem reescrever lógica de cursor por projeto.
+Este recipe monta esse fluxo bidirecional (push + pull) com `OwnedSyncService` e
+`make_sync_router`. Você declara a tabela e os campos; o SDK cuida do reenvio, do
+dono e da exclusão.
 
 ## O problema
 
@@ -22,137 +23,337 @@ O cliente guarda os dados localmente (IndexedDB, SQLite) e mantém um
 2. **Pull** — receber tudo que mudou no servidor desde o watermark, incluindo
    exclusões, para espelhar localmente.
 
-## O modelo
+## O exemplo inteiro
 
-Use o `id` gerado pelo cliente como chave primária (idempotência de graça) e
-misture `SoftDeleteMixin` para que exclusões virem **tombstones** em vez de
-sumirem da query.
+Copie para `main.py`:
 
 ```python
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, String
+from fastapi import FastAPI, Header
+from sqlalchemy import Index, String
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
-from tempest_fastapi_sdk import BaseModel
-from tempest_fastapi_sdk.db import SoftDeleteMixin
+
+from tempest_fastapi_sdk import (
+    AsyncDatabaseManager,
+    BaseModel,
+    BaseRepository,
+    BaseResponseSchema,
+    BaseSchema,
+    register_exception_handlers,
+)
+from tempest_fastapi_sdk.db import BaseUserModel, SoftDeleteMixin, user_id_column
+from tempest_fastapi_sdk.sync import OwnedSyncService, make_sync_router
+
+
+class UserModel(BaseUserModel):
+    __tablename__ = "users"
 
 
 class AnalysisModel(BaseModel, SoftDeleteMixin):
-    """Uma análise sincronizável, com id vindo do dispositivo."""
-
     __tablename__ = "analyses"
-
-    user_id: Mapped[UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
+    __table_args__ = (
+        Index("ix_analyses_user_id_updated_at", "user_id", "updated_at"),
     )
-    animal_id: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+
+    user_id: Mapped[UUID] = user_id_column("users", index=False)
+    animal: Mapped[str] = mapped_column(String(120), nullable=False)
     notes: Mapped[str] = mapped_column(String(2000), nullable=False, default="")
-```
 
-`BaseModel` já entrega `id`, `created_at`, `updated_at` e `is_active`;
-`SoftDeleteMixin` adiciona `deleted_at` + `is_deleted` + `mark_deleted()`.
 
-## O repositório
+class AnalysisUpsertSchema(BaseSchema):
+    animal: str
+    notes: str = ""
 
-`changes_since` é o único método novo de que você precisa. Crie um repositório
-fino para mapear linha → schema:
 
-```python
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from tempest_fastapi_sdk import BaseRepository
-
-from src.db.models import AnalysisModel
+class AnalysisResponseSchema(BaseResponseSchema):
+    animal: str
+    notes: str
+    deleted_at: datetime | None
 
 
 class AnalysisRepository(BaseRepository[AnalysisModel]):
-    """Acesso a dados das análises sincronizáveis."""
-
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(session, model=AnalysisModel)
+
+
+class AnalysisService(
+    OwnedSyncService[
+        AnalysisRepository,
+        AnalysisModel,
+        AnalysisUpsertSchema,
+        AnalysisResponseSchema,
+    ]
+):
+    response_schema = AnalysisResponseSchema
+    writable_fields = ("animal", "notes")
+
+
+db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///./app.db")
+
+
+def build_analyses(session: AsyncSession) -> AnalysisService:
+    return AnalysisService(AnalysisRepository(session))
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    await db.connect()
+    async with db.engine.begin() as connection:
+        await connection.run_sync(BaseModel.metadata.create_all)
+    yield
+    await db.disconnect()
+
+
+async def get_session() -> AsyncIterator[AsyncSession]:
+    async with db.get_session_context() as session:
+        yield session
+
+
+async def current_user_id(x_user_id: UUID = Header()) -> UUID:
+    return x_user_id
+
+
+app = FastAPI(lifespan=lifespan)
+register_exception_handlers(app)
+app.include_router(
+    make_sync_router(
+        service_factory=build_analyses,
+        session_factory=get_session,
+        current_user_id=current_user_id,
+        upsert_schema=AnalysisUpsertSchema,
+        response_schema=AnalysisResponseSchema,
+        prefix="/api/analyses",
+    )
+)
+
+
+@app.post("/demo/users")
+async def create_user(email: str) -> dict[str, UUID]:
+    async with db.get_session_context() as session:
+        user = UserModel(email=email, hashed_password="demo")
+        session.add(user)
+        await session.flush()
+        user_id: UUID = user.id
+    return {"id": user_id}
 ```
 
-## Push idempotente
+O que cada parte faz:
 
-O `id` é do cliente, então "upsert por id" não duplica em retry:
+- **`SoftDeleteMixin`** traz `deleted_at`. Excluir marca a linha em vez de
+  apagá-la, e o pull entrega essa marca (o **tombstone**) aos outros aparelhos.
+  Sem o mixin, o serviço nem é construído.
+- **`writable_fields`** são os únicos campos copiados do payload. Um `user_id` ou
+  um `is_active` mandado pelo cliente não chega ao banco.
+- **`deleted_at` na resposta** é como o cliente reconhece um tombstone.
+- **`owner_column`** é `"user_id"` por padrão. Se a sua coluna se chama
+  `owner_id`, declare `owner_column = "owner_id"` na classe.
+
+!!! tip "Chave inteira"
+    Se o `id` do seu usuário é inteiro, passe `int` como quinto argumento:
+    `OwnedSyncService[Repo, Model, Upsert, Response, int]`.
+
+## O push
+
+Rode, crie um usuário e envie um registro com um `id` gerado no cliente:
+
+```bash
+uv run uvicorn main:app
+
+curl -X POST "localhost:8000/demo/users?email=ana@example.com"
+# {"id":"2f1b..."}
+
+curl -X PUT localhost:8000/api/analyses/0b7c1a52-6f0e-4a55-9a43-1a2f4f0f6f11 \
+  -H "X-User-Id: 2f1b..." -H "Content-Type: application/json" \
+  -d '{"animal": "Mimosa"}'
+```
+
+```json
+{
+  "id": "0b7c1a52-6f0e-4a55-9a43-1a2f4f0f6f11",
+  "is_active": true,
+  "created_at": "2026-12-24T15:00:51.697083Z",
+  "updated_at": "2026-12-24T15:00:51.697088Z",
+  "animal": "Mimosa",
+  "notes": "",
+  "deleted_at": null
+}
+```
+
+Repita o mesmo `PUT` quantas vezes quiser: continua sendo uma linha.
+
+| Rota | O que faz |
+| --- | --- |
+| `GET /api/analyses/changes` | o que mudou desde o `since` |
+| `PUT /api/analyses/{record_id}` | cria ou substitui |
+| `GET /api/analyses/{record_id}` | lê um registro vivo |
+| `DELETE /api/analyses/{record_id}` | deixa um tombstone |
+
+O que acontece em cada caso:
+
+| Situação | Resposta |
+| --- | --- |
+| Reenvio do mesmo registro | `200`, sem duplicar |
+| `PUT` num registro excluído | `200`, e ele volta |
+| `id` de outra conta, em qualquer rota | `404`, igual a um `id` que não existe |
+| `DELETE` repetido | `204`, e nada muda |
+| Dois `PUT` ao mesmo tempo com o mesmo `id` novo | uma linha; vale o último |
+| O mesmo, de contas diferentes | uma linha, da primeira; a segunda recebe `404` |
+| Texto maior que a coluna ou com `NUL`, inteiro fora da faixa | `422`, com o campo e o limite |
+
+Os dois casos simultâneos são garantidos pelo banco: o push é um
+`INSERT … ON CONFLICT (id) DO UPDATE … WHERE user_id = :dono`. A segunda escrita
+espera a primeira terminar, no PostgreSQL e no SQLite
+(`tests/sync/test_concurrency.py`).
+
+!!! tip "O que o cliente faz com cada resposta"
+    `5xx` e queda de rede são para tentar de novo. `4xx` não: repetir o mesmo
+    registro dá na mesma resposta. Tire-o da fila de envio e mostre o erro, ou ele
+    trava os que vêm depois.
+
+!!! note "O `PUT` substitui"
+    Um campo opcional que o cliente não mandou recebe o default do schema, não o
+    valor antigo. Mande sempre o registro inteiro. Ao criar um campo novo, lembre
+    que um app desatualizado não vai mandá-lo.
+
+## Regras e efeitos colaterais
+
+O schema não sabe se o rebanho do payload é da mesma conta. O banco também não: a
+chave estrangeira só prova que a linha existe. Para isso há dois hooks:
 
 ```python
 from uuid import UUID
 
-from src.db.models import AnalysisModel
+from tempest_fastapi_sdk.sync import OwnedSyncService
+
+from src.db.models import AnalysisModel, HerdModel, OutboxModel
 from src.db.repositories import AnalysisRepository
+from src.schemas import AnalysisResponseSchema, AnalysisUpsertSchema
 
 
-async def upsert_analysis(
-    repo: AnalysisRepository,
-    *,
-    user_id: UUID,
-    analysis_id: UUID,
-    animal_id: str,
-    notes: str,
-) -> AnalysisModel:
-    """Cria ou atualiza uma análise, idempotente por id do cliente.
+class AnalysisService(
+    OwnedSyncService[
+        AnalysisRepository,
+        AnalysisModel,
+        AnalysisUpsertSchema,
+        AnalysisResponseSchema,
+    ]
+):
+    response_schema = AnalysisResponseSchema
+    writable_fields = ("animal", "notes", "herd_id")
 
-    Args:
-        repo (AnalysisRepository): O repositório de análises.
-        user_id (UUID): O dono do registro.
-        analysis_id (UUID): O id gerado no dispositivo (chave primária).
-        animal_id (str): Identificador do animal (brinco / herd id).
-        notes (str): Observações livres.
+    async def _validate(
+        self, user_id: UUID, record_id: UUID, data: AnalysisUpsertSchema
+    ) -> None:
+        await self._require_owned(user_id, HerdModel, data.herd_id, field="herd_id")
 
-    Returns:
-        AnalysisModel: A linha persistida.
-    """
-    existing = await repo.get_or_none({"id": analysis_id, "user_id": user_id})
-    if existing is not None:
-        existing.animal_id = animal_id
-        existing.notes = notes
-        return await repo.update(existing)
-    return await repo.add(
-        AnalysisModel(
-            id=analysis_id,
-            user_id=user_id,
-            animal_id=animal_id,
-            notes=notes,
+    async def _after_save(
+        self, user_id: UUID, record: AnalysisModel, data: AnalysisUpsertSchema
+    ) -> None:
+        self.repository.session.add(
+            OutboxModel(topic="analysis.saved", payload={"id": str(record.id)})
         )
-    )
 ```
 
-## Pull (o delta)
+**`_validate`** roda depois da conferência de dono e antes da escrita. O
+`_require_owned` recusa um rebanho de outra conta, excluído ou inexistente com o
+mesmo `404`, dizendo qual campo está errado:
 
-`changes_since(since)` devolve só o que mudou após o watermark, em ordem
-crescente de `updated_at`, paginado por cursor, **com os tombstones**:
+```json
+{
+  "detail": "Resource not found",
+  "code": "NOT_FOUND",
+  "details": {},
+  "field": "herd_id"
+}
+```
+
+**`_after_save`** roda na mesma transação do registro. Se ele falhar, o registro
+também não é salvo. Por isso o exemplo grava um evento na
+[outbox](outbox.md) em vez de chamar outro serviço ali dentro.
+
+!!! warning "Os sinais do repositório não disparam no push"
+    O push é um comando só, que não passa pela unidade de trabalho do SQLAlchemy.
+    `POST_SAVE` e companhia não rodam; use `_after_save`.
+
+## A migração
+
+`tempest db revision -m "analyses"` gera a partir do seu model:
+
+```python
+import sqlalchemy as sa
+from alembic import op
+
+from tempest_fastapi_sdk.db import UtcDateTime
+
+
+def upgrade() -> None:
+    """Create the synced table."""
+    op.create_table(
+        "analyses",
+        sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("is_active", sa.Boolean(), nullable=False),
+        sa.Column(
+            "created_at",
+            UtcDateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
+        sa.Column(
+            "updated_at",
+            UtcDateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
+        sa.Column("deleted_at", UtcDateTime(timezone=True), nullable=True),
+        sa.Column("user_id", sa.Uuid(), nullable=False),
+        sa.Column("animal", sa.String(length=120), nullable=False),
+        sa.Column("notes", sa.String(length=2000), nullable=False),
+        sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id", name="pk_analyses"),
+    )
+    op.create_index(
+        "ix_analyses_user_id_updated_at", "analyses", ["user_id", "updated_at"]
+    )
+
+
+def downgrade() -> None:
+    """Drop the table."""
+    op.drop_table("analyses")
+```
+
+O índice por dono e `updated_at` é o que o pull usa.
+
+## O pull por baixo
+
+`GET /changes` chama `BaseRepository.changes_since`, que devolve só o que mudou
+depois do watermark, em ordem crescente de `updated_at`, paginado por cursor,
+**com os tombstones**. Você pode usá-lo direto quando a tabela não tem dono ou o
+escopo é outro:
 
 ```python
 from datetime import datetime
 from uuid import UUID
 
+from tempest_fastapi_sdk.db import ChangesPageDict
+
+from src.db.models import AnalysisModel
 from src.db.repositories import AnalysisRepository
 
 
 async def pull_changes(
-    repo: AnalysisRepository,
+    repository: AnalysisRepository,
     *,
     user_id: UUID,
     since: datetime | None,
     cursor: str | None = None,
-) -> dict[str, object]:
-    """Retorna as análises que mudaram desde o watermark do cliente.
-
-    Args:
-        repo (AnalysisRepository): O repositório de análises.
-        user_id (UUID): Escopo do dono — nunca sincronize sem ele.
-        since (datetime | None): Watermark do último sync. None faz o
-            sync completo (primeira vez).
-        cursor (str | None): Cursor da página anterior; None pega a
-            primeira página.
-
-    Returns:
-        dict[str, object]: O envelope de cursor + `server_time`.
-    """
-    return await repo.changes_since(
+) -> ChangesPageDict[AnalysisModel]:
+    """Return what changed since the client's watermark."""
+    return await repository.changes_since(
         since,
         filters={"user_id": user_id},
         cursor=cursor,
@@ -160,64 +361,10 @@ async def pull_changes(
     )
 ```
 
-!!! danger "Sempre passe o escopo do dono"
-    `changes_since` **não** filtra por usuário sozinho. Passe sempre
-    `filters={"user_id": user_id}` (ou o escopo do tenant), senão um cliente
-    puxa o delta do mundo inteiro.
-
-## O endpoint
-
-`SyncFilterSchema` e `SyncPaginationSchema` casam exatamente com os argumentos
-e o retorno de `changes_since`:
-
-```python
-from typing import Annotated
-from uuid import UUID
-
-from fastapi import APIRouter, Depends, Query
-
-from tempest_fastapi_sdk.schemas import SyncFilterSchema, SyncPaginationSchema
-
-from src.api.dependencies.auth import get_current_user_id
-from src.api.dependencies.repositories import get_analysis_repository
-from src.db.repositories import AnalysisRepository
-from src.schemas import AnalysisResponseSchema
-
-
-router = APIRouter(prefix="/api/analyses", tags=["sync"])
-
-
-@router.get("/changes")
-async def get_changes(
-    filters: Annotated[SyncFilterSchema, Query()],
-    repo: AnalysisRepository = Depends(get_analysis_repository),
-    user_id: UUID = Depends(get_current_user_id),
-) -> SyncPaginationSchema[AnalysisResponseSchema]:
-    """Endpoint de pull: o delta desde o watermark do cliente."""
-    page = await repo.changes_since(
-        filters.since,
-        filters={"user_id": user_id},
-        cursor=filters.cursor,
-        limit=filters.limit,
-        include_deleted=filters.include_deleted,
-    )
-    return SyncPaginationSchema[AnalysisResponseSchema](
-        items=[AnalysisResponseSchema.model_validate(r) for r in page["items"]],
-        next_cursor=page["next_cursor"],
-        has_more=page["has_more"],
-        limit=page["limit"],
-        server_time=page["server_time"],
-    )
-```
-
-!!! note "Glue do seu projeto"
-    `get_analysis_repository`, `get_current_user_id` e `AnalysisResponseSchema`
-    são fornecidos por você, não pelo SDK: uma dependency que devolve o
-    `AnalysisRepository` já ligado à sessão da request, um resolvedor de usuário
-    atual (por exemplo em cima de `current_user_dependency`) que retorna o
-    `UUID` do dono, e o schema de resposta da análise (um `BaseResponseSchema`
-    com os campos do modelo). Ligue-os como preferir — o recipe só depende do
-    contrato deles.
+!!! danger "Sozinho, ele não filtra por dono"
+    O `OwnedSyncService` já passa o dono. Chamando `changes_since` à mão, passe
+    sempre `filters={"user_id": user_id}` (ou o escopo do tenant), senão um
+    cliente puxa o delta do mundo inteiro.
 
 ## O protocolo de watermark
 
@@ -323,11 +470,16 @@ pediu.
 
 ## Recap
 
-- Use o **id do cliente como PK** → push vira upsert idempotente.
-- Misture **`SoftDeleteMixin`** → exclusões viram tombstones que o pull entrega.
-- **`changes_since(since, filters={"user_id": ...})`** é o pull inteiro: delta
-  por `updated_at`, ordem estável, cursor e tombstones.
-- Persista o **`server_time`** da resposta como próximo `since` — não o relógio
+- Use o **id do cliente como PK**: o push vira um upsert idempotente.
+- Misture **`SoftDeleteMixin`**: exclusões viram tombstones que o pull entrega.
+- **`OwnedSyncService`** grava só os `writable_fields`, responde `404` para o que é
+  de outra conta e traz de volta o que foi excluído.
+- **`make_sync_router`** monta as quatro rotas; chame uma vez por recurso.
+- Regra fica em **`_validate`**, efeito na mesma transação em **`_after_save`**.
+- Persista o **`server_time`** da resposta como próximo `since`, não o relógio
   do dispositivo.
 - Por baixo, os operadores **`__gt/gte/lt/lte/ne`** funcionam em qualquer
   `filters`.
+
+Referência completa em
+[`tempest_fastapi_sdk.sync`](../reference/admin-data-api/sync.md).

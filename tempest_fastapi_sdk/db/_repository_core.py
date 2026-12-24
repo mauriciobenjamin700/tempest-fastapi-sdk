@@ -7,6 +7,7 @@ under the repository's file-size ceiling.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
 from datetime import date, datetime
@@ -25,6 +26,7 @@ from sqlalchemy import (
     select,
 )
 from sqlalchemy.engine.interfaces import IsolationLevel
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import (
     ColumnProperty,
@@ -34,6 +36,7 @@ from sqlalchemy.orm import (
 )
 from sqlalchemy.sql.elements import ColumnElement
 
+from tempest_fastapi_sdk.db._delete_conflict import row_is_still_referenced
 from tempest_fastapi_sdk.db._repository_types import (
     _EAGER_RELATIONSHIP_LOADERS,
     _RELOAD_BATCH_SIZE,
@@ -50,6 +53,7 @@ from tempest_fastapi_sdk.db.expressions import (
     WhereClause,
     build_filter_condition,
 )
+from tempest_fastapi_sdk.db.integrity import describe_database_error
 from tempest_fastapi_sdk.db.model import BaseModel
 from tempest_fastapi_sdk.db.search import (
     ColumnRef,
@@ -72,6 +76,9 @@ from tempest_fastapi_sdk.exceptions.validation import (
     ValidationException,
 )
 
+logger = logging.getLogger("tempest_fastapi_sdk.db.repository")
+"""The repository's logger, under the public module's name so filters keep matching."""
+
 
 class _RepositoryCore(Generic[ModelType, ResponseT, PrimaryKeyT]):
     """State every repository operation reads, and the helpers they share.
@@ -91,12 +98,14 @@ class _RepositoryCore(Generic[ModelType, ResponseT, PrimaryKeyT]):
     update_conflict_exception: type[AppException]
     bulk_create_conflict_exception: type[AppException]
     bulk_update_conflict_exception: type[AppException]
+    delete_conflict_exception: type[AppException] | None
     autocommit: bool
     _not_found_message: str
     _create_conflict_message: str
     _update_conflict_message: str
     _bulk_create_conflict_message: str
     _bulk_update_conflict_message: str
+    _delete_conflict_message: str
     _audit_model: type[BaseAuditLogModel] | None
     _orderable_columns: frozenset[str] | None
     _searchable_columns: frozenset[str] | None
@@ -858,6 +867,40 @@ class _RepositoryCore(Generic[ModelType, ResponseT, PrimaryKeyT]):
             ColumnElement[bool] | None: The predicate, or ``None``.
         """
         return None
+
+    def _raise_delete_conflict(
+        self, error: IntegrityError, operation: str, *, pending: bool
+    ) -> None:
+        """Raise :attr:`delete_conflict_exception` for a row still referenced.
+
+        Called by every delete method after the rollback. Returns without
+        raising — so the caller re-raises the ``IntegrityError`` — when no
+        class was configured, and when the violation is about another write
+        (:func:`~tempest_fastapi_sdk.db._delete_conflict.row_is_still_referenced`).
+
+        Args:
+            error (IntegrityError): What the database raised.
+            operation (str): Method name, for the log line.
+            pending (bool): Whether the session held unflushed changes when
+                the delete started; its flush and ``COMMIT`` carry them too.
+
+        Raises:
+            AppException: ``self.delete_conflict_exception`` instantiated
+                with ``self._delete_conflict_message``, chained to ``error``.
+        """
+        if self.delete_conflict_exception is None:
+            return
+        if not row_is_still_referenced(error, self.model, pending=pending):
+            return
+        logger.warning(
+            "IntegrityError on %s.%s: %s",
+            self.model.__name__,
+            operation,
+            describe_database_error(error),
+        )
+        raise self.delete_conflict_exception(
+            message=self._delete_conflict_message,
+        ) from error
 
     def _raise_not_found(self) -> NoReturn:
         """Raise the configured not-found exception with the resolved message.

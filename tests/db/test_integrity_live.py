@@ -7,8 +7,8 @@ say that. A driver or a server release rewording a sentence would leave
 that file green and every consumer's error handler falling back to
 ``UNKNOWN``.
 
-This module makes the same five assertions against a live Postgres in a
-container and a live SQLite through ``aiosqlite``, so the day a wording
+This module makes the same five assertions against a live Postgres 16 and 18
+in a container and a live SQLite through ``aiosqlite``, so the day a wording
 changes it fails here — in this repo, on `make test-docker` — instead of
 in a service's 409 handler.
 
@@ -40,7 +40,7 @@ from tempest_fastapi_sdk.api import redact_database_errors
 from tempest_fastapi_sdk.db import IntegrityViolationEnum, parse_integrity_error
 
 DDL_POSTGRES: tuple[str, ...] = (
-    "DROP TABLE IF EXISTS orders, users CASCADE",
+    "DROP TABLE IF EXISTS receipts, orders, users CASCADE",
     """CREATE TABLE users (
         id serial PRIMARY KEY,
         email text NOT NULL UNIQUE,
@@ -52,7 +52,12 @@ DDL_POSTGRES: tuple[str, ...] = (
         id serial PRIMARY KEY,
         user_id int NOT NULL REFERENCES users(id)
     )""",
+    """CREATE TABLE receipts (
+        user_id int NOT NULL
+            CONSTRAINT receipts_user_id_fkey REFERENCES users(id) ON DELETE RESTRICT
+    )""",
     "INSERT INTO users (email, nickname, age) VALUES ('a@x.com', 'ann', 30)",
+    "INSERT INTO receipts (user_id) VALUES (1)",
 )
 
 DDL_SQLITE: tuple[str, ...] = (
@@ -75,6 +80,7 @@ COMPOSITE = "INSERT INTO users (email, nickname, age) VALUES ('c@x.com', 'ann', 
 NULL_EMAIL = "INSERT INTO users (email, nickname, age) VALUES (NULL, 'd', 20)"
 BAD_AGE = "INSERT INTO users (email, nickname, age) VALUES ('e@x.com', 'e', 5)"
 ORPHAN = "INSERT INTO orders (user_id) VALUES (9999)"
+REFERENCED = "DELETE FROM users WHERE id = 1"
 
 
 async def _violate(engine: AsyncEngine, statement: str) -> IntegrityError:
@@ -234,6 +240,9 @@ class TestPostgresLive(_SharedAssertions):
     def postgres_url(self) -> Iterator[str]:
         """Start a Postgres container and yield its URL.
 
+        The server is asked over TCP: the image runs a temporary one on the
+        socket while it creates the database, and then restarts it.
+
         Yields:
             str: An async SQLAlchemy URL for the container.
         """
@@ -267,7 +276,10 @@ class TestPostgresLive(_SharedAssertions):
         try:
             for _ in range(60):
                 ready = subprocess.run(
-                    ["docker", "exec", self.CONTAINER, "pg_isready", "-U", "postgres"],
+                    [
+                        *("docker", "exec", self.CONTAINER),
+                        *("pg_isready", "-h", "127.0.0.1", "-U", "postgres"),
+                    ],
                     capture_output=True,
                 )
                 if ready.returncode == 0:
@@ -308,6 +320,14 @@ class TestPostgresLive(_SharedAssertions):
 
     async def test_foreign_key(self, engine: AsyncEngine) -> None:
         await self.assert_foreign_key(engine)
+
+    async def test_restrict(self, engine: AsyncEngine) -> None:
+        """``23503`` on 16 and ``23001`` on 18, with a sentence of its own."""
+        failure = parse_integrity_error(await _violate(engine, REFERENCED))
+
+        assert failure.kind is IntegrityViolationEnum.FOREIGN_KEY
+        assert failure.constraint == "receipts_user_id_fkey"
+        assert failure.column == "id"
 
     async def test_unique_names_the_constraint(self, engine: AsyncEngine) -> None:
         """Postgres names it; SQLite does not. Pinned so the split stays real."""
@@ -350,3 +370,10 @@ class TestPostgresLive(_SharedAssertions):
         assert "Key (email)=(a@x.com)" in raw
         assert "a@x.com" not in redacted
         assert "constraint=users_email_key; table=users; columns=email" in redacted
+
+
+@pytest.mark.docker
+class TestPostgres18Live(TestPostgresLive):
+    """The server ``tempest new`` puts in the generated ``docker-compose.yml``."""
+
+    IMAGE: str = "postgres:18-alpine"

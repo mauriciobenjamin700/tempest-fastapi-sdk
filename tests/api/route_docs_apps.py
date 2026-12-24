@@ -13,11 +13,11 @@ from collections.abc import AsyncIterator, Callable
 from functools import cache
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 from fastapi import APIRouter, Depends, FastAPI
 
-from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk import BaseModel, BaseSchema
 from tempest_fastapi_sdk.agents import InMemoryAgentRunSink, make_agent_router
 from tempest_fastapi_sdk.api import (
     make_health_router,
@@ -32,6 +32,7 @@ from tempest_fastapi_sdk.auth import (
     make_auth_router,
 )
 from tempest_fastapi_sdk.chat import make_chat_router
+from tempest_fastapi_sdk.coupons import make_coupons_router
 from tempest_fastapi_sdk.db import (
     BaseUserModel,
     MFAMixin,
@@ -68,7 +69,9 @@ from tempest_fastapi_sdk.integrations.payment.adapters import (
 from tempest_fastapi_sdk.integrations.subscriptions.revenuecat import (
     make_revenuecat_webhook_router,
 )
+from tempest_fastapi_sdk.legal import make_legal_router
 from tempest_fastapi_sdk.modelops import make_prediction_router
+from tempest_fastapi_sdk.notifications import make_notifications_router
 from tempest_fastapi_sdk.pdf import PdfRenderer, make_pdf_router
 from tempest_fastapi_sdk.push import make_push_router
 from tempest_fastapi_sdk.reviews import make_reviews_router
@@ -76,6 +79,7 @@ from tempest_fastapi_sdk.sessions import make_session_router
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
 from tempest_fastapi_sdk.sse import make_sse_router
 from tempest_fastapi_sdk.ssr import make_htmx_router, make_web_app_router
+from tempest_fastapi_sdk.sync import make_sync_router
 from tempest_fastapi_sdk.utils import AttemptThrottle, InMemoryThrottleBackend
 from tempest_fastapi_sdk.vision import make_vision_router
 from tempest_fastapi_sdk.wallet import make_wallet_router
@@ -259,6 +263,34 @@ ROUTER_BUILDERS: dict[str, Callable[[dict[str, Any]], APIRouter]] = {
         _anything,
         tokens=_anything,
         current_user=_current_user,
+        **kw,
+    ),
+    "notifications": lambda kw: make_notifications_router(
+        inbox_factory=_anything,
+        session_factory=_session_factory,
+        current_user_id=_current_user,
+        **kw,
+    ),
+    "sync": lambda kw: make_sync_router(
+        service_factory=_anything,
+        session_factory=_session_factory,
+        current_user_id=_current_user,
+        upsert_schema=BaseSchema,
+        response_schema=BaseSchema,
+        prefix="/api/items",
+        **kw,
+    ),
+    "coupons": lambda kw: make_coupons_router(
+        service_factory=_anything,
+        session_factory=_session_factory,
+        current_user_id=_current_user,
+        **kw,
+    ),
+    "legal": lambda kw: make_legal_router(
+        documents=cast(Any, SimpleNamespace(kinds=("terms",))),
+        service_factory=_anything,
+        session_factory=_session_factory,
+        current_user_id=_current_user,
         **kw,
     ),
     "push": lambda kw: make_push_router(

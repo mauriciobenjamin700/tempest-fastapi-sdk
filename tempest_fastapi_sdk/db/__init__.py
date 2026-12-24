@@ -169,6 +169,7 @@ from tempest_fastapi_sdk.db.migrations import (
     require_sqlite_foreign_keys_off as require_sqlite_foreign_keys_off,
 )
 from tempest_fastapi_sdk.db.mixins import AuditMixin as AuditMixin
+from tempest_fastapi_sdk.db.mixins import LastActiveMixin as LastActiveMixin
 from tempest_fastapi_sdk.db.mixins import LocaleColumnMixin as LocaleColumnMixin
 from tempest_fastapi_sdk.db.mixins import MFAMixin as MFAMixin
 from tempest_fastapi_sdk.db.mixins import NameMixin as NameMixin
@@ -243,6 +244,8 @@ from tempest_fastapi_sdk.db.search import (
     like_search_condition as like_search_condition,
 )
 from tempest_fastapi_sdk.db.search import supports_full_text as supports_full_text
+from tempest_fastapi_sdk.db.seed import SeedReport as SeedReport
+from tempest_fastapi_sdk.db.seed import seed_missing as seed_missing
 from tempest_fastapi_sdk.db.signals import RepositorySignalEnum as RepositorySignalEnum
 from tempest_fastapi_sdk.db.signals import SignalHandler as SignalHandler
 from tempest_fastapi_sdk.db.signals import clear_signals as clear_signals
@@ -407,6 +410,7 @@ __all__: list[str] = [
     "IntegerPrimaryKeyMixin",
     "IntegrityFailure",
     "IntegrityViolationEnum",
+    "LastActiveMixin",
     "LocaleColumnMixin",
     "MFAMixin",
     "NaiveTimestampMixin",
@@ -426,6 +430,7 @@ __all__: list[str] = [
     "RepositoryModelProtocol",
     "RepositorySignalEnum",
     "SchemaSyncOutcomeEnum",
+    "SeedReport",
     "SessionOrBind",
     "SignalHandler",
     "SlowQueryLogger",
@@ -492,6 +497,7 @@ __all__: list[str] = [
     "require_sqlite_foreign_keys_off",
     "run_alembic_env",
     "savepoint",
+    "seed_missing",
     "session_dependency_for",
     "shared_memory_url",
     "snapshot_model",

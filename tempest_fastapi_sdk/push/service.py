@@ -11,11 +11,15 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Iterable
-from typing import Any, Generic, TypeVar, cast
+from collections.abc import Iterable, Mapping
+from typing import TYPE_CHECKING, Any, Generic, TypeVar, cast
 
+from sqlalchemy.exc import SQLAlchemyError
+
+from tempest_fastapi_sdk.api.redaction import redact_rejected_values
 from tempest_fastapi_sdk.db.device_token_model import BaseDeviceTokenModel
 from tempest_fastapi_sdk.db.repository import BaseRepository
+from tempest_fastapi_sdk.db.transaction import in_transaction
 from tempest_fastapi_sdk.db.user_id import UserIdT
 from tempest_fastapi_sdk.push.dispatcher import (
     PushDeviceGoneError,
@@ -35,6 +39,11 @@ from tempest_fastapi_sdk.push.schemas import (
 from tempest_fastapi_sdk.push.transports.webpush import WebPushTransport
 from tempest_fastapi_sdk.utils.datetime import utcnow
 from tempest_fastapi_sdk.webpush.service import _refuse_undeliverable_endpoint
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+    from tempest_fastapi_sdk.push.delivery_log import PushDeliveryLog
 
 logger = logging.getLogger(__name__)
 
@@ -58,12 +67,15 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
             device table.
         transports (tuple[PushDispatcher, ...]): The configured transports,
             in the order they were given.
+        delivery_log (PushDeliveryLog | None): Keeps what each fan-out did.
     """
 
     def __init__(
         self,
         repository: BaseRepository[DeviceModelT],
         transports: Iterable[PushDispatcher],
+        *,
+        delivery_log: PushDeliveryLog | None = None,
     ) -> None:
         """Initialize the service.
 
@@ -73,9 +85,14 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
             transports (Iterable[PushDispatcher]): Transports to route by
                 platform. When two transports claim the same platform, the
                 first one wins.
+            delivery_log (PushDeliveryLog | None): Where :meth:`notify_user`
+                records its result, such as a
+                :class:`~tempest_fastapi_sdk.notifications.NotificationDeliveryLog`.
+                ``None`` records nothing.
         """
         self.repository: BaseRepository[DeviceModelT] = repository
         self.transports: tuple[PushDispatcher, ...] = tuple(transports)
+        self.delivery_log: PushDeliveryLog | None = delivery_log
         self._by_platform: dict[str, PushDispatcher] = {}
         for transport in self.transports:
             for platform in transport.platforms:
@@ -179,7 +196,8 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
     async def unregister(self, token: str, *, user_id: UserIdT | None = None) -> bool:
         """Remove the device with ``token``, if present.
 
-        Idempotent: unregistering an unknown token is a no-op.
+        Idempotent: unregistering an unknown token is a no-op, and so is
+        losing the row to another request that deleted it first.
 
         With ``user_id`` the delete is scoped to that owner: a row holding
         ``token`` that belongs to someone else is left untouched and the
@@ -197,8 +215,9 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
                 ``None`` deletes regardless of owner.
 
         Returns:
-            bool: ``True`` when a row was deleted, ``False`` when none
-            matched (unknown token, or one owned by another user).
+            bool: ``True`` when this call deleted a row, ``False`` when
+            there was none to delete (unknown token, one owned by another
+            user, or one another request deleted meanwhile).
         """
         filters: dict[str, Any] = {"token": token}
         if user_id is not None:
@@ -206,7 +225,10 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
         existing = await self.repository.get_or_none(filters)
         if existing is None:
             return False
-        await self.repository.delete(existing.id)
+        try:
+            await self.repository.delete(existing.id)
+        except self.repository.not_found_exception:
+            return False
         return True
 
     async def list_for_user(self, user_id: UserIdT) -> list[DeviceModelT]:
@@ -227,6 +249,9 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
         *,
         exclude_tokens: Iterable[str] = (),
         platforms: Iterable[PushPlatformEnum | str] = (),
+        kind: str | None = None,
+        source: Mapping[str, JsonValue] | None = None,
+        log_deliveries: bool = True,
     ) -> PushFanoutResult:
         """Deliver ``payload`` to every device the user registered.
 
@@ -235,6 +260,19 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
         devices took the notification, which were deleted, and which merely
         failed. Devices the provider disowned are removed from the store
         before returning, so dead rows never accumulate.
+
+        With a ``delivery_log``, the result is recorded after the sends. A
+        log that fails is reported in the application log and changes
+        nothing else: the notifications already went out. Call this
+        **after** the commit of whatever it announces: the log writes on a
+        connection of its own, and a transaction still holding the
+        recipient's row keeps this call waiting for the log's
+        ``write_timeout``.
+
+        A dead device that cannot be removed is reported in the application
+        log and tried again on the next call. Inside a
+        :func:`~tempest_fastapi_sdk.db.transaction` block the database error
+        is raised instead, because it already undid the block.
 
         Args:
             user_id (UserIdT): The recipient.
@@ -246,10 +284,47 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
             platforms (Iterable[PushPlatformEnum | str]): When non-empty,
                 restrict the fan-out to these platforms (a web-only
                 announcement, for instance). Empty means every platform.
+            kind (str | None): The flow this push belongs to, for the log.
+            source (Mapping[str, JsonValue] | None): What triggered it, for
+                the log.
+            log_deliveries (bool): ``False`` when the caller records the
+                returned result itself.
 
         Returns:
             PushFanoutResult: One entry per targeted device, plus the
             devices no configured transport could reach.
+        """
+        result = await self._fan_out(user_id, payload, exclude_tokens, platforms)
+        if self.delivery_log is not None and log_deliveries:
+            try:
+                await self.delivery_log.record_push(
+                    user_id, result, kind=kind, source=source
+                )
+            except Exception as error:
+                logger.error(
+                    "Push deliveries of a fan-out were not recorded",
+                    exc_info=redact_rejected_values(error),
+                )
+        return result
+
+    async def _fan_out(
+        self,
+        user_id: UserIdT,
+        payload: PushPayloadSchema,
+        exclude_tokens: Iterable[str],
+        platforms: Iterable[PushPlatformEnum | str],
+    ) -> PushFanoutResult:
+        """Send to every targeted device and prune the disowned ones.
+
+        Args:
+            user_id (UserIdT): The recipient.
+            payload (PushPayloadSchema): The notification to deliver.
+            exclude_tokens (Iterable[str]): Devices to skip entirely.
+            platforms (Iterable[PushPlatformEnum | str]): Platforms to
+                restrict to; empty means every one.
+
+        Returns:
+            PushFanoutResult: What happened to each device.
         """
         rows = await self.list_for_user(user_id)
         excluded = set(exclude_tokens)
@@ -282,8 +357,29 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
             if result.pruned
         ]
         for token in gone:
-            await self.unregister(token)
+            await self._prune(token)
         return PushFanoutResult(results=tuple(results), skipped=tuple(skipped))
+
+    async def _prune(self, token: str) -> None:
+        """Remove a disowned device without losing the fan-out's result.
+
+        Args:
+            token (str): The device's token.
+
+        Raises:
+            SQLAlchemyError: Only inside a ``transaction()`` block, whose
+                work the failed statement took with it.
+        """
+        try:
+            await self.unregister(token)
+        except SQLAlchemyError as error:
+            if in_transaction(self.repository.session):
+                raise
+            logger.error(
+                "Push device %s was not removed",
+                mask_push_token(token),
+                exc_info=redact_rejected_values(error),
+            )
 
     async def _deliver(
         self, row: DeviceModelT, payload: PushPayloadSchema

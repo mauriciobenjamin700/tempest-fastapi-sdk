@@ -209,6 +209,22 @@ def _alembic_errors() -> Iterator[None]:
         raise typer.Exit(1) from exc
 
 
+def _echo_seed_reports(result: object) -> None:
+    """Print the :class:`~tempest_fastapi_sdk.db.SeedReport` a seed returned.
+
+    Args:
+        result (object): What the seed callable returned: one report, a list
+            or tuple of them (one per table), or anything else, which prints
+            nothing.
+    """
+    from tempest_fastapi_sdk.db import SeedReport
+
+    reports = result if isinstance(result, (list, tuple)) else (result,)
+    for report in reports:
+        if isinstance(report, SeedReport):
+            typer.echo(report.render())
+
+
 def _load_seed_callable(spec: str) -> Callable[[AsyncSession], Any]:
     """Import a ``module.path:callable`` seed entry point.
 
@@ -256,8 +272,8 @@ async def _run_seed(database_url: str, seed: Callable[[AsyncSession], Any]) -> A
             when it returns a coroutine.
 
     Returns:
-        Any: Whatever the seed callable returns (e.g. a row count), or
-        ``None``.
+        Any: Whatever the seed callable returns (a row count, a
+        ``SeedReport``), or ``None``.
     """
     from tempest_fastapi_sdk.cli._database import cli_database_manager
 
@@ -677,12 +693,17 @@ def db_seed(
     the dotted callable with it. The callable owns what gets inserted —
     the SDK only wires the session lifecycle so seeding looks the same
     across every service.
+
+    A returned ``int`` is printed as a row count, and a
+    :class:`~tempest_fastapi_sdk.db.SeedReport` — or a list of them, one per
+    table — is printed in full.
     """
     url = _resolve_database_url(database_url)
     if url is None:
         _fail_no_database_url()
     seed_callable = _load_seed_callable(seed_spec)
     result = asyncio.run(_run_seed(url, seed_callable))
+    _echo_seed_reports(result)
     suffix = f" ({result} rows)" if isinstance(result, int) else ""
     typer.echo(f"Seeded via {seed_spec}{suffix}.")
 

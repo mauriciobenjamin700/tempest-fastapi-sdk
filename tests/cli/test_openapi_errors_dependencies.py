@@ -15,6 +15,7 @@ import ast
 import inspect
 from pathlib import Path
 
+from tempest_fastapi_sdk.api.dependencies import _jwt_user as sdk_jwt_user
 from tempest_fastapi_sdk.api.dependencies import auth as sdk_auth
 from tempest_fastapi_sdk.cli.openapi_depends import SDK_DEPENDENCY_FACTORIES
 from tempest_fastapi_sdk.cli.openapi_errors import RouteFinding, analyze_paths
@@ -503,36 +504,53 @@ async def list_items() -> list[str]:
             "GET /items": ["ForbiddenException", "UnauthorizedException"]
         }
 
+    @staticmethod
+    def _raised_by_nested_functions(scope: ast.FunctionDef) -> set[str]:
+        """Lista o que as funções aninhadas de ``scope`` levantam.
+
+        Args:
+            scope (ast.FunctionDef): A factory, ou o builder que ela chama.
+
+        Returns:
+            set[str]: Os nomes das exceções.
+        """
+        raised: set[str] = set()
+        for nested in ast.walk(scope):
+            if nested is scope or not isinstance(
+                nested, ast.FunctionDef | ast.AsyncFunctionDef
+            ):
+                continue
+            for node in ast.walk(nested):
+                if isinstance(node, ast.Raise) and node.exc is not None:
+                    exc = node.exc.func if isinstance(node.exc, ast.Call) else node.exc
+                    if isinstance(exc, ast.Name):
+                        raised.add(exc.id)
+        return raised
+
     def test_table_matches_the_sdk_source(self) -> None:
         """Cenário: cada factory da tabela, lida da fonte do SDK.
 
         Esperado: as exceções levantadas dentro da dependência aninhada são
-        exatamente as da tabela, para a tabela não driftar.
+        exatamente as da tabela, para a tabela não driftar. A dependência
+        pode ser montada por um builder privado que a factory chama; outra
+        factory da tabela não conta como builder, porque tem a própria linha.
         """
-        tree = ast.parse(inspect.getsource(sdk_auth))
-        factories = {
+        functions = {
             node.name: node
-            for node in tree.body
+            for module in (sdk_auth, sdk_jwt_user)
+            for node in ast.parse(inspect.getsource(module)).body
             if isinstance(node, ast.FunctionDef)
-            and node.name in SDK_DEPENDENCY_FACTORIES
         }
-        assert set(factories) == set(SDK_DEPENDENCY_FACTORIES)
-        for name, factory in factories.items():
+        assert set(SDK_DEPENDENCY_FACTORIES) <= set(functions)
+        for name in SDK_DEPENDENCY_FACTORIES:
+            builders = {
+                node.func.id
+                for node in ast.walk(functions[name])
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+            } & (set(functions) - set(SDK_DEPENDENCY_FACTORIES))
             raised: set[str] = set()
-            for nested in ast.walk(factory):
-                if nested is factory or not isinstance(
-                    nested, ast.FunctionDef | ast.AsyncFunctionDef
-                ):
-                    continue
-                for node in ast.walk(nested):
-                    if isinstance(node, ast.Raise) and node.exc is not None:
-                        exc = (
-                            node.exc.func
-                            if isinstance(node.exc, ast.Call)
-                            else node.exc
-                        )
-                        if isinstance(exc, ast.Name):
-                            raised.add(exc.id)
+            for scope in (functions[name], *(functions[each] for each in builders)):
+                raised |= self._raised_by_nested_functions(scope)
             assert raised == SDK_DEPENDENCY_FACTORIES[name], name
 
 

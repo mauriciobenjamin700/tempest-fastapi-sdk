@@ -8,6 +8,10 @@ from typing import TYPE_CHECKING, Any, Literal, cast, overload
 from fastapi import Depends, Header, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from tempest_fastapi_sdk.api.dependencies._jwt_user import (
+    INVALID_TOKEN_CHALLENGE,
+    build_jwt_user_dependency,
+)
 from tempest_fastapi_sdk.api.middlewares.dependency_headers import (
     carry_dependency_headers,
 )
@@ -39,13 +43,6 @@ RFC 9110 §15.5.2 requires the header on every ``401``; without it a generic
 HTTP client, proxy or API tool cannot discover that the resource wants a
 bearer token. The exception handler copies ``exc.headers`` to the response,
 so each refusal passes it as ``headers=``."""
-
-_INVALID_TOKEN_CHALLENGE: str = 'Bearer error="invalid_token"'
-"""``WWW-Authenticate`` of a ``401`` whose token was refused (RFC 6750 §3.1).
-
-Sent for a token that is malformed, badly signed, expired, of a type the
-route does not accept, or whose subject the loader declined: RFC 6750 files
-all of them under ``invalid_token``."""
 
 
 def _present(value: str | None) -> str | None:
@@ -230,6 +227,7 @@ def make_bearer_token_dependency(
     tokens: JWTUtils | Callable[[Request], JWTUtils],
     *,
     soft: bool = False,
+    optional: bool = False,
     bearer_scheme: HTTPBearer | None = None,
     cookie_name: str | None = None,
     query_param: str | None = None,
@@ -285,8 +283,13 @@ def make_bearer_token_dependency(
             to verify the token, or a factory called with each request that
             returns it — for a helper built after import, in ``create_app``.
         soft (bool): When ``True``, return ``None`` on missing or
-            invalid tokens instead of raising. Useful for endpoints
-            that work both authenticated and anonymous.
+            invalid tokens instead of raising. Useful for an endpoint
+            that must answer even when the session is over.
+        optional (bool): When ``True``, return ``None`` only when **no**
+            token was sent; an expired or invalid one still raises, so
+            the client learns it has to refresh. For a public endpoint
+            whose answer depends on who asks. Refused together with
+            ``soft``.
         bearer_scheme (HTTPBearer | None): Override the bearer scheme.
             Defaults to ``HTTPBearer(auto_error=False)``.
         cookie_name (str | None): When set, fall back to this cookie for
@@ -330,8 +333,17 @@ def make_bearer_token_dependency(
         Callable[..., Coroutine[Any, Any, dict[str, Any] | None]]: An
         async FastAPI dependency yielding the decoded claims dict
         (or ``None`` when ``soft=True`` and the token is absent /
-        invalid).
+        invalid, or ``optional=True`` and it is absent).
+
+    Raises:
+        ValueError: When ``soft`` and ``optional`` are both ``True``.
     """
+    if soft and optional:
+        raise ValueError(
+            "soft=True and optional=True contradict each other on an expired "
+            "or invalid token: soft returns None, optional answers 401. "
+            "Pass only one."
+        )
     scheme: HTTPBearer = bearer_scheme or HTTPBearer(auto_error=False)
     if query_param is not None:
         register_credential_query_keys(query_param)
@@ -348,7 +360,7 @@ def make_bearer_token_dependency(
         if raw_token is None and query_param is not None:
             raw_token = _present(request.query_params.get(query_param))
         if raw_token is None:
-            if soft:
+            if soft or optional:
                 return None
             raise UnauthorizedException(
                 message=error_message,
@@ -370,7 +382,7 @@ def make_bearer_token_dependency(
         except UnauthorizedException as exc:
             exc.headers = {
                 **(exc.headers or {}),
-                "WWW-Authenticate": _INVALID_TOKEN_CHALLENGE,
+                "WWW-Authenticate": INVALID_TOKEN_CHALLENGE,
             }
             raise
         if not token_type_allowed(
@@ -381,7 +393,7 @@ def make_bearer_token_dependency(
         ):
             raise UnauthorizedException(
                 message=error_message,
-                headers={"WWW-Authenticate": _INVALID_TOKEN_CHALLENGE},
+                headers={"WWW-Authenticate": INVALID_TOKEN_CHALLENGE},
             )
         return payload
 
@@ -398,6 +410,7 @@ def make_jwt_user_dependency[UserT](
     user_loader: Callable[..., Awaitable[UserT | None]],
     *,
     soft: Literal[False] = False,
+    optional: Literal[False] = False,
     bearer_scheme: HTTPBearer | None = None,
     cookie_name: str | None = None,
     query_param: str | None = None,
@@ -416,6 +429,7 @@ def make_jwt_user_dependency[UserT](
     user_loader: Callable[..., Awaitable[UserT | None]],
     *,
     soft: Literal[True],
+    optional: Literal[False] = False,
     bearer_scheme: HTTPBearer | None = None,
     cookie_name: str | None = None,
     query_param: str | None = None,
@@ -434,6 +448,7 @@ def make_jwt_user_dependency[UserT](
     user_loader: Callable[..., Awaitable[UserT | None]],
     *,
     soft: bool = False,
+    optional: bool = False,
     bearer_scheme: HTTPBearer | None = None,
     cookie_name: str | None = None,
     query_param: str | None = None,
@@ -451,6 +466,7 @@ def make_jwt_user_dependency[UserT](
     user_loader: Callable[..., Awaitable[UserT | None]],
     *,
     soft: bool = False,
+    optional: bool = False,
     bearer_scheme: HTTPBearer | None = None,
     cookie_name: str | None = None,
     query_param: str | None = None,
@@ -515,6 +531,10 @@ def make_jwt_user_dependency[UserT](
         soft (bool): When ``True``, return ``None`` instead of
             raising on a missing or invalid token, and when the loader
             declines the subject.
+        optional (bool): When ``True``, return ``None`` only when no token
+            was sent. Anything that was sent is judged as in the default
+            mode: an expired or invalid token, and a subject the loader
+            declines, raise. Refused together with ``soft``.
         bearer_scheme (HTTPBearer | None): Override the bearer scheme.
         cookie_name (str | None): When set, fall back to this cookie for
             the access token when the ``Authorization`` header is absent.
@@ -558,16 +578,21 @@ def make_jwt_user_dependency[UserT](
 
     Returns:
         Callable[..., Awaitable[UserT | None]]: An async FastAPI
-        dependency yielding the user (or ``None`` in soft mode). The user
+        dependency yielding the user (or ``None`` in soft mode, and for a
+        request without a token in optional mode). The user
         type is whatever ``user_loader`` returns, so a route reads the
         consumer's own model, attributes of its subclass included; with
-        ``soft=False`` (the default, or ``Literal[False]``) the overloads
+        both flags off (the default, or ``Literal[False]``) the overloads
         drop the ``None``, because the dependency raises instead of
         yielding it.
+
+    Raises:
+        ValueError: When ``soft`` and ``optional`` are both ``True``.
     """
     decode_bearer = make_bearer_token_dependency(
         tokens,
         soft=soft,
+        optional=optional,
         bearer_scheme=bearer_scheme,
         cookie_name=cookie_name,
         query_param=query_param,
@@ -577,75 +602,14 @@ def make_jwt_user_dependency[UserT](
         error_message=error_message,
     )
 
-    def _resolved(user: UserT | None) -> UserT | None:
-        """Apply the ``soft`` rule to whatever the loader returned.
-
-        Args:
-            user (UserT | None): The loader's return value.
-
-        Returns:
-            UserT | None: The user, or ``None`` in soft mode.
-
-        Raises:
-            UnauthorizedException: When the loader declined the subject
-                and ``soft`` is ``False``.
-
-        The loader is documented as the seam where a service refuses a
-        subject — deactivated account, id that no longer resolves, malformed
-        subject. Returning ``None`` there used to reach the handler as
-        ``None``, so the route answered 200 with a user the loader had
-        rejected, and deactivating an account had no effect until the access
-        token expired. A declined subject is the same outcome as an absent
-        one, so it gets the same answer.
-        """
-        if user is None and not soft:
-            raise UnauthorizedException(
-                message=error_message,
-                headers={"WWW-Authenticate": _INVALID_TOKEN_CHALLENGE},
-            )
-        return user
-
-    if session_dependency is None:
-
-        async def _current_user_owns_session(
-            payload: dict[str, Any] | None = Depends(decode_bearer),
-        ) -> UserT | None:
-            if payload is None:
-                return None
-            subject = payload.get(subject_claim)
-            if subject is None:
-                if soft:
-                    return None
-                raise UnauthorizedException(
-                    message=error_message,
-                    headers={"WWW-Authenticate": _INVALID_TOKEN_CHALLENGE},
-                )
-            return _resolved(await user_loader(subject))
-
-        dependency = _current_user_owns_session
-
-    else:
-
-        async def _current_user_shared_session(
-            payload: dict[str, Any] | None = Depends(decode_bearer),
-            session: Any = Depends(session_dependency),
-        ) -> UserT | None:
-            if payload is None:
-                return None
-            subject = payload.get(subject_claim)
-            if subject is None:
-                if soft:
-                    return None
-                raise UnauthorizedException(
-                    message=error_message,
-                    headers={"WWW-Authenticate": _INVALID_TOKEN_CHALLENGE},
-                )
-            return _resolved(await user_loader(subject, session))
-
-        dependency = _current_user_shared_session
-
-    dependency.__doc__ = "Decode the bearer JWT and resolve the authenticated user."
-    return dependency
+    return build_jwt_user_dependency(
+        decode_bearer,
+        user_loader,
+        soft=soft,
+        subject_claim=subject_claim,
+        error_message=error_message,
+        session_dependency=session_dependency,
+    )
 
 
 def make_mfa_required_dependency(

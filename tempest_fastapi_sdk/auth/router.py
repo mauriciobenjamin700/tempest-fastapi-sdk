@@ -113,6 +113,7 @@ from tempest_fastapi_sdk.auth.exceptions import (
     LoginThrottledException,
     SignupThrottledException,
 )
+from tempest_fastapi_sdk.auth.flows import AuthFlowEnum, resolve_excluded_flows
 from tempest_fastapi_sdk.auth.schemas import (
     SignupSchema,
 )
@@ -168,6 +169,7 @@ def make_auth_router(
     signup_throttle: AttemptThrottle | None = None,
     trusted_ip_header: str | None = None,
     docs_locale: str | None = None,
+    exclude: Collection[AuthFlowEnum] = (),
 ) -> APIRouter:
     """Build the bundled auth router.
 
@@ -359,6 +361,16 @@ def make_auth_router(
             ``None`` (default) reads ``API_DOCS_LOCALE`` through
             :class:`~tempest_fastapi_sdk.settings.ServerSettings`,
             whose default is ``"en-US"``.
+        exclude (Collection[AuthFlowEnum]): Flows this service does not
+            offer. Every route of an excluded flow stays out of the
+            application (``404``) and of the OpenAPI schema, its
+            backend-rendered pages included, and what the flow would
+            require (a ``recovery_code_model`` for MFA, a ``webauthn``
+            service, an OAuth client) is no longer demanded. Login,
+            refresh, logout and ``/me`` are always mounted; signup has
+            ``allow_signup``. Empty (default) mounts everything the
+            settings turn on. The service methods behind an excluded flow
+            keep working for the project's own routes.
 
     Returns:
         APIRouter: Ready to mount with ``app.include_router``.
@@ -368,7 +380,8 @@ def make_auth_router(
 
         * **JSON / SPA endpoints** are always mounted, except
           ``POST /auth/signup``, which is skipped when
-          ``AUTH_SIGNUP_ENABLED`` is off (or ``allow_signup=False``).
+          ``AUTH_SIGNUP_ENABLED`` is off (or ``allow_signup=False``), and
+          the flows named in ``exclude``.
         * **Cookie endpoints** are mounted when ``AUTH_TOKEN_DELIVERY`` is
           ``cookie`` or ``both``. In ``cookie`` mode they take the normal
           ``/login``, ``/refresh`` and ``/logout`` paths; in ``both`` mode
@@ -408,10 +421,14 @@ def make_auth_router(
             ``AUTH_OAUTH_ENABLED`` is on and any of its three
             prerequisites — a client, an ``oauth_account_model``, a
             ``name`` column — is missing; or when ``AUTH_BACKEND_LINKS``
-            is on and Jinja2 (the ``[email]`` extra) is not installed.
+            is on and Jinja2 (the ``[email]`` extra) is not installed;
+            or when ``exclude`` drops ``EMAIL_CHANGE`` while
+            ``AUTH_EMAIL_RECOVERY_ENABLED`` still mounts the recovery
+            request, whose link only ``/email-change/confirm`` opens.
             Every one of these fails at
             construction rather than on the first request that needs
             the piece.
+        ValueError: When ``exclude`` names something that is no flow.
     """
     from fastapi import Depends
 
@@ -428,10 +445,44 @@ def make_auth_router(
     session_dep = Depends(session_provider)
 
     auth_settings = service.auth_settings
+    excluded_flows = resolve_excluded_flows(exclude)
+    recovery_mounted = (
+        auth_settings.AUTH_EMAIL_RECOVERY_ENABLED
+        and AuthFlowEnum.EMAIL_RECOVERY not in excluded_flows
+    )
+    mfa_mounted = (
+        auth_settings.AUTH_MFA_ENABLED and AuthFlowEnum.MFA not in excluded_flows
+    )
+    if recovery_mounted and AuthFlowEnum.EMAIL_CHANGE in excluded_flows:
+        raise RuntimeError(
+            "exclude drops EMAIL_CHANGE while AUTH_EMAIL_RECOVERY_ENABLED=True "
+            "mounts /email-recovery/request, and the link it sends is confirmed "
+            "at /email-change/confirm. Exclude EMAIL_RECOVERY too, or keep "
+            "EMAIL_CHANGE."
+        )
+    if auth_settings.AUTH_MFA_ENABLED and not mfa_mounted:
+        logger.warning(
+            "exclude drops MFA while AUTH_MFA_ENABLED=True: the login of an "
+            "account with TOTP enrolled still answers mfa_required, and "
+            "/mfa/verify is not mounted to finish it. Set "
+            "AUTH_MFA_ENABLED=false, or serve the second step yourself."
+        )
     backend_links = auth_settings.AUTH_BACKEND_LINKS
     signup_enabled = (
         auth_settings.AUTH_SIGNUP_ENABLED if allow_signup is None else allow_signup
     )
+    if (
+        signup_enabled
+        and not auth_settings.AUTH_AUTO_ACTIVATE
+        and AuthFlowEnum.ACTIVATION in excluded_flows
+    ):
+        logger.warning(
+            "exclude drops ACTIVATION while /signup is mounted and "
+            "AUTH_AUTO_ACTIVATE=False: the activation link a new account gets "
+            "has no route to open it. Turn signup off (allow_signup=False), "
+            "serve the activation yourself, or activate accounts in "
+            "on_signup or the admin."
+        )
     signup_model: type[SignupSchema] = signup_schema or SignupSchema
     signup_columns: frozenset[str] = service.signup_column_names()
     if not issubclass(signup_model, SignupSchema):
@@ -456,7 +507,7 @@ def make_auth_router(
     forward_recovery_throttles: bool = accepts_keyword(
         service.request_email_recovery, "mfa_throttle"
     )
-    if auth_settings.AUTH_EMAIL_RECOVERY_ENABLED and not forward_recovery_throttles:
+    if recovery_mounted and not forward_recovery_throttles:
         logger.warning(
             "%s.request_email_recovery() does not accept the throttle "
             "keywords, so /email-recovery/request checks the password and "
@@ -468,9 +519,7 @@ def make_auth_router(
         )
     forward_confirm_throttle: bool = accepts_keyword(service.mfa_confirm, "throttle")
     forward_disable_throttle: bool = accepts_keyword(service.mfa_disable, "throttle")
-    if auth_settings.AUTH_MFA_ENABLED and not (
-        forward_confirm_throttle and forward_disable_throttle
-    ):
+    if mfa_mounted and not (forward_confirm_throttle and forward_disable_throttle):
         logger.warning(
             "%s.mfa_confirm() or mfa_disable() does not accept 'throttle', "
             "so /mfa/confirm or /mfa/disable checks the TOTP code without "
@@ -641,6 +690,7 @@ def make_auth_router(
         refuse_impersonated_dep=make_impersonation_guard(current_claims_dep),
         webauthn=webauthn,
         oauth_clients=oauth_clients,
+        excluded_flows=excluded_flows,
     )
     install_account_routes(ctx)
     install_session_routes(ctx)

@@ -15,6 +15,7 @@ from tempest_fastapi_sdk.auth.exceptions import (
     MFAAlreadyEnrolledException,
     MfaThrottledException,
 )
+from tempest_fastapi_sdk.auth.flows import AuthFlowEnum
 from tempest_fastapi_sdk.auth.schemas import (
     LoginResponseSchema,
     MFAConfirmSchema,
@@ -68,7 +69,7 @@ def install_mfa_routes(ctx: AuthRouterContext) -> None:
     service = ctx.service
     session_dep = ctx.session_dep
 
-    if auth_settings.AUTH_MFA_ENABLED:
+    if auth_settings.AUTH_MFA_ENABLED and ctx.mounts(AuthFlowEnum.MFA):
         if recovery_code_model is None:
             raise RuntimeError(
                 "AUTH_MFA_ENABLED=True requires a concrete recovery_code_model "

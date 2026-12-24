@@ -14,6 +14,7 @@ from tempest_fastapi_sdk.auth._router_support import (
     _credential_schema,
     _decode_credential_id,
 )
+from tempest_fastapi_sdk.auth.flows import AuthFlowEnum
 from tempest_fastapi_sdk.auth.schemas import (
     LoginResponseSchema,
     WebAuthnAuthenticateBeginSchema,
@@ -62,7 +63,7 @@ def install_webauthn_routes(ctx: AuthRouterContext) -> None:
     if webauthn is not None and service.webauthn_credential_model is None:
         service.webauthn_credential_model = webauthn.credential_model
 
-    if auth_settings.AUTH_WEBAUTHN_ENABLED:
+    if auth_settings.AUTH_WEBAUTHN_ENABLED and ctx.mounts(AuthFlowEnum.WEBAUTHN):
         if webauthn is None:
             raise RuntimeError(
                 "AUTH_WEBAUTHN_ENABLED=True requires a configured "

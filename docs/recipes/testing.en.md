@@ -24,7 +24,7 @@ Each topic lives in a subpage; the order below is the recommended reading path.
 
 | Subpage | What it solves |
 | --- | --- |
-| [App, login and fakes](testing/app.md) | Run the app in a test, real login, a fake LLM in a route and the error envelope. |
+| [App, login and fakes](testing/app.md) | Run the app in a test, real login, a fake LLM in a route, the error envelope and the documentation against the routes. |
 | [Database, helpers and factories](testing/database.md) | Repositories against SQLite, the `testing` helpers, overlapping sessions and model factories. |
 | [The suite in parallel](testing/parallel.md) | The suite spread across cores by `tempest test`, one database per worker, and the test that only fails there. |
 

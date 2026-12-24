@@ -70,6 +70,15 @@ The rules:
   checkout_service.py`` belongs in ``services/orders/checkout.py``, which
   still defines ``CheckoutService``. Same for ``_controller``,
   ``_repository`` and ``_model``.
+* ``LAY004`` (warning) — an import that skips a layer
+  (:data:`SKIPPED_LAYERS`): ``routers/`` or ``controllers/`` importing from
+  ``repositories/`` (or a ``*Repository`` re-exported by ``src.db``), and
+  ``services/`` importing from ``controllers/`` or ``api/``. Only the
+  project's own packages count, and a model imported to annotate a type is
+  not a layer. ``controllers/`` and ``routers/`` are one at the source root
+  or next to another layer: ``src/hardware/controllers/`` commands motors.
+  The providers in ``api/dependencies/`` are not in ``routers/``: composing
+  the layers is their job.
 * ``REPO002`` (warning) — a module in ``repositories/`` imports a
   ``*Repository`` name from another repository module (an absolute import
   whose path has a ``repositories`` segment, or a relative import). A
@@ -77,6 +86,24 @@ The rules:
   orchestration between two repositories belongs to a service. A name the
   module only uses as a base class (a project base repository) is left
   alone.
+* ``REPO003`` (warning) — the result of ``await <repository>.get(...)`` or
+  ``get_by_id(...)`` tested against ``None`` (or for truth). Both raise when
+  there is no row, so the branch is dead, and a test whose mock returns
+  ``None`` still walks through it. ``get_or_none`` is the lookup that
+  returns ``None``. The class of a repository comes from an annotation, from
+  what it is built from, or from its name (``order_repository``,
+  ``user_repo``); one that overrides the lookup to return ``None``, or that
+  does not descend from the SDK's, is left alone. A name
+  that also holds another value (``row = None`` before a ``try``) is left
+  alone. ``REPO003`` and ``REPO004`` only run on a project that imports a
+  ``*Repository`` from ``tempest_fastapi_sdk``: they describe that base.
+* ``REPO004`` (warning) — pagination written by hand: an ``.offset(...)``
+  in a chain with ``select``, ``limit`` or ``order_by``, or an envelope (a
+  call or a dict with ``pages``, ``total`` and ``page`` or ``page_size``)
+  whose ``pages`` is computed. Copying the count of another envelope
+  (``pages=page.pages``), the literal of an empty page, a total read from
+  another API's answer and the ``len(...)`` of a list ranked in memory pass.
+  An ``offset`` that does not build a page is a declared exception.
 * ``DI001`` (warning) — the ``__init__`` of a class in ``services/`` or
   ``controllers/`` takes a parameter annotated with ``AsyncSession``. The
   session reaches the repository; the service receives the repository.
@@ -163,6 +190,46 @@ The rules:
   ``uuid4().hex``, under ``ids=`` / ``id=``). Each pytest-xdist worker
   imports the module on its own, collects different ids, and the run
   aborts. A bare ``uuid4()`` value is ided by position and passes.
+* ``TST005`` (warning) — ``patch("src.x.config")`` (or ``settings``, or
+  ``patch.object(module, "config")``) with nothing to put in its place. The
+  ``MagicMock`` answers any attribute, so the test keeps passing after the
+  field leaves the settings. A second argument, ``new=``, ``new_callable=``,
+  ``spec=``, ``spec_set=`` or ``autospec=`` passes. Read in every module of
+  ``tests/``, fixtures included.
+* ``SEC001`` (warning) — FastAPI's or Starlette's ``HTTPException`` built by
+  the project, raised or not, as an attribute or under an alias: it answers
+  without a stable ``code``. A subclass passes, and so does an exception
+  handler (``@app.exception_handler(...)`` or the ``(request, exc)``
+  signature).
+* ``SEC002`` (warning) — an ``except`` of a database error
+  (:data:`DATABASE_ERRORS`) whose response carries ``str(exc)``,
+  ``repr(exc)``, ``f"{exc}"``, ``"%s" % exc``, ``"{}".format(exc)``,
+  ``exc.args`` or ``exc.orig``, straight or through a local variable. The
+  response is the positional, ``detail=``, ``message=`` and ``details=``
+  arguments of an exception that descends from ``AppException`` or
+  ``HTTPException``, minus the ones its ``__init__`` only logs; the content
+  of a returned ``JSONResponse``; and the ``"detail"`` key of a ``return``.
+  A text used as a key or in a condition is not part of it.
+* ``SEC003`` (warning) — the same with any other caught exception, or the
+  one an exception handler receives. An exception of the SDK, or one that
+  descends from it in the project, passes: its text was written for the
+  client. A domain exception of the project whose text is meant for the
+  client is a declared exception.
+
+* ``MIG001`` — the Alembic revision files end in more than one head: two
+  branches each added a migration on top of the same revision, git merged
+  them without a conflict, and ``upgrade head`` only fails in the deploy.
+  The message lists the heads and the ``alembic merge`` that joins them.
+* ``MIG002`` — a revision ``upgrade`` cannot reach: its ``down_revision``
+  names a revision no file defines, two files share one id, or revisions
+  follow each other in a circle.
+* ``MIG003`` — a migration that uses ``create_all`` or ``drop_all`` of a
+  ``MetaData``. It builds the tables of today's models, so on an empty
+  database the migrations after it fail on a duplicate table. The revision
+  files are found through ``alembic.ini`` or ``[tool.alembic]`` at the
+  project root and read as text: no database, no ``DATABASE_URL``. A
+  project without either has nothing to check. ``MIG*`` run alone in a
+  suite with :func:`tempest_fastapi_sdk.testing.assert_migration_graph`.
 
 ``tests/`` is the project's suite: ``<target>/tests``, or the one beside
 a source-root target (``tempest lint-layers src`` reads ``./tests``).
@@ -221,6 +288,7 @@ from tempest_fastapi_sdk.cli._layer_lint_layers import (
     _check_router_returns,
     _check_services,
 )
+from tempest_fastapi_sdk.cli._layer_lint_migrations import _check_migrations
 from tempest_fastapi_sdk.cli._layer_lint_rules import API_PREFIX as API_PREFIX
 from tempest_fastapi_sdk.cli._layer_lint_rules import (
     API_ROUTER_BUILDER as API_ROUTER_BUILDER,
@@ -238,6 +306,9 @@ from tempest_fastapi_sdk.cli._layer_lint_rules import (
     CONSTRUCTED_SUFFIXES as CONSTRUCTED_SUFFIXES,
 )
 from tempest_fastapi_sdk.cli._layer_lint_rules import CONTROLLERS_DIR as CONTROLLERS_DIR
+from tempest_fastapi_sdk.cli._layer_lint_rules import (
+    DATABASE_ERRORS as DATABASE_ERRORS,
+)
 from tempest_fastapi_sdk.cli._layer_lint_rules import (
     ENUM_NAME_SUFFIX as ENUM_NAME_SUFFIX,
 )
@@ -290,6 +361,9 @@ from tempest_fastapi_sdk.cli._layer_lint_rules import (
 from tempest_fastapi_sdk.cli._layer_lint_rules import SERVICES_DIR as SERVICES_DIR
 from tempest_fastapi_sdk.cli._layer_lint_rules import SESSION_TYPE as SESSION_TYPE
 from tempest_fastapi_sdk.cli._layer_lint_rules import SKIPPED_DIRS as SKIPPED_DIRS
+from tempest_fastapi_sdk.cli._layer_lint_rules import (
+    SKIPPED_LAYERS as SKIPPED_LAYERS,
+)
 from tempest_fastapi_sdk.cli._layer_lint_rules import SOURCE_ROOTS as SOURCE_ROOTS
 from tempest_fastapi_sdk.cli._layer_lint_rules import STR_ENUM_BASE as STR_ENUM_BASE
 from tempest_fastapi_sdk.cli._layer_lint_rules import (
@@ -320,13 +394,20 @@ from tempest_fastapi_sdk.cli._layer_lint_scan import (
 )
 from tempest_fastapi_sdk.cli._layer_lint_scan import project_root as project_root
 from tempest_fastapi_sdk.cli._layer_lint_scan import scan_roots as scan_roots
+from tempest_fastapi_sdk.cli._layer_lint_security import _check_error_details
 from tempest_fastapi_sdk.cli._layer_lint_structure import (
     _check_imports,
     _check_module_size,
     _check_package_inits,
     _check_structure,
 )
-from tempest_fastapi_sdk.cli._layer_lint_tests import _check_tests
+from tempest_fastapi_sdk.cli._layer_lint_tests import _check_config_mocks, _check_tests
+from tempest_fastapi_sdk.cli._layer_lint_usage import (
+    _check_dead_none,
+    _check_manual_pages,
+    _check_skipped_layers,
+    _uses_sdk_repository,
+)
 from tempest_fastapi_sdk.cli._layer_lint_wiring import (
     _check_api_prefix,
     _check_injection,
@@ -362,8 +443,8 @@ def lint_layers(
         list[LayerFinding]: Every violation not excused in
         :data:`EXCEPTIONS_PATH`, sorted by file and line. Empty for a
         clean project and for one with no ``services/``,
-        ``repositories/`` or ``routers/`` directory and no
-        ``BaseStrEnum`` subclass.
+        ``repositories/`` or ``routers/`` directory, no ``BaseStrEnum``
+        subclass and no Alembic revision.
     """
     roots = scan_roots(target)
     services: list[Path] = []
@@ -410,6 +491,9 @@ def lint_layers(
         if tests_root.is_dir()
         else []
     )
+    sdk_repository_modules = (
+        source_modules if _uses_sdk_repository(source_modules) else []
+    )
     selected = set(RULES) if rules is None else {*rules, "EXC001", "EXC002"}
     classes = router_classes(parsed.tree for parsed in source_modules)
     findings = [
@@ -433,6 +517,19 @@ def lint_layers(
             *_check_plain_routers(router_modules),
             *_check_route_docs(router_modules),
             *_check_tests(test_modules),
+            *_check_migrations(project_root(target)),
+            *_check_skipped_layers(
+                {
+                    ROUTERS_DIR: router_modules,
+                    CONTROLLERS_DIR: controller_modules,
+                    SERVICES_DIR: service_modules,
+                },
+                project_root(target),
+            ),
+            *_check_dead_none(sdk_repository_modules),
+            *_check_manual_pages(sdk_repository_modules),
+            *_check_config_mocks(test_modules),
+            *_check_error_details(source_modules),
         )
         if finding.code in selected
     ]
@@ -563,6 +660,7 @@ __all__: list[str] = [
     "CHECKING_CONTEXTS",
     "CONSTRUCTED_SUFFIXES",
     "CONTROLLERS_DIR",
+    "DATABASE_ERRORS",
     "ENUM_NAME_SUFFIX",
     "EXCEPTIONS_NAME",
     "EXCEPTIONS_PATH",
@@ -585,6 +683,7 @@ __all__: list[str] = [
     "SERVICES_DIR",
     "SESSION_TYPE",
     "SKIPPED_DIRS",
+    "SKIPPED_LAYERS",
     "SOURCE_ROOTS",
     "STRICT_CONFIG_KEY",
     "STR_ENUM_BASE",

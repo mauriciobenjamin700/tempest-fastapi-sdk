@@ -225,3 +225,5 @@ async def feed(
 ```
 
 Por baixo dos panos, `soft=True` chama `tokens.decode_or_none` (sem exceção em tokens expirados/inválidos) e pula o loader quando o subject está ausente.
+
+Se quem mandou um token vencido precisa saber disso (o dono que receberia a versão pública sem sinal nenhum para renovar a sessão), use `optional=True`: `None` só sem token, `401` para token vencido ou inválido. A [tabela dos três modos](../auth-flow/current-user.md#3-auth-opcional-optionaltrue-ou-softtrue) compara caso a caso.
