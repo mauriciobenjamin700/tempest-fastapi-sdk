@@ -20,6 +20,7 @@ from tempest_fastapi_sdk.api.oauth import (
     generate_oauth_state,
 )
 from tempest_fastapi_sdk.auth._router_context import AuthRouterContext
+from tempest_fastapi_sdk.auth.flows import AuthFlowEnum
 from tempest_fastapi_sdk.auth.schemas import (
     LoginResponseSchema,
     OAuthAccountSchema,
@@ -94,7 +95,7 @@ def install_oauth_routes(ctx: AuthRouterContext) -> None:
     service = ctx.service
     session_dep = ctx.session_dep
 
-    if auth_settings.AUTH_OAUTH_ENABLED:
+    if auth_settings.AUTH_OAUTH_ENABLED and ctx.mounts(AuthFlowEnum.OAUTH):
         if not oauth_clients:
             raise RuntimeError(
                 "AUTH_OAUTH_ENABLED=True requires at least one configured "

@@ -225,3 +225,5 @@ async def feed(
 ```
 
 Under the hood `soft=True` calls `tokens.decode_or_none` (no exception on expired/invalid tokens) and skips the loader when the subject is missing.
+
+When whoever sent an expired token has to know it (the owner who would get the public version with no signal to refresh the session), use `optional=True`: `None` only without a token, `401` for an expired or invalid one. The [table of the three modes](../auth-flow/current-user.md#3-optional-auth-optionaltrue-or-softtrue) compares them case by case.

@@ -3,7 +3,8 @@
 ``BaseUserModel`` is abstract — SQLAlchemy does not map abstract
 classes, so without a concrete subclass the ``user`` table is
 never created. This module ships the minimum viable subclass; add
-your own columns here (avatar, locale, last_active_at, …) as the
+your own columns here (avatar, phone, …), or mix in the SDK's
+(``NameMixin``, ``LocaleColumnMixin``, ``LastActiveMixin``), as the
 service grows.
 
 The class is re-exported by ``src.db.models.users`` and ``src.db.models`` so Alembic's

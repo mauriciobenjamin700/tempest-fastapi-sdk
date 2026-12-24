@@ -292,8 +292,8 @@ Each item below has a test in `tests/auth/test_auth_pages.py`.
 
     `make_auth_pages_router` registers `session_auth.revoke_all` on the
     `UserAuthService` (`add_session_revoker`), so resetting the password —
-    and also changing the password or the e-mail, or the MFA resets — ends
-    the cookie sessions the pages opened. A cookie copied before the reset
+    and also changing the password or the e-mail, the MFA resets or a logout
+    with `all_sessions` — ends the cookie sessions the pages opened. A cookie copied before the reset
     stops working together with the old password.
 
 ## Testing
