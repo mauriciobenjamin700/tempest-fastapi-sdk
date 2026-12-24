@@ -80,7 +80,12 @@ await fetch("/auth/logout", {
 });
 ```
 
-The logout body is optional: without it only the current session ends. `all_sessions` needs the `refresh_token_model` ([Refresh tokens](../refresh-tokens.md)) — a stateless refresh JWT has no database row to revoke, and in that mode logout only clears the cookies of this browser. The refresh cookie is what identifies the account: without it the answer is still `204` and nothing is revoked. On the other devices the access token already issued stays valid until it expires; their next `/auth/refresh` answers `401`.
+The logout body is optional: without it only the current session ends. The refresh cookie is what identifies the account: without it the answer is still `204` and nothing is revoked. On the other devices the access token already issued stays valid until it expires; their next `/auth/refresh` answers `401`.
+
+`all_sessions` also ends the sessions registered on the service with `add_session_revoker`: the cookies the [login pages](../auth-pages.md) opened, the [SSE](../sse.md) streams and whatever else you register ([Refresh tokens](../refresh-tokens.md#sessions-that-are-not-refresh-tokens)).
+
+!!! warning "Without `refresh_token_model` the other devices keep refreshing"
+    A stateless refresh JWT has no database row to revoke. In that mode `all_sessions` ends only the registered sessions and clears the cookies of this browser; another device's refresh token stays valid until it expires. To really log out of every device, turn on the [`refresh_token_model`](../refresh-tokens.md).
 
 The `current_user` dependency (see [Getting the `current_user`](current-user.md)) now **reads the access token from the cookie** automatically whenever delivery involves cookies — the `Authorization` header still wins if present.
 

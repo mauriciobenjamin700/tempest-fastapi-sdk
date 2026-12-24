@@ -71,7 +71,7 @@ await fetch("/auth/refresh", { method: "POST", credentials: "include" });
 // logout: limpa os cookies (e revoga o refresh se houver refresh_token_model)
 await fetch("/auth/logout", { method: "POST", credentials: "include" });
 
-// sair de todos os dispositivos: revoga todos os refresh tokens da conta
+// sair de todos os dispositivos: encerra todas as sessões da conta
 await fetch("/auth/logout", {
   method: "POST",
   credentials: "include",
@@ -80,7 +80,12 @@ await fetch("/auth/logout", {
 });
 ```
 
-O corpo do logout é opcional: sem ele, só a sessão atual termina. `all_sessions` precisa do `refresh_token_model` ([Refresh tokens](../refresh-tokens.md)) — um refresh JWT stateless não tem linha no banco para revogar, e nesse modo o logout só apaga os cookies deste navegador. Quem identifica a conta é o cookie de refresh: sem ele a resposta continua `204` e nada é revogado. Nos outros dispositivos o access token já emitido vale até expirar; o próximo `/auth/refresh` deles responde `401`.
+O corpo do logout é opcional: sem ele, só a sessão atual termina. Quem identifica a conta é o cookie de refresh: sem ele a resposta continua `204` e nada é revogado. Nos outros dispositivos o access token já emitido vale até expirar; o próximo `/auth/refresh` deles responde `401`.
+
+`all_sessions` também encerra as sessões registradas no serviço com `add_session_revoker`: os cookies que as [páginas de login](../auth-pages.md) abriram, os streams [SSE](../sse.md) e o que mais você registrar ([Refresh tokens](../refresh-tokens.md#sessoes-que-nao-sao-refresh-token)).
+
+!!! warning "Sem `refresh_token_model` os outros aparelhos continuam renovando"
+    Um refresh JWT stateless não tem linha no banco para revogar. Nesse modo o `all_sessions` encerra só as sessões registradas e apaga os cookies deste navegador; o refresh token de outro dispositivo segue valendo até expirar. Para sair de todos os dispositivos de verdade, ligue o [`refresh_token_model`](../refresh-tokens.md).
 
 A dependency de `current_user` (veja [Pegando o `current_user`](current-user.md)) passa a **ler o access token do cookie** automaticamente quando a entrega envolve cookie — o header `Authorization` ainda tem prioridade se vier.
 

@@ -195,8 +195,8 @@ def make_auth_pages_router(
             Its ``revoke_all`` is registered on ``service``
             (:meth:`UserAuthService.add_session_revoker`), so every flow
             that revokes the user's sessions — password reset, password
-            change, e-mail change, the MFA resets — ends the cookie
-            sessions too.
+            change, e-mail change, the MFA resets, a logout with
+            ``all_sessions`` — ends the cookie sessions too.
         template_dir (str | None): Project folder overriding the bundled
             templates, by file name (per-locale subfolder first).
         recovery_code_model (type[BaseUserRecoveryCodeModel] | None):

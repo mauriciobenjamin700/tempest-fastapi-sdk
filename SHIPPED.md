@@ -6700,7 +6700,9 @@ histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
 `exclude=` tira grupos inteiros da aplicação e do OpenAPI, e toda rota nova do
 router precisa entrar num fluxo ou no núcleo (o primeiro teste de
 `tests/auth/test_flow_exclusion.py` cobra). O logout por cookie aceita
-`{"all_sessions": true}` (`CookieLogoutSchema`).
+`{"all_sessions": true}` (`CookieLogoutSchema`), e o `all_sessions` dos dois
+logouts também chama os `session_revokers` (cookie das páginas, SSE, hub de
+WebSocket); se um falha, os refresh tokens são commitados antes de o erro subir.
 `current_user_dependency(optional=True)` devolve `None` só sem token; a tabela
 dos três modos está em `docs/recipes/auth-flow/current-user.md`.
 `track_activity=` + `LastActiveMixin` gravam `last_active_at` por
@@ -6709,4 +6711,5 @@ escrita depois disso derruba a escrita da própria request no SQLite. Fora do
 escopo: rastrear as rotas do próprio `make_auth_router` e `exclude=` no
 `make_auth_pages_router`. Testes: `tests/auth/test_flow_exclusion.py`,
 `tests/auth/test_cookie_logout_all_sessions.py`,
+`tests/auth/test_logout_ends_every_session_store.py`,
 `tests/auth/test_optional_current_user.py`, `tests/auth/test_track_activity.py`.

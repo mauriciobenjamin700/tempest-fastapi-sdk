@@ -292,8 +292,8 @@ Cada item abaixo tem teste em `tests/auth/test_auth_pages.py`.
 
     O `make_auth_pages_router` registra o `session_auth.revoke_all` no
     `UserAuthService` (`add_session_revoker`), então redefinir a senha —
-    e também trocar a senha ou o e-mail, ou os resets de MFA — derruba os
-    cookies de sessão que as páginas abriram. Um cookie copiado antes do
+    e também trocar a senha ou o e-mail, os resets de MFA ou o logout com
+    `all_sessions` — derruba os cookies de sessão que as páginas abriram. Um cookie copiado antes do
     reset para de funcionar junto com a senha antiga.
 
 ## Testando

@@ -261,7 +261,7 @@ def install_session_routes(ctx: AuthRouterContext) -> None:
             session: AsyncSession = session_dep,
         ) -> None:
             token = request.cookies.get(cookies.refresh_name)
-            if token and service.refresh_token_model is not None:
+            if token:
                 await service.revoke_refresh_token(
                     session,
                     refresh_token=token,
