@@ -41,99 +41,144 @@ Available:
     )
     client: OpenPixClient = OpenPixClient(http)
 
-Importing a provider costs almost nothing: its generated schemas load on
-first use, not on import. The same holds for this module — importing it
-leaves ``openpix.schemas`` out of ``sys.modules``, which is what makes it
-safe for the contract to live here.
+Every name here resolves on first use (:pep:`562`), and no client, adapter
+or contract imports FastAPI or SQLAlchemy; only the webhook dependencies and
+the routers do. Importing this module loads no provider, so a service that
+reads only the contract pays for ``base`` alone. Up to 1.9.0 it was the
+opposite: this module imported ``openpix``, whose webhook module imports
+FastAPI, so every client in the tree loaded it.
+``tests/test_integrations_framework_free_guard.py`` imports each client in
+an interpreter that refuses both frameworks.
+
+What is not free is the first access to a generated name: it builds the
+provider's schemas. Measured on Python 3.12 with
+``python -I -c "import ..."`` (median of 5 processes, on a busy machine):
+about 5 ms to import this module, 0.1 s for ``base``, 0.5 s for
+``openpix.client`` and 0.3 s for ``mercado_pago.client``.
 """
+
+from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from tempest_fastapi_sdk.integrations.payment import openpix as openpix
-from tempest_fastapi_sdk.integrations.payment import stripe as stripe
-from tempest_fastapi_sdk.integrations.payment.base import (
-    CardCharge as CardCharge,
-)
-from tempest_fastapi_sdk.integrations.payment.base import (
-    CardChargeRequest as CardChargeRequest,
-)
-from tempest_fastapi_sdk.integrations.payment.base import (
-    CardProvider as CardProvider,
-)
-from tempest_fastapi_sdk.integrations.payment.base import (
-    PaymentStatusEnum as PaymentStatusEnum,
-)
-from tempest_fastapi_sdk.integrations.payment.base import (
-    PayoutProvider as PayoutProvider,
-)
-from tempest_fastapi_sdk.integrations.payment.base import (
-    PayoutRequest as PayoutRequest,
-)
-from tempest_fastapi_sdk.integrations.payment.base import (
-    PayoutResult as PayoutResult,
-)
-from tempest_fastapi_sdk.integrations.payment.base import (
-    PayoutStatusEnum as PayoutStatusEnum,
-)
-from tempest_fastapi_sdk.integrations.payment.base import PixCharge as PixCharge
-from tempest_fastapi_sdk.integrations.payment.base import (
-    PixChargeRequest as PixChargeRequest,
-)
-from tempest_fastapi_sdk.integrations.payment.base import (
-    PixEventTypeEnum as PixEventTypeEnum,
-)
-from tempest_fastapi_sdk.integrations.payment.base import PixPayer as PixPayer
-from tempest_fastapi_sdk.integrations.payment.base import (
-    PixPaymentEvent as PixPaymentEvent,
-)
-from tempest_fastapi_sdk.integrations.payment.base import (
-    PixProvider as PixProvider,
-)
-from tempest_fastapi_sdk.integrations.payment.base import PixRefund as PixRefund
-from tempest_fastapi_sdk.integrations.payment.base import (
-    PixRefundProvider as PixRefundProvider,
-)
-from tempest_fastapi_sdk.integrations.payment.base import (
-    PixRefundStatusEnum as PixRefundStatusEnum,
-)
-from tempest_fastapi_sdk.integrations.payment.routing import (
-    PixProviderRouter as PixProviderRouter,
-)
-from tempest_fastapi_sdk.integrations.payment.settlement import (
-    PixConfirmationOutcomeEnum as PixConfirmationOutcomeEnum,
-)
-from tempest_fastapi_sdk.integrations.payment.settlement import (
-    PixPaymentConfirmation as PixPaymentConfirmation,
-)
-from tempest_fastapi_sdk.integrations.payment.settlement import (
-    confirm_pix_payment as confirm_pix_payment,
-)
+from tempest_fastapi_sdk._lazy import load_lazy_attribute
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.integrations.payment import adapters as adapters
+    from tempest_fastapi_sdk.integrations.payment import openpix as openpix
+    from tempest_fastapi_sdk.integrations.payment import stripe as stripe
+    from tempest_fastapi_sdk.integrations.payment.base import (
+        CardCharge as CardCharge,
+    )
+    from tempest_fastapi_sdk.integrations.payment.base import (
+        CardChargeRequest as CardChargeRequest,
+    )
+    from tempest_fastapi_sdk.integrations.payment.base import (
+        CardProvider as CardProvider,
+    )
+    from tempest_fastapi_sdk.integrations.payment.base import (
+        PaymentStatusEnum as PaymentStatusEnum,
+    )
+    from tempest_fastapi_sdk.integrations.payment.base import (
+        PayoutProvider as PayoutProvider,
+    )
+    from tempest_fastapi_sdk.integrations.payment.base import (
+        PayoutRequest as PayoutRequest,
+    )
+    from tempest_fastapi_sdk.integrations.payment.base import (
+        PayoutResult as PayoutResult,
+    )
+    from tempest_fastapi_sdk.integrations.payment.base import (
+        PayoutStatusEnum as PayoutStatusEnum,
+    )
+    from tempest_fastapi_sdk.integrations.payment.base import PixCharge as PixCharge
+    from tempest_fastapi_sdk.integrations.payment.base import (
+        PixChargeRequest as PixChargeRequest,
+    )
+    from tempest_fastapi_sdk.integrations.payment.base import (
+        PixEventTypeEnum as PixEventTypeEnum,
+    )
+    from tempest_fastapi_sdk.integrations.payment.base import PixPayer as PixPayer
+    from tempest_fastapi_sdk.integrations.payment.base import (
+        PixPaymentEvent as PixPaymentEvent,
+    )
+    from tempest_fastapi_sdk.integrations.payment.base import (
+        PixProvider as PixProvider,
+    )
+    from tempest_fastapi_sdk.integrations.payment.base import PixRefund as PixRefund
+    from tempest_fastapi_sdk.integrations.payment.base import (
+        PixRefundProvider as PixRefundProvider,
+    )
+    from tempest_fastapi_sdk.integrations.payment.base import (
+        PixRefundStatusEnum as PixRefundStatusEnum,
+    )
+    from tempest_fastapi_sdk.integrations.payment.routing import (
+        PixProviderRouter as PixProviderRouter,
+    )
+    from tempest_fastapi_sdk.integrations.payment.settlement import (
+        PixConfirmationOutcomeEnum as PixConfirmationOutcomeEnum,
+    )
+    from tempest_fastapi_sdk.integrations.payment.settlement import (
+        PixPaymentConfirmation as PixPaymentConfirmation,
+    )
+    from tempest_fastapi_sdk.integrations.payment.settlement import (
+        confirm_pix_payment as confirm_pix_payment,
+    )
+
+_LAZY_ATTRIBUTES: dict[str, str] = {
+    "CardCharge": f"{__name__}.base",
+    "CardChargeRequest": f"{__name__}.base",
+    "CardProvider": f"{__name__}.base",
+    "PaymentStatusEnum": f"{__name__}.base",
+    "PayoutProvider": f"{__name__}.base",
+    "PayoutRequest": f"{__name__}.base",
+    "PayoutResult": f"{__name__}.base",
+    "PayoutStatusEnum": f"{__name__}.base",
+    "PixCharge": f"{__name__}.base",
+    "PixChargeRequest": f"{__name__}.base",
+    "PixConfirmationOutcomeEnum": f"{__name__}.settlement",
+    "PixEventTypeEnum": f"{__name__}.base",
+    "PixPayer": f"{__name__}.base",
+    "PixPaymentConfirmation": f"{__name__}.settlement",
+    "PixPaymentEvent": f"{__name__}.base",
+    "PixProvider": f"{__name__}.base",
+    "PixProviderRouter": f"{__name__}.routing",
+    "PixRefund": f"{__name__}.base",
+    "PixRefundProvider": f"{__name__}.base",
+    "PixRefundStatusEnum": f"{__name__}.base",
+    "confirm_pix_payment": f"{__name__}.settlement",
+}
+"""Exported name → submodule that defines it, read by :func:`__getattr__`."""
+
+if not TYPE_CHECKING:
+
+    def __getattr__(name: str) -> Any:
+        """Load a re-exported name from its submodule on first access.
+
+        Hidden from type checkers on purpose: a visible ``__getattr__``
+        would make every unknown attribute type as ``Any`` instead of an
+        error.
+
+        Args:
+            name (str): The attribute being looked up.
+
+        Returns:
+            Any: The re-exported object, or the submodule itself.
+
+        Raises:
+            AttributeError: When ``name`` is neither exported nor a
+                submodule.
+        """
+        return load_lazy_attribute(__name__, name, _LAZY_ATTRIBUTES, globals())
 
 
-def __getattr__(name: str) -> Any:
-    """Resolve the ``adapters`` subpackage on first access.
-
-    Args:
-        name (str): The attribute being looked up.
+def __dir__() -> list[str]:
+    """List the exported names, loaded or not.
 
     Returns:
-        Any: The ``adapters`` subpackage.
-
-    Raises:
-        AttributeError: For any other name.
-
-    Importing ``adapters`` eagerly here would defeat the point of the
-    providers being lazy: an adapter reaches into its provider's generated
-    schemas, so ``import ...integrations.payment`` would build them all.
+        list[str]: :data:`__all__` plus the module's own globals.
     """
-    if name == "adapters":
-        from importlib import import_module
-
-        return import_module(f"{__name__}.adapters")
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    return sorted({*globals(), *__all__})
 
 
 __all__: list[str] = [

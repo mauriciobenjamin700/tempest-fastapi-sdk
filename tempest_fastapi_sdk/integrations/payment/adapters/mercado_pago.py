@@ -27,16 +27,12 @@ What the contracts hide, and is decided here:
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Sequence
-from typing import Any, overload
+from typing import TYPE_CHECKING, Any, overload
 
 import httpx
-from fastapi import Depends
 
-from tempest_fastapi_sdk.exceptions.payment import (
-    PixRefundExceedsBalanceException,
-    PixRefundReferenceConflictException,
-)
+from tempest_fastapi_sdk._lazy import load_lazy_attribute
+from tempest_fastapi_sdk.integrations import _exceptions as sdk_exceptions
 from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_client import (
     MercadoPagoOrderDelivery as MercadoPagoOrderDelivery,
 )
@@ -137,15 +133,17 @@ from tempest_fastapi_sdk.integrations.payment.base import (
     PixRefund,
     _refund_reference,
 )
+from tempest_fastapi_sdk.integrations.payment.mercado_pago._webhook_event import (
+    MercadoPagoWebhookEvent,
+)
 from tempest_fastapi_sdk.integrations.payment.mercado_pago.money import (
     from_cents,
 )
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
-    DEFAULT_SIGNATURE_VERSIONS,
-    DEFAULT_TOLERANCE_SECONDS,
-    MercadoPagoWebhookEvent,
-    make_mercado_pago_webhook_dependency,
-)
+
+if TYPE_CHECKING:
+    from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_delivery import (  # noqa: E501
+        make_mercado_pago_webhook_delivery_dependency as make_mercado_pago_webhook_delivery_dependency,  # noqa: E501
+    )
 
 
 class MercadoPagoPixProvider(_OrdersClient):
@@ -381,11 +379,11 @@ class MercadoPagoPixProvider(_OrdersClient):
             )
         except httpx.HTTPStatusError as error:
             if IDEMPOTENCY_KEY_REUSED_CODE in _error_codes(error.response):
-                raise PixRefundReferenceConflictException(
+                raise sdk_exceptions.PixRefundReferenceConflictException(
                     charge_id, refund_reference=refund_reference
                 ) from error
             if exceeds:
-                raise PixRefundExceedsBalanceException(
+                raise sdk_exceptions.PixRefundExceedsBalanceException(
                     charge_id,
                     requested_cents=amount_cents,
                     refundable_cents=max(refundable, 0),
@@ -619,52 +617,38 @@ class MercadoPagoCardProvider(_OrdersClient):
         return _to_card_charge(order)
 
 
-def make_mercado_pago_webhook_delivery_dependency(
-    secret: str,
-    client: MercadoPagoPixProvider | MercadoPagoCardProvider,
-    *,
-    tolerance_seconds: float | None = DEFAULT_TOLERANCE_SECONDS,
-    versions: Sequence[str] = DEFAULT_SIGNATURE_VERSIONS,
-) -> Callable[..., Awaitable[MercadoPagoOrderDelivery]]:
-    """Build a FastAPI dependency yielding a verified, re-read delivery.
+_LAZY_ATTRIBUTES: dict[str, str] = {
+    "make_mercado_pago_webhook_delivery_dependency": (
+        "tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_delivery"
+    ),
+}
+"""The FastAPI edge of this module → where it lives.
 
-    Args:
-        secret (str): The webhook secret from the Mercado Pago dashboard. An
-            empty secret rejects every delivery.
-        client (MercadoPagoPixProvider | MercadoPagoCardProvider): Either
-            adapter; used to re-read the order.
-        tolerance_seconds (float | None): Maximum drift between the
-            signature's ``ts`` and the clock. Defaults to
-            :data:`DEFAULT_TOLERANCE_SECONDS`; ``None`` skips the check.
-        versions (Sequence[str]): Hash versions to accept, in preference
-            order.
+Loaded on first access, so charging through an adapter does not import
+FastAPI (#1233).
+"""
 
-    Returns:
-        Callable[..., Awaitable[MercadoPagoOrderDelivery]]: The
-        dependency. It refuses an unsigned or badly signed delivery with 401
-        before the route runs, and re-reads the order by the signed
-        ``data.id``.
-    """
-    verified = make_mercado_pago_webhook_dependency(
-        secret,
-        tolerance_seconds=tolerance_seconds,
-        versions=versions,
-    )
+if not TYPE_CHECKING:
 
-    async def dependency(
-        notification: MercadoPagoWebhookEvent = Depends(verified),
-    ) -> MercadoPagoOrderDelivery:
-        """Re-read the order behind a verified notification.
+    def __getattr__(name: str) -> Any:
+        """Load the webhook delivery dependency on first access.
+
+        Hidden from type checkers on purpose: a visible ``__getattr__``
+        would make every unknown attribute type as ``Any`` instead of an
+        error.
 
         Args:
-            notification (MercadoPagoWebhookEvent): The verified notification.
+            name (str): The attribute being looked up.
 
         Returns:
-            MercadoPagoOrderDelivery: The delivery the adapters read.
-        """
-        return await client.read_delivery(notification)
+            Any: The dependency factory.
 
-    return dependency
+        Raises:
+            AttributeError: For any other name.
+        """
+        if name not in _LAZY_ATTRIBUTES:
+            raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        return load_lazy_attribute(__name__, name, _LAZY_ATTRIBUTES, globals())
 
 
 __all__: list[str] = [

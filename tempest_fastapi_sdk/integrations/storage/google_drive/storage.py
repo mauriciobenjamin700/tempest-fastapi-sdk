@@ -32,16 +32,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from tempest_fastapi_sdk.exceptions.integration import (
-    GoogleDriveException,
-    GoogleDriveFolderNotFoundException,
-)
-from tempest_fastapi_sdk.exceptions.storage import PresignedUrlUnsupportedException
-from tempest_fastapi_sdk.exceptions.upload import (
-    FileTooLargeException,
-    InvalidFileTypeException,
-)
-from tempest_fastapi_sdk.exceptions.validation import ValidationException
+from tempest_fastapi_sdk.integrations import _exceptions as sdk_exceptions
 from tempest_fastapi_sdk.integrations.storage.google_drive.auth import (
     DRIVE_SCOPE,
     GOOGLE_TOKEN_URI,
@@ -326,7 +317,9 @@ class GoogleDriveUploadStorage:
             " and trashed = false"
         )
 
-    def _folder_missing(self, exc: GoogleDriveException) -> GoogleDriveException:
+    def _folder_missing(
+        self, exc: sdk_exceptions.GoogleDriveException
+    ) -> sdk_exceptions.GoogleDriveException:
         """Turn a folder ``404`` into the actionable folder-not-found error.
 
         A ``404`` from a resumable session that expired (reason
@@ -340,7 +333,7 @@ class GoogleDriveUploadStorage:
             GoogleDriveException: The error to raise.
         """
         if exc.upstream_status == 404 and exc.reason != UPLOAD_SESSION_NOT_FOUND_REASON:
-            return GoogleDriveFolderNotFoundException(
+            return sdk_exceptions.GoogleDriveFolderNotFoundException(
                 self.folder_id, principal_email=self.client.principal_email
             )
         return exc
@@ -363,7 +356,7 @@ class GoogleDriveUploadStorage:
             return await self.client.list_files(
                 self._query(key), drive_id=self.drive_id
             )
-        except GoogleDriveException as exc:
+        except sdk_exceptions.GoogleDriveException as exc:
             raise self._folder_missing(exc) from exc
 
     @staticmethod
@@ -394,7 +387,7 @@ class GoogleDriveUploadStorage:
         for name, value in properties.items():
             used = len(name.encode()) + len(value.encode())
             if used > APP_PROPERTY_MAX_BYTES:
-                raise ValidationException(
+                raise sdk_exceptions.ValidationException(
                     message=(
                         f"Google Drive property {name!r} takes {used} bytes "
                         "(name plus value, UTF-8); Drive allows at most "
@@ -509,12 +502,12 @@ class GoogleDriveUploadStorage:
                 if first:
                     first = False
                     if validator is not None and not validator(chunk):
-                        raise InvalidFileTypeException(
+                        raise sdk_exceptions.InvalidFileTypeException(
                             details={"reason": "validator rejected first chunk"},
                         )
                 sent += len(chunk)
                 if max_size_bytes is not None and sent > max_size_bytes:
-                    raise FileTooLargeException(
+                    raise sdk_exceptions.FileTooLargeException(
                         details={"max_size_bytes": max_size_bytes},
                     )
                 yield chunk
@@ -535,7 +528,7 @@ class GoogleDriveUploadStorage:
             uploaded = await self.client.upload(
                 guarded(), metadata=body, content_type=content_type, file_id=target
             )
-        except GoogleDriveException as exc:
+        except sdk_exceptions.GoogleDriveException as exc:
             if target is None and exc.upstream_status == 404:
                 raise self._folder_missing(exc) from exc
             raise
@@ -625,7 +618,7 @@ class GoogleDriveUploadStorage:
             PresignedUrlUnsupportedException: Always (``501``).
         """
         del key, expires
-        raise PresignedUrlUnsupportedException(
+        raise sdk_exceptions.PresignedUrlUnsupportedException(
             GOOGLE_DRIVE_BACKEND,
             message=(
                 "The Google Drive backend cannot mint presigned URLs: Drive has "

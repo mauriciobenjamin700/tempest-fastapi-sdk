@@ -30,10 +30,7 @@ from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 import httpx
 
 from tempest_fastapi_sdk.core.redaction import RedactionPolicy
-from tempest_fastapi_sdk.exceptions.integration import (
-    GoogleDriveAuthRevokedException,
-    GoogleDriveException,
-)
+from tempest_fastapi_sdk.integrations import _exceptions as sdk_exceptions
 
 GOOGLE_TOKEN_URI: str = "https://oauth2.googleapis.com/token"
 """Google's OAuth 2.0 token endpoint, the ``token_uri`` of a service-account file."""
@@ -409,7 +406,7 @@ class ServiceAccountTokenProvider:
         except NotImplementedError as exc:
             raise ImportError(GOOGLE_DRIVE_EXTRA_HINT) from exc
         except (jwt.InvalidKeyError, ValueError, TypeError):
-            raise GoogleDriveException(
+            raise sdk_exceptions.GoogleDriveException(
                 upstream_status=None,
                 reason="invalid_private_key",
                 message=(
@@ -444,7 +441,7 @@ class ServiceAccountTokenProvider:
             )
         except httpx.TransportError as exc:
             _logger.warning("Google token endpoint unreachable: %s", type(exc).__name__)
-            raise GoogleDriveException(
+            raise sdk_exceptions.GoogleDriveException(
                 upstream_status=None,
                 reason="token_endpoint_unreachable",
                 message="Could not reach Google's token endpoint.",
@@ -466,7 +463,7 @@ class ServiceAccountTokenProvider:
                 "Google refused the service-account assertion "
                 f"({response.status_code} {reason or 'unknown'})"
             )
-            raise GoogleDriveException(
+            raise sdk_exceptions.GoogleDriveException(
                 upstream_status=response.status_code,
                 reason=reason,
                 message=_REDACTION.redact_text(
@@ -476,7 +473,7 @@ class ServiceAccountTokenProvider:
         token = body.get("access_token") if isinstance(body, dict) else None
         expires_in = body.get("expires_in") if isinstance(body, dict) else None
         if not isinstance(token, str) or not token:
-            raise GoogleDriveException(
+            raise sdk_exceptions.GoogleDriveException(
                 upstream_status=response.status_code,
                 reason="no_access_token",
                 message="Google's token endpoint answered without an access_token.",
@@ -629,7 +626,7 @@ class OAuthRefreshTokenProvider:
             )
         except httpx.TransportError as exc:
             _logger.warning("Google token endpoint unreachable: %s", type(exc).__name__)
-            raise GoogleDriveException(
+            raise sdk_exceptions.GoogleDriveException(
                 upstream_status=None,
                 reason="token_endpoint_unreachable",
                 message="Could not reach Google's token endpoint.",
@@ -645,7 +642,7 @@ class OAuthRefreshTokenProvider:
                 ),
             )
             if reason == "invalid_grant":
-                raise GoogleDriveAuthRevokedException(
+                raise sdk_exceptions.GoogleDriveAuthRevokedException(
                     upstream_status=response.status_code,
                     reason=reason,
                     message=(
@@ -653,7 +650,7 @@ class OAuthRefreshTokenProvider:
                         "refresh token (reconecte o Drive)."
                     ),
                 )
-            raise GoogleDriveException(
+            raise sdk_exceptions.GoogleDriveException(
                 upstream_status=response.status_code,
                 reason=reason,
                 message=message,
@@ -666,7 +663,7 @@ class OAuthRefreshTokenProvider:
         token = body.get("access_token") if isinstance(body, dict) else None
         expires_in = body.get("expires_in") if isinstance(body, dict) else None
         if not isinstance(token, str) or not token:
-            raise GoogleDriveException(
+            raise sdk_exceptions.GoogleDriveException(
                 upstream_status=response.status_code,
                 reason="no_access_token",
                 message="Google's token endpoint answered without an access_token.",

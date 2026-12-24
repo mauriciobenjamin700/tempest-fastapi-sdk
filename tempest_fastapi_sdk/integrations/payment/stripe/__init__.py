@@ -56,155 +56,187 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from tempest_fastapi_sdk.integrations.payment.stripe.client import (
-    StripeClient as StripeClient,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.client import (
-    StripeError as StripeError,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.client import (
-    StripeObjectMismatchError as StripeObjectMismatchError,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.client import (
-    StripeResource as StripeResource,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.environment import (
-    STRIPE_API_VERSION as STRIPE_API_VERSION,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.environment import (
-    STRIPE_BASE_URL as STRIPE_BASE_URL,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.environment import (
-    STRIPE_IDEMPOTENCY_HEADER as STRIPE_IDEMPOTENCY_HEADER,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.environment import (
-    STRIPE_VERSION_HEADER as STRIPE_VERSION_HEADER,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.environment import (
-    stripe_http_client as stripe_http_client,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.money import (
-    THREE_DECIMAL_CURRENCIES as THREE_DECIMAL_CURRENCIES,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.money import (
-    ZERO_DECIMAL_CURRENCIES as ZERO_DECIMAL_CURRENCIES,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.money import (
-    currency_exponent as currency_exponent,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.money import (
-    format_amount as format_amount,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.money import (
-    from_minor_units as from_minor_units,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.money import (
-    to_minor_units as to_minor_units,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
-    StripeCheckoutSession as StripeCheckoutSession,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
-    StripeCustomer as StripeCustomer,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
-    StripeDeleted as StripeDeleted,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
-    StripeEventObject as StripeEventObject,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
-    StripeInvoice as StripeInvoice,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
-    StripeList as StripeList,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
-    StripeObject as StripeObject,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
-    StripePaymentIntent as StripePaymentIntent,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
-    StripePrice as StripePrice,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
-    StripeProduct as StripeProduct,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
-    StripeRefund as StripeRefund,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
-    StripeSubscription as StripeSubscription,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
-    DEFAULT_TOLERANCE_SECONDS as DEFAULT_TOLERANCE_SECONDS,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
-    STRIPE_SIGNATURE_HEADER as STRIPE_SIGNATURE_HEADER,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
-    StripeWebhookEvent as StripeWebhookEvent,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
-    make_stripe_webhook_dependency as make_stripe_webhook_dependency,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
-    parse_event as parse_event,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
-    parse_signature_header as parse_signature_header,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
-    sign_payload as sign_payload,
-)
-from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
-    verify_signature as verify_signature,
-)
+from tempest_fastapi_sdk._lazy import load_lazy_attribute
 
 if TYPE_CHECKING:
+    from tempest_fastapi_sdk.integrations.payment.stripe.client import (
+        StripeClient as StripeClient,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.client import (
+        StripeError as StripeError,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.client import (
+        StripeObjectMismatchError as StripeObjectMismatchError,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.client import (
+        StripeResource as StripeResource,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.environment import (
+        STRIPE_API_VERSION as STRIPE_API_VERSION,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.environment import (
+        STRIPE_BASE_URL as STRIPE_BASE_URL,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.environment import (
+        STRIPE_IDEMPOTENCY_HEADER as STRIPE_IDEMPOTENCY_HEADER,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.environment import (
+        STRIPE_VERSION_HEADER as STRIPE_VERSION_HEADER,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.environment import (
+        stripe_http_client as stripe_http_client,
+    )
     from tempest_fastapi_sdk.integrations.payment.stripe.events import (
         StripeEvent as StripeEvent,
     )
+    from tempest_fastapi_sdk.integrations.payment.stripe.money import (
+        THREE_DECIMAL_CURRENCIES as THREE_DECIMAL_CURRENCIES,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.money import (
+        ZERO_DECIMAL_CURRENCIES as ZERO_DECIMAL_CURRENCIES,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.money import (
+        currency_exponent as currency_exponent,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.money import (
+        format_amount as format_amount,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.money import (
+        from_minor_units as from_minor_units,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.money import (
+        to_minor_units as to_minor_units,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
+        StripeCheckoutSession as StripeCheckoutSession,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
+        StripeCustomer as StripeCustomer,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
+        StripeDeleted as StripeDeleted,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
+        StripeEventObject as StripeEventObject,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
+        StripeInvoice as StripeInvoice,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
+        StripeList as StripeList,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
+        StripeObject as StripeObject,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
+        StripePaymentIntent as StripePaymentIntent,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
+        StripePrice as StripePrice,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
+        StripeProduct as StripeProduct,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
+        StripeRefund as StripeRefund,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.schemas import (
+        StripeSubscription as StripeSubscription,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
+        DEFAULT_TOLERANCE_SECONDS as DEFAULT_TOLERANCE_SECONDS,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
+        STRIPE_SIGNATURE_HEADER as STRIPE_SIGNATURE_HEADER,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
+        StripeWebhookEvent as StripeWebhookEvent,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
+        make_stripe_webhook_dependency as make_stripe_webhook_dependency,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
+        parse_event as parse_event,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
+        parse_signature_header as parse_signature_header,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
+        sign_payload as sign_payload,
+    )
+    from tempest_fastapi_sdk.integrations.payment.stripe.webhooks import (
+        verify_signature as verify_signature,
+    )
 
-_LAZY_EXPORTS: frozenset[str] = frozenset({"StripeEvent"})
-"""Names resolved on first access rather than at import.
+_LAZY_ATTRIBUTES: dict[str, str] = {
+    "DEFAULT_TOLERANCE_SECONDS": f"{__name__}.webhooks",
+    "STRIPE_API_VERSION": f"{__name__}.environment",
+    "STRIPE_BASE_URL": f"{__name__}.environment",
+    "STRIPE_IDEMPOTENCY_HEADER": f"{__name__}.environment",
+    "STRIPE_SIGNATURE_HEADER": f"{__name__}.webhooks",
+    "STRIPE_VERSION_HEADER": f"{__name__}.environment",
+    "StripeCheckoutSession": f"{__name__}.schemas",
+    "StripeClient": f"{__name__}.client",
+    "StripeCustomer": f"{__name__}.schemas",
+    "StripeDeleted": f"{__name__}.schemas",
+    "StripeError": f"{__name__}.client",
+    "StripeEvent": f"{__name__}.events",
+    "StripeEventObject": f"{__name__}.schemas",
+    "StripeInvoice": f"{__name__}.schemas",
+    "StripeList": f"{__name__}.schemas",
+    "StripeObject": f"{__name__}.schemas",
+    "StripeObjectMismatchError": f"{__name__}.client",
+    "StripePaymentIntent": f"{__name__}.schemas",
+    "StripePrice": f"{__name__}.schemas",
+    "StripeProduct": f"{__name__}.schemas",
+    "StripeRefund": f"{__name__}.schemas",
+    "StripeResource": f"{__name__}.client",
+    "StripeSubscription": f"{__name__}.schemas",
+    "StripeWebhookEvent": f"{__name__}.webhooks",
+    "THREE_DECIMAL_CURRENCIES": f"{__name__}.money",
+    "ZERO_DECIMAL_CURRENCIES": f"{__name__}.money",
+    "currency_exponent": f"{__name__}.money",
+    "format_amount": f"{__name__}.money",
+    "from_minor_units": f"{__name__}.money",
+    "make_stripe_webhook_dependency": f"{__name__}.webhooks",
+    "parse_event": f"{__name__}.webhooks",
+    "parse_signature_header": f"{__name__}.webhooks",
+    "sign_payload": f"{__name__}.webhooks",
+    "stripe_http_client": f"{__name__}.environment",
+    "to_minor_units": f"{__name__}.money",
+    "verify_signature": f"{__name__}.webhooks",
+}
+"""Exported name → submodule that defines it, read by :func:`__getattr__`."""
 
-The event enum has 265 members. Nothing about ``to_minor_units`` needs it,
-so importing this package for the money helpers should not build it.
-"""
+if not TYPE_CHECKING:
 
+    def __getattr__(name: str) -> Any:
+        """Load a re-exported name from its submodule on first access.
 
-def __getattr__(name: str) -> Any:
-    """Resolve the generated event enum on first access.
+        Hidden from type checkers on purpose: a visible ``__getattr__``
+        would make every unknown attribute type as ``Any`` instead of an
+        error.
 
-    Args:
-        name (str): The attribute requested.
+        Args:
+            name (str): The attribute being looked up.
 
-    Returns:
-        Any: :class:`StripeEvent` when asked for it.
+        Returns:
+            Any: The re-exported object, or the submodule itself.
 
-    Raises:
-        AttributeError: For any other name, matching normal module
-            behaviour.
-    """
-    if name in _LAZY_EXPORTS:
-        from tempest_fastapi_sdk.integrations.payment.stripe import events
-
-        value = getattr(events, name)
-        globals()[name] = value
-        return value
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        Raises:
+            AttributeError: When ``name`` is neither exported nor a
+                submodule.
+        """
+        return load_lazy_attribute(__name__, name, _LAZY_ATTRIBUTES, globals())
 
 
 def __dir__() -> list[str]:
-    """List the module's attributes, lazy names included.
+    """List the exported names, loaded or not.
 
     Returns:
-        list[str]: Sorted attribute names, so autocomplete offers the
-        lazily-resolved enum before anything touches it.
+        list[str]: :data:`__all__` plus the module's own globals.
     """
-    return sorted(set(globals()) | _LAZY_EXPORTS)
+    return sorted({*globals(), *__all__})
 
 
 __all__: list[str] = [

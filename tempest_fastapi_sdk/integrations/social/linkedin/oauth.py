@@ -17,10 +17,7 @@ from urllib.parse import urlencode
 import httpx
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk.exceptions.integration import (
-    IntegrationDisabledException,
-    LinkedInApiException,
-)
+from tempest_fastapi_sdk.integrations import _exceptions as sdk_exceptions
 from tempest_fastapi_sdk.integrations.social.linkedin._errors import (
     raise_for_linkedin_response,
 )
@@ -152,7 +149,7 @@ class LinkedInOAuthClient:
                 ``False``.
         """
         if not self._enabled:
-            raise IntegrationDisabledException("linkedin")
+            raise sdk_exceptions.IntegrationDisabledException("linkedin")
 
     def authorization_url(
         self,
@@ -265,7 +262,7 @@ class LinkedInOAuthClient:
                 },
             )
         except (httpx.HTTPError, CircuitOpenError) as exc:
-            raise LinkedInApiException(
+            raise sdk_exceptions.LinkedInApiException(
                 upstream_status=None,
                 reason="network_error",
                 message="Could not reach LinkedIn OAuth token endpoint",
@@ -277,13 +274,13 @@ class LinkedInOAuthClient:
         try:
             payload: object = response.json()
         except ValueError as exc:
-            raise LinkedInApiException(
+            raise sdk_exceptions.LinkedInApiException(
                 upstream_status=response.status_code,
                 reason="invalid_response",
                 message="LinkedIn token endpoint returned invalid JSON",
             ) from exc
         if not isinstance(payload, Mapping):
-            raise LinkedInApiException(
+            raise sdk_exceptions.LinkedInApiException(
                 upstream_status=response.status_code,
                 reason="invalid_response",
                 message="LinkedIn token endpoint returned an unexpected JSON payload",
@@ -291,7 +288,7 @@ class LinkedInOAuthClient:
         try:
             return LinkedInTokenSchema.model_validate(payload)
         except ValidationError as exc:
-            raise LinkedInApiException(
+            raise sdk_exceptions.LinkedInApiException(
                 upstream_status=response.status_code,
                 reason="invalid_response",
                 message="LinkedIn token response did not match the expected schema",
@@ -329,7 +326,7 @@ class LinkedInOAuthClient:
                 headers={"Authorization": f"Bearer {token}"},
             )
         except (httpx.HTTPError, CircuitOpenError) as exc:
-            raise LinkedInApiException(
+            raise sdk_exceptions.LinkedInApiException(
                 upstream_status=None,
                 reason="network_error",
                 message="Could not reach LinkedIn userinfo endpoint",
@@ -341,13 +338,13 @@ class LinkedInOAuthClient:
         try:
             payload: object = response.json()
         except ValueError as exc:
-            raise LinkedInApiException(
+            raise sdk_exceptions.LinkedInApiException(
                 upstream_status=response.status_code,
                 reason="invalid_response",
                 message="LinkedIn userinfo endpoint returned invalid JSON",
             ) from exc
         if not isinstance(payload, Mapping):
-            raise LinkedInApiException(
+            raise sdk_exceptions.LinkedInApiException(
                 upstream_status=response.status_code,
                 reason="invalid_response",
                 message=(
@@ -357,7 +354,7 @@ class LinkedInOAuthClient:
         try:
             return LinkedInUserInfoSchema.model_validate(payload)
         except ValidationError as exc:
-            raise LinkedInApiException(
+            raise sdk_exceptions.LinkedInApiException(
                 upstream_status=response.status_code,
                 reason="invalid_response",
                 message="LinkedIn userinfo response did not match the expected schema",

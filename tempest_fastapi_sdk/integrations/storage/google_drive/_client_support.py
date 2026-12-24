@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 import httpx
 
 from tempest_fastapi_sdk.core.redaction import RedactionPolicy
-from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+from tempest_fastapi_sdk.integrations import _exceptions as sdk_exceptions
 
 DRIVE_API_BASE_URL: str = "https://www.googleapis.com/drive/v3"
 """Base URL of the Drive API v3 metadata endpoints."""
@@ -119,7 +119,7 @@ class GoogleDriveFile:
         """
         file_id = resource.get("id")
         if not isinstance(file_id, str) or not file_id:
-            raise GoogleDriveException(
+            raise sdk_exceptions.GoogleDriveException(
                 upstream_status=None,
                 reason="malformed_response",
                 message="Google Drive answered a file resource without an id.",
@@ -144,7 +144,9 @@ class GoogleDriveFile:
         )
 
 
-def _error_from_response(response: httpx.Response) -> GoogleDriveException:
+def _error_from_response(
+    response: httpx.Response,
+) -> sdk_exceptions.GoogleDriveException:
     """Map a Drive error answer onto :class:`GoogleDriveException`.
 
     Reads ``error.errors[0].reason`` and ``error.message`` from the
@@ -176,7 +178,7 @@ def _error_from_response(response: httpx.Response) -> GoogleDriveException:
             status = error.get("status")
             reason = status if isinstance(status, str) else None
     summary = f"Google Drive answered {response.status_code} {reason or 'error'}"
-    return GoogleDriveException(
+    return sdk_exceptions.GoogleDriveException(
         upstream_status=response.status_code,
         reason=reason,
         message=_REDACTION.redact_text(
@@ -252,7 +254,7 @@ def _retry_after(response: httpx.Response) -> float | None:
     return seconds if seconds >= 0 else None
 
 
-def _session_not_found(response: httpx.Response) -> GoogleDriveException:
+def _session_not_found(response: httpx.Response) -> sdk_exceptions.GoogleDriveException:
     """Build the error for a resumable session that answered ``404``.
 
     Args:
@@ -261,7 +263,7 @@ def _session_not_found(response: httpx.Response) -> GoogleDriveException:
     Returns:
         GoogleDriveException: Reason :data:`UPLOAD_SESSION_NOT_FOUND_REASON`.
     """
-    return GoogleDriveException(
+    return sdk_exceptions.GoogleDriveException(
         upstream_status=response.status_code,
         reason=UPLOAD_SESSION_NOT_FOUND_REASON,
         message=(
@@ -292,7 +294,7 @@ def _committed_bytes(response: httpx.Response) -> int:
     try:
         return int(last) + 1
     except ValueError:
-        raise GoogleDriveException(
+        raise sdk_exceptions.GoogleDriveException(
             upstream_status=response.status_code,
             reason="malformed_range",
             message="Google Drive answered an unparsable Range header.",

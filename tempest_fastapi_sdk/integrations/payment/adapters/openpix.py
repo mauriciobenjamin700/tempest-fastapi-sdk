@@ -14,11 +14,7 @@ from typing import Any, Final
 
 import httpx
 
-from tempest_fastapi_sdk.exceptions.payment import (
-    PixRefundExceedsBalanceException,
-    PixRefundReferenceConflictException,
-)
-from tempest_fastapi_sdk.exceptions.wallet import PayoutRejectedException
+from tempest_fastapi_sdk.integrations import _exceptions as sdk_exceptions
 from tempest_fastapi_sdk.integrations.payment.adapters._openpix_mapping import (
     _as_optional_str,
     _paid_short,
@@ -381,7 +377,7 @@ class OpenPixPixProvider:
         refundable = total - self._counted_cents(refunds)
         amount = refundable if amount_cents is None else amount_cents
         if amount <= 0 or amount > refundable:
-            raise PixRefundExceedsBalanceException(
+            raise sdk_exceptions.PixRefundExceedsBalanceException(
                 charge_id,
                 requested_cents=amount_cents,
                 refundable_cents=max(refundable, 0),
@@ -507,7 +503,7 @@ class OpenPixPixProvider:
             if amount_cents is not None and to_cents(refund.get("value") or 0) != (
                 amount_cents
             ):
-                raise PixRefundReferenceConflictException(
+                raise sdk_exceptions.PixRefundReferenceConflictException(
                     charge_id, refund_reference=refund_reference
                 )
             return cls._to_refund(
@@ -895,7 +891,7 @@ class OpenPixPayoutProvider:
             response = await self._client.create_payment(body=body)
         except httpx.HTTPStatusError as exc:
             if _payout_refused(exc.response):
-                raise PayoutRejectedException(
+                raise sdk_exceptions.PayoutRejectedException(
                     f"OpenPix refused the payout ({exc.response.status_code})",
                 ) from exc
             raise
@@ -905,7 +901,9 @@ class OpenPixPayoutProvider:
             else None
         )
         if raw_status in PAYOUT_REJECTED_STATUSES:
-            raise PayoutRejectedException(f"OpenPix answered {raw_status}")
+            raise sdk_exceptions.PayoutRejectedException(
+                f"OpenPix answered {raw_status}"
+            )
         return PayoutResult(
             correlation_id=request.correlation_id,
             status=(

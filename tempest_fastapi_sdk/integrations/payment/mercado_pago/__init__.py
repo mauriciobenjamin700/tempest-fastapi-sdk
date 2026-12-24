@@ -64,89 +64,92 @@ Two halves, and it is worth knowing which is which:
     Building the models is the expensive part, and importing this package
     for ``to_cents`` alone should not pay it, so the generated modules are
     resolved lazily through :pep:`562`. Measured: the generated schemas cost
-    0.76 s and 107 MB of RSS on first access.
+    0.76 s and 107 MB of RSS on first access. FastAPI is imported only by
+    the webhook dependency, on the first use of one of its names.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.environment import (
-    DEFAULT_BASE_URL as DEFAULT_BASE_URL,
-)
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.events import (
-    MercadoPagoEventEnum as MercadoPagoEventEnum,
-)
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.money import (
-    format_amount as format_amount,
-)
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.money import (
-    from_cents as from_cents,
-)
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.money import (
-    to_cents as to_cents,
-)
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
-    DEFAULT_SIGNATURE_VERSIONS as DEFAULT_SIGNATURE_VERSIONS,
-)
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
-    DEFAULT_TOLERANCE_SECONDS as DEFAULT_TOLERANCE_SECONDS,
-)
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
-    MERCADO_PAGO_DATA_ID_QUERY as MERCADO_PAGO_DATA_ID_QUERY,
-)
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
-    MERCADO_PAGO_REQUEST_ID_HEADER as MERCADO_PAGO_REQUEST_ID_HEADER,
-)
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
-    MERCADO_PAGO_SIGNATURE_HEADER as MERCADO_PAGO_SIGNATURE_HEADER,
-)
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
-    MercadoPagoWebhookEvent as MercadoPagoWebhookEvent,
-)
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
-    SignatureHeader as SignatureHeader,
-)
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
-    build_manifest as build_manifest,
-)
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
-    make_mercado_pago_webhook_dependency as make_mercado_pago_webhook_dependency,
-)
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
-    parse_signature_header as parse_signature_header,
-)
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
-    sign_manifest as sign_manifest,
-)
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
-    verify_signature as verify_signature,
-)
-
 if TYPE_CHECKING:
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago._webhook_event import (
+        MercadoPagoWebhookEvent as MercadoPagoWebhookEvent,
+    )
     from tempest_fastapi_sdk.integrations.payment.mercado_pago.client import *  # noqa: F403
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.environment import (
+        DEFAULT_BASE_URL as DEFAULT_BASE_URL,
+    )
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.events import (
+        MercadoPagoEventEnum as MercadoPagoEventEnum,
+    )
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.money import (
+        format_amount as format_amount,
+    )
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.money import (
+        from_cents as from_cents,
+    )
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.money import (
+        to_cents as to_cents,
+    )
     from tempest_fastapi_sdk.integrations.payment.mercado_pago.schemas import *  # noqa: F403
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
+        DEFAULT_SIGNATURE_VERSIONS as DEFAULT_SIGNATURE_VERSIONS,
+    )
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
+        DEFAULT_TOLERANCE_SECONDS as DEFAULT_TOLERANCE_SECONDS,
+    )
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
+        MERCADO_PAGO_DATA_ID_QUERY as MERCADO_PAGO_DATA_ID_QUERY,
+    )
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
+        MERCADO_PAGO_REQUEST_ID_HEADER as MERCADO_PAGO_REQUEST_ID_HEADER,
+    )
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
+        MERCADO_PAGO_SIGNATURE_HEADER as MERCADO_PAGO_SIGNATURE_HEADER,
+    )
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
+        SignatureHeader as SignatureHeader,
+    )
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
+        build_manifest as build_manifest,
+    )
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
+        make_mercado_pago_webhook_dependency as make_mercado_pago_webhook_dependency,
+    )
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
+        parse_signature_header as parse_signature_header,
+    )
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
+        sign_manifest as sign_manifest,
+    )
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
+        verify_signature as verify_signature,
+    )
 
-_HAND_WRITTEN: tuple[str, ...] = (
-    "DEFAULT_BASE_URL",
-    "DEFAULT_SIGNATURE_VERSIONS",
-    "DEFAULT_TOLERANCE_SECONDS",
-    "MERCADO_PAGO_DATA_ID_QUERY",
-    "MERCADO_PAGO_REQUEST_ID_HEADER",
-    "MERCADO_PAGO_SIGNATURE_HEADER",
-    "MercadoPagoEventEnum",
-    "MercadoPagoWebhookEvent",
-    "SignatureHeader",
-    "build_manifest",
-    "format_amount",
-    "from_cents",
-    "make_mercado_pago_webhook_dependency",
-    "parse_signature_header",
-    "sign_manifest",
-    "to_cents",
-    "verify_signature",
-)
-"""Names this package defines itself, always eagerly available."""
+_HAND_WRITTEN: dict[str, str] = {
+    "DEFAULT_BASE_URL": "environment",
+    "DEFAULT_SIGNATURE_VERSIONS": "webhooks",
+    "DEFAULT_TOLERANCE_SECONDS": "webhooks",
+    "MERCADO_PAGO_DATA_ID_QUERY": "webhooks",
+    "MERCADO_PAGO_REQUEST_ID_HEADER": "webhooks",
+    "MERCADO_PAGO_SIGNATURE_HEADER": "webhooks",
+    "MercadoPagoEventEnum": "events",
+    "MercadoPagoWebhookEvent": "_webhook_event",
+    "SignatureHeader": "webhooks",
+    "build_manifest": "webhooks",
+    "format_amount": "money",
+    "from_cents": "money",
+    "make_mercado_pago_webhook_dependency": "webhooks",
+    "parse_signature_header": "webhooks",
+    "sign_manifest": "webhooks",
+    "to_cents": "money",
+    "verify_signature": "webhooks",
+}
+"""Names this package defines itself, mapped to the submodule that has them."""
+
+_HAND_WRITTEN_MODULES: tuple[str, ...] = tuple(dict.fromkeys(_HAND_WRITTEN.values()))
+"""Submodules holding every name in :data:`_HAND_WRITTEN`, deduplicated."""
 
 
 _GENERATED_MODULES: tuple[str, ...] = ("schemas", "client")
@@ -197,12 +200,14 @@ def __getattr__(name: str) -> Any:
     """
     from importlib import import_module
 
-    if name in _GENERATED_MODULES:
+    if name in (*_GENERATED_MODULES, *_HAND_WRITTEN_MODULES):
         module = import_module(f"{__name__}.{name}")
         globals()[name] = module
         return module
 
-    module_name = _generated_names().get(name)
+    module_name: str | None = _HAND_WRITTEN.get(name)
+    if module_name is None:
+        module_name = _generated_names().get(name)
     if module_name is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     value = getattr(import_module(f"{__name__}.{module_name}"), name)

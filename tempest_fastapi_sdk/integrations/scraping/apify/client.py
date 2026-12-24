@@ -18,7 +18,7 @@ from urllib.parse import quote
 import httpx
 from pydantic import JsonValue
 
-from tempest_fastapi_sdk.exceptions.integration import ApifyRequestException
+from tempest_fastapi_sdk.integrations import _exceptions as sdk_exceptions
 from tempest_fastapi_sdk.utils.http_client import CircuitOpenError, HTTPClient
 from tempest_fastapi_sdk.utils.retry import RetryPolicy
 
@@ -302,7 +302,7 @@ class ApifyClient:
             )
         except (httpx.HTTPError, CircuitOpenError) as exc:
             error_name: str = type(exc).__name__
-            raise ApifyRequestException(
+            raise sdk_exceptions.ApifyRequestException(
                 upstream_status=None,
                 actor_id=normalized_actor_id,
                 detail=error_name,
@@ -315,7 +315,7 @@ class ApifyClient:
         if response.status_code < 200 or response.status_code >= 300:
             detail: str | None = _extract_error_detail(response)
             suffix: str = f": {detail}" if detail else ""
-            raise ApifyRequestException(
+            raise sdk_exceptions.ApifyRequestException(
                 upstream_status=response.status_code,
                 actor_id=normalized_actor_id,
                 detail=detail,
@@ -328,7 +328,7 @@ class ApifyClient:
         try:
             payload: object = response.json()
         except ValueError as exc:
-            raise ApifyRequestException(
+            raise sdk_exceptions.ApifyRequestException(
                 upstream_status=response.status_code,
                 actor_id=normalized_actor_id,
                 detail="invalid_json",
@@ -337,7 +337,7 @@ class ApifyClient:
 
         items: list[dict[str, JsonValue]] | None = _coerce_items_payload(payload)
         if items is None:
-            raise ApifyRequestException(
+            raise sdk_exceptions.ApifyRequestException(
                 upstream_status=response.status_code,
                 actor_id=normalized_actor_id,
                 detail="invalid_items_payload",

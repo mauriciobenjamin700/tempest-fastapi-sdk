@@ -263,7 +263,7 @@ def _module_exports(path: Path) -> list[str]:
 
 
 def _hand_written_names(init_path: Path) -> list[str]:
-    """Read the ``_HAND_WRITTEN`` tuple from the package's ``__init__``.
+    """Read the ``_HAND_WRITTEN`` mapping from the package's ``__init__``.
 
     Args:
         init_path (Path): The package's ``__init__.py``.
@@ -276,11 +276,11 @@ def _hand_written_names(init_path: Path) -> list[str]:
         target = node.target if isinstance(node, ast.AnnAssign) else None
         if not isinstance(target, ast.Name) or target.id != "_HAND_WRITTEN":
             continue
-        if isinstance(node.value, ast.Tuple):
+        if isinstance(node.value, ast.Dict):
             return [
-                element.value
-                for element in node.value.elts
-                if isinstance(element, ast.Constant) and isinstance(element.value, str)
+                key.value
+                for key in node.value.keys
+                if isinstance(key, ast.Constant) and isinstance(key.value, str)
             ]
     return []
 

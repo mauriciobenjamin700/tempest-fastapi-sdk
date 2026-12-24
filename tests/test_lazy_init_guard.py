@@ -2,7 +2,8 @@
 
 The root package, ``tempest_fastapi_sdk.utils`` and, since #1099, ``schemas``,
 ``genai``, ``genai.audio``, ``agents`` and ``chat`` load their re-exports on
-first access (PEP 562). Three things can silently undo that:
+first access (PEP 562), and so do the hand-written ``integrations`` packages
+since #1233. Three things can silently undo that:
 
 * a module-level import creeping back into the CLI's path, which makes every
   ``tempest`` command pay for SQLAlchemy and FastAPI again;
@@ -37,10 +38,30 @@ LAZY_INITS: tuple[str, ...] = (
     "tempest_fastapi_sdk/chat/__init__.py",
     "tempest_fastapi_sdk/genai/__init__.py",
     "tempest_fastapi_sdk/genai/audio/__init__.py",
+    "tempest_fastapi_sdk/integrations/__init__.py",
+    "tempest_fastapi_sdk/integrations/messaging/__init__.py",
+    "tempest_fastapi_sdk/integrations/payment/__init__.py",
+    "tempest_fastapi_sdk/integrations/payment/stripe/__init__.py",
+    "tempest_fastapi_sdk/integrations/places/__init__.py",
+    "tempest_fastapi_sdk/integrations/places/gmaps_scraper/__init__.py",
+    "tempest_fastapi_sdk/integrations/places/google_places/__init__.py",
+    "tempest_fastapi_sdk/integrations/scraping/__init__.py",
+    "tempest_fastapi_sdk/integrations/scraping/apify/__init__.py",
+    "tempest_fastapi_sdk/integrations/social/__init__.py",
+    "tempest_fastapi_sdk/integrations/social/linkedin/__init__.py",
+    "tempest_fastapi_sdk/integrations/storage/__init__.py",
+    "tempest_fastapi_sdk/integrations/storage/google_drive/__init__.py",
+    "tempest_fastapi_sdk/integrations/subscriptions/__init__.py",
+    "tempest_fastapi_sdk/integrations/subscriptions/revenuecat/__init__.py",
     "tempest_fastapi_sdk/schemas/__init__.py",
     "tempest_fastapi_sdk/utils/__init__.py",
 )
-"""Package ``__init__`` files that re-export lazily."""
+"""Package ``__init__`` files that re-export lazily.
+
+The generated integration packages (``openpix``, ``mercado_pago``, ``zap``,
+``adapters``) resolve their names with their own ``__getattr__`` and are
+covered by ``tests/test_integrations_framework_free_guard.py``.
+"""
 
 ROOT_INIT: str = "tempest_fastapi_sdk/__init__.py"
 """The root package ``__init__``, whose name map lives in another module."""
@@ -108,6 +129,18 @@ _MAP_NAMES: frozenset[str] = frozenset({"_LAZY_ATTRIBUTES", "LAZY_ATTRIBUTES"})
 """Names a lazy ``__init__`` (or the module holding its map) gives the map."""
 
 
+def _dotted(path: str) -> str:
+    """Return the dotted package name of an ``__init__`` path.
+
+    Args:
+        path (str): Repository-relative path of the ``__init__``.
+
+    Returns:
+        str: The package's import name.
+    """
+    return path.removesuffix("/__init__.py").replace("/", ".")
+
+
 def _read(path: str) -> str:
     """Return the source of a lazy ``__init__`` plus its out-of-file map.
 
@@ -122,6 +155,24 @@ def _read(path: str) -> str:
     if path in MAP_FILES:
         source += "\n" + (ROOT / MAP_FILES[path]).read_text(encoding="utf-8")
     return source
+
+
+def _subpackages(source: str, package: str) -> set[str]:
+    """Return the exported subpackages, which the name map does not list.
+
+    ``from pkg import sub`` under ``TYPE_CHECKING`` re-exports a module, and
+    the loader resolves a module by its name, so it has no entry in the map.
+
+    Args:
+        source (str): The module source.
+        package (str): The dotted name of the package it initializes.
+
+    Returns:
+        set[str]: Names imported from ``package`` itself under
+        ``TYPE_CHECKING``.
+    """
+    typed = _typed_modules(source)
+    return {name for name, module in typed.items() if module == package}
 
 
 def _shape(source: str) -> tuple[set[str], set[str], set[str], bool]:
@@ -173,7 +224,12 @@ class TestShape:
         ``-W error`` who never used the old name keeps importing the
         package.
         """
-        typed, lazy, exported, _hook = _shape(_read(path))
+        source = _read(path)
+        typed, lazy, exported, _hook = _shape(source)
+        subpackages = _subpackages(source, _dotted(path))
+        assert subpackages <= exported
+        typed -= subpackages
+        exported -= subpackages
         deprecated = {entry.old for entry in DEPRECATIONS if entry.owner is None}
         assert typed == lazy
         assert exported <= lazy
@@ -184,8 +240,7 @@ class TestShape:
         assert not visible_hook
 
     def test_every_exported_name_resolves(self, path: str) -> None:
-        module_name = path.removesuffix("/__init__.py").replace("/", ".")
-        module = importlib.import_module(module_name)
+        module = importlib.import_module(_dotted(path))
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", TempestDeprecationWarning)
             unresolved = [
@@ -299,6 +354,14 @@ __all__: list[str] = ["A", "B"]
             "if not TYPE_CHECKING:\n    def __getattr__", "def __getattr__"
         )
         assert _shape(source)[3]
+
+    def test_a_subpackage_is_told_apart_from_a_name(self) -> None:
+        source = self.LAZY.replace(
+            "    from pkg.b import B as B\n",
+            "    from pkg.b import B as B\n    from pkg import sub as sub\n",
+        )
+        assert _subpackages(source, "pkg") == {"sub"}
+        assert _subpackages(source, "pkg.b") == {"B"}
 
     def test_a_name_missing_from_the_map_is_caught(self) -> None:
         source = self.LAZY.replace(', "B": "pkg.b"', "")

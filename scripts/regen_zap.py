@@ -235,9 +235,7 @@ def _hand_written_names(init_path: Path) -> list[str]:
 
     The hand-written half of this package spans two submodules (``webhooks``,
     the ported receiver, and ``router``, the opt-in factory over it), so the
-    mapping is a ``{name: submodule}`` dict. The tuple form is still read,
-    because that is what the sibling generators for the other providers
-    keep in their own packages.
+    mapping is a ``{name: submodule}`` dict.
 
     Args:
         init_path (Path): The package's ``__init__.py``.
@@ -255,12 +253,6 @@ def _hand_written_names(init_path: Path) -> list[str]:
                 key.value
                 for key in node.value.keys
                 if isinstance(key, ast.Constant) and isinstance(key.value, str)
-            ]
-        if isinstance(node.value, ast.Tuple):
-            return [
-                element.value
-                for element in node.value.elts
-                if isinstance(element, ast.Constant) and isinstance(element.value, str)
             ]
     return []
 

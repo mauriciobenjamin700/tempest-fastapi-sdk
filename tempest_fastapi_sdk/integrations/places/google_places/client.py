@@ -27,7 +27,7 @@ from tempest_geo.places import PlaceSchema
 from tempest_geo.schemas import Coordinate
 
 from tempest_fastapi_sdk.core.redaction import RedactionPolicy
-from tempest_fastapi_sdk.exceptions.integration import GooglePlacesException
+from tempest_fastapi_sdk.integrations import _exceptions as sdk_exceptions
 from tempest_fastapi_sdk.settings.google_places import (
     DEFAULT_GOOGLE_PLACES_BASE_URL as _DEFAULT_GOOGLE_PLACES_BASE_URL,
 )
@@ -255,7 +255,9 @@ def _validate_included_types(included_types: Sequence[str]) -> list[str]:
     return cleaned
 
 
-def _error_from_response(response: httpx.Response) -> GooglePlacesException:
+def _error_from_response(
+    response: httpx.Response,
+) -> sdk_exceptions.GooglePlacesException:
     """Translate a non-2xx Google Places response into :class:`GooglePlacesException`.
 
     Reads ``error.status`` (falling back to ``error.errors[0].reason``) and
@@ -298,7 +300,7 @@ def _error_from_response(response: httpx.Response) -> GooglePlacesException:
 
     summary: str = f"Google Places answered {response.status_code} {reason or 'error'}"
     raw_full: str = f"{summary}: {upstream_message}" if upstream_message else summary
-    return GooglePlacesException(
+    return sdk_exceptions.GooglePlacesException(
         upstream_status=response.status_code,
         reason=reason,
         message=_REDACTION.redact_text(raw_full),
@@ -539,13 +541,13 @@ class GooglePlacesClient:
                 json=json_body,
             )
         except CircuitOpenError as exc:
-            raise GooglePlacesException(
+            raise sdk_exceptions.GooglePlacesException(
                 upstream_status=None,
                 reason="circuit_open",
                 message=f"Google Places circuit breaker is open for host {exc.host!r}",
             ) from exc
         except httpx.HTTPError as exc:
-            raise GooglePlacesException(
+            raise sdk_exceptions.GooglePlacesException(
                 upstream_status=None,
                 reason="transport_error",
                 message=f"Could not reach Google Places ({type(exc).__name__})",
@@ -568,13 +570,13 @@ class GooglePlacesClient:
         try:
             decoded: JsonValue = response.json()
         except ValueError as exc:
-            raise GooglePlacesException(
+            raise sdk_exceptions.GooglePlacesException(
                 upstream_status=response.status_code,
                 reason="malformed_response",
                 message="Google Places returned invalid JSON",
             ) from exc
         if not isinstance(decoded, dict):
-            raise GooglePlacesException(
+            raise sdk_exceptions.GooglePlacesException(
                 upstream_status=response.status_code,
                 reason="malformed_response",
                 message="Google Places response must be a JSON object",

@@ -41,71 +41,78 @@ Two halves, and it is worth knowing which is which:
     for ``to_cents`` alone should not pay it, so the generated modules are
     resolved lazily through :pep:`562`.
 
-    Measured on Python 3.11 with ``tempest_fastapi_sdk`` already imported:
-    ~11 ms to import this subpackage, ~150 ms on the first access to a
-    generated name, ~0.02 ms after that. Machine-dependent numbers; the ratio
-    is the point.
+    Measured on Python 3.12 with ``tempest_fastapi_sdk`` already imported
+    (median of 5 ``python -I -c`` processes, on a busy machine): ~1 ms to
+    import this subpackage, ~1 ms for ``to_cents``, ~500 ms on the first
+    access to a generated name (it also loads Pydantic and the HTTP client)
+    and under 0.01 ms after that. Machine-dependent numbers; the ratio is the
+    point. FastAPI is imported only by the webhook dependency, on the first
+    use of one of its names.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from tempest_fastapi_sdk.integrations.payment.openpix.environment import (
-    OpenPixEnvironmentEnum as OpenPixEnvironmentEnum,
-)
-from tempest_fastapi_sdk.integrations.payment.openpix.events import (
-    OpenPixEventEnum as OpenPixEventEnum,
-)
-from tempest_fastapi_sdk.integrations.payment.openpix.money import (
-    cents_to_reais as cents_to_reais,
-)
-from tempest_fastapi_sdk.integrations.payment.openpix.money import (
-    reais_to_cents as reais_to_cents,
-)
-from tempest_fastapi_sdk.integrations.payment.openpix.money import to_cents as to_cents
-from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
-    OPENPIX_WEBHOOK_PUBLIC_KEY as OPENPIX_WEBHOOK_PUBLIC_KEY,
-)
-from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
-    OPENPIX_WEBHOOK_SIGNATURE_HEADER as OPENPIX_WEBHOOK_SIGNATURE_HEADER,
-)
-from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
-    OpenPixWebhookEvent as OpenPixWebhookEvent,
-)
-from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
-    decode_public_key as decode_public_key,
-)
-from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
-    make_openpix_webhook_dependency as make_openpix_webhook_dependency,
-)
-from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
-    webhook_verifier as webhook_verifier,
-)
-
 if TYPE_CHECKING:  # pragma: no cover - import-time cost is the point
+    from tempest_fastapi_sdk.integrations.payment.openpix._webhook_event import (
+        OpenPixWebhookEvent as OpenPixWebhookEvent,
+    )
     from tempest_fastapi_sdk.integrations.payment.openpix.client import (
         DEFAULT_BASE_URL as DEFAULT_BASE_URL,
     )
     from tempest_fastapi_sdk.integrations.payment.openpix.client import (
         OpenPixClient as OpenPixClient,
     )
+    from tempest_fastapi_sdk.integrations.payment.openpix.environment import (
+        OpenPixEnvironmentEnum as OpenPixEnvironmentEnum,
+    )
+    from tempest_fastapi_sdk.integrations.payment.openpix.events import (
+        OpenPixEventEnum as OpenPixEventEnum,
+    )
+    from tempest_fastapi_sdk.integrations.payment.openpix.money import (
+        cents_to_reais as cents_to_reais,
+    )
+    from tempest_fastapi_sdk.integrations.payment.openpix.money import (
+        reais_to_cents as reais_to_cents,
+    )
+    from tempest_fastapi_sdk.integrations.payment.openpix.money import (
+        to_cents as to_cents,
+    )
     from tempest_fastapi_sdk.integrations.payment.openpix.schemas import *  # noqa: F403
+    from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
+        OPENPIX_WEBHOOK_PUBLIC_KEY as OPENPIX_WEBHOOK_PUBLIC_KEY,
+    )
+    from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
+        OPENPIX_WEBHOOK_SIGNATURE_HEADER as OPENPIX_WEBHOOK_SIGNATURE_HEADER,
+    )
+    from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
+        decode_public_key as decode_public_key,
+    )
+    from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
+        make_openpix_webhook_dependency as make_openpix_webhook_dependency,
+    )
+    from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
+        webhook_verifier as webhook_verifier,
+    )
 
-_HAND_WRITTEN: tuple[str, ...] = (
-    "OPENPIX_WEBHOOK_PUBLIC_KEY",
-    "OPENPIX_WEBHOOK_SIGNATURE_HEADER",
-    "OpenPixEnvironmentEnum",
-    "OpenPixEventEnum",
-    "OpenPixWebhookEvent",
-    "cents_to_reais",
-    "decode_public_key",
-    "make_openpix_webhook_dependency",
-    "reais_to_cents",
-    "to_cents",
-    "webhook_verifier",
-)
-"""Names this package defines itself, always eagerly available."""
+_HAND_WRITTEN: dict[str, str] = {
+    "OPENPIX_WEBHOOK_PUBLIC_KEY": "webhooks",
+    "OPENPIX_WEBHOOK_SIGNATURE_HEADER": "webhooks",
+    "OpenPixEnvironmentEnum": "environment",
+    "OpenPixEventEnum": "events",
+    "OpenPixWebhookEvent": "_webhook_event",
+    "cents_to_reais": "money",
+    "decode_public_key": "webhooks",
+    "make_openpix_webhook_dependency": "webhooks",
+    "reais_to_cents": "money",
+    "to_cents": "money",
+    "webhook_verifier": "webhooks",
+}
+"""Names this package defines itself, mapped to the submodule that has them."""
+
+_HAND_WRITTEN_MODULES: tuple[str, ...] = tuple(dict.fromkeys(_HAND_WRITTEN.values()))
+"""Submodules holding every name in :data:`_HAND_WRITTEN`, deduplicated."""
 
 
 _GENERATED_MODULES: tuple[str, ...] = ("schemas", "client")
@@ -156,12 +163,14 @@ def __getattr__(name: str) -> Any:
     """
     from importlib import import_module
 
-    if name in _GENERATED_MODULES:
+    if name in (*_GENERATED_MODULES, *_HAND_WRITTEN_MODULES):
         module = import_module(f"{__name__}.{name}")
         globals()[name] = module
         return module
 
-    module_name = _generated_names().get(name)
+    module_name: str | None = _HAND_WRITTEN.get(name)
+    if module_name is None:
+        module_name = _generated_names().get(name)
     if module_name is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     value = getattr(import_module(f"{__name__}.{module_name}"), name)

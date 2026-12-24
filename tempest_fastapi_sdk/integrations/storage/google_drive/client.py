@@ -47,7 +47,7 @@ from urllib.parse import quote
 
 import httpx
 
-from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+from tempest_fastapi_sdk.integrations import _exceptions as sdk_exceptions
 from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
     DEFAULT_MAX_RETRIES as DEFAULT_MAX_RETRIES,
 )
@@ -305,7 +305,7 @@ class GoogleDriveClient:
                 )
             except httpx.TransportError as exc:
                 if attempt >= self.max_retries:
-                    raise GoogleDriveException(
+                    raise sdk_exceptions.GoogleDriveException(
                         upstream_status=None,
                         reason="transport_error",
                         message=(
@@ -771,7 +771,7 @@ class GoogleDriveClient:
             if isinstance(outcome, GoogleDriveFile):
                 return outcome
             if outcome < offset:
-                raise GoogleDriveException(
+                raise sdk_exceptions.GoogleDriveException(
                     upstream_status=RESUME_INCOMPLETE,
                     reason="upload_range_regressed",
                     message=(
@@ -784,7 +784,7 @@ class GoogleDriveClient:
             if outcome == offset:
                 stalled += 1
                 if stalled > self.max_retries:
-                    raise GoogleDriveException(
+                    raise sdk_exceptions.GoogleDriveException(
                         upstream_status=RESUME_INCOMPLETE,
                         reason="upload_stalled",
                         message="Google Drive stopped accepting upload bytes.",
@@ -845,7 +845,7 @@ class GoogleDriveClient:
             raise _error_from_response(response)
         location: str | None = response.headers.get("Location")
         if not location:
-            raise GoogleDriveException(
+            raise sdk_exceptions.GoogleDriveException(
                 upstream_status=response.status_code,
                 reason="no_upload_session",
                 message="Google Drive opened no resumable session (no Location).",
@@ -893,7 +893,7 @@ class GoogleDriveClient:
                 )
             except httpx.TransportError as exc:
                 if attempt >= self.max_retries:
-                    raise GoogleDriveException(
+                    raise sdk_exceptions.GoogleDriveException(
                         upstream_status=None,
                         reason="transport_error",
                         message=(

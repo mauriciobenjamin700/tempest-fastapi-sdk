@@ -21,10 +21,7 @@ from urllib.parse import quote
 import httpx
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk.exceptions.integration import (
-    IntegrationDisabledException,
-    LinkedInApiException,
-)
+from tempest_fastapi_sdk.integrations import _exceptions as sdk_exceptions
 from tempest_fastapi_sdk.integrations.social.linkedin._errors import (
     raise_for_linkedin_response,
 )
@@ -100,7 +97,7 @@ class LinkedInClient:
                 ``False``.
         """
         if not self._enabled:
-            raise IntegrationDisabledException("linkedin")
+            raise sdk_exceptions.IntegrationDisabledException("linkedin")
 
     async def publish_post(
         self,
@@ -174,7 +171,7 @@ class LinkedInClient:
                 json=post.to_linkedin_payload(),
             )
         except (httpx.HTTPError, CircuitOpenError) as exc:
-            raise LinkedInApiException(
+            raise sdk_exceptions.LinkedInApiException(
                 upstream_status=None,
                 reason="network_error",
                 message="Could not reach LinkedIn Posts API",
@@ -185,7 +182,7 @@ class LinkedInClient:
 
         post_urn: str = response.headers.get(LINKEDIN_RESTLI_ID_HEADER, "").strip()
         if not post_urn:
-            raise LinkedInApiException(
+            raise sdk_exceptions.LinkedInApiException(
                 upstream_status=response.status_code,
                 reason="missing_post_id",
                 message="LinkedIn created the post without an x-restli-id header",
@@ -248,7 +245,7 @@ class LinkedInClient:
                 json={"initializeUploadRequest": {"owner": normalized_owner}},
             )
         except (httpx.HTTPError, CircuitOpenError) as exc:
-            raise LinkedInApiException(
+            raise sdk_exceptions.LinkedInApiException(
                 upstream_status=None,
                 reason="network_error",
                 message="Could not reach LinkedIn Images API",
@@ -260,7 +257,7 @@ class LinkedInClient:
         try:
             init_body: object = init_response.json()
         except ValueError as exc:
-            raise LinkedInApiException(
+            raise sdk_exceptions.LinkedInApiException(
                 upstream_status=init_response.status_code,
                 reason="invalid_response",
                 message="LinkedIn initializeUpload returned invalid JSON",
@@ -270,7 +267,7 @@ class LinkedInClient:
             init_body.get("value") if isinstance(init_body, Mapping) else None
         )
         if not isinstance(value_block, Mapping):
-            raise LinkedInApiException(
+            raise sdk_exceptions.LinkedInApiException(
                 upstream_status=init_response.status_code,
                 reason="invalid_response",
                 message="LinkedIn initializeUpload payload missing 'value' object",
@@ -279,7 +276,7 @@ class LinkedInClient:
         try:
             upload_info = LinkedInMediaUploadSchema.model_validate(value_block)
         except ValidationError as exc:
-            raise LinkedInApiException(
+            raise sdk_exceptions.LinkedInApiException(
                 upstream_status=init_response.status_code,
                 reason="invalid_response",
                 message="LinkedIn initializeUpload payload missing uploadUrl or image",
@@ -292,7 +289,7 @@ class LinkedInClient:
                 headers={"Content-Type": normalized_content_type},
             )
         except (httpx.HTTPError, CircuitOpenError) as exc:
-            raise LinkedInApiException(
+            raise sdk_exceptions.LinkedInApiException(
                 upstream_status=None,
                 reason="network_error",
                 message="Could not upload image binary to LinkedIn uploadUrl",
@@ -330,7 +327,7 @@ class LinkedInClient:
         try:
             response = await self._http.delete(f"/rest/posts/{encoded_urn}")
         except (httpx.HTTPError, CircuitOpenError) as exc:
-            raise LinkedInApiException(
+            raise sdk_exceptions.LinkedInApiException(
                 upstream_status=None,
                 reason="network_error",
                 message="Could not reach LinkedIn Posts API",

@@ -5,12 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, NoReturn
 
-from tempest_fastapi_sdk.exceptions.integration import (
-    LinkedInApiException,
-    LinkedInForbiddenException,
-    LinkedInRateLimitException,
-    LinkedInUnauthorizedException,
-)
+from tempest_fastapi_sdk.integrations import _exceptions as sdk_exceptions
 
 if TYPE_CHECKING:
     import httpx
@@ -104,13 +99,13 @@ def raise_for_linkedin_response(response: httpx.Response) -> NoReturn:
     reason, service_error_code, upstream_message = _extract_error_fields(response)
 
     if status == 401:
-        raise LinkedInUnauthorizedException(
+        raise sdk_exceptions.LinkedInUnauthorizedException(
             reason=reason or "unauthorized",
             service_error_code=service_error_code,
             message=upstream_message,
         )
     if status == 403:
-        raise LinkedInForbiddenException(
+        raise sdk_exceptions.LinkedInForbiddenException(
             reason=reason or "forbidden",
             service_error_code=service_error_code,
             message=upstream_message,
@@ -119,13 +114,13 @@ def raise_for_linkedin_response(response: httpx.Response) -> NoReturn:
         retry_after: float | None = _parse_retry_after(
             response.headers.get("retry-after")
         )
-        raise LinkedInRateLimitException(
+        raise sdk_exceptions.LinkedInRateLimitException(
             reason=reason or "rate_limited",
             service_error_code=service_error_code,
             retry_after=retry_after,
             message=upstream_message,
         )
-    raise LinkedInApiException(
+    raise sdk_exceptions.LinkedInApiException(
         upstream_status=status,
         reason=reason or "upstream_error",
         service_error_code=service_error_code,

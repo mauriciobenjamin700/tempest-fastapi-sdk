@@ -6687,3 +6687,17 @@ de observabilidade mora em `admin/_observability_texts.py`. Fora do escopo:
 histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
 `tests/api/test_latency_router.py` (`TestDiscoveredDependencies`). Receitas:
 `docs/recipes/admin/observability.md`, `docs/recipes/latency-store.md`.
+
+## Clientes de `integrations` sem framework no import (#1233)
+
+Importar um cliente, um adapter ou o contrato de `integrations` não carrega
+FastAPI, Starlette, SQLAlchemy nem Alembic. Os `__init__` escritos à mão são
+lazy (PEP 562), os de `openpix`/`mercado_pago` resolvem também a metade escrita
+à mão no primeiro uso, e os clientes leem as exceções que levantam de
+`integrations/_exceptions.py`, que importa a classe do SDK no momento do
+`raise`. O evento verificado do webhook mora em
+`payment/{openpix,mercado_pago}/_webhook_event.py` e a dependency de entrega do
+Mercado Pago em `payment/adapters/_mercado_pago_delivery.py`. Onze módulos
+continuam precisando do framework (dependency, router, tabela), listados em
+`EDGE_MODULES`. É o primeiro passo da extração para o `tempest-integrations`
+(#1237). Teste: `tests/test_integrations_framework_free_guard.py`.
