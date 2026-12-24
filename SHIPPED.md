@@ -6693,6 +6693,9 @@ histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
 - `BodySizeLimitMiddleware(overrides=, error_message=, error_code=)` (#1221):
   teto por prefixo de path, o mais longo vence; `exclude_paths` vence o
   `overrides`. Testes: `tests/api/test_body_size.py`.
+- `RateLimitMiddleware(only_paths=, only_methods=, name=)` (#1232): escopo por
+  path (igualdade) e método, com `name` obrigatório prefixando a chave.
+  Testes: `tests/api/test_rate_limit_scope.py`.
 
 Receitas: `docs/recipes/http/body-cache.md`, `docs/recipes/http/rate-limit.md`
 e `docs/service-standard.md`.

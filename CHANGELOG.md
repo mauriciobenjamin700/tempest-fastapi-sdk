@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **`BodySizeLimitMiddleware` com teto por rota e mensagem do serviço** (#1221). `overrides: Mapping[str, int]` dá a um prefixo de path um teto próprio, maior ou menor: o prefixo mais longo vence, `0` tira o teto daquele prefixo e `exclude_paths` vence o `overrides`. `error_message=` e `error_code=` trocam `detail` e `code` do `413`, como no `RateLimitMiddleware`. O `details.max_bytes` traz o teto que recusou o request. Sem os parâmetros novos nada muda.
+- **`RateLimitMiddleware` limitado a algumas rotas** (#1232). `only_paths` (igualdade, como `exempt_paths`) e `only_methods` restringem o limite aos requests que casam com os dois; o resto passa sem ser contado e sem header `RateLimit-*`, inclusive o `OPTIONS` do preflight de CORS. `name=` prefixa a chave do contador e é obrigatório com `only_paths` ou `only_methods` (`ValueError` sem ele), para duas instâncias no mesmo store não somarem no mesmo contador. `exempt_paths` e `exempt_prefixes` vencem o escopo. Vale para a janela deslizante e para `policy=`. Sem `name` a chave continua a mesma, então os contadores no Redis atravessam a atualização.
 
 ## [1.9.0] — 2026-12-23
 
