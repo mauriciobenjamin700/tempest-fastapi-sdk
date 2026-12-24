@@ -4150,7 +4150,7 @@ async def login(request: Request, payload: LoginIn) -> LoginOut:
 
 Use `get_client_ip_from_scope(scope, trusted_header=...)` from middleware or websocket handlers where only the ASGI scope is in reach. If you expose the app directly to the internet, omit `trusted_header=` so the peer address is used.
 
-`ServerSettings.TRUSTED_IP_HEADER` holds that header name once, read from the environment and lowercased, so the same value reaches every consumer: `trusted_header=settings.TRUSTED_IP_HEADER` here, `trusted_ip_header=settings.TRUSTED_IP_HEADER` on `RateLimitMiddleware`, `AccessLogMiddleware` and `HoneypotBanMiddleware`. Forgetting one of them leaves that one keyed on the proxy's address. `x-forwarded-for` and `forwarded` are refused at validation: proxies append to them, so their content is whatever the client sent.
+`ServerSettings.TRUSTED_IP_HEADER` holds that header name once, read from the environment and lowercased, so the same value reaches every consumer: `trusted_header=settings.TRUSTED_IP_HEADER` here, `trusted_ip_header=settings.TRUSTED_IP_HEADER` on `RateLimitMiddleware`, `AccessLogMiddleware` and `HoneypotBanMiddleware`. Forgetting one of them leaves that one keyed on the proxy's address. When the proxy itself reports a private address, `HoneypotBanMiddleware` refuses a probe without banning (`ban_private_ips=False`) and logs that the proxy is probably hiding the visitor. `x-forwarded-for` and `forwarded` are refused at validation: proxies append to them, so their content is whatever the client sent.
 
 ### Command-line interface recipe
 
