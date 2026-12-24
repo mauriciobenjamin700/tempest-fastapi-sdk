@@ -34,6 +34,10 @@ What a state means for your product — which plan, how long a grace period
 lasts, what a refund takes away — stays in your service.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.client import (
     REVENUECAT_API_BASE_URL as REVENUECAT_API_BASE_URL,
 )
@@ -88,48 +92,87 @@ from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.snapshot import (
 from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.snapshot import (
     normalize as normalize,
 )
-from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
-    DEFAULT_SIGNATURE_TOLERANCE_SECONDS as DEFAULT_SIGNATURE_TOLERANCE_SECONDS,
+
+if TYPE_CHECKING:
+    from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
+        DEFAULT_SIGNATURE_TOLERANCE_SECONDS as DEFAULT_SIGNATURE_TOLERANCE_SECONDS,
+    )
+    from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
+        REVENUECAT_AUTHORIZATION_HEADER as REVENUECAT_AUTHORIZATION_HEADER,
+    )
+    from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
+        REVENUECAT_PROVIDER as REVENUECAT_PROVIDER,
+    )
+    from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
+        REVENUECAT_SIGNATURE_HEADER as REVENUECAT_SIGNATURE_HEADER,
+    )
+    from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
+        RevenueCatWebhookAck as RevenueCatWebhookAck,
+    )
+    from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
+        RevenueCatWebhookDelivery as RevenueCatWebhookDelivery,
+    )
+    from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
+        SecretSource as SecretSource,
+    )
+    from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
+        make_revenuecat_webhook_dependency as make_revenuecat_webhook_dependency,
+    )
+    from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
+        make_revenuecat_webhook_router as make_revenuecat_webhook_router,
+    )
+    from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
+        parse_signature_header as parse_signature_header,
+    )
+    from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
+        parse_webhook as parse_webhook,
+    )
+    from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
+        sign_payload as sign_payload,
+    )
+    from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
+        verify_authorization as verify_authorization,
+    )
+    from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
+        verify_signature as verify_signature,
+    )
+
+_LAZY_WEBHOOK_NAMES: frozenset[str] = frozenset(
+    {
+        "DEFAULT_SIGNATURE_TOLERANCE_SECONDS",
+        "REVENUECAT_AUTHORIZATION_HEADER",
+        "REVENUECAT_PROVIDER",
+        "REVENUECAT_SIGNATURE_HEADER",
+        "RevenueCatWebhookAck",
+        "RevenueCatWebhookDelivery",
+        "SecretSource",
+        "make_revenuecat_webhook_dependency",
+        "make_revenuecat_webhook_router",
+        "parse_signature_header",
+        "parse_webhook",
+        "sign_payload",
+        "verify_authorization",
+        "verify_signature",
+    }
 )
-from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
-    REVENUECAT_AUTHORIZATION_HEADER as REVENUECAT_AUTHORIZATION_HEADER,
-)
-from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
-    REVENUECAT_PROVIDER as REVENUECAT_PROVIDER,
-)
-from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
-    REVENUECAT_SIGNATURE_HEADER as REVENUECAT_SIGNATURE_HEADER,
-)
-from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
-    RevenueCatWebhookAck as RevenueCatWebhookAck,
-)
-from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
-    RevenueCatWebhookDelivery as RevenueCatWebhookDelivery,
-)
-from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
-    SecretSource as SecretSource,
-)
-from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
-    make_revenuecat_webhook_dependency as make_revenuecat_webhook_dependency,
-)
-from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
-    make_revenuecat_webhook_router as make_revenuecat_webhook_router,
-)
-from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
-    parse_signature_header as parse_signature_header,
-)
-from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
-    parse_webhook as parse_webhook,
-)
-from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
-    sign_payload as sign_payload,
-)
-from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
-    verify_authorization as verify_authorization,
-)
-from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.webhooks import (
-    verify_signature as verify_signature,
-)
+
+if not TYPE_CHECKING:
+
+    def __getattr__(name: str) -> Any:
+        """Resolve webhook helpers lazily to avoid FastAPI/SQLAlchemy."""
+        if name in _LAZY_WEBHOOK_NAMES:
+            from importlib import import_module
+
+            value = getattr(import_module(f"{__name__}.webhooks"), name)
+            globals()[name] = value
+            return value
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__() -> list[str]:
+    """List exported names, lazy webhook helpers included."""
+    return sorted({*globals(), *__all__})
+
 
 __all__: list[str] = [
     "DEFAULT_SIGNATURE_TOLERANCE_SECONDS",

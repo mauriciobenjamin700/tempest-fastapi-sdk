@@ -6725,3 +6725,15 @@ benchmark. O rate limit (`RateLimitMiddleware`, `make_rate_limit_dependency`,
 mascarado por `loggable_target`. Testes: `tests/api/test_honeypot_private_ip.py`,
 `tests/api/test_rate_limit_private_ip.py`. Receita:
 `docs/recipes/http/client-ip.md`, medida com dois `nginx:alpine` em sequência.
+
+## Clientes de `integrations` sem framework no import (#1233)
+
+Importar um cliente, um adapter ou o contrato de `integrations` não carrega
+FastAPI, Starlette, SQLAlchemy nem Alembic. Os `__init__` que alcançam webhook,
+router ou tabela são lazy (PEP 562), e o cliente importa a exceção do SDK na
+hora do `raise` (#1254, de @Alberto7131). O evento verificado do webhook mora em
+`payment/{openpix,mercado_pago}/_webhook_event.py` e a dependency de entrega do
+Mercado Pago em `payment/adapters/_mercado_pago_delivery.py`. Onze módulos
+continuam precisando do framework (dependency, router, tabela), listados em
+`EDGE_MODULES`. É o primeiro passo da extração para o `tempest-integrations`
+(#1237). Teste: `tests/test_integrations_framework_free_guard.py`.
