@@ -10,6 +10,7 @@ from sqlalchemy import (
     DateTime,
     Dialect,
     Index,
+    MetaData,
     String,
     TypeDecorator,
     UniqueConstraint,
@@ -83,9 +84,14 @@ class _LowerCase(TypeDecorator[str]):
 
 
 class _CouponModel(BaseModel):
-    """Catalog row whose key changes between the seed and the table."""
+    """Catalog row whose key changes between the seed and the table.
+
+    It has a metadata of its own: in the shared one, a migration another test
+    generates would render ``_LowerCase`` as a name of this module.
+    """
 
     __tablename__ = "seed_coupon"
+    metadata = MetaData()
 
     code: Mapped[str] = mapped_column(String(50), unique=True)
     slug: Mapped[str] = mapped_column(_LowerCase(), unique=True)
@@ -234,6 +240,11 @@ class TestKeyComparison:
 
 class TestKeyTheModelRewrites:
     """What is compared is what gets stored, not what was given."""
+
+    @pytest.fixture(autouse=True)
+    async def _coupon_table(self, session: AsyncSession) -> None:
+        """Create the table of ``_CouponModel``, which the suite does not."""
+        await (await session.connection()).run_sync(_CouponModel.metadata.create_all)
 
     @pytest.mark.parametrize("key", ["code", "slug"])
     async def test_the_second_run_skips(self, session: AsyncSession, key: str) -> None:
