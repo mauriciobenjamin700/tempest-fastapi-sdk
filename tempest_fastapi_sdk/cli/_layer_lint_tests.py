@@ -10,9 +10,11 @@ from tempest_fastapi_sdk.cli._layer_lint_layers import _call_name
 from tempest_fastapi_sdk.cli._layer_lint_rules import (
     BROAD_EXCEPTIONS,
     CHECKING_CONTEXTS,
+    CONFIG_NAMES,
     NONDETERMINISTIC_CALLS,
     NONDETERMINISTIC_OBJECTS,
     PARAMETRIZE_CONTAINERS,
+    PATCH_SUBSTITUTES,
     TEST_DOCSTRING_MARKERS,
     LayerFinding,
     _ParsedModule,
@@ -186,6 +188,68 @@ def _ancestors(node: ast.AST, parents: dict[ast.AST, ast.AST]) -> Iterator[ast.A
     while current is not None:
         yield current
         current = parents.get(current)
+
+
+def _mocked_settings(call: ast.Call) -> str | None:
+    """Return the settings object a ``patch`` replaces by a bare mock.
+
+    Args:
+        call (ast.Call): Any call.
+
+    Returns:
+        str | None: The patched target, for ``patch("src.x.config")`` and
+        ``patch.object(module, "settings")`` with nothing to put in its
+        place; ``None`` when a substitute or a ``spec`` is given.
+    """
+    function = call.func
+    on_object = isinstance(function, ast.Attribute) and function.attr == "object"
+    patcher = (
+        function.value
+        if on_object and isinstance(function, ast.Attribute)
+        else function
+    )
+    name = patcher.attr if isinstance(patcher, ast.Attribute) else None
+    if isinstance(patcher, ast.Name):
+        name = patcher.id
+    position = 1 if on_object else 0
+    if (
+        name != "patch"
+        or len(call.args) != position + 1
+        or PATCH_SUBSTITUTES.intersection(item.arg or "" for item in call.keywords)
+    ):
+        return None
+    target = call.args[position]
+    if not isinstance(target, ast.Constant) or not isinstance(target.value, str):
+        return None
+    return target.value if target.value.split(".")[-1] in CONFIG_NAMES else None
+
+
+def _check_config_mocks(modules: list[_ParsedModule]) -> list[LayerFinding]:
+    """Apply ``TST005`` to everything under ``tests/``, fixtures included.
+
+    Args:
+        modules (list[_ParsedModule]): Every module under ``tests/``.
+
+    Returns:
+        list[LayerFinding]: One per settings object replaced by a bare mock.
+    """
+    return [
+        LayerFinding(
+            path=parsed.path,
+            line=call.lineno,
+            code="TST005",
+            subject=target,
+            message=(
+                f"patching `{target}` without a substitute puts a MagicMock there, "
+                f"which answers any attribute, so the test keeps passing after the "
+                f"field is gone; pass the object to use (`SimpleNamespace(...)`, a "
+                f"settings copy), or `autospec=True`."
+            ),
+        )
+        for parsed in modules
+        for call in ast.walk(parsed.tree)
+        if isinstance(call, ast.Call) and (target := _mocked_settings(call)) is not None
+    ]
 
 
 def _check_tests(modules: list[_ParsedModule]) -> list[LayerFinding]:

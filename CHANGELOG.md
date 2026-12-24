@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **`SCH001`: exemplo que o próprio campo recusa** (#1197). O `tempest lint-schemas` valida cada `examples` contra o tipo e os limites do campo e imprime o recusado como aviso, sem mudar o exit code. `tempest_fastapi_sdk.testing.schema_example_findings(modulo)` devolve os mesmos achados para quem quiser falhar na suíte. Testes: `tests/testing/test_schema_examples.py`. Receita: `docs/recipes/cli/lint-schemas.md`.
+- **Quatro regras novas do `tempest lint-layers`, como aviso** (#1209): `LAY004` (import que pula camada: router ou controller importando `repositories`, service importando `controllers` ou `api`), `REPO003` (resultado de `get`/`get_by_id`, que levantam exceção, testado contra `None`), `REPO004` (paginação escrita à mão em vez do `BaseRepository.paginate`) e `TST005` (`patch` do `config`/`settings` sem substituto). `REPO003` e `REPO004` só valem em projeto que usa um repository do SDK. Todas aceitam entrada em `tests/architecture_exceptions.py`. **Num projeto com `layers_strict = true` (o default do `tempest new`), aviso derruba o `tempest check`.** Testes: `tests/cli/test_layer_lint_usage.py`.
+- **`SEC001`, `SEC002` e `SEC003`, também como aviso** (#1220): `HTTPException` crua fora de exception handler, texto de erro do SQLAlchemy na resposta (`detail=str(exc)`, `exc.args`, `exc.orig`) e texto de qualquer outra exceção capturada na resposta. Exceção do SDK, ou que desce de uma dele, passa. Testes: `tests/cli/test_layer_lint_security.py`. Receita: `docs/recipes/cli/lint-layers.md`.
 
 ### Changed
 

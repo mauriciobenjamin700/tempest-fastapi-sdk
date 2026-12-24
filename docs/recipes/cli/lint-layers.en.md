@@ -208,6 +208,79 @@ src/db/repositories/orders/order.py:1: REPO002 (warning) imports `CustomerReposi
     `admin,email,s3,cache,tasks-redis`; `tests/cli/test_layer_lint.py`
     pins all three).
 
+## A layer gone around (warning)
+
+Code that works and still goes around the architecture:
+
+| Code | Where | What it reports |
+| --- | --- | --- |
+| `LAY004` | `routers/`, `controllers/`, `services/` | an import that skips a layer: a router or a controller importing `repositories` (or a `*Repository` re-exported by `src.db`), and a service importing `controllers` or `api`. Importing a model to annotate a type passes, and the providers in `api/dependencies/` are left out: composing the layers is their job |
+| `REPO003` | all the code | the result of `await <repository>.get(...)` or `get_by_id(...)` tested against `None` (`is None`, `not row`, `if row`). Both raise when there is no row, so the branch never runs. `get_or_none` passes |
+| `REPO004` | all the code | pagination written by hand: `.offset(...)`, or the envelope with a computed `pages`. Copying the count of another page (`pages=page.pages`) passes |
+
+`REPO003` and `REPO004` only apply to a project that imports a `*Repository` from
+the SDK: they describe what `BaseRepository` does. This service falls into both:
+
+```python
+# src/services/orders/order.py
+from uuid import UUID
+
+from sqlalchemy import select
+from tempest_fastapi_sdk import BaseRepository, BaseService
+
+from src.db.models import OrderModel
+from src.schemas import OrderResponseSchema
+
+
+class OrderService(
+    BaseService[BaseRepository[OrderModel, OrderResponseSchema], OrderResponseSchema]
+):
+    """Orders of a customer."""
+
+    async def status_of(self, order_id: UUID) -> str | None:
+        """Return the status of an order.
+
+        Args:
+            order_id (UUID): The order.
+
+        Returns:
+            str | None: The status, or ``None`` when there is no such order.
+        """
+        order = await self.repository.get_by_id(order_id)
+        if order is None:
+            return None
+        return order.status
+
+    async def second_page(self) -> list[OrderModel]:
+        """Return the orders from 21 to 40.
+
+        Returns:
+            list[OrderModel]: The rows.
+        """
+        rows = await self.repository.session.scalars(
+            select(OrderModel).offset(20).limit(20)
+        )
+        return list(rows)
+```
+
+With a controller that imports `OrderRepository` and a test with
+`patch("src.core.app.config")` (`TST005`, [further down](#the-shape-of-the-suite-warning)), the real output
+is this one, exit code `0`:
+
+```text
+src/controllers/orders/order.py:4: LAY004 (warning) imports `OrderRepository` from repositories/ into controllers/; ask a service for it.
+src/services/orders/order.py:26: REPO003 (warning) `OrderService.status_of` tests the result of `get_by_id(...)` for None, but `get_by_id` raises when there is no row, so this branch never runs; use `get_or_none(...)`, or drop the branch.
+src/services/orders/order.py:37: REPO004 (warning) `OrderService.second_page` pages a query with `.offset(...)`; let `BaseRepository.paginate` (or `cursor_paginate`) build the page.
+tests/test_orders.py:12: TST005 (warning) patching `src.core.app.config` without a substitute puts a MagicMock there, which answers any attribute, so the test keeps passing after the field is gone; pass the object to use (`SimpleNamespace(...)`, a settings copy), or `autospec=True`.
+4 layer finding(s): 0 error(s), 4 warning(s).
+```
+
+!!! tip "When the `get` is yours, or the `offset` is not a page"
+    The repository is recognized by its **name** (`repository`,
+    `order_repository`, `user_repo`). A `get` of the project that returns
+    `None` on purpose, or an `.offset(...)` that picks the median, goes into the
+    [exceptions file](#warning-error-and-declared-exception), with its reason.
+
 ## What services and controllers receive (warning)
 
 | Code | Where | What it reports |
@@ -484,10 +557,81 @@ The right shape — `TempestAPIRouter`, `@raises` below the decorator and an
 `EndpointDoc` in `api/docs/<router>.py` — is in the
 [Service standard](../../service-standard.md#route-errors-tempestapirouter-raises).
 
+## What the error response tells (warning)
+
+The text of an exception was written for the log. A SQLAlchemy error's carries the
+SQL and its parameters — e-mail, tax id, payment key — and, in a `detail`, reaches
+the client:
+
+| Code | What it reports |
+| --- | --- |
+| `SEC001` | an `HTTPException(...)` from FastAPI or Starlette built in the project, raised or not, as an attribute or under an alias. It answers without a stable `code`. A subclass passes, and an exception handler (`@app.exception_handler` or the `(request, exc)` signature) is left out |
+| `SEC002` | an `except` of a database error (`SQLAlchemyError`, `IntegrityError` and the others in `sqlalchemy.exc`) that answers with `str(exc)`, `f"{exc}"`, `exc.args` or `exc.orig` |
+| `SEC003` | the same with any other exception. One of the SDK's, or one that descends from it in the project, passes: its text was already written for the client |
+
+The response is the `detail=`, `message=` or `details=` of the `raise`, the
+positional message of an SDK exception, and the `"detail"` key of a `return`:
+
+```python
+# src/services/orders/checkout.py
+from uuid import UUID
+
+from fastapi import HTTPException
+from sqlalchemy.exc import SQLAlchemyError
+from tempest_fastapi_sdk import AppException, BaseRepository, BaseService
+
+from src.clients import GatewayClient, GatewayError
+from src.db.models import OrderModel
+from src.schemas import OrderResponseSchema
+
+
+class CheckoutService(
+    BaseService[BaseRepository[OrderModel, OrderResponseSchema], OrderResponseSchema]
+):
+    """Charges an order."""
+
+    async def charge(self, order_id: UUID, gateway: GatewayClient) -> None:
+        """Charge an order and record it.
+
+        Args:
+            order_id (UUID): The order.
+            gateway (GatewayClient): The payment gateway.
+
+        Raises:
+            HTTPException: When the gateway refuses.
+            AppException: When the order cannot be recorded.
+        """
+        order = await self.repository.get_by_id(order_id)
+        try:
+            await gateway.charge(order_id)
+        except GatewayError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        order.status = "paid"
+        try:
+            await self.repository.session.commit()
+        except SQLAlchemyError as exc:
+            raise AppException(message=f"Could not charge: {exc}") from exc
+```
+
+```text
+src/services/orders/checkout.py:33: SEC001 (warning) builds a raw `HTTPException`, which answers without a stable `code`; raise a named `AppException` subclass.
+src/services/orders/checkout.py:33: SEC003 (warning) puts the text of a caught exception in the response; log it, and answer with a message written for the client.
+src/services/orders/checkout.py:38: SEC002 (warning) puts the text of a database error in the response, with the SQL and its parameters; log it, and answer with a message written for the client.
+3 layer finding(s): 0 error(s), 3 warning(s).
+```
+
+The way out is a named exception with a fixed message (`GatewayRefusedException`);
+the `from exc` already there takes the original one to the traceback.
+
+!!! note "An exception that only logs its `detail`"
+    The rule reads the `raise`, not the class's `__init__`. An exception that
+    takes `detail=str(exc)`, sends it to the log and answers something else is
+    reported too: declare it in the [exceptions file](#warning-error-and-declared-exception).
+
 ## The shape of the suite (warning)
 
-The four `TST` rules read the files pytest collects in the project's
-`tests/` (`test_*.py` and `*_test.py`):
+The `TST` rules read the files pytest collects in the project's `tests/`
+(`test_*.py` and `*_test.py`); `TST005` also reads `conftest.py` and helpers:
 
 | Code | What it reports |
 | --- | --- |
@@ -495,8 +639,9 @@ The four `TST` rules read the files pytest collects in the project's
 | `TST002` | a test that checks nothing: no `assert`, no `with pytest.raises` / `warns` / `deprecated_call`, no `assert*` call (`mock.assert_awaited_once()`) |
 | `TST003` | `pytest.raises(Exception)` or `BaseException`, alone or in a tuple — any bug passes |
 | `TST004` | a `parametrize` whose id holds a value drawn at import |
+| `TST005` | `patch("src.x.config")` (or `settings`, or `patch.object(module, "config")`) with nothing to put in its place. The `MagicMock` answers any attribute, and the test stays green after the field leaves the settings. A substitute, `new=`, `spec=` or `autospec=` passes |
 
-This file has all four (real output):
+This file has the first four (real output):
 
 ```python
 # tests/test_orders.py

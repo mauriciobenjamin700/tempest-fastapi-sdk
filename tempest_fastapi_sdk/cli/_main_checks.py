@@ -376,8 +376,11 @@ def lint_layers_cmd(
     Warnings (#616): LAY001, a second class or a module-level function in
     a controllers/, repositories/ or models/ module; LAY002, a module at
     the root of a layer instead of in a context package; LAY003, a layer
-    module whose name repeats the layer (``checkout_service.py``); REPO002, a
-    repository importing another repository. DI001, a service or
+    module whose name repeats the layer (``checkout_service.py``); LAY004, a
+    router or controller importing ``repositories``, or a service importing
+    ``controllers`` / ``api``; REPO002, a repository importing another
+    repository; REPO003, the result of ``get`` / ``get_by_id`` tested against
+    ``None``; REPO004, pagination written by hand. DI001, a service or
     controller ``__init__`` taking ``AsyncSession``; DI002, a service
     taking a ``*Service`` or a controller taking a ``*Controller``;
     DI003, a ``from_session`` anywhere. STR001, a function defined inside
@@ -393,7 +396,10 @@ def lint_layers_cmd(
     route decorator instead of an ``EndpointDoc``. In the suite:
     TST001, a test docstring without ``Cenário:`` and ``Esperado:``;
     TST002, a test that checks nothing; TST003, ``pytest.raises(Exception)``;
-    TST004, a ``parametrize`` id holding a value drawn at import.
+    TST004, a ``parametrize`` id holding a value drawn at import; TST005, the
+    settings patched with a bare mock. In an error response: SEC001, a raw
+    ``HTTPException``; SEC002, the text of a database error; SEC003, the
+    text of any other caught exception.
 
     A warning prints ``(warning)`` after its code and fails only a strict
     run. An exception kept on purpose is an entry of the

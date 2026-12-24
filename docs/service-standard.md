@@ -107,26 +107,26 @@ exceções.
 | `__init__` com import relativo; fora dele, import do pacote | `from .x import Y` / `from src.services import X` | `IMP001`, `IMP002` |
 | `__init__.py` só reexporta | `from .x import Y as Y` + `__all__`; montagem em `router.py`, `factory.py`, `runner.py` | `INIT001` |
 | Recurso é singleton de processo num lugar só | `api/dependencies/resources.py` (`db`, `get_session`, `get_*`) | — (convenção do scaffold) |
-| Providers por camada; router nunca vê `AsyncSession` | `api/dependencies/controllers.py` chama os `build_*` | `RTR001`, `DI001`–`DI003` |
+| Providers por camada; router nunca vê `AsyncSession` | `api/dependencies/controllers.py` chama os `build_*` | `RTR001`, `LAY004`, `DI001`–`DI003` |
 | Controller herda da base do SDK | `BaseController[Service]` (um service) ou `Controller` (vários, ou nenhum) | — (convenção do scaffold) |
 | Login e cadastro vêm do SDK | `UserAuthService` + `make_auth_router(..., prefix="/api/auth")` | — (sem gate) |
 | `/api` posto num lugar só | `routers/api.py` → `build_api_router()` | `RTR003`, `RTR004` |
 | Router de domínio é `TempestAPIRouter` | `TempestAPIRouter(prefix=...)`, nunca `fastapi.APIRouter` | `RTR005` |
 | Texto do OpenAPI fora do router | `api/docs/<router>.py`, um `EndpointDoc` por handler | `RTR006` |
-| Exceções: um módulo por status, contrato no corpo da classe | `core/exceptions/{bad_request,unauthorized,forbidden,not_found,conflict}.py` | `tests/unit/core/test_exceptions_contract.py` |
+| Exceções: um módulo por status, contrato no corpo da classe | `core/exceptions/{bad_request,unauthorized,forbidden,not_found,conflict}.py` | `tests/unit/core/test_exceptions_contract.py`; `SEC001`–`SEC003` |
 | Contrato de exceção congelado | status, `code`, mensagem e `field` de cada classe | `tests/unit/core/test_exceptions_contract.py` |
 | Prosa e constante fora do módulo que usa | `core/constants/` + `core/constants/messages/{errors,successes}.py` | — (convenção do scaffold) |
 | `Protocol`, alias, `NamedTuple`, enum | `core/types/<domínio>.py`, `core/enums/<domínio>.py` | `LAY001` (fora da camada); `ENUM001` (sufixo) |
 | Banco | `db/configs/{connection,migrations,names}.py` | — (convenção do scaffold) |
-| Mapeamento no repository | `map_to_response` | `REPO001` (parcial) |
+| Mapeamento e página no repository | `map_to_response`, `paginate` | `REPO001` (parcial), `REPO003`, `REPO004` |
 | Grafo montado fora do request | `scripts/composition.py` (`build_*`) | `DI003` (`from_session`) |
 | Todo campo de schema documentado | `Field(title=..., description=..., examples=...)` | `lint-schemas` + `tests/unit/architecture/test_schemas.py` |
 | Toda rota declara o que levanta | `@raises(...)` abaixo do decorator de rota | `openapi-errors` + `tests/unit/architecture/test_openapi_errors.py` |
-| Testes | `Cenário:`/`Esperado:`, que conferem algo; `tests/{unit,integration}/<área>/` | `TST001`–`TST004` |
+| Testes | `Cenário:`/`Esperado:`, que conferem algo; `tests/{unit,integration}/<área>/` | `TST001`–`TST005` |
 | Guards na própria suíte | `tests/unit/architecture/` | `test_layers.py`, `test_openapi_errors.py`, `test_schemas.py` |
 | Avisos falham desde o primeiro commit | `layers_strict = true` em `[tool.tempest]` | `tempest check` |
 
-Os códigos `LAY`, `STR`, `IMP`, `INIT`, `SIZE`, `DI`, `RTR003`–`RTR006` e `TST` são
+Os códigos `LAY`, `REPO002`–`REPO004`, `STR`, `IMP`, `INIT`, `SIZE`, `DI`, `RTR003`–`RTR006`, `SEC` e `TST` são
 **avisos**: só derrubam o `tempest check` com `layers_strict = true`, que o
 `pyproject.toml` gerado já liga. A tabela de todos os códigos, com a saída
 real de cada um, está em
