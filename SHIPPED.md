@@ -6687,3 +6687,41 @@ de observabilidade mora em `admin/_observability_texts.py`. Fora do escopo:
 histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
 `tests/api/test_latency_router.py` (`TestDiscoveredDependencies`). Receitas:
 `docs/recipes/admin/observability.md`, `docs/recipes/latency-store.md`.
+
+## Repository: conflito de FK no delete e contagem por status (#1248, #1251)
+
+`delete_conflict_exception=` / `delete_conflict_message=` no `BaseRepository` e
+no `TenantScopedRepository` convertem a recusa da chave estrangeira em
+`delete`, `delete_many`, `delete_batch` e `delete_audited` na exceção do
+projeto. Só `FOREIGN KEY` num `DELETE` vira conflito: `NOT NULL` (relação sem
+`passive_deletes`), `CHECK` e a FK de um `INSERT`/`UPDATE` pendente seguem como
+`IntegrityError`. Sem configuração nada muda. `count_by(coluna, Enum,
+filters=, where=, unknown="raise")` devolve todo membro do enum, com zero para
+o ausente, numa query. Fora do escopo: as outras `*_conflict_exception` no
+`TenantScopedRepository`. Testes: `tests/db/test_repository_delete_conflict.py`,
+`tests/db/test_repository_count_by.py`. Receita:
+`docs/recipes/database/repository.md`.
+
+## Seed aditivo e retenção de backup (#1200, #1225)
+
+`seed_missing` (`db/seed.py`) insere só as linhas cuja chave falta, lendo as
+chaves numa query, sem tocar na linha existente e sem commitar; devolve
+`SeedReport`, que o `tempest db seed` imprime. `DatabaseBackup.backup_dir`
+gera `backups/<db>.<pasta>_<data>.tar.gz` e `DatabaseBackup.prune` apaga os
+backups do próprio banco pela data do nome, mantendo o mais recente de cada
+tipo. Fora do escopo: comando de CLI para os dois. Testes:
+`tests/db/test_seed.py`, `tests/cli/test_db_seed.py`,
+`tests/db/test_backup_retention.py`. Receitas: `docs/recipes/cli/run.md`,
+`docs/recipes/deploy-safety.md`.
+
+## Grafo de migrations sem banco (#1196)
+
+`cli/_layer_lint_migrations.py`: `MIG001` (mais de um head), `MIG002` (revisão
+que o `upgrade` não alcança) e `MIG003` (`create_all`/`drop_all` numa
+migração), erros do `lint-layers` declaráveis em
+`tests/architecture_exceptions.py`, e `testing.assert_migration_graph`. Lê os
+arquivos com `ast` e as pastas pela configuração do Alembic (`alembic.ini`,
+`[tool.alembic]`, `version_locations`, `recursive_version_locations`). Ponto
+cego: `create_all` alcançado por uma função importada. Testes:
+`tests/cli/test_layer_lint_migrations.py`. Receita:
+`docs/recipes/database/migrations.md`.
