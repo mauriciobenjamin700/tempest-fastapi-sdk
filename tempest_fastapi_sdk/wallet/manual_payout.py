@@ -23,6 +23,8 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, Final
 from uuid import UUID
 
+from tempest_common.br import mask_pix_key as mask_pix_key
+
 from tempest_fastapi_sdk.alerts.protocols import AdminMailer as AdminMailer
 from tempest_fastapi_sdk.exceptions import (
     EmailDeliveryException,
@@ -64,21 +66,6 @@ def format_brl(cents: int) -> str:
     reais, centavos = divmod(abs(cents), 100)
     grouped = f"{reais:,}".replace(",", ".")
     return f"{sign}R$ {grouped},{centavos:02d}"
-
-
-def mask_pix_key(key: str) -> str:
-    """Hide most of a Pix key, for a log line.
-
-    Args:
-        key (str): The key.
-
-    Returns:
-        str: The first two and the last two characters around ``***``; a key
-        of six characters or fewer becomes ``***``.
-    """
-    if len(key) <= 6:
-        return "***"
-    return f"{key[:2]}***{key[-2:]}"
 
 
 class ManualPayoutProvider:

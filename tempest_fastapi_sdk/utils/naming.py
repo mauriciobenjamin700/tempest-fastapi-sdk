@@ -1,25 +1,13 @@
-"""Name conversions shared by the ORM and the migration tooling."""
+"""Name conversions shared by the ORM and the migration tooling.
 
-import re
+Re-exported from :mod:`tempest_common.text.naming` (``tempest-common``).
+Every name below is the object defined there, not a copy. A test that
+monkeypatches a module global patches ``tempest_common.text.naming``, the
+module whose code reads it.
+"""
 
-_CAMEL_TO_SNAKE_RE = re.compile(r"(?<!^)(?=[A-Z])")
+from tempest_common.text.naming import to_snake_case as to_snake_case
 
-
-def to_snake_case(name: str) -> str:
-    """Convert ``CamelCase`` to ``snake_case``.
-
-    Used wherever a Python class name has to become a stable database
-    identifier — a table name, a PostgreSQL ``ENUM`` type name — so the
-    same class always yields the same identifier across machines and
-    across a model/migration pair that never see each other.
-
-    Args:
-        name (str): The class name to convert.
-
-    Returns:
-        str: The snake_case version.
-    """
-    return _CAMEL_TO_SNAKE_RE.sub("_", name).lower()
-
-
-__all__: list[str] = ["to_snake_case"]
+__all__: list[str] = [
+    "to_snake_case",
+]

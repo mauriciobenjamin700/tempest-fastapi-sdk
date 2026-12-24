@@ -23,8 +23,8 @@ from collections.abc import Iterator
 from typing import ClassVar
 
 import pytest
+from tempest_common.slides import mermaid
 
-from tempest_fastapi_sdk.slides import mermaid
 from tempest_fastapi_sdk.slides.mermaid import render_mermaid_blocks
 
 pytest.importorskip("playwright.async_api")

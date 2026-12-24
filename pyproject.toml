@@ -189,22 +189,17 @@ pdf-layout = [
 ]
 slides = [
     # Slide decks and answer keys parsed from structured text, rendered to
-    # HTML, PDF, PPTX, DOCX and Markdown, plus Markdown -> PDF. WeasyPrint and
-    # Jinja2 are the same engine [pdf] uses; python-pptx and python-docx write
-    # the Office formats; markdown turns Markdown into the HTML WeasyPrint
-    # lays out. None of the four declares an upper bound.
-    "weasyprint>=69.0",
-    "jinja2>=3.1.6",
-    "python-pptx>=1.0.2",
-    "python-docx>=1.2.0",
-    "markdown>=3.11.2",
+    # HTML, PDF, PPTX, DOCX and Markdown, plus Markdown -> PDF. WeasyPrint,
+    # Jinja2, python-pptx, python-docx and markdown come from the extra of
+    # tempest-common, where the renderers live.
+    "tempest-common[slides]>=0.6.0",
 ]
 slides-mermaid = [
     # Renders ```mermaid blocks to inline SVG through headless Chromium.
     # Separate from [slides] because Playwright needs a browser download
     # (`playwright install chromium`) that a service rendering plain decks
     # should not carry, and kept out of [all] for the same reason.
-    "playwright>=1.64.1",
+    "tempest-common[slides-mermaid]>=0.6.0",
 ]
 # `init_sentry`. The base install brings `markupsafe` (alembic -> mako) but
 # not `jinja2`; through 2.55.0 the Starlette integration takes `markupsafe`
@@ -212,7 +207,7 @@ slides-mermaid = [
 # raises `ImportError: jinja2 must be installed to use Jinja2Templates`
 # (Starlette 1.11.2). 2.56.0 is the first release that boots.
 sentry = [
-    "sentry-sdk>=2.56.0",
+    "tempest-common[sentry]>=0.6.0",
 ]
 spreadsheet = [
     "tempest-common[spreadsheet]>=0.6.0",
@@ -220,13 +215,9 @@ spreadsheet = [
 image = [
     # Re-encoding a user image without its metadata (strip_image_metadata),
     # drawing the link-preview card (share.ShareCardRenderer) and the
-    # shareable QR frame (share.ShareFrameRenderer, share.render_qr).
-    # Pillow declares no upper bound; the floor matches the one [faces],
-    # [genai-vlm] and [genai-image] already use.
-    "pillow>=13.0.0",
-    # QR encoding for share.render_qr: pure Python, no dependency, no
-    # upper bound; the floor matches the one [mfa] and [pdf] already use.
-    "segno>=1.6.6",
+    # shareable QR frame (share.ShareFrameRenderer, share.render_qr). Pillow
+    # and segno come from the extra of tempest-common.
+    "tempest-common[image]>=0.6.0",
 ]
 vision = [
     "ort-vision-sdk>=0.12.0",
@@ -424,6 +415,9 @@ Issues = "https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues"
 
 [project.scripts]
 tempest = "tempest_fastapi_sdk.cli.entrypoint:main"
+
+[tool.uv.sources]
+tempest-common = { git = "https://github.com/mauriciobenjamin700/tempest-common", branch = "main" }
 
 [build-system]
 # Unbounded, every build resolved the newest hatchling at that moment, so the

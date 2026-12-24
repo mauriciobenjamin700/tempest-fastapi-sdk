@@ -228,6 +228,7 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "PDF_PAGE_EXTRACT_FAILED": "Não foi possível extrair a página {page} do PDF",
         "PDF_ASSET_REFUSED": ("O documento referenciou um recurso que não é permitido"),
         "PDF_TEMPLATE_NOT_FOUND": "Template não encontrado",
+        "INVALID_STATUS_TRANSITION": "Esta mudança de status não é permitida",
         "SLIDES_SOURCE_EMPTY": "O texto de origem está vazio",
         "SLIDES_SOURCE_TOO_LARGE": (
             "O texto de origem passa do limite de {limit} caracteres"
@@ -434,6 +435,7 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "PDF_PAGE_EXTRACT_FAILED": "Could not extract page {page} of the PDF",
         "PDF_ASSET_REFUSED": ("The document referenced an asset that is not allowed"),
         "PDF_TEMPLATE_NOT_FOUND": "Template not found",
+        "INVALID_STATUS_TRANSITION": "This status change is not allowed",
         "SLIDES_SOURCE_EMPTY": "The source text is empty",
         "SLIDES_SOURCE_TOO_LARGE": (
             "The source text exceeds the maximum of {limit} characters"

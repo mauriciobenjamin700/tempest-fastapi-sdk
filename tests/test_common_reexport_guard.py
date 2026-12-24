@@ -46,7 +46,7 @@ REEXPORTS: dict[str, str] = {
     "tempest_fastapi_sdk.core.logging": "tempest_common.logging.config",
     "tempest_fastapi_sdk.utils.log": "tempest_common.logging.log",
     "tempest_fastapi_sdk.exceptions.value_errors": "tempest_common.errors.value_errors",
-    "tempest_fastapi_sdk.utils.regex": "tempest_common.br.regex",
+    "tempest_fastapi_sdk.utils.regex": "tempest_common.br",
     "tempest_fastapi_sdk.utils.locations": "tempest_common.br.locations",
     "tempest_fastapi_sdk.utils._constant_time": "tempest_common.security.constant_time",
     "tempest_fastapi_sdk.utils._signature": "tempest_common.introspection.signature",
@@ -87,10 +87,46 @@ REEXPORTS: dict[str, str] = {
     "tempest_fastapi_sdk.api._oauth_clients": "tempest_common.security.oauth.clients",
     "tempest_fastapi_sdk.api._oauth_oidc": "tempest_common.security.oauth.oidc",
     "tempest_fastapi_sdk.api.oidc_verifier": "tempest_common.security.oauth.verifier",
+    "tempest_fastapi_sdk.api._validation_text": "tempest_common.redaction.exceptions",
+    "tempest_fastapi_sdk.core.br_redaction": "tempest_common.br.redaction",
+    "tempest_fastapi_sdk.core.sentry_init": "tempest_common.redaction.sentry_init",
+    "tempest_fastapi_sdk.core.typed": "tempest_common.utils.runtime_types",
+    "tempest_fastapi_sdk.core.url_redaction": "tempest_common.redaction.url_redaction",
+    "tempest_fastapi_sdk.utils.naming": "tempest_common.text.naming",
+    "tempest_fastapi_sdk.slides.docx_renderer": "tempest_common.slides.docx_renderer",
+    "tempest_fastapi_sdk.slides.html_renderer": "tempest_common.slides.html_renderer",
+    "tempest_fastapi_sdk.slides.markdown_pdf": "tempest_common.slides.markdown_pdf",
+    "tempest_fastapi_sdk.slides.markdown_renderer": (
+        "tempest_common.slides.markdown_renderer"
+    ),
+    "tempest_fastapi_sdk.slides.mermaid": "tempest_common.slides.mermaid",
+    "tempest_fastapi_sdk.slides.parser": "tempest_common.slides.parser",
+    "tempest_fastapi_sdk.slides.pptx_renderer": "tempest_common.slides.pptx_renderer",
+    "tempest_fastapi_sdk.slides.renderer": "tempest_common.slides.renderer",
+    "tempest_fastapi_sdk.slides.schemas": "tempest_common.slides.schemas",
+    "tempest_fastapi_sdk.slides.styles": "tempest_common.slides.styles",
+    "tempest_fastapi_sdk.slides.vocabulary": "tempest_common.slides.vocabulary",
+    "tempest_fastapi_sdk.share.card": "tempest_common.share.card",
+    "tempest_fastapi_sdk.share.frame": "tempest_common.share.frame",
+    "tempest_fastapi_sdk.share.page": "tempest_common.share.page",
+    "tempest_fastapi_sdk.share.qr": "tempest_common.share.qr",
+    "tempest_fastapi_sdk.share.schemas": "tempest_common.share.schemas",
 }
 """Converted SDK module → the ``tempest-common`` module that defines its names."""
 
 PARTIAL_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "tempest_fastapi_sdk.api.redaction": (
+        "tempest_common.redaction",
+        ("ExceptionRedactor", "RedactedError"),
+    ),
+    "tempest_fastapi_sdk.db.integrity": (
+        "tempest_common.redaction",
+        ("dotted_type_name",),
+    ),
+    "tempest_fastapi_sdk.wallet.manual_payout": (
+        "tempest_common.br",
+        ("mask_pix_key",),
+    ),
     "tempest_fastapi_sdk.utils.upload": (
         "tempest_common.media.sniff",
         ("HEIC_BRANDS", "HEIF_STRUCTURAL_BRANDS", "SNIFFABLE_MIMETYPES", "sniff_mime"),
@@ -144,6 +180,10 @@ an entry that names no local definition fails as obsolete.
 """
 
 PRIVATE_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "tempest_fastapi_sdk.share.frame": (
+        "tempest_common.share.frame",
+        ("_initials",),
+    ),
     "tempest_fastapi_sdk.utils.media_types": (
         "tempest_common.media.media_types",
         ("_IMAGE_EXTENSIONS", "_KNOWN_MEDIA_TYPES", "_MIME_ALIASES"),

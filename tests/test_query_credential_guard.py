@@ -248,7 +248,7 @@ def _defaults_only(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch (pytest.MonkeyPatch): Undoes the replacement.
     """
     monkeypatch.setattr(
-        "tempest_fastapi_sdk.core.url_redaction._registered_keys", set()
+        "tempest_common.redaction.url_redaction._registered_keys", set()
     )
 
 

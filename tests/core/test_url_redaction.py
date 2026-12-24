@@ -75,7 +75,7 @@ class TestRegistry:
             monkeypatch (pytest.MonkeyPatch): Undoes the replacement.
         """
         monkeypatch.setattr(
-            "tempest_fastapi_sdk.core.url_redaction._registered_keys", set()
+            "tempest_common.redaction.url_redaction._registered_keys", set()
         )
 
     def test_registered_name_is_hidden_from_then_on(self) -> None:

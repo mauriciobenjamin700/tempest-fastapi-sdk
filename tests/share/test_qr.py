@@ -74,7 +74,7 @@ class TestDecodes:
             monkeypatch (pytest.MonkeyPatch): Lifts the ceiling so 0.40
                 can be drawn.
         """
-        from tempest_fastapi_sdk.share import qr as qr_module
+        from tempest_common.share import qr as qr_module
 
         monkeypatch.setattr(qr_module, "MAX_QR_LOGO_FRACTION", 0.5)
         png = render_qr(URLS[0], logo=_logo(), logo_fraction=0.40)
