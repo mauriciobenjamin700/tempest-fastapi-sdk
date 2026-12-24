@@ -14,6 +14,7 @@ Push unificado: uma API para navegador e celular, com o model de token de dispos
 ::: tempest_fastapi_sdk.push.dispatcher.PushDispatcher
 ::: tempest_fastapi_sdk.push.dispatcher.PushError
 ::: tempest_fastapi_sdk.push.dispatcher.PushDeviceGoneError
+::: tempest_fastapi_sdk.push.dispatcher.PushErrorCodeEnum
 ::: tempest_fastapi_sdk.push.transports.webpush.WebPushTransport
 ::: tempest_fastapi_sdk.push.transports.fcm.FCMTransport
 ::: tempest_fastapi_sdk.push.schemas.PushPlatformEnum

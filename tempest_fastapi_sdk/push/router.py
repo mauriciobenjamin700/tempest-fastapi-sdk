@@ -12,13 +12,13 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
 from typing import Any
-from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tempest_fastapi_sdk.api.dependencies._session import session_provider_for
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
+from tempest_fastapi_sdk.db.user_id import UserId
 from tempest_fastapi_sdk.push.schemas import DeviceRegistrationSchema
 from tempest_fastapi_sdk.push.service import DeviceService
 from tempest_fastapi_sdk.utils._signature import accepts_keyword
@@ -26,7 +26,7 @@ from tempest_fastapi_sdk.utils._signature import accepts_keyword
 
 def make_push_router(
     *,
-    service_factory: Callable[[AsyncSession], DeviceService[Any]],
+    service_factory: Callable[[AsyncSession], DeviceService[Any, Any]],
     session_factory: Callable[..., AsyncIterator[AsyncSession]],
     current_user_id: Callable[..., Any],
     prefix: str = "/api/push",
@@ -55,7 +55,8 @@ def make_push_router(
         session_factory (Callable[..., AsyncIterator[AsyncSession]]): Yields
             a request-scoped DB session (the project's ``get_session``).
         current_user_id (Callable[..., Any]): FastAPI dependency resolving
-            the authenticated user's :class:`~uuid.UUID`.
+            the authenticated user's primary key, a :class:`~uuid.UUID`
+            or an ``int``.
         prefix (str): URL prefix. Defaults to ``"/api/push"``.
         tags (list[str] | None): OpenAPI tags. Defaults to ``["push"]``.
         vapid_public_key (str | Callable[[], str] | None): When set, mount
@@ -105,7 +106,9 @@ def make_push_router(
 
     _session = session_provider_for(session_factory)
 
-    def _service(session: AsyncSession = Depends(_session)) -> DeviceService[Any]:
+    def _service(
+        session: AsyncSession = Depends(_session),
+    ) -> DeviceService[Any, Any]:
         return service_factory(session)
 
     @router.post(
@@ -116,15 +119,15 @@ def make_push_router(
     )
     async def register(
         registration: DeviceRegistrationSchema,
-        user_id: UUID = Depends(current_user_id),
-        service: DeviceService[Any] = Depends(_service),
+        user_id: UserId = Depends(current_user_id),
+        service: DeviceService[Any, Any] = Depends(_service),
     ) -> dict[str, str]:
         """Persist the device that will receive notifications.
 
         Args:
             registration (DeviceRegistrationSchema): Token, platform and
                 the web encryption material when applicable.
-            user_id (UUID): The authenticated user (FK owner).
+            user_id (UserId): The authenticated user (FK owner).
             service (DeviceService): Request-scoped service.
 
         Returns:
@@ -144,8 +147,8 @@ def make_push_router(
     )
     async def unregister(
         registration: DeviceRegistrationSchema,
-        user_id: UUID = Depends(current_user_id),
-        service: DeviceService[Any] = Depends(_service),
+        user_id: UserId = Depends(current_user_id),
+        service: DeviceService[Any, Any] = Depends(_service),
     ) -> dict[str, str]:
         """Remove the caller's own device (idempotent).
 
@@ -160,7 +163,7 @@ def make_push_router(
         Args:
             registration (DeviceRegistrationSchema): The device to drop;
                 only its ``token`` is used.
-            user_id (UUID): The authenticated user; only their devices can
+            user_id (UserId): The authenticated user; only their devices can
                 be removed.
             service (DeviceService): Request-scoped service.
 

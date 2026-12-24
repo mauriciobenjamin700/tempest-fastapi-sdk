@@ -119,6 +119,7 @@ specification:
 tempest openapi-client https://api.vendor.com/openapi.json --name vendor
 tempest openapi-client ./vendor/spec.yaml --name vendor --force
 tempest openapi-client <spec> -H "Authorization: Bearer $TOKEN" --schemas-only
+tempest openapi-client <spec> --name vendor --runtime common   # without the SDK
 ```
 
 Writes `<src|app>/integrations/<name>/` with `schemas.py` (one class per

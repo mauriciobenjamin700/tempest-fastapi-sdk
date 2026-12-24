@@ -131,9 +131,19 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `tests/webpush/` passes with zero edits. Two measured details:
   `Message.token` is deprecated in favour of `fid` on firebase-admin 7.5.0
   but they are different wire fields, so registration tokens stay in `token`;
-  and FCM's `InvalidArgumentError` deliberately does **not** prune, because
-  it covers malformed payloads too and pruning on it would wipe a fleet.
-  Recipe: `docs/recipes/push.md`.
+  and FCM's `InvalidArgumentError` prunes only when the server's sentence
+  says the registration token is not valid (#1192), because the type covers
+  malformed payloads too and pruning on it would wipe a fleet.
+  `PushResult` carries `message_id`, `error_code` (provider's word or
+  `PushErrorCodeEnum`) and `status_code`; `PushDispatcher.send` returns
+  `str | None`. Recipe: `docs/recipes/push.md`.
+- **Per-user tables keyed by UUID or int** — `user_id_column` /
+  `UserIdType` / `UserIdT` in `tempest_fastapi_sdk.db` (module
+  `db/user_id.py`): the one helper behind every `make_*_model` that takes
+  `user_id_type=`. `make_device_token_model` uses it, and
+  `DeviceService[Model, int]` types the integer-keyed service (`UUID` stays
+  the default). The older per-user factories (auth, wallet, reviews, chat,
+  web push subscription) still assume UUID.
 - **Stripe (v0.232.0, no extra)** —
   `tempest_fastapi_sdk.integrations.payment.stripe`. `StripeClient` over
   `HTTPClient` with a generic `StripeResource` (create/retrieve/update/delete/
@@ -2593,6 +2603,12 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `# openapi: unsupported` comment above the affected field/method/
   parameter (v0.212.0) — never a silent wrong schema. YAML needs
   `[openapi]` (pyyaml); JSON needs nothing.
+  **Runtime target (#1235):** `--runtime common` (`ClientRuntimeEnum`, also on
+  `tempest asyncapi-client`) makes the generated package import `HTTPClient`,
+  `form_encode`, `BaseSchema` and the base enums from `tempest-common` instead
+  of the SDK, for a package that must not depend on it. The table of modules is
+  `openapi/runtime.py`; `tests/openapi/test_runtime_target.py` compares both
+  runtimes over the vendored provider specs.
   **Hostile text + wrong names (v0.211.0):** the spec's own prose used to
   break the generated package — text was interpolated **raw** into a
   double-quoted literal behind a guard (`"'" in repr(value)`) that matches
@@ -6137,10 +6153,11 @@ métodos herdados com `inherited_members`.
   `RedisFactStore`, `DbAgentRunSink` e `VoiceProfileService` cumprem os
   protocolos do `tempest-agents`).
 - Exceções: o núcleo constrói o erro por `tempest_agents.errors.make_error`,
-  e `tempest_fastapi_sdk/_agents_errors.py` registra `ValidationException`,
-  `NotFoundException`, `ForbiddenException` e `FileTooLargeException` como
-  as factories (chamado pelo `__init__` de `genai` e de `agents`; importa a
-  classe só quando o núcleo levanta). Sem `register_exception_handlers` a
+  e o SDK registra `ValidationException`, `NotFoundException`,
+  `ForbiddenException` e `FileTooLargeException` (chamado pelo `__init__` de
+  `genai` e de `agents`; importa a classe só quando o núcleo levanta). Desde o
+  #1234 o registro é o `tempest_fastapi_sdk/_extracted_errors.py`, por pacote
+  extraído. Sem `register_exception_handlers` a
   rota segue em `422`/`413`: `tests/genai/test_agents_error_factories.py`.
 - Extras `[genai*]` viram passthrough para o extra do `tempest-agents`
   (`[genai]` → `[local]`, `[genai-rag]` → `[rag]` + `pgvector`, os outros
@@ -6694,6 +6711,31 @@ histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
 `tests/api/test_latency_router.py` (`TestDiscoveredDependencies`). Receitas:
 `docs/recipes/admin/observability.md`, `docs/recipes/latency-store.md`.
 
+## Clientes de `integrations` sem framework no import (#1233)
+
+Importar um cliente, um adapter ou o contrato de `integrations` não carrega
+FastAPI, Starlette, SQLAlchemy nem Alembic. Os `__init__` que alcançam webhook,
+router ou tabela são lazy (PEP 562), e o cliente importa a exceção do SDK na
+hora do `raise` (#1254, de @Alberto7131). O evento verificado do webhook mora em
+`payment/{openpix,mercado_pago}/_webhook_event.py` e a dependency de entrega do
+Mercado Pago em `payment/adapters/_mercado_pago_delivery.py`. Onze módulos
+continuam precisando do framework (dependency, router, tabela), listados em
+`EDGE_MODULES`. É o primeiro passo da extração para o `tempest-integrations`
+(#1237). Teste: `tests/test_integrations_framework_free_guard.py`.
+
+## Registro das exceções do SDK por pacote extraído (#1234)
+
+`tempest_fastapi_sdk/_extracted_errors.py` generaliza o antigo
+`_agents_errors.py`: `EXTRACTED_ERRORS` diz, por pacote extraído
+(`tempest_agents`, `tempest_common.security`, `.schemas`, `.storage`, `.pdf`,
+`.spreadsheet`, `.eventsourcing`, `.authz`), qual classe do SDK substitui cada
+erro sem framework, e `register_extracted_errors("<pacote>")` registra no
+`tempest_common.errors` sem importar FastAPI: a classe só é importada quando o
+`make_error` a constrói. `exceptions/_common_errors.py` lê a mesma tabela. O
+passo a passo de cada extração está no `CLAUDE.md` da raiz. Ficou de fora:
+`storage` e `authz` ainda carregam FastAPI pelo próprio `__init__`, e `pdf` e
+`spreadsheet`, pela classe do SDK que reexportam. Teste:
+`tests/test_extracted_errors_guard.py`.
 ## Middlewares por rota e texto de router do SDK (#1221, #1232, #1223, #1224)
 
 - `BodySizeLimitMiddleware(overrides=, error_message=, error_code=)` (#1221):
@@ -6725,15 +6767,3 @@ benchmark. O rate limit (`RateLimitMiddleware`, `make_rate_limit_dependency`,
 mascarado por `loggable_target`. Testes: `tests/api/test_honeypot_private_ip.py`,
 `tests/api/test_rate_limit_private_ip.py`. Receita:
 `docs/recipes/http/client-ip.md`, medida com dois `nginx:alpine` em sequência.
-
-## Clientes de `integrations` sem framework no import (#1233)
-
-Importar um cliente, um adapter ou o contrato de `integrations` não carrega
-FastAPI, Starlette, SQLAlchemy nem Alembic. Os `__init__` que alcançam webhook,
-router ou tabela são lazy (PEP 562), e o cliente importa a exceção do SDK na
-hora do `raise` (#1254, de @Alberto7131). O evento verificado do webhook mora em
-`payment/{openpix,mercado_pago}/_webhook_event.py` e a dependency de entrega do
-Mercado Pago em `payment/adapters/_mercado_pago_delivery.py`. Onze módulos
-continuam precisando do framework (dependency, router, tabela), listados em
-`EDGE_MODULES`. É o primeiro passo da extração para o `tempest-integrations`
-(#1237). Teste: `tests/test_integrations_framework_free_guard.py`.

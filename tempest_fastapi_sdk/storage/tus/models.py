@@ -16,12 +16,6 @@ from tempest_common.storage.tus.models import (
     sanitize_upload_filename as sanitize_upload_filename,
 )
 
-from tempest_fastapi_sdk.exceptions._common_errors import (
-    register_common_error_classes,
-)
-
-register_common_error_classes()
-
 __all__: list[str] = [
     "TUS_UPLOAD_ID_PATTERN",
     "TUS_VERSION",

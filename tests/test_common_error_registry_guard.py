@@ -531,6 +531,11 @@ ALONE: dict[str, tuple[str, str]] = {
         "asyncio.run(PermissionRegistry().check_permission(U(), 'x:y'))",
         "ForbiddenException",
     ),
+    "storage.tus.models": (
+        "from tempest_fastapi_sdk.storage.tus.models import parse_upload_metadata\n"
+        "parse_upload_metadata('filename not-base64!')",
+        "TusInvalidHeaderException",
+    ),
 }
 """Each converted module imported alone, and the SDK class its code raises."""
 
