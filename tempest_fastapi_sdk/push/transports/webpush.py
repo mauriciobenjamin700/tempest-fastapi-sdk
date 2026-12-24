@@ -15,13 +15,18 @@ one service, one router) is unaffected by where the VAPID code lives.
 
 from __future__ import annotations
 
-from tempest_fastapi_sdk.push.dispatcher import PushDeviceGoneError, PushError
+from tempest_fastapi_sdk.push.dispatcher import (
+    PushDeviceGoneError,
+    PushError,
+    PushErrorCodeEnum,
+)
 from tempest_fastapi_sdk.push.schemas import (
     PushDevice,
     PushPayloadSchema,
     PushPlatformEnum,
 )
 from tempest_fastapi_sdk.webpush.dispatcher import (
+    WebPushConfigurationError,
     WebPushDispatcher,
     WebPushEndpointRefusedError,
     WebPushError,
@@ -74,6 +79,7 @@ class WebPushTransport:
             raise PushError(
                 "Web device is missing its encryption keys",
                 masked_token=device.masked_token,
+                error_code=PushErrorCodeEnum.UNUSABLE_KEYS.value,
             )
         return WebPushSubscriptionSchema(
             endpoint=device.token,
@@ -108,6 +114,12 @@ class WebPushTransport:
     async def send(self, device: PushDevice, payload: PushPayloadSchema) -> None:
         """Deliver ``payload`` to a browser subscription.
 
+        Returns nothing: a push service answers the request without a
+        message id the SDK could hand back. A refusal carries the HTTP
+        status in ``status_code``; ``error_code`` is filled only when no
+        answer came, with a :class:`~tempest_fastapi_sdk.push.PushErrorCodeEnum`
+        value.
+
         Args:
             device (PushDevice): The web device to deliver to.
             payload (PushPayloadSchema): The notification to deliver.
@@ -128,22 +140,40 @@ class WebPushTransport:
                 f"Subscription gone for {device.masked_token}",
                 masked_token=device.masked_token,
                 status_code=error.status_code,
+                error_code=(
+                    PushErrorCodeEnum.UNUSABLE_KEYS.value
+                    if error.status_code is None
+                    else None
+                ),
             ) from error
         except WebPushEndpointRefusedError as error:
             if error.permanent:
                 raise PushDeviceGoneError(
                     f"Endpoint refused for {device.masked_token}",
                     masked_token=device.masked_token,
+                    error_code=PushErrorCodeEnum.ENDPOINT_REFUSED.value,
                 ) from error
             raise PushError(
                 f"Web Push delivery failed for {device.masked_token}",
                 masked_token=device.masked_token,
+                error_code=PushErrorCodeEnum.ENDPOINT_REFUSED.value,
+            ) from error
+        except WebPushConfigurationError as error:
+            raise PushError(
+                f"Web Push delivery failed for {device.masked_token}",
+                masked_token=device.masked_token,
+                error_code=PushErrorCodeEnum.CREDENTIAL_REFUSED.value,
             ) from error
         except WebPushError as error:
             raise PushError(
                 f"Web Push delivery failed for {device.masked_token}",
                 masked_token=device.masked_token,
                 status_code=error.status_code,
+                error_code=(
+                    PushErrorCodeEnum.NETWORK_ERROR.value
+                    if error.status_code is None
+                    else None
+                ),
             ) from error
 
 

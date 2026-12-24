@@ -36,10 +36,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from tempest_fastapi_sdk._agents_errors import register_sdk_error_factories
+from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
 from tempest_fastapi_sdk._lazy import load_lazy_attribute
 
-register_sdk_error_factories()
+register_extracted_errors("tempest_agents")
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.agents._run_sinks import AgentRunSink as AgentRunSink

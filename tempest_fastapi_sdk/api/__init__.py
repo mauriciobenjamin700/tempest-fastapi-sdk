@@ -48,6 +48,9 @@ from tempest_fastapi_sdk.api.dependencies import (
 from tempest_fastapi_sdk.api.endpoint_doc import (
     EndpointDoc as EndpointDoc,
 )
+from tempest_fastapi_sdk.api.endpoint_doc import (
+    apply_endpoint_docs as apply_endpoint_docs,
+)
 from tempest_fastapi_sdk.api.error_docs import (
     RAISES_ATTRIBUTE as RAISES_ATTRIBUTE,
 )
@@ -196,6 +199,9 @@ from tempest_fastapi_sdk.api.middlewares import (
     PlanRateLimitPolicy as PlanRateLimitPolicy,
 )
 from tempest_fastapi_sdk.api.middlewares import (
+    PrivateResponseMiddleware as PrivateResponseMiddleware,
+)
+from tempest_fastapi_sdk.api.middlewares import (
     PublicSchemeMiddleware as PublicSchemeMiddleware,
 )
 from tempest_fastapi_sdk.api.middlewares import (
@@ -287,6 +293,9 @@ from tempest_fastapi_sdk.api.middlewares import (
 )
 from tempest_fastapi_sdk.api.middlewares import (
     make_csrf_token_dependency as make_csrf_token_dependency,
+)
+from tempest_fastapi_sdk.api.middlewares import (
+    mark_private_response as mark_private_response,
 )
 from tempest_fastapi_sdk.api.middlewares import (
     plan_by_header as plan_by_header,
@@ -533,6 +542,7 @@ __all__: list[str] = [
     "OIDCProvider",
     "OIDCTokenVerifier",
     "PlanRateLimitPolicy",
+    "PrivateResponseMiddleware",
     "PrometheusMiddleware",
     "PublicSchemeMiddleware",
     "QuotaResult",
@@ -570,6 +580,7 @@ __all__: list[str] = [
     "WebhookSignatureVerifier",
     "app_exception_handler",
     "apply_cors",
+    "apply_endpoint_docs",
     "carry_dependency_headers",
     "clear_cookie",
     "clear_log_files",
@@ -610,6 +621,7 @@ __all__: list[str] = [
     "make_tool_spec_router",
     "make_unhandled_exception_handler",
     "make_validation_exception_handler",
+    "mark_private_response",
     "plan_by_header",
     "plan_by_jwt_claim",
     "principal_attributes",

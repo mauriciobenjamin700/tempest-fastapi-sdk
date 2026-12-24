@@ -12,6 +12,7 @@ Gerar schemas Pydantic e um cliente HTTP tipado a partir de um documento OpenAPI
 
 ::: tempest_fastapi_sdk.openapi.generate.generate_integration
 ::: tempest_fastapi_sdk.openapi.generate.GenerationResult
+::: tempest_fastapi_sdk.openapi.runtime.ClientRuntimeEnum
 ::: tempest_fastapi_sdk.openapi.generate.default_output_dir
 ::: tempest_fastapi_sdk.openapi.loader.load_spec
 ::: tempest_fastapi_sdk.openapi.loader.SpecError

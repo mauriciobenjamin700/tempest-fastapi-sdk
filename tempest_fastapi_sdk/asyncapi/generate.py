@@ -16,6 +16,7 @@ from tempest_fastapi_sdk.asyncapi.emit_stream import emit_stream
 from tempest_fastapi_sdk.asyncapi.loader import load_asyncapi_spec
 from tempest_fastapi_sdk.asyncapi.parse import as_spec_ir, parse_asyncapi
 from tempest_fastapi_sdk.openapi.emit_schemas import emit_schemas
+from tempest_fastapi_sdk.openapi.runtime import ClientRuntimeEnum
 from tempest_fastapi_sdk.openapi.source import (
     check_generated_source as _check_generated_source,
 )
@@ -73,6 +74,7 @@ def generate_stream(
     name: str,
     headers: Mapping[str, str] | None = None,
     run_format: bool = True,
+    runtime: ClientRuntimeEnum = ClientRuntimeEnum.SDK,
 ) -> StreamGenerationResult:
     """Generate a WebSocket client package from an AsyncAPI document.
 
@@ -84,6 +86,10 @@ def generate_stream(
         headers (Mapping[str, str] | None): Extra request headers, for a
             document behind authentication.
         run_format (bool): Whether to run ruff over the output.
+        runtime (ClientRuntimeEnum): Package the payload classes import
+            their base from. The default is the SDK; ``COMMON`` is for a
+            package that must not depend on it. The stream module imports
+            neither.
 
     Returns:
         StreamGenerationResult: Files written and what they carry.
@@ -99,7 +105,9 @@ def generate_stream(
     parsed = parse_asyncapi(document, client_name=name)
 
     sources: dict[str, str] = {
-        "schemas.py": emit_schemas(as_spec_ir(parsed), title=parsed.stream.title),
+        "schemas.py": emit_schemas(
+            as_spec_ir(parsed), title=parsed.stream.title, runtime=runtime
+        ),
         "stream.py": emit_stream(parsed.stream, schemas_module="schemas"),
         "__init__.py": _emit_init(parsed),
     }

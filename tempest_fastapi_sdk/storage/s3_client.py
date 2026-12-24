@@ -22,12 +22,7 @@ from tempest_common.storage.s3_client import (
     PutObjectItem as PutObjectItem,
 )
 
-from tempest_fastapi_sdk.exceptions._common_errors import (
-    register_common_error_classes,
-)
 from tempest_fastapi_sdk.storage._s3_serve import _S3ServeMixin
-
-register_common_error_classes()
 
 
 class AsyncS3Client(_S3ServeMixin, CommonAsyncS3Client):

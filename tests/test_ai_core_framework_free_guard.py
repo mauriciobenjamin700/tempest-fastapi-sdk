@@ -27,8 +27,8 @@ Since 1.3.1 the core modules of ``genai`` and ``agents`` re-export
 (``tests/test_no_framework_import_guard.py`` there), and
 ``tests/test_agents_reexport_guard.py`` checks the re-exports here. This
 guard stays because what it measures is still SDK code: the lazy package
-``__init__`` files, the error-factory registration they run
-(``tempest_fastapi_sdk/_agents_errors.py``, whose factories import the SDK
+``__init__`` files, the error registration they run
+(``tempest_fastapi_sdk/_extracted_errors.py``, which imports the SDK
 exceptions only when the core raises), the ``chat`` tree and the edge
 classification. A module-level FastAPI import in any of those breaks
 ``import tempest_fastapi_sdk.genai`` without FastAPI even though

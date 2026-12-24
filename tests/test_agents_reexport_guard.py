@@ -271,21 +271,27 @@ def test_every_module_is_classified() -> None:
     assert set(PARTIAL) | PACKAGES | EDGE <= tree_modules()
 
 
-def test_the_sdk_registers_its_exceptions_as_the_agents_factories() -> None:
+def test_the_agents_core_builds_the_sdk_exception_of_every_kind() -> None:
     """``tempest-agents`` 0.1.1 raises through the common registry (#1104)."""
     import tempest_agents.errors as errors
     import tempest_common.errors as common
-    from tempest_common.errors import factories
 
     import tempest_fastapi_sdk.genai  # noqa: F401
-    from tempest_fastapi_sdk._agents_errors import SDK_ERROR_FACTORIES
+    from tempest_fastapi_sdk._extracted_errors import (
+        CATEGORY_ERRORS,
+        resolve_error_class,
+    )
 
     assert errors.make_error is common.make_error
     assert errors.ErrorKindEnum is common.ErrorKindEnum
-    assert set(SDK_ERROR_FACTORIES) == set(errors.ErrorKindEnum)
-    assert {
-        kind: factories._FACTORIES.get(kind) for kind in errors.ErrorKindEnum
-    } == SDK_ERROR_FACTORIES
+    sdk_classes = {
+        resolve_error_class(error_path): resolve_error_class(sdk_path)
+        for error_path, sdk_path in CATEGORY_ERRORS.items()
+    }
+    assert set(sdk_classes) == set(common.DEFAULT_ERRORS.values())
+    assert {kind: type(errors.make_error(kind)) for kind in errors.ErrorKindEnum} == {
+        kind: sdk_classes[category] for kind, category in common.DEFAULT_ERRORS.items()
+    }
 
 
 CONFORMANCE: str = """
