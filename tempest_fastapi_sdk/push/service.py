@@ -12,15 +12,16 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Iterable
-from typing import Any, Generic, TypeVar
-from uuid import UUID
+from typing import Any, Generic, TypeVar, cast
 
 from tempest_fastapi_sdk.db.device_token_model import BaseDeviceTokenModel
 from tempest_fastapi_sdk.db.repository import BaseRepository
+from tempest_fastapi_sdk.db.user_id import UserIdT
 from tempest_fastapi_sdk.push.dispatcher import (
     PushDeviceGoneError,
     PushDispatcher,
     PushError,
+    PushErrorCodeEnum,
 )
 from tempest_fastapi_sdk.push.schemas import (
     DeviceRegistrationSchema,
@@ -40,7 +41,7 @@ logger = logging.getLogger(__name__)
 DeviceModelT = TypeVar("DeviceModelT", bound=BaseDeviceTokenModel)
 
 
-class DeviceService(Generic[DeviceModelT]):
+class DeviceService(Generic[DeviceModelT, UserIdT]):
     """Store devices and deliver notifications to a user's whole fleet.
 
     Generic over the concrete device model so it returns the project's own
@@ -49,6 +50,8 @@ class DeviceService(Generic[DeviceModelT]):
 
     Generic parameters:
         DeviceModelT: The concrete :class:`BaseDeviceTokenModel` subclass.
+        UserIdT: The user primary key's type. ``UUID`` when omitted; write
+            ``DeviceService[DeviceModel, int]`` for an integer key.
 
     Attributes:
         repository (BaseRepository[DeviceModelT]): Data access for the
@@ -92,7 +95,7 @@ class DeviceService(Generic[DeviceModelT]):
 
     async def register(
         self,
-        user_id: UUID,
+        user_id: UserIdT,
         registration: DeviceRegistrationSchema,
         *,
         transfer_ownership: bool = False,
@@ -121,7 +124,7 @@ class DeviceService(Generic[DeviceModelT]):
         mobile tokens, which are not URLs, are never checked.
 
         Args:
-            user_id (UUID): The user that owns the device.
+            user_id (UserIdT): The user that owns the device.
             registration (DeviceRegistrationSchema): What the client sent.
             transfer_ownership (bool): Move a token registered to another
                 account to ``user_id``. Off by default and never turned on
@@ -152,7 +155,7 @@ class DeviceService(Generic[DeviceModelT]):
         if existing is not None:
             if existing.user_id != user_id and not transfer_ownership:
                 return existing
-            existing.user_id = user_id
+            existing.user_id = cast(Any, user_id)
             existing.platform = platform
             existing.p256dh = registration.p256dh
             existing.auth = registration.auth
@@ -173,7 +176,7 @@ class DeviceService(Generic[DeviceModelT]):
         )
         return await self.repository.add(row)
 
-    async def unregister(self, token: str, *, user_id: UUID | None = None) -> bool:
+    async def unregister(self, token: str, *, user_id: UserIdT | None = None) -> bool:
         """Remove the device with ``token``, if present.
 
         Idempotent: unregistering an unknown token is a no-op.
@@ -190,7 +193,7 @@ class DeviceService(Generic[DeviceModelT]):
 
         Args:
             token (str): The device token / endpoint to drop.
-            user_id (UUID | None): The owner the row must belong to.
+            user_id (UserIdT | None): The owner the row must belong to.
                 ``None`` deletes regardless of owner.
 
         Returns:
@@ -206,11 +209,11 @@ class DeviceService(Generic[DeviceModelT]):
         await self.repository.delete(existing.id)
         return True
 
-    async def list_for_user(self, user_id: UUID) -> list[DeviceModelT]:
+    async def list_for_user(self, user_id: UserIdT) -> list[DeviceModelT]:
         """Return every stored device for a user.
 
         Args:
-            user_id (UUID): The user whose devices to list.
+            user_id (UserIdT): The user whose devices to list.
 
         Returns:
             list[DeviceModelT]: The user's devices (``[]`` when none).
@@ -219,7 +222,7 @@ class DeviceService(Generic[DeviceModelT]):
 
     async def notify_user(
         self,
-        user_id: UUID,
+        user_id: UserIdT,
         payload: PushPayloadSchema,
         *,
         exclude_tokens: Iterable[str] = (),
@@ -234,7 +237,7 @@ class DeviceService(Generic[DeviceModelT]):
         before returning, so dead rows never accumulate.
 
         Args:
-            user_id (UUID): The recipient.
+            user_id (UserIdT): The recipient.
             payload (PushPayloadSchema): The notification to deliver.
             exclude_tokens (Iterable[str]): Devices to skip entirely —
                 typically the device that caused the event, which must not
@@ -304,14 +307,21 @@ class DeviceService(Generic[DeviceModelT]):
         device = self.to_device(row)
         transport = self._by_platform[row.platform]
         try:
-            await transport.send(device, payload)
-        except PushDeviceGoneError:
-            logger.info("Pruning push device %s", device.masked_token)
+            message_id = await transport.send(device, payload)
+        except PushDeviceGoneError as error:
+            logger.info(
+                "Pruning push device %s (error_code=%s, status_code=%s)",
+                device.masked_token,
+                error.error_code,
+                error.status_code,
+            )
             return PushResult(
                 platform=device.platform,
                 masked_token=device.masked_token,
                 delivered=False,
                 pruned=True,
+                error_code=error.error_code,
+                status_code=error.status_code,
             )
         except PushError as error:
             logger.warning(
@@ -322,6 +332,8 @@ class DeviceService(Generic[DeviceModelT]):
                 masked_token=device.masked_token,
                 delivered=False,
                 error=str(error),
+                error_code=error.error_code,
+                status_code=error.status_code,
             )
         except Exception as error:
             logger.exception(
@@ -334,11 +346,13 @@ class DeviceService(Generic[DeviceModelT]):
                 delivered=False,
                 error=f"Push delivery failed for {device.masked_token}: "
                 f"{type(error).__name__}",
+                error_code=PushErrorCodeEnum.UNEXPECTED_ERROR.value,
             )
         return PushResult(
             platform=device.platform,
             masked_token=device.masked_token,
             delivered=True,
+            message_id=message_id if isinstance(message_id, str) else None,
         )
 
     @staticmethod

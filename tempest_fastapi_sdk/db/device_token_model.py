@@ -17,10 +17,11 @@ from datetime import datetime
 from typing import ClassVar
 from uuid import UUID
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, String
+from sqlalchemy import BigInteger, DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from tempest_fastapi_sdk.db.model import BaseModel
+from tempest_fastapi_sdk.db.user_id import UserIdType, user_id_column
 
 
 class BaseDeviceTokenModel(BaseModel):
@@ -108,6 +109,7 @@ def make_device_token_model(
     user_table: str,
     tablename: str = "device_tokens",
     class_name: str = "DeviceTokenModel",
+    user_id_type: UserIdType = UUID,
 ) -> type[BaseDeviceTokenModel]:
     """Build a concrete ``DeviceTokenModel`` subclass at runtime.
 
@@ -121,17 +123,15 @@ def make_device_token_model(
         tablename (str): ``__tablename__`` for the generated class.
         class_name (str): Python class name; affects ``repr`` and Alembic
             identifiers.
+        user_id_type (UserIdType): The user primary key's type, ``UUID``
+            or ``int``.
 
     Returns:
         type[BaseDeviceTokenModel]: A concrete mapped class.
     """
     attrs: dict[str, object] = {
         "__tablename__": tablename,
-        "user_id": mapped_column(
-            ForeignKey(f"{user_table}.id", ondelete="CASCADE"),
-            nullable=False,
-            index=True,
-        ),
+        "user_id": user_id_column(user_table, user_id_type=user_id_type),
         "__module__": __name__,
         "__qualname__": class_name,
     }
