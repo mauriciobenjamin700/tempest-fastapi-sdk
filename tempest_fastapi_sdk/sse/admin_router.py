@@ -11,11 +11,11 @@ wrong payload is reported against every event and the document has no
 
 from collections.abc import Callable
 from typing import Any
-from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, status
 
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
+from tempest_fastapi_sdk.db.user_id import UserId
 from tempest_fastapi_sdk.sse.broker import SSEBroker
 from tempest_fastapi_sdk.sse.catalog import EventT, SSEEventCatalog
 
@@ -25,7 +25,7 @@ def make_sse_admin_router(
     catalog: SSEEventCatalog[EventT],
     *,
     admin_dependency: Callable[..., object],
-    channel_for_user: Callable[[UUID], str] = str,
+    channel_for_user: Callable[[UserId], str] = str,
     prefix: str = "/sse/admin",
     tag: str = "SSE",
     docs_locale: str | None = None,
@@ -35,7 +35,8 @@ def make_sse_admin_router(
     For support and for testing a client without triggering the business flow.
     Mounts two routes, both behind ``admin_dependency``:
 
-    * ``POST <prefix>/users/{user_id}`` — to one user's channel.
+    * ``POST <prefix>/users/{user_id}`` — to one user's channel. The id is a
+      ``UUID`` or an integer; any other text is a ``422``.
     * ``POST <prefix>/broadcast`` — to every open stream.
 
     The body is ``{"event": "<name>", "data": {...}}``, a union discriminated
@@ -51,8 +52,9 @@ def make_sse_admin_router(
         admin_dependency (Callable[..., object]): Dependency that raises
             unless the caller may send events. Required: there is no open
             default.
-        channel_for_user (Callable[[UUID], str]): Maps the ``user_id`` of the
-            path to the channel. Pass the counterpart of the ``channel_for``
+        channel_for_user (Callable[[UserId], str]): Maps the ``user_id`` of
+            the path, already read as a ``UUID`` or an ``int``, to the
+            channel. Pass the counterpart of the ``channel_for``
             given to :func:`~tempest_fastapi_sdk.sse.make_sse_router`. The
             default, ``str``, matches its default.
         prefix (str): URL prefix. Defaults to ``"/sse/admin"``.
@@ -94,14 +96,14 @@ def make_sse_admin_router(
         description=route_docs.description("sse.send_to_user"),
     )
     async def send_to_user(
-        user_id: UUID,
+        user_id: UserId,
         body: body_type,
         target: SSEBroker = Depends(resolve_broker),
     ) -> None:
         """Publish one event on a user's channel.
 
         Args:
-            user_id (UUID): Who receives it.
+            user_id (UserId): Who receives it.
             body (body_type): The event and its payload.
             target (SSEBroker): The broker.
         """

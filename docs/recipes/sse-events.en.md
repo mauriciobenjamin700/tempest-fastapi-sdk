@@ -124,8 +124,13 @@ curl -i -X POST http://127.0.0.1:8000/api/sse/admin/broadcast \
 - `admin_dependency` is required. Without it the factory raises `TypeError`; there
   is no open version. In production, use your service's role dependency instead of
   the shared token.
-- The default channel is `str(user_id)`, the same as `make_sse_router`. If you
-  passed `channel_for=` there, pass `channel_for_user=` here with the same rule.
+- `user_id` is a `UUID` or an integer, following your user's key. Any other text
+  answers `422`.
+- The default channel is `str(user_id)`, the same as `make_sse_router`: `/users/42`
+  reaches the channel `"42"`, and an upper-case UUID the same channel as the
+  lower-case one. If you passed `channel_for=` there, pass `channel_for_user=` here
+  with the same rule; it receives the id already parsed (`UserId`, from
+  `tempest_fastapi_sdk.db`).
 
 ## The contract in OpenAPI and AsyncAPI
 

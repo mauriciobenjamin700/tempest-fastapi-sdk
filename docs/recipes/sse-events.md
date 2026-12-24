@@ -124,8 +124,12 @@ curl -i -X POST http://127.0.0.1:8000/api/sse/admin/broadcast \
 - `admin_dependency` é obrigatório. Sem ele a factory levanta `TypeError`; não há
   versão aberta. Em produção, use a dependency de papel do seu serviço no lugar
   do token compartilhado.
-- O canal padrão é `str(user_id)`, igual ao do `make_sse_router`. Se você passou
-  `channel_for=` lá, passe `channel_for_user=` aqui com a mesma regra.
+- O `user_id` é `UUID` ou inteiro, conforme a chave do seu usuário. Outro texto
+  responde `422`.
+- O canal padrão é `str(user_id)`, igual ao do `make_sse_router`: `/users/42` chega
+  ao canal `"42"`, e um UUID em maiúsculas, ao mesmo canal que em minúsculas. Se
+  você passou `channel_for=` lá, passe `channel_for_user=` aqui com a mesma regra;
+  ele recebe o id já convertido (`UserId`, de `tempest_fastapi_sdk.db`).
 
 ## O contrato no OpenAPI e no AsyncAPI
 

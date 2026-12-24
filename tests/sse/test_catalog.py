@@ -20,6 +20,7 @@ from tempest_fastapi_sdk import (
     register_exception_handlers,
 )
 from tempest_fastapi_sdk.asyncapi import parse_asyncapi
+from tempest_fastapi_sdk.db import UserId
 from tempest_fastapi_sdk.sse import (
     EventStream,
     SSEBroker,
@@ -307,6 +308,36 @@ class TestAdminRouter:
         path = f"/api/sse/admin/users/{str(USER).upper()}"
         _client(broker).post(path, json=CHAT, headers=ADMIN)
         assert broker.sent[0][0] == str(USER)
+
+    def test_an_integer_id_reaches_the_channel_of_its_text(self) -> None:
+        broker = RecordingBroker()
+        path = "/api/sse/admin/users/42"
+        response = _client(broker).post(path, json=CHAT, headers=ADMIN)
+        assert response.status_code == 204
+        assert broker.sent[0][0] == "42"
+
+    @pytest.mark.parametrize("user_id", [USER, 42])
+    def test_channel_for_user_receives_the_parsed_id(self, user_id: UserId) -> None:
+        seen: list[UserId] = []
+
+        def channel(value: UserId) -> str:
+            seen.append(value)
+            return f"user:{value}"
+
+        broker = RecordingBroker()
+        client = _client(broker, channel_for_user=channel)
+        client.post(f"/api/sse/admin/users/{user_id}", json=CHAT, headers=ADMIN)
+        assert seen == [user_id]
+        assert type(seen[0]) is type(user_id)
+        assert broker.sent[0][0] == f"user:{user_id}"
+
+    @pytest.mark.parametrize("text", ["ana", "42a", "me", str(USER)[:-1]])
+    def test_any_other_text_is_a_422(self, text: str) -> None:
+        broker = RecordingBroker()
+        path = f"/api/sse/admin/users/{text}"
+        response = _client(broker).post(path, json=CHAT, headers=ADMIN)
+        assert response.status_code == 422
+        assert broker.sent == []
 
     def test_channel_for_user_and_a_broker_factory(self) -> None:
         broker = RecordingBroker()
