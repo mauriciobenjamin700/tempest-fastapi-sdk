@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from typing import Final
+from typing import TYPE_CHECKING, Final
 from urllib.parse import quote
 
 import httpx
@@ -27,12 +27,14 @@ from tempest_geo.places import PlaceSchema
 from tempest_geo.schemas import Coordinate
 
 from tempest_fastapi_sdk.core.redaction import RedactionPolicy
-from tempest_fastapi_sdk.exceptions.integration import GooglePlacesException
 from tempest_fastapi_sdk.settings.google_places import (
     DEFAULT_GOOGLE_PLACES_BASE_URL as _DEFAULT_GOOGLE_PLACES_BASE_URL,
 )
 from tempest_fastapi_sdk.utils.http_client import CircuitOpenError, HTTPClient
 from tempest_fastapi_sdk.utils.retry import RetryPolicy
+
+if TYPE_CHECKING:
+    from tempest_fastapi_sdk.exceptions.integration import GooglePlacesException
 
 DEFAULT_GOOGLE_PLACES_BASE_URL: Final[str] = _DEFAULT_GOOGLE_PLACES_BASE_URL
 """Default root URL of the Google Places API (New) v1."""
@@ -296,6 +298,8 @@ def _error_from_response(response: httpx.Response) -> GooglePlacesException:
                 if isinstance(first_reason, str) and first_reason.strip():
                     reason = first_reason.strip()
 
+    from tempest_fastapi_sdk.exceptions.integration import GooglePlacesException
+
     summary: str = f"Google Places answered {response.status_code} {reason or 'error'}"
     raw_full: str = f"{summary}: {upstream_message}" if upstream_message else summary
     return GooglePlacesException(
@@ -539,12 +543,16 @@ class GooglePlacesClient:
                 json=json_body,
             )
         except CircuitOpenError as exc:
+            from tempest_fastapi_sdk.exceptions.integration import GooglePlacesException
+
             raise GooglePlacesException(
                 upstream_status=None,
                 reason="circuit_open",
                 message=f"Google Places circuit breaker is open for host {exc.host!r}",
             ) from exc
         except httpx.HTTPError as exc:
+            from tempest_fastapi_sdk.exceptions.integration import GooglePlacesException
+
             raise GooglePlacesException(
                 upstream_status=None,
                 reason="transport_error",
@@ -568,12 +576,16 @@ class GooglePlacesClient:
         try:
             decoded: JsonValue = response.json()
         except ValueError as exc:
+            from tempest_fastapi_sdk.exceptions.integration import GooglePlacesException
+
             raise GooglePlacesException(
                 upstream_status=response.status_code,
                 reason="malformed_response",
                 message="Google Places returned invalid JSON",
             ) from exc
         if not isinstance(decoded, dict):
+            from tempest_fastapi_sdk.exceptions.integration import GooglePlacesException
+
             raise GooglePlacesException(
                 upstream_status=response.status_code,
                 reason="malformed_response",

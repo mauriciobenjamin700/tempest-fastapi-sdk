@@ -32,6 +32,10 @@ Requires the ``[google-drive]`` extra (``pyjwt`` and ``cryptography``;
 ``httpx`` is a base dependency).
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 from tempest_fastapi_sdk.integrations.storage.google_drive.auth import (
     ASSERTION_LIFETIME_SECONDS as ASSERTION_LIFETIME_SECONDS,
 )
@@ -122,36 +126,6 @@ from tempest_fastapi_sdk.integrations.storage.google_drive.client import (
 from tempest_fastapi_sdk.integrations.storage.google_drive.client import (
     escape_query_value as escape_query_value,
 )
-from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
-    DEFAULT_CONNECT_TIMEOUT_SECONDS as DEFAULT_CONNECT_TIMEOUT_SECONDS,
-)
-from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
-    DEFAULT_STATE_COOKIE_NAME as DEFAULT_STATE_COOKIE_NAME,
-)
-from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
-    DEFAULT_STATE_TTL_SECONDS as DEFAULT_STATE_TTL_SECONDS,
-)
-from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
-    GOOGLE_DRIVE_PROVIDER_KEY as GOOGLE_DRIVE_PROVIDER_KEY,
-)
-from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
-    GoogleDriveConnectResponseSchema as GoogleDriveConnectResponseSchema,
-)
-from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
-    PKCEPair as PKCEPair,
-)
-from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
-    build_google_drive_authorize_url as build_google_drive_authorize_url,
-)
-from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
-    exchange_google_drive_code as exchange_google_drive_code,
-)
-from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
-    generate_pkce_pair as generate_pkce_pair,
-)
-from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
-    make_google_drive_connect_router as make_google_drive_connect_router,
-)
 from tempest_fastapi_sdk.integrations.storage.google_drive.storage import (
     APP_PROPERTY_MAX_BYTES as APP_PROPERTY_MAX_BYTES,
 )
@@ -164,6 +138,71 @@ from tempest_fastapi_sdk.integrations.storage.google_drive.storage import (
 from tempest_fastapi_sdk.integrations.storage.google_drive.storage import (
     GoogleDriveUploadStorage as GoogleDriveUploadStorage,
 )
+
+if TYPE_CHECKING:
+    from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
+        DEFAULT_CONNECT_TIMEOUT_SECONDS as DEFAULT_CONNECT_TIMEOUT_SECONDS,
+    )
+    from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
+        DEFAULT_STATE_COOKIE_NAME as DEFAULT_STATE_COOKIE_NAME,
+    )
+    from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
+        DEFAULT_STATE_TTL_SECONDS as DEFAULT_STATE_TTL_SECONDS,
+    )
+    from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
+        GOOGLE_DRIVE_PROVIDER_KEY as GOOGLE_DRIVE_PROVIDER_KEY,
+    )
+    from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
+        GoogleDriveConnectResponseSchema as GoogleDriveConnectResponseSchema,
+    )
+    from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
+        PKCEPair as PKCEPair,
+    )
+    from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
+        build_google_drive_authorize_url as build_google_drive_authorize_url,
+    )
+    from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
+        exchange_google_drive_code as exchange_google_drive_code,
+    )
+    from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
+        generate_pkce_pair as generate_pkce_pair,
+    )
+    from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
+        make_google_drive_connect_router as make_google_drive_connect_router,
+    )
+
+_LAZY_OAUTH_NAMES: frozenset[str] = frozenset(
+    {
+        "DEFAULT_CONNECT_TIMEOUT_SECONDS",
+        "DEFAULT_STATE_COOKIE_NAME",
+        "DEFAULT_STATE_TTL_SECONDS",
+        "GOOGLE_DRIVE_PROVIDER_KEY",
+        "GoogleDriveConnectResponseSchema",
+        "PKCEPair",
+        "build_google_drive_authorize_url",
+        "exchange_google_drive_code",
+        "generate_pkce_pair",
+        "make_google_drive_connect_router",
+    }
+)
+
+if not TYPE_CHECKING:
+
+    def __getattr__(name: str) -> Any:
+        """Resolve OAuth helpers lazily so importing this package avoids FastAPI."""
+        if name in _LAZY_OAUTH_NAMES:
+            from importlib import import_module
+
+            value = getattr(import_module(f"{__name__}.oauth"), name)
+            globals()[name] = value
+            return value
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__() -> list[str]:
+    """List exported names, lazy OAuth helpers included."""
+    return sorted({*globals(), *__all__})
+
 
 __all__: list[str] = [
     "APP_PROPERTY_MAX_BYTES",
