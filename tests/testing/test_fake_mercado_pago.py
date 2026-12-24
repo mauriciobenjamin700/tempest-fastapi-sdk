@@ -181,8 +181,8 @@ class TestDelivery:
 
     @pytest.mark.parametrize(
         "order,secret",
-        [({"id": ""}, SECRET), ({}, SECRET), (ORDER, "")],
-        ids=["blank-id", "no-id", "empty-secret"],
+        [({"id": ""}, SECRET), ({}, SECRET), (ORDER, ""), (ORDER, "\n")],
+        ids=["blank-id", "no-id", "empty-secret", "blank-secret"],
     )
     def test_it_refuses_what_cannot_verify(
         self, order: dict[str, Any], secret: str

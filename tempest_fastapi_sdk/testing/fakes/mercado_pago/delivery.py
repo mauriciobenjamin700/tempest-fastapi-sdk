@@ -248,7 +248,7 @@ def build_mercado_pago_delivery(
         MercadoPagoDelivery: The delivery.
 
     Raises:
-        ValueError: If the order carries no id, or ``secret`` is empty —
+        ValueError: If the order carries no id, or ``secret`` is blank —
             the SDK's verifier rejects every delivery under an empty secret,
             so building one would only produce a ``401`` that looks like a
             signing bug.
@@ -256,7 +256,7 @@ def build_mercado_pago_delivery(
     data_id = order.get("id")
     if not isinstance(data_id, str) or not data_id:
         raise ValueError("A delivery needs an order with a non-empty string 'id'.")
-    if not secret:
+    if not secret.strip():
         raise ValueError(
             "An empty secret signs nothing the SDK's verifier accepts; pass the "
             "secret the receiving service is configured with."

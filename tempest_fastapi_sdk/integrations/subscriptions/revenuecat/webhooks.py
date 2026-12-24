@@ -40,7 +40,6 @@ it is what the documentation states, at the URL cited.
 
 from __future__ import annotations
 
-import hmac
 import json
 import logging
 import time
@@ -50,7 +49,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
 from tempest_fastapi_sdk.api.webhooks import WebhookSignatureVerifier
@@ -101,7 +100,7 @@ def verify_authorization(header: str, secret: str) -> bool:
     expected = _without_bearer(secret)
     if not expected:
         return False
-    return hmac.compare_digest(_without_bearer(header).encode(), expected.encode())
+    return constant_time_equal(_without_bearer(header), expected)
 
 
 def _without_bearer(value: str) -> str:
@@ -195,7 +194,8 @@ def verify_signature(
         return False
     if tolerance_seconds > 0:
         current = time.time() if now is None else now
-        if abs(current - timestamp) > tolerance_seconds:
+        earliest, latest = current - tolerance_seconds, current + tolerance_seconds
+        if not earliest <= timestamp <= latest:
             return False
     verifier = WebhookSignatureVerifier(secret, algorithm="sha256")
     expected = verifier.expected(f"{timestamp}.".encode() + body)
@@ -218,7 +218,7 @@ def parse_webhook(body: bytes) -> RevenueCatWebhook:
     """
     try:
         return RevenueCatWebhook.model_validate(json.loads(body))
-    except (ValueError, UnicodeDecodeError, ValidationError) as exc:
+    except (ValueError, RecursionError) as exc:
         raise ValidationException(
             "RevenueCat webhook body is not a valid event"
         ) from exc

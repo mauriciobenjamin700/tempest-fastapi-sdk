@@ -157,13 +157,14 @@ class TestWebhook:
         paths = {getattr(route, "path", "") for route in router.routes}
         assert paths == {"/webhooks/mercado-pago"}
 
-    def test_empty_secret_is_refused(self) -> None:
+    @pytest.mark.parametrize("secret", ["", " ", "\n"])
+    def test_blank_secret_is_refused(self, secret: str) -> None:
         api = FakeMercadoPagoOrdersAPI(webhook_secret=SECRET)
         with pytest.raises(ValueError, match="non-empty webhook secret"):
             make_mercado_pago_router(
                 MercadoPagoPixProvider(api.http_client()),
                 on_delivery=_Inbox(),
-                secret="",
+                secret=secret,
             )
 
 

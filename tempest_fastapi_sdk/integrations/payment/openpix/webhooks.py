@@ -135,7 +135,7 @@ def make_openpix_webhook_dependency(
         payload: dict[str, Any] = {}
         try:
             decoded = json.loads(body)
-        except (ValueError, UnicodeDecodeError):
+        except (ValueError, RecursionError):
             decoded = None
         if isinstance(decoded, dict):
             payload = decoded
@@ -174,7 +174,7 @@ def decode_public_key(encoded: str) -> str:
         pem = base64.b64decode(encoded, validate=True).decode("utf-8")
     except (ValueError, UnicodeDecodeError) as error:
         raise ValueError(f"not a base64-encoded PEM key: {error}") from error
-    if "-----BEGIN PUBLIC KEY-----" not in pem:
+    if not ("-----BEGIN PUBLIC KEY-----" in pem and "-----END PUBLIC KEY-----" in pem):
         raise ValueError("decoded value is not a PEM public key")
     return pem
 

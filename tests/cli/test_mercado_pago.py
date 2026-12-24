@@ -312,15 +312,20 @@ class TestSimulateWebhook:
         assert "action: order.processed" in result.output
         assert '"order_status":null' in result.output
 
+    @pytest.mark.parametrize("value", [None, "", " ", "\n"])
     def test_a_missing_secret_names_the_variable(
-        self, monkeypatch: pytest.MonkeyPatch
+        self, monkeypatch: pytest.MonkeyPatch, value: str | None
     ) -> None:
-        """Unset variable: exit ``2`` before any request.
+        """Unset or blank variable: exit ``2`` before any request.
 
         Args:
-            monkeypatch (pytest.MonkeyPatch): Clears the variable.
+            monkeypatch (pytest.MonkeyPatch): Sets or clears the variable.
+            value (str | None): What the variable holds; ``None`` unsets it.
         """
-        monkeypatch.delenv(SECRET_ENV, raising=False)
+        if value is None:
+            monkeypatch.delenv(SECRET_ENV, raising=False)
+        else:
+            monkeypatch.setenv(SECRET_ENV, value)
 
         result = runner.invoke(
             app,

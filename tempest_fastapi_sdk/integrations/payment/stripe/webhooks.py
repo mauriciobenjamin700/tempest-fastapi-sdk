@@ -142,7 +142,8 @@ def verify_signature(
         return False
     if tolerance_seconds > 0:
         current = time.time() if now is None else now
-        if abs(current - timestamp) > tolerance_seconds:
+        earliest, latest = current - tolerance_seconds, current + tolerance_seconds
+        if not earliest <= timestamp <= latest:
             return False
 
     verifier = WebhookSignatureVerifier(
@@ -190,7 +191,7 @@ def parse_event(body: bytes) -> StripeWebhookEvent:
     payload: dict[str, Any] = {}
     try:
         decoded = json.loads(body)
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, RecursionError):
         decoded = None
     if isinstance(decoded, dict):
         payload = decoded

@@ -349,7 +349,7 @@ you do not decide what to do with a `False`:
   `data.id` / `x-request-id` the signature covered and the request did not
   carry → **401** (`{"detail": "Invalid Mercado Pago webhook signature",
   "code": "UNAUTHORIZED", "details": {}}`), **before** your handler.
-- An empty secret refuses everything — "no secret configured" does not
+- An empty (or blank) secret refuses everything — "no secret configured" does not
   become an open route.
 - A topic this SDK does not name does **not** fail the route: `event`
   becomes `MercadoPagoEventEnum.UNKNOWN` and `topic` keeps the string. A body

@@ -297,7 +297,9 @@ def sign_manifest(
         timestamp=timestamp,
     )
     return hmac.new(
-        secret.encode("utf-8"), manifest.encode("utf-8"), hashlib.sha256
+        secret.encode("utf-8"),
+        manifest.encode("utf-8", "surrogatepass"),
+        hashlib.sha256,
     ).hexdigest()
 
 
@@ -344,7 +346,7 @@ def verify_signature(
     reason is deliberately not returned — a route that branches on *why* a
     signature failed tends to grow a path that accepts one of them.
 
-    An empty ``secret`` always returns ``False``. Treating "no secret
+    An empty or blank ``secret`` always returns ``False``. Treating "no secret
     configured" as "everything is valid" is how an unauthenticated endpoint
     ships to production believing it is protected.
 
@@ -353,7 +355,7 @@ def verify_signature(
         verifies forever: the signature covers a timestamp nobody is
         checking. Upstream ships it that way; this package does not.
     """
-    if not secret:
+    if not secret.strip():
         return False
     parsed = parse_signature_header(signature_header)
     if not parsed.timestamp or not parsed.timestamp.isdigit():
@@ -386,7 +388,7 @@ def make_mercado_pago_webhook_dependency(
 
     Args:
         secret (str): The webhook secret from the Mercado Pago dashboard.
-            An empty secret rejects every delivery, as
+            An empty or blank secret rejects every delivery, as
             :func:`verify_signature` does.
         tolerance_seconds (float | None): Maximum drift between ``ts`` and
             the clock, forwarded to :func:`verify_signature`. Defaults to
@@ -454,7 +456,7 @@ def make_mercado_pago_webhook_dependency(
         payload: dict[str, Any] = {}
         try:
             decoded = json.loads(body)
-        except (ValueError, UnicodeDecodeError):
+        except (ValueError, RecursionError):
             decoded = None
         if isinstance(decoded, dict):
             payload = decoded

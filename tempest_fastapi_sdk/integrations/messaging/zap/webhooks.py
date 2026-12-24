@@ -598,7 +598,7 @@ def make_zap_webhook_dependency(
         payload: dict[str, Any] = {}
         try:
             decoded = json.loads(body)
-        except (ValueError, UnicodeDecodeError):
+        except (ValueError, RecursionError):
             decoded = None
         if isinstance(decoded, dict):
             payload = decoded

@@ -75,16 +75,16 @@ def resolve_webhook_secret(
         in-memory simulator's secret.
 
     Raises:
-        ValueError: When no non-empty secret is found.
+        ValueError: When every secret found is empty or blank.
     """
     resolved = (
         secret
         if secret is not None
         else ambient_settings(settings).MERCADOPAGO_WEBHOOK_SECRET.get_secret_value()
     )
-    if not resolved and simulation_api is not None:
+    if not resolved.strip() and simulation_api is not None:
         resolved = simulation_api.webhook_secret
-    if not resolved:
+    if not resolved.strip():
         raise ValueError(
             f"{what} needs a non-empty webhook secret: pass `secret=` or set "
             "MERCADOPAGO_WEBHOOK_SECRET. An empty secret rejects every delivery."

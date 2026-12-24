@@ -79,7 +79,7 @@ def _read_secret(secret_env: str, secret_file: Path | None) -> str:
             raise _fail(f"--secret-file {secret_file} is empty")
         return secret
     secret = os.environ.get(secret_env, "")
-    if not secret:
+    if not secret.strip():
         raise _fail(
             f"environment variable {secret_env} is not set or empty; export the "
             "secret the service verifies with, or pass --secret-file"
