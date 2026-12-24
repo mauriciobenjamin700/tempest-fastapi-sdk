@@ -245,6 +245,16 @@ class Room:
 _CONTROL: Final[re.Pattern[str]] = re.compile(r"[\x00-\x1f\x7f]")
 """Control characters stripped from a player name."""
 
+_NAME_INPUT_FACTOR: Final[int] = 8
+"""Characters of a client's name read per character of ``max_name_length``.
+
+The rest is cut before NFC, whose cost on CPython 3.12 and 3.13 is quadratic
+in a run of combining marks: over a whole 64 KiB name it held the event loop,
+and every room with it, for about a second. No character takes more than four
+once decomposed, so eight never costs a real name a letter and leaves room for
+the spaces that are collapsed afterwards.
+"""
+
 
 class RoomRegistry:
     """Every room of one game server, in this process.
@@ -368,14 +378,17 @@ class RoomRegistry:
         """Normalize a player name.
 
         Args:
-            name (str | None): What the client sent.
+            name (str | None): What the client sent; only its first
+                ``max_name_length * 8`` characters are read
+                (:data:`_NAME_INPUT_FACTOR`).
             slot (int): The player's slot, for the fallback name.
 
         Returns:
             str: The name without control characters, whitespace collapsed,
             cut to ``max_name_length``; ``"Player <n>"`` when empty.
         """
-        text = unicodedata.normalize("NFC", name or "")
+        head = (name or "")[: self.policy.max_name_length * _NAME_INPUT_FACTOR]
+        text = unicodedata.normalize("NFC", head)
         text = " ".join(_CONTROL.sub(" ", text).split())
         return text[: self.policy.max_name_length] or f"Player {slot + 1}"
 

@@ -68,6 +68,9 @@ from tempest_fastapi_sdk.rooms.snapshots import RoomState as RoomState
 from tempest_fastapi_sdk.rooms.tcp import (
     DEFAULT_MAX_FRAME_BYTES as DEFAULT_MAX_FRAME_BYTES,
 )
+from tempest_fastapi_sdk.rooms.tcp import (
+    DEFAULT_MAX_READ_BYTES as DEFAULT_MAX_READ_BYTES,
+)
 from tempest_fastapi_sdk.rooms.tcp import FRAME_BINARY as FRAME_BINARY
 from tempest_fastapi_sdk.rooms.tcp import FRAME_HEADER as FRAME_HEADER
 from tempest_fastapi_sdk.rooms.tcp import FRAME_JSON as FRAME_JSON
@@ -95,6 +98,7 @@ __all__: list[str] = [
     "BROADCAST_SLOT",
     "DEFAULT_GAME_ROOM_PATH",
     "DEFAULT_MAX_FRAME_BYTES",
+    "DEFAULT_MAX_READ_BYTES",
     "DEFAULT_SEND_TIMEOUT_SECONDS",
     "FRAME_BINARY",
     "FRAME_HEADER",

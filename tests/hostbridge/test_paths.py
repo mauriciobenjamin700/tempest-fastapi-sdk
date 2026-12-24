@@ -55,6 +55,16 @@ class TestEnsurePathAllowed:
         with pytest.raises(InvalidHostPathError):
             ensure_path_allowed(tmp_path / "file.txt", ())
 
+    def test_one_string_is_not_a_list_of_bases(self) -> None:
+        """Read letter by letter, ``"/srv/files"`` contains the base ``/``."""
+        with pytest.raises(TypeError, match="with the comma"):
+            ensure_path_allowed(Path("/etc/passwd"), "/srv/files")  # type: ignore[arg-type]
+
+    def test_an_empty_entry_is_not_the_current_directory(self) -> None:
+        """``Path("")`` is ``.``, so ``("",)`` allowed the working directory."""
+        with pytest.raises(ValueError, match="empty entry"):
+            ensure_path_allowed(Path("pyproject.toml"), ("",))
+
 
 class TestPathTranslation:
     """``wslpath`` is invoked only for a path that needs translating."""

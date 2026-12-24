@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import unicodedata
 from typing import Any
 
 import pytest
@@ -117,6 +118,53 @@ class TestCreateAndJoin:
         await registry.create(FakePeer())
         with pytest.raises(ServerFullError):
             await registry.create(FakePeer())
+
+
+class TestNameIsCutBeforeNormalizing:
+    """The name is cut before NFC runs over it, never after.
+
+    On CPython 3.12 and 3.13 ``unicodedata.normalize`` is quadratic in a run
+    of combining marks: one ``create`` with a 64 KiB name held the event loop
+    for about a second, for every room. The tests count the characters NFC
+    receives instead of timing it.
+    """
+
+    @pytest.fixture
+    def normalized(self, monkeypatch: pytest.MonkeyPatch) -> list[int]:
+        """Record the length of every string handed to NFC."""
+        real = unicodedata.normalize
+        lengths: list[int] = []
+
+        def spy(form: Any, text: str) -> str:
+            lengths.append(len(text))
+            return real(form, text)
+
+        monkeypatch.setattr(unicodedata, "normalize", spy)
+        return lengths
+
+    @pytest.mark.parametrize("max_name_length", [5, 24])
+    async def test_a_huge_name_reaches_nfc_already_cut(
+        self, normalized: list[int], max_name_length: int
+    ) -> None:
+        registry = RoomRegistry(RoomPolicy(max_name_length=max_name_length))
+        huge = "a" + "\u0301" * 16_376 + "\u0316" * 16_375
+        room, owner = await registry.create(FakePeer(), name=huge)
+        _, guest = await registry.join(room.code, FakePeer(), name=huge)
+        account = RoomIdentity("user-1", huge)
+        _, member = await registry.join(room.code, FakePeer(), identity=account)
+        assert len(normalized) == 3
+        assert max(normalized) <= max_name_length * 8
+        assert {len(player.name) for player in (owner, guest, member)} == {
+            max_name_length
+        }
+
+    async def test_a_fully_decomposed_name_keeps_every_character(self) -> None:
+        """No character that NFC keeps takes more than four once decomposed."""
+        composed = "\u1f82" * RoomPolicy().max_name_length
+        decomposed = unicodedata.normalize("NFD", composed)
+        assert len(decomposed) == 4 * len(composed)
+        _, owner = await RoomRegistry().create(FakePeer(), name=decomposed)
+        assert owner.name == composed
 
 
 class TestHost:

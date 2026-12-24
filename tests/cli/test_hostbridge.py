@@ -117,6 +117,21 @@ class TestTokenIsRequired:
         assert "HOST_* settings do not load" in result.output
         assert server.calls == []
 
+    @pytest.mark.parametrize("source", ["flag", "environment"])
+    def test_an_empty_allowed_path_exits_2(
+        self, server: RecordedServer, monkeypatch: pytest.MonkeyPatch, source: str
+    ) -> None:
+        """``--allow "$DIR"`` with ``DIR`` unset is not the current directory."""
+        flags: list[str] = []
+        if source == "flag":
+            flags = ["--allow", ""]
+        else:
+            monkeypatch.setenv("HOST_ALLOWED_BASE_PATHS", '[""]')
+        result = runner.invoke(app, ["hostbridge", "serve", "--token", TOKEN, *flags])
+        assert result.exit_code == 2
+        assert "empty entry" in result.output
+        assert server.calls == []
+
 
 class TestServes:
     """With a token, the agent app is handed to uvicorn."""

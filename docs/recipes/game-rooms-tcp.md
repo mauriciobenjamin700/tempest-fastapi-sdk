@@ -35,6 +35,12 @@ ao slot certo. Por isso cada mensagem viaja num frame:
 O `tamanho` conta só o payload. Um frame acima de `max_frame_bytes` (64 KiB
 por padrão) fecha a conexão antes de o servidor ler o corpo.
 
+Quem recebe precisa aceitar frames maiores do que os que envia. O servidor
+reenvia o JSON em ASCII, e uma letra acentuada vai de dois bytes para seis: 64 KB
+de texto com acento chegam aos outros jogadores com 192 KB. O `read_frame` já
+aceita o pior caso, 394 240 bytes (`DEFAULT_MAX_READ_BYTES`); num cliente em
+outra linguagem, use esse mesmo teto.
+
 ## O servidor, ao lado do WebSocket
 
 ```python

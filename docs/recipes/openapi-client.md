@@ -372,9 +372,9 @@ pacote declara `tempest-common` nas dependências dele (o `tempest-fastapi-sdk`
 fica só no grupo de dev, para rodar o gerador). Pela API é
 `generate_integration(..., runtime=ClientRuntimeEnum.COMMON)`.
 
-!!! warning "Escrita form-encoded pede `tempest-common>=0.7.0`"
+!!! warning "Escrita form-encoded pede `tempest-common>=0.7.1`"
     O `form_encode` só entra no cliente quando a especificação tem operação
-    `application/x-www-form-urlencoded`, e chegou ao `tempest-common` na 0.7.0.
+    `application/x-www-form-urlencoded`, e chegou ao `tempest-common` na 0.7.1.
     Com a 0.6.0, o import do cliente gerado falha com `ImportError`.
 
 ### Especificação atrás de autenticação

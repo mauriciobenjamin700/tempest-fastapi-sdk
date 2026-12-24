@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 import unicodedata
+from typing import Any
 
 import pytest
 from fastapi import FastAPI
@@ -49,6 +50,27 @@ def test_normalizing_twice_changes_nothing() -> None:
         != normalize_coupon_code(character)
     ]
     assert unstable == []
+
+
+def test_a_code_of_loose_accents_costs_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The code comes from the buyer, and nothing bounds it before this.
+
+    ``unicodedata.normalize`` is quadratic in a run of combining marks on
+    CPython 3.12 and 3.13, so 64 KB of them held the event loop for a second.
+    """
+    received: list[int] = []
+    real = unicodedata.normalize
+
+    def spy(form: Any, text: str) -> str:
+        received.append(len(text))
+        return real(form, text)
+
+    monkeypatch.setattr(unicodedata, "normalize", spy)
+    normalize_coupon_code("a" + "\u0301" * 16_000 + "\u0327" * 16_000)
+    assert received
+    assert max(received) < 100
 
 
 @pytest.mark.parametrize("typed", [DECOMPOSED, "promoção\N{ZERO WIDTH SPACE}"])

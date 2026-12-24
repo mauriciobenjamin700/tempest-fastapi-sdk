@@ -52,6 +52,17 @@ FRAME_BINARY: Final[int] = 1
 DEFAULT_MAX_FRAME_BYTES: Final[int] = 65_536
 """Largest payload :func:`serve_game_rooms_tcp` accepts by default."""
 
+DEFAULT_MAX_READ_BYTES: Final[int] = 6 * DEFAULT_MAX_FRAME_BYTES + 1024
+"""Largest payload :func:`read_frame` accepts by default.
+
+A client reads more than it may send. The server relays JSON re-encoded as
+ASCII, where an accented letter goes from two bytes to six, so 64 KB of accented
+text reach the other players as 192 KB. The worst character is DEL, one byte
+that becomes six: six times the server's limit, plus 1 KB for who sent it,
+covers every relay of a server that keeps :data:`DEFAULT_MAX_FRAME_BYTES`. For a
+server with a larger limit, pass the client its own.
+"""
+
 
 class FrameTooLargeError(ValueError):
     """A frame announced a payload above the server's limit."""
@@ -71,13 +82,14 @@ def encode_frame(kind: int, payload: bytes) -> bytes:
 
 
 async def read_frame(
-    reader: asyncio.StreamReader, *, max_frame_bytes: int = DEFAULT_MAX_FRAME_BYTES
+    reader: asyncio.StreamReader, *, max_frame_bytes: int = DEFAULT_MAX_READ_BYTES
 ) -> tuple[int, bytes]:
     """Read one frame.
 
     Args:
         reader (asyncio.StreamReader): The stream.
-        max_frame_bytes (int): Largest payload accepted.
+        max_frame_bytes (int): Largest payload accepted. The default is what
+            a client needs, larger than what the server takes from one.
 
     Returns:
         tuple[int, bytes]: ``(kind, payload)``.
@@ -299,6 +311,7 @@ async def _ping(peer: TCPRoomPeer, interval: float) -> None:
 
 __all__: list[str] = [
     "DEFAULT_MAX_FRAME_BYTES",
+    "DEFAULT_MAX_READ_BYTES",
     "FRAME_BINARY",
     "FRAME_HEADER",
     "FRAME_JSON",

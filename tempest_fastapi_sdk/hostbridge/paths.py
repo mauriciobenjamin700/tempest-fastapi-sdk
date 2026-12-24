@@ -18,6 +18,7 @@ import asyncio
 import re
 from pathlib import Path
 
+from tempest_fastapi_sdk.hostbridge.config import _check_base_paths
 from tempest_fastapi_sdk.hostbridge.exceptions import (
     HostUnavailableError,
     InvalidHostPathError,
@@ -108,7 +109,8 @@ def ensure_path_allowed(target: Path, allowed_base_paths: tuple[str, ...]) -> Pa
     Args:
         target (Path): The path to validate.
         allowed_base_paths (tuple[str, ...]): Directories the caller may
-            reach. An empty tuple denies every path.
+            reach. An empty tuple denies every path; one string instead of a
+            tuple, and an empty entry, are refused.
 
     Returns:
         Path: The resolved absolute path, guaranteed to sit under one of the
@@ -119,7 +121,11 @@ def ensure_path_allowed(target: Path, allowed_base_paths: tuple[str, ...]) -> Pa
             The message carries the **resolved** path, not the one the caller
             sent, so a rejected ``/mnt/c/../etc/passwd`` reads as the
             ``/etc/passwd`` it actually was.
+        TypeError: When ``allowed_base_paths`` is one string, or has an entry
+            that is not a path.
+        ValueError: When it has an empty entry.
     """
+    _check_base_paths(allowed_base_paths)
     resolved: Path = target.expanduser().resolve(strict=False)
     for raw_base in allowed_base_paths:
         base: Path = Path(raw_base).expanduser().resolve(strict=False)

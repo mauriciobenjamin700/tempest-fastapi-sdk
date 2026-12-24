@@ -16,6 +16,7 @@ from websockets.asyncio.client import connect
 
 from tempest_fastapi_sdk.rooms import (
     BROADCAST_SLOT,
+    DEFAULT_MAX_FRAME_BYTES,
     FRAME_BINARY,
     FRAME_JSON,
     REPLACED_CLOSE_CODE,
@@ -127,6 +128,33 @@ class TestTcp:
         with pytest.raises(asyncio.IncompleteReadError):
             while True:
                 await player.frame()
+
+    @pytest.mark.parametrize("character", ["\u00e9", "\x7f"])
+    async def test_a_default_client_reads_the_largest_relay(
+        self, tcp_port: tuple[RoomRegistry, int], character: str
+    ) -> None:
+        """What one player may send, every other player can read.
+
+        The server re-encodes as ASCII: ``\u00e9`` grows three times and DEL six.
+        ``read_frame`` defaulted to what the *server* accepts, so one long
+        accented message ended every client built on it.
+        """
+        _, port = tcp_port
+        host, guest = await TcpPlayer.open(port), await TcpPlayer.open(port)
+        await host.send({"type": "create", "version": "6"})
+        code = (await host.until("welcome"))["room"]["code"]
+        await guest.send({"type": "join", "code": code, "version": "6"})
+        await guest.until("welcome")
+        width = len(character.encode())
+        room = DEFAULT_MAX_FRAME_BYTES - len(b'{"type": "send", "data": ""}')
+        text = character * (room // width)
+        payload = json.dumps({"type": "send", "data": text}, ensure_ascii=False)
+        assert 0 <= DEFAULT_MAX_FRAME_BYTES - len(payload.encode()) < width
+        guest.writer.write(encode_frame(FRAME_JSON, payload.encode()))
+        await guest.writer.drain()
+        assert (await host.until("message"))["data"] == text
+        await host.close()
+        await guest.close()
 
     async def test_bad_frames_are_refused_without_closing(
         self, tcp_port: tuple[RoomRegistry, int]

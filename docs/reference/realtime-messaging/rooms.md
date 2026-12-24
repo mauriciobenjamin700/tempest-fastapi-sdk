@@ -42,6 +42,7 @@ Salas multiplayer online: um servidor de relay para jogos, sobre WebSocket ou TC
 ::: tempest_fastapi_sdk.rooms.tcp.FRAME_JSON
 ::: tempest_fastapi_sdk.rooms.tcp.FRAME_BINARY
 ::: tempest_fastapi_sdk.rooms.tcp.DEFAULT_MAX_FRAME_BYTES
+::: tempest_fastapi_sdk.rooms.tcp.DEFAULT_MAX_READ_BYTES
 ::: tempest_fastapi_sdk.rooms.errors.RoomError
 ::: tempest_fastapi_sdk.rooms.errors.RoomNotFoundError
 ::: tempest_fastapi_sdk.rooms.errors.RoomFullError

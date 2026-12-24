@@ -24,6 +24,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.orm import Mapped, declared_attr, mapped_column, validates
+from tempest_common.text import normalize_unicode
 
 from tempest_fastapi_sdk.core.enums import BaseStrEnum
 from tempest_fastapi_sdk.db.datetime_type import UtcDateTime
@@ -91,10 +92,10 @@ def normalize_coupon_code(code: str) -> str:
     """
     visible = "".join(
         character
-        for character in unicodedata.normalize("NFKC", code)
+        for character in normalize_unicode(code, "NFKC")
         if unicodedata.category(character) not in _INVISIBLE_CATEGORIES
     )
-    return unicodedata.normalize("NFKC", visible.upper()).strip()
+    return normalize_unicode(visible.upper(), "NFKC").strip()
 
 
 class BaseCouponModel(BaseModel):

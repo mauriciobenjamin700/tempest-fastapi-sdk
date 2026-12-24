@@ -157,14 +157,17 @@ def serve_command(
         secret = validate_agent_token(secret)
     except ValueError as exc:
         _fail(str(exc))
-    base: HostBridgeConfig = HostBridgeConfig(**settings.hostbridge_kwargs())
-    config: HostBridgeConfig = replace(
-        base,
-        allowed_base_paths=tuple(allow) or base.allowed_base_paths,
-        powershell_binary=powershell or base.powershell_binary,
-        cmd_binary=cmd or base.cmd_binary,
-        default_command_timeout=command_timeout or base.default_command_timeout,
-    )
+    try:
+        base: HostBridgeConfig = HostBridgeConfig(**settings.hostbridge_kwargs())
+        config: HostBridgeConfig = replace(
+            base,
+            allowed_base_paths=tuple(allow) or base.allowed_base_paths,
+            powershell_binary=powershell or base.powershell_binary,
+            cmd_binary=cmd or base.cmd_binary,
+            default_command_timeout=command_timeout or base.default_command_timeout,
+        )
+    except ValueError as exc:
+        _fail(str(exc))
     app = make_hostbridge_agent_app(
         HostBridge(config),
         token=secret,

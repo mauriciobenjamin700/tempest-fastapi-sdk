@@ -35,6 +35,12 @@ slot. So every message travels in a frame:
 `length` counts the payload only. A frame above `max_frame_bytes` (64 KiB by
 default) closes the connection before the server reads its body.
 
+A receiver has to accept larger frames than it sends. The server relays JSON as
+ASCII, and an accented letter goes from two bytes to six: 64 KB of accented text
+reach the other players as 192 KB. `read_frame` already accepts the worst case,
+394,240 bytes (`DEFAULT_MAX_READ_BYTES`); in a client written in another
+language, use the same ceiling.
+
 ## The server, next to the WebSocket
 
 ```python
