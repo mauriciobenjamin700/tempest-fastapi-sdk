@@ -32,6 +32,8 @@ Utilitários: validação BR, senha, HTTP client, retry, upload, datas e formata
 ::: tempest_fastapi_sdk.utils.password.generate_password
 ::: tempest_fastapi_sdk.utils.password.DEFAULT_GENERATED_PASSWORD_LENGTH
 ::: tempest_fastapi_sdk.utils.jwt.JWTUtils
+::: tempest_fastapi_sdk.utils.jwt.DeferredJWTUtils
+::: tempest_fastapi_sdk.utils.id_signer.IdTokenSigner
 ::: tempest_fastapi_sdk.utils.token_types.token_type_allowed
 ::: tempest_fastapi_sdk.utils.token_types.token_amr
 ::: tempest_fastapi_sdk.utils.token_types.token_actor

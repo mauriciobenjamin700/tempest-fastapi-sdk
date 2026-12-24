@@ -74,6 +74,19 @@ REEXPORTS: dict[str, str] = {
     "tempest_fastapi_sdk.eventsourcing.aggregate": (
         "tempest_common.eventsourcing.aggregate"
     ),
+    "tempest_fastapi_sdk.utils.forms": "tempest_common.http.forms",
+    "tempest_fastapi_sdk.utils.id_signer": "tempest_common.security.id_signer",
+    "tempest_fastapi_sdk.utils._http_cache": "tempest_common.http.validators",
+    "tempest_fastapi_sdk.utils.token_types": "tempest_common.security.token_types",
+    "tempest_fastapi_sdk.utils.vapid": "tempest_common.security.vapid",
+    "tempest_fastapi_sdk.websockets._token_lifetime": (
+        "tempest_common.security.token_lifetime"
+    ),
+    "tempest_fastapi_sdk.webpush.dispatcher": "tempest_common.webpush.dispatcher",
+    "tempest_fastapi_sdk.webpush.schemas": "tempest_common.webpush.schemas",
+    "tempest_fastapi_sdk.api._oauth_clients": "tempest_common.security.oauth.clients",
+    "tempest_fastapi_sdk.api._oauth_oidc": "tempest_common.security.oauth.oidc",
+    "tempest_fastapi_sdk.api.oidc_verifier": "tempest_common.security.oauth.verifier",
 }
 """Converted SDK module → the ``tempest-common`` module that defines its names."""
 
@@ -91,12 +104,25 @@ PARTIAL_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
             "parse_accept_language",
         ),
     ),
+    "tempest_fastapi_sdk.api.oauth": (
+        "tempest_common.security.oauth",
+        (
+            "GitHubOAuthClient",
+            "GoogleOAuthClient",
+            "OAuthClient",
+            "OAuthTokens",
+            "OAuthUser",
+            "OIDCProvider",
+            "generate_oauth_state",
+        ),
+    ),
 }
 """SDK modules that re-export some public names and define others (#1104).
 
 ``utils.upload`` keeps ``UploadUtils`` and ``read_upload_capped``, which read
 FastAPI's ``UploadFile``; ``exceptions.i18n`` keeps the SDK's own message
-table and :func:`default_message_catalog` (see :data:`OWN_NAMES`). The
+table and :func:`default_message_catalog` (see :data:`OWN_NAMES`);
+``api.oauth`` keeps the SDK's exceptions, ``OAuthError`` included. The
 listed names must be the common objects; the rest of ``__all__`` is the
 SDK's.
 """
@@ -150,6 +176,18 @@ PRIVATE_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
     "tempest_fastapi_sdk.eventsourcing.events": (
         "tempest_common.eventsourcing.events",
         ("_check_expected_version", "_expected_version_label"),
+    ),
+    "tempest_fastapi_sdk.api._oauth_base": (
+        "tempest_common.security.oauth.base",
+        ("OAuthAudienceVerifier", "_as_bool", "_assert_audience"),
+    ),
+    "tempest_fastapi_sdk.api.oauth": (
+        "tempest_common.security.oauth.clients",
+        ("_BaseOAuthClient", "_with_verified_github_email"),
+    ),
+    "tempest_fastapi_sdk.webpush.dispatcher": (
+        "tempest_common.webpush.dispatcher",
+        ("_vapid_can_sign_for",),
     ),
 }
 """Names outside ``__all__`` that the SDK or its suite reads from the old path.

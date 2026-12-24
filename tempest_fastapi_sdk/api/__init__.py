@@ -1,5 +1,6 @@
 """FastAPI integration primitives exposed at module level."""
 
+from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
 from tempest_fastapi_sdk.api.cookies import (
     SameSite as SameSite,
 )
@@ -479,6 +480,8 @@ from tempest_fastapi_sdk.api.webhooks import (
 from tempest_fastapi_sdk.api.webhooks import (
     WebhookSignatureVerifier as WebhookSignatureVerifier,
 )
+
+register_extracted_errors("tempest_common.security.oauth")
 
 __all__: list[str] = [
     "CSRF_COOKIE_NAME",

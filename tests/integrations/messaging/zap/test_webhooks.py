@@ -229,7 +229,7 @@ class TestVerifier:
             calls.append((a, b))
             return real(a, b)
 
-        monkeypatch.setattr("tempest_fastapi_sdk.api.webhooks.hmac.compare_digest", spy)
+        monkeypatch.setattr(hmac, "compare_digest", spy)
         assert webhook_verifier(SECRET).verify(INBOUND_BODY, INBOUND_SIGNATURE)
         assert len(calls) == 1
 

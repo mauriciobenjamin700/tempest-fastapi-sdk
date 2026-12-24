@@ -12,6 +12,7 @@ exceptions on import (``register_extracted_errors``), so importing it alone
 raises the SDK classes without loading FastAPI until one is raised.
 """
 
+from tempest_common.security.jwt import DeferredJWTUtils as DeferredJWTUtils
 from tempest_common.security.jwt import JWTUtils as JWTUtils
 
 from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
@@ -19,5 +20,6 @@ from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
 register_extracted_errors("tempest_common.security")
 
 __all__: list[str] = [
+    "DeferredJWTUtils",
     "JWTUtils",
 ]

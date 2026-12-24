@@ -19,9 +19,9 @@ pywebpush = pytest.importorskip("pywebpush")
 from cryptography.hazmat.primitives import serialization  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import ec  # noqa: E402
 from py_vapid import Vapid  # noqa: E402
+from tempest_common.webpush import dispatcher as dispatcher_module  # noqa: E402
 
 from tempest_fastapi_sdk.settings import PushSettings, WebPushSettings  # noqa: E402
-from tempest_fastapi_sdk.webpush import dispatcher as dispatcher_module  # noqa: E402
 from tempest_fastapi_sdk.webpush.dispatcher import (  # noqa: E402
     WebPushConfigurationError,
     WebPushDispatcher,

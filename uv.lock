@@ -6892,20 +6892,18 @@ wheels = [
 [[package]]
 name = "tempest-common"
 version = "0.6.0"
-source = { registry = "https://pypi.org/simple" }
+source = { git = "https://github.com/mauriciobenjamin700/tempest-common?branch=main#8b9dd66787a892783bffcdaaa4a53a0317a8da4e" }
 dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
     { name = "typing-extensions" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/fc/90/640ceed0ae5cfe63e13281006a0d7e8bee179ea11e91f0c090b88b135f76/tempest_common-0.6.0.tar.gz", hash = "sha256:a9c1910c8d8bf35597c4fca44533399485a31720a1d216533d3f40b1b457c840", size = 757780, upload-time = "2026-12-22T19:28:48.991Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/f0/79/9bae06225fe5d17183ba2fb4c4d5ad02143a7e0bf0086646d725e60c73ee/tempest_common-0.6.0-py3-none-any.whl", hash = "sha256:ba70cfb9ca28aecf83a343dab295fa150e7f21af8f88ce4c18feb6efea8b6bb8", size = 391341, upload-time = "2026-12-22T19:28:47.23Z" },
+    { name = "tzdata" },
 ]
 
 [package.optional-dependencies]
 image = [
     { name = "pillow" },
+    { name = "segno" },
 ]
 pdf = [
     { name = "jinja2" },
@@ -7455,14 +7453,14 @@ requires-dist = [
     { name = "tempest-agents", extras = ["vlm"], marker = "extra == 'genai-vlm'", specifier = ">=0.3.0" },
     { name = "tempest-cli", marker = "extra == 'all'", specifier = ">=0.8.0" },
     { name = "tempest-cli", marker = "extra == 'cli'", specifier = ">=0.8.0" },
-    { name = "tempest-common", specifier = ">=0.6.0" },
-    { name = "tempest-common", extras = ["pdf"], marker = "extra == 'pdf'", specifier = ">=0.6.0" },
-    { name = "tempest-common", extras = ["pdf-layout"], marker = "extra == 'pdf-layout'", specifier = ">=0.6.0" },
-    { name = "tempest-common", extras = ["pdf-read"], marker = "extra == 'pdf-read'", specifier = ">=0.6.0" },
-    { name = "tempest-common", extras = ["redis"], marker = "extra == 'cache'", specifier = ">=0.6.0" },
-    { name = "tempest-common", extras = ["s3"], marker = "extra == 's3'", specifier = ">=0.6.0" },
-    { name = "tempest-common", extras = ["spreadsheet"], marker = "extra == 'spreadsheet'", specifier = ">=0.6.0" },
-    { name = "tempest-common", extras = ["storage-encryption"], marker = "extra == 'storage-encryption'", specifier = ">=0.6.0" },
+    { name = "tempest-common", git = "https://github.com/mauriciobenjamin700/tempest-common?branch=main" },
+    { name = "tempest-common", extras = ["pdf"], marker = "extra == 'pdf'", git = "https://github.com/mauriciobenjamin700/tempest-common?branch=main" },
+    { name = "tempest-common", extras = ["pdf-layout"], marker = "extra == 'pdf-layout'", git = "https://github.com/mauriciobenjamin700/tempest-common?branch=main" },
+    { name = "tempest-common", extras = ["pdf-read"], marker = "extra == 'pdf-read'", git = "https://github.com/mauriciobenjamin700/tempest-common?branch=main" },
+    { name = "tempest-common", extras = ["redis"], marker = "extra == 'cache'", git = "https://github.com/mauriciobenjamin700/tempest-common?branch=main" },
+    { name = "tempest-common", extras = ["s3"], marker = "extra == 's3'", git = "https://github.com/mauriciobenjamin700/tempest-common?branch=main" },
+    { name = "tempest-common", extras = ["spreadsheet"], marker = "extra == 'spreadsheet'", git = "https://github.com/mauriciobenjamin700/tempest-common?branch=main" },
+    { name = "tempest-common", extras = ["storage-encryption"], marker = "extra == 'storage-encryption'", git = "https://github.com/mauriciobenjamin700/tempest-common?branch=main" },
     { name = "tempest-geo", specifier = ">=0.2.0" },
     { name = "tempest-geo", marker = "extra == 'all'", specifier = ">=0.2.0" },
     { name = "tempest-geo", marker = "extra == 'geo'", specifier = ">=0.2.0" },

@@ -425,6 +425,7 @@ class TestVerifyTokenAudience:
 
         def handler(request: httpx.Request) -> httpx.Response:
             captured["url"] = str(request.url)
+            captured["body"] = request.content.decode()
             return httpx.Response(200, json={"aud": "id", "azp": "id"})
 
         client = _client_with_handler(GoogleOAuthClient, handler)
@@ -436,7 +437,8 @@ class TestVerifyTokenAudience:
             await client.aclose()
 
         assert "oauth2.googleapis.com/tokeninfo" in captured["url"]
-        assert "access_token=ya29.x" in captured["url"]
+        assert "ya29.x" not in captured["url"]
+        assert captured["body"] == "access_token=ya29.x"
 
     async def test_google_accepts_when_only_azp_is_ours(self) -> None:
         def handler(request: httpx.Request) -> httpx.Response:

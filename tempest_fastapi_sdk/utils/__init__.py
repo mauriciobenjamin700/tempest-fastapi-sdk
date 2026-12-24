@@ -160,6 +160,7 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.utils.http_client import (
         HTTPRequestFiles as HTTPRequestFiles,
     )
+    from tempest_fastapi_sdk.utils.id_signer import IdTokenSigner as IdTokenSigner
     from tempest_fastapi_sdk.utils.images import (
         DEFAULT_JPEG_QUALITY as DEFAULT_JPEG_QUALITY,
     )
@@ -172,6 +173,7 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.utils.images import (
         strip_image_metadata as strip_image_metadata,
     )
+    from tempest_fastapi_sdk.utils.jwt import DeferredJWTUtils as DeferredJWTUtils
     from tempest_fastapi_sdk.utils.jwt import JWTUtils as JWTUtils
     from tempest_fastapi_sdk.utils.locations import (
         ChoiceBR as ChoiceBR,
@@ -590,6 +592,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "HTTPRequestContent": "tempest_fastapi_sdk.utils.http_client",
     "HTTPRequestData": "tempest_fastapi_sdk.utils.http_client",
     "HTTPRequestFiles": "tempest_fastapi_sdk.utils.http_client",
+    "IdTokenSigner": "tempest_fastapi_sdk.utils.id_signer",
+    "DeferredJWTUtils": "tempest_fastapi_sdk.utils.jwt",
     "JWTUtils": "tempest_fastapi_sdk.utils.jwt",
     "UFEnum": "tempest_fastapi_sdk.utils.locations",
     "ChoiceBR": "tempest_fastapi_sdk.utils.locations",
@@ -833,6 +837,7 @@ __all__: list[str] = [
     "CityNameField",
     "DecimalPercentField",
     "DecimalRatioField",
+    "DeferredJWTUtils",
     "DiskMetrics",
     "DiskMetricsDict",
     "DownloadUtils",
@@ -849,6 +854,7 @@ __all__: list[str] = [
     "HTTPRequestData",
     "HTTPRequestFiles",
     "HexColorField",
+    "IdTokenSigner",
     "ImageMediaTypeEnum",
     "InMemoryThrottleBackend",
     "JWTUtils",

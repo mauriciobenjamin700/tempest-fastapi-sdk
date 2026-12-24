@@ -117,6 +117,23 @@ EXTRACTED_ERRORS: Mapping[str, Mapping[str, str]] = {
             "tempest_fastapi_sdk.exceptions.validation:PasswordTooLongException"
         ),
     },
+    "tempest_common.security.oauth": {
+        "tempest_common.security.oauth.errors:OAuthAudienceUnverifiableError": (
+            "tempest_fastapi_sdk.exceptions.oauth:OAuthAudienceUnverifiableException"
+        ),
+        "tempest_common.security.oauth.errors:OAuthError": (
+            "tempest_fastapi_sdk.exceptions.oauth:OAuthError"
+        ),
+        "tempest_common.security.oauth.errors:OAuthProviderUnavailableError": (
+            "tempest_fastapi_sdk.exceptions.oauth:OAuthProviderUnavailableException"
+        ),
+        "tempest_common.security.oauth.errors:OAuthTokenAudienceMismatchError": (
+            "tempest_fastapi_sdk.exceptions.oauth:OAuthTokenAudienceMismatchException"
+        ),
+        "tempest_common.security.oauth.errors:OAuthTokenRejectedError": (
+            "tempest_fastapi_sdk.exceptions.oauth:OAuthTokenRejectedException"
+        ),
+    },
     "tempest_common.spreadsheet": {
         "tempest_common.spreadsheet.errors:GoogleSheetAccessError": (
             "tempest_fastapi_sdk.exceptions.spreadsheet:GoogleSheetAccessError"

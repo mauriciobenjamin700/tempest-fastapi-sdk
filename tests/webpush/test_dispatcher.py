@@ -10,7 +10,8 @@ import pytest
 
 pywebpush = pytest.importorskip("pywebpush")
 
-from tempest_fastapi_sdk.webpush import dispatcher as dispatcher_module  # noqa: E402
+from tempest_common.webpush import dispatcher as dispatcher_module  # noqa: E402
+
 from tempest_fastapi_sdk.webpush.dispatcher import (  # noqa: E402
     WebPushDispatcher,
     WebPushError,

@@ -77,6 +77,9 @@ from tempest_fastapi_sdk.exceptions import (
     InvalidSignedURLException,
     InvalidTokenException,
     NotFoundException,
+    OAuthAudienceUnverifiableException,
+    OAuthTokenAudienceMismatchException,
+    OAuthTokenRejectedException,
     OrderByNotAllowedException,
     PasswordTooLongException,
     StorageException,
@@ -95,6 +98,10 @@ from tempest_fastapi_sdk.exceptions._common_errors import (
     register_common_error_classes,
 )
 from tempest_fastapi_sdk.exceptions.base import AppException
+from tempest_fastapi_sdk.exceptions.oauth import (
+    OAuthError,
+    OAuthProviderUnavailableException,
+)
 from tempest_fastapi_sdk.exceptions.pdf import (
     AssetRefused,
     PdfDecryptError,
@@ -145,6 +152,23 @@ PINNED_SPECIFIC: dict[type[HTTPException], tuple[int, str, type[HTTPException]]]
     StorageIntegrityException: (500, "STORAGE_INTEGRITY_ERROR", AppException),
     IntegrationDisabledException: (503, "INTEGRATION_DISABLED", AppException),
     TusInvalidHeaderException: (400, "TUS_HEADER_INVALID", AppException),
+    OAuthError: (502, "OAUTH_ERROR", AppException),
+    OAuthProviderUnavailableException: (
+        502,
+        "OAUTH_PROVIDER_UNAVAILABLE",
+        OAuthError,
+    ),
+    OAuthTokenRejectedException: (401, "OAUTH_TOKEN_REJECTED", UnauthorizedException),
+    OAuthTokenAudienceMismatchException: (
+        401,
+        "OAUTH_TOKEN_AUDIENCE_MISMATCH",
+        UnauthorizedException,
+    ),
+    OAuthAudienceUnverifiableException: (
+        501,
+        "OAUTH_AUDIENCE_UNVERIFIABLE",
+        AppException,
+    ),
     AssetRefused: (422, "PDF_ASSET_REFUSED", ValidationException),
     TemplateNotFound: (404, "PDF_TEMPLATE_NOT_FOUND", NotFoundException),
     PdfDecryptError: (400, "PDF_DECRYPT_FAILED", ValidationException),

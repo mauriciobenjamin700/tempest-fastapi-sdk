@@ -7,7 +7,7 @@ import pytest
 
 from tempest_fastapi_sdk.webpush import WebPushActionSchema, WebPushPayloadSchema
 
-SCHEMAS_LOGGER: str = "tempest_fastapi_sdk.webpush.schemas"
+SCHEMAS_LOGGER: str = "tempest_common.webpush.schemas"
 """Logger the click-destination conflict warning is written to."""
 
 REACT_PUSH_PAYLOAD_KEYS: frozenset[str] = frozenset(
