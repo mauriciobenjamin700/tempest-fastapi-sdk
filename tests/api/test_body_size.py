@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 
+import pytest
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from httpx import ASGITransport, AsyncClient
+from httpx import ASGITransport, AsyncClient, Response
 from starlette.requests import ClientDisconnect
+from starlette.types import Send
 
 from tempest_fastapi_sdk.api import BodySizeLimitMiddleware
 
@@ -152,3 +154,145 @@ class TestStreamingRejection:
 
         assert response.status_code == 200
         assert response.json() == {"read": "nothing"}
+
+
+def _capped_app(
+    overrides: dict[str, int],
+    *,
+    max_bytes: int = 100,
+    exclude: tuple[str, ...] = (),
+) -> FastAPI:
+    """Build an app that answers how many bytes it read on any path.
+
+    Args:
+        overrides (dict[str, int]): Prefix to cap.
+        max_bytes (int): The default cap.
+        exclude (tuple[str, ...]): Prefixes without a cap.
+
+    Returns:
+        FastAPI: The app.
+    """
+    app = FastAPI()
+    app.add_middleware(
+        BodySizeLimitMiddleware,
+        max_bytes=max_bytes,
+        overrides=overrides,
+        exclude_paths=exclude,
+    )
+
+    @app.post("/{path:path}")
+    async def read(path: str, request: Request) -> int:
+        return len(await request.body())
+
+    return app
+
+
+async def _post(
+    app: FastAPI, path: str, size: int, *, chunked: bool = False
+) -> Response:
+    """Send ``size`` bytes.
+
+    Args:
+        app (FastAPI): The app.
+        path (str): Where to.
+        size (int): Body length.
+        chunked (bool): Leave ``Content-Length`` out.
+
+    Returns:
+        Response: The answer.
+    """
+
+    async def _chunks() -> AsyncIterator[bytes]:
+        yield b"x" * size
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://t"
+    ) as client:
+        return await client.post(path, content=_chunks() if chunked else b"x" * size)
+
+
+class TestOverrides:
+    """A route gets its own ceiling instead of losing the ceiling (#1221)."""
+
+    @pytest.mark.parametrize("chunked", [False, True])
+    async def test_accepts_up_to_its_own_cap_and_refuses_above(
+        self, chunked: bool
+    ) -> None:
+        app = _capped_app({"/uploads": 500})
+        accepted = await _post(app, "/uploads/a", 500, chunked=chunked)
+        assert (accepted.status_code, accepted.json()) == (200, 500)
+        refused = await _post(app, "/uploads/a", 501, chunked=chunked)
+        assert refused.status_code == 413
+        assert refused.json()["details"] == {"max_bytes": 500}
+        elsewhere = await _post(app, "/other", 101, chunked=chunked)
+        assert elsewhere.status_code == 413
+        assert elsewhere.json()["details"] == {"max_bytes": 100}
+
+    async def test_an_override_can_be_lower_than_the_default(self) -> None:
+        app = _capped_app({"/webhooks": 10})
+        assert (await _post(app, "/webhooks/x", 11)).status_code == 413
+
+    @pytest.mark.parametrize("reverse", [False, True])
+    async def test_the_longest_prefix_wins_in_any_order(self, reverse: bool) -> None:
+        pairs = [("/api", 200), ("/api/uploads", 500)]
+        app = _capped_app(dict(reversed(pairs) if reverse else pairs))
+        assert (await _post(app, "/api/uploads/a", 400)).status_code == 200
+        assert (await _post(app, "/api/items", 400)).status_code == 413
+
+    async def test_zero_lifts_the_cap_of_a_prefix(self) -> None:
+        app = _capped_app({"/free": 0})
+        assert (await _post(app, "/free/a", 5_000)).status_code == 200
+
+    async def test_overrides_apply_with_the_default_cap_off(self) -> None:
+        app = _capped_app({"/uploads": 500}, max_bytes=0)
+        assert (await _post(app, "/other", 5_000)).status_code == 200
+        assert (await _post(app, "/uploads/a", 501)).status_code == 413
+
+    async def test_an_excluded_path_ignores_its_override(self) -> None:
+        app = _capped_app({"/uploads": 500}, exclude=("/uploads/raw",))
+        assert (await _post(app, "/uploads/raw", 5_000)).status_code == 200
+
+
+class TestRefusalText:
+    async def test_message_and_code_are_public_arguments(self) -> None:
+        app = FastAPI()
+        app.add_middleware(
+            BodySizeLimitMiddleware,
+            max_bytes=10,
+            error_message="Arquivo grande demais.",
+            error_code="UPLOAD_TOO_LARGE",
+        )
+        response = await _post(app, "/x", 11)
+        assert response.status_code == 413
+        assert response.json() == {
+            "detail": "Arquivo grande demais.",
+            "code": "UPLOAD_TOO_LARGE",
+            "details": {"max_bytes": 10},
+        }
+
+    async def test_a_subclass_replacing_reject_keeps_working(self) -> None:
+        """Services translated the message this way before ``error_message``."""
+
+        class Translated(BodySizeLimitMiddleware):
+            """Answers the ``413`` in Portuguese."""
+
+            async def _reject(self, send: Send) -> None:  # type: ignore[override]
+                """Answer the ``413``.
+
+                Args:
+                    send (Send): The ASGI send callable.
+                """
+                response = JSONResponse({"detail": "Grande demais."}, status_code=413)
+                await response({"type": "http"}, self._noop_receive, send)
+
+        app = FastAPI()
+        app.add_middleware(Translated, max_bytes=10)
+
+        @app.post("/x")
+        async def read(request: Request) -> int:
+            return len(await request.body())
+
+        for chunked in (False, True):
+            response = await _post(app, "/x", 11, chunked=chunked)
+            assert response.status_code == 413
+            assert response.json() == {"detail": "Grande demais."}

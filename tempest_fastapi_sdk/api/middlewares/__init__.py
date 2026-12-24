@@ -103,6 +103,12 @@ from tempest_fastapi_sdk.api.middlewares.principal_attributes import (
 from tempest_fastapi_sdk.api.middlewares.principal_attributes import (
     principal_attributes as principal_attributes,
 )
+from tempest_fastapi_sdk.api.middlewares.private_response import (
+    PrivateResponseMiddleware as PrivateResponseMiddleware,
+)
+from tempest_fastapi_sdk.api.middlewares.private_response import (
+    mark_private_response as mark_private_response,
+)
 from tempest_fastapi_sdk.api.middlewares.public_scheme import (
     PublicSchemeMiddleware as PublicSchemeMiddleware,
 )
@@ -230,6 +236,7 @@ __all__: list[str] = [
     "MemoryRateLimitStore",
     "MemoryResponseCacheStore",
     "PlanRateLimitPolicy",
+    "PrivateResponseMiddleware",
     "PublicSchemeMiddleware",
     "QuotaResult",
     "QuotaStore",
@@ -261,6 +268,7 @@ __all__: list[str] = [
     "key_by_jwt_subject",
     "key_by_plan_principal",
     "make_csrf_token_dependency",
+    "mark_private_response",
     "plan_by_header",
     "plan_by_jwt_claim",
     "principal_attributes",

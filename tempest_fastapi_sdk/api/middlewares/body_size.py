@@ -10,6 +10,7 @@ or if the streamed body grows past it.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Final
 
 from fastapi.responses import JSONResponse
@@ -40,9 +41,15 @@ class BodySizeLimitMiddleware:
        the middleware tracks bytes seen in the ``http.request``
        messages and aborts once the cap is crossed.
 
-    Excluded paths bypass the check entirely (typical use: an
-    upload endpoint that intentionally accepts larger bodies and
-    enforces its own per-route limit).
+    A route that needs another ceiling gets it through ``overrides``: the
+    upload endpoint accepts up to its own cap and is still refused above
+    it. ``exclude_paths`` is the stronger tool — an excluded path has **no**
+    ceiling here, so it fits only a route that enforces its own limit.
+
+    Attributes:
+        app (ASGIApp): The wrapped ASGI app.
+        max_bytes (int): The cap of a path no override matches.
+        exclude_paths (tuple[str, ...]): Path prefixes without a cap.
     """
 
     def __init__(
@@ -51,6 +58,9 @@ class BodySizeLimitMiddleware:
         *,
         max_bytes: int,
         exclude_paths: tuple[str, ...] = (),
+        overrides: Mapping[str, int] | None = None,
+        error_message: str = "Request body too large.",
+        error_code: str = "REQUEST_BODY_TOO_LARGE",
     ) -> None:
         """Initialize.
 
@@ -59,35 +69,92 @@ class BodySizeLimitMiddleware:
             max_bytes (int): Hard cap on the request body in bytes.
                 ``0`` disables the check (do not ship to production).
             exclude_paths (tuple[str, ...]): Path prefixes that
-                bypass the limit. Match is ``startswith`` so the
-                more specific the better.
+                bypass the limit, an ``overrides`` entry included. Match
+                is ``startswith`` so the more specific the better.
+            overrides (Mapping[str, int] | None): Path prefix to the cap,
+                in bytes, that replaces ``max_bytes`` beneath it. The
+                longest matching prefix wins, so ``{"/api": 1_000,
+                "/api/uploads": 5_000}`` gives ``/api/uploads/avatar``
+                5000. ``0`` lifts the cap for that prefix, as it does in
+                ``max_bytes``; with ``max_bytes=0``, only the overrides
+                are enforced. Match is ``startswith``, like
+                ``exclude_paths``.
+            error_message (str): ``detail`` of the ``413`` envelope. Prose
+                for humans — clients branch on ``code``.
+            error_code (str): ``code`` of the ``413`` envelope, the stable
+                identifier a client branches on.
         """
         self.app: ASGIApp = app
         self.max_bytes: int = max_bytes
         self.exclude_paths: tuple[str, ...] = exclude_paths
+        self._overrides: tuple[tuple[str, int], ...] = tuple(
+            sorted(
+                (overrides or {}).items(),
+                key=lambda item: len(item[0]),
+                reverse=True,
+            )
+        )
+        self._error_message: str = error_message
+        self._error_code: str = error_code
 
     def _is_excluded(self, path: str) -> bool:
         """Return ``True`` when ``path`` matches one of the exclusions."""
         return any(path.startswith(prefix) for prefix in self.exclude_paths)
 
-    async def _reject(self, send: Send) -> None:
+    def _limit_for(self, path: str) -> int:
+        """Return the cap that applies to a path.
+
+        Args:
+            path (str): The request path.
+
+        Returns:
+            int: The cap of the longest matching override, or
+            ``max_bytes``. Zero or less means no cap.
+        """
+        for prefix, limit in self._overrides:
+            if path.startswith(prefix):
+                return limit
+        return self.max_bytes
+
+    async def _reject(self, send: Send, max_bytes: int | None = None) -> None:
         """Emit a 413 ``Payload Too Large`` response.
 
-        The body is ``{"detail": "Request body too large.", "code":
-        "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": <max_bytes>}}``.
+        The body is ``{"detail": <error_message>, "code": <error_code>,
+        "details": {"max_bytes": <the cap that refused the request>}}``.
+
+        Called with ``send`` alone when the cap is ``max_bytes``: services
+        replaced this method to translate the message before
+        ``error_message`` existed, and their ``_reject(self, send)`` keeps
+        working until they turn ``overrides`` on.
 
         Args:
             send (Send): The ASGI send callable.
+            max_bytes (int | None): The override that refused the request;
+                ``None`` for the default cap.
         """
         response = JSONResponse(
             status_code=413,
             content={
-                "detail": "Request body too large.",
-                "code": "REQUEST_BODY_TOO_LARGE",
-                "details": {"max_bytes": self.max_bytes},
+                "detail": self._error_message,
+                "code": self._error_code,
+                "details": {
+                    "max_bytes": self.max_bytes if max_bytes is None else max_bytes
+                },
             },
         )
         await response({"type": "http"}, self._noop_receive, send)
+
+    async def _refuse(self, send: Send, limit: int) -> None:
+        """Answer the 413 for the cap that was crossed.
+
+        Args:
+            send (Send): The ASGI send callable.
+            limit (int): The cap that applied to the request.
+        """
+        if limit == self.max_bytes:
+            await self._reject(send)
+        else:
+            await self._reject(send, limit)
 
     @staticmethod
     async def _noop_receive() -> Message:
@@ -143,12 +210,13 @@ class BodySizeLimitMiddleware:
             receive (Receive): The upstream receive callable.
             send (Send): The upstream send callable.
         """
-        if scope["type"] != "http" or self.max_bytes <= 0:
+        if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
 
         path: str = scope.get("path", "")
-        if self._is_excluded(path):
+        limit: int = self._limit_for(path)
+        if limit <= 0 or self._is_excluded(path):
             await self.app(scope, receive, send)
             return
 
@@ -158,8 +226,8 @@ class BodySizeLimitMiddleware:
                     declared = int(value.decode("latin-1"))
                 except ValueError:
                     declared = 0
-                if declared > self.max_bytes:
-                    await self._reject(send)
+                if declared > limit:
+                    await self._refuse(send, limit)
                     return
                 break
 
@@ -174,11 +242,11 @@ class BodySizeLimitMiddleware:
                 return message
             body = message.get("body", b"")
             seen += len(body)
-            if seen > self.max_bytes and not answered:
+            if seen > limit and not answered:
                 if not response_started:
                     answered = True
                     scope[_BODY_REJECTED_SCOPE_KEY] = True
-                    await self._reject(send)
+                    await self._refuse(send, limit)
                 return {"type": "http.disconnect"}
             return message
 

@@ -52,15 +52,9 @@ from tempest_common.storage.local_client import (
     bound_purpose as bound_purpose,
 )
 
-from tempest_fastapi_sdk.exceptions._common_errors import (
-    register_common_error_classes,
-)
-
 if TYPE_CHECKING:
     from starlette.requests import Request
     from starlette.responses import StreamingResponse
-
-register_common_error_classes()
 
 
 class LocalObjectStorageClient(CommonLocalObjectStorageClient):
