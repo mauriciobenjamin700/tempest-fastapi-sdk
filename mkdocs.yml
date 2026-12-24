@@ -337,6 +337,7 @@ plugins:
               - Transactions (commit and savepoint): recipes/transactions.md
               - "Transcription pipeline (audio → summary)": recipes/transcription-pipeline.md
               - Typed CSS (stylesheet and tokens): recipes/ui-css.md
+              - Typed SSE events: recipes/sse-events.md
               - Typing (static + runtime): recipes/typing.md
               - UI layer (pages and components): recipes/ui.md
               - Unified file store: recipes/file-store.md
@@ -774,6 +775,7 @@ nav:
       - "Escolhendo o modelo": recipes/models.md
       - "Estorno de Pix (idempotente)": recipes/pix-refund.md
       - "Event sourcing (event store)": recipes/event-sourcing.md
+      - "Eventos SSE com payload tipado": recipes/sse-events.md
       - "Exemplos completos":
           - "Exemplo integrado (admin completo)": admin-showcase.md
           - "Exemplo integrado (checkout Pix)": integrated.md

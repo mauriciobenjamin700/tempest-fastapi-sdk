@@ -6782,3 +6782,13 @@ benchmark. O rate limit (`RateLimitMiddleware`, `make_rate_limit_dependency`,
 mascarado por `loggable_target`. Testes: `tests/api/test_honeypot_private_ip.py`,
 `tests/api/test_rate_limit_private_ip.py`. Receita:
 `docs/recipes/http/client-ip.md`, medida com dois `nginx:alpine` em sequência.
+## Catálogo de eventos SSE e rotas admin de envio (#1249)
+
+`sse/catalog.py`: `SSEEventCatalog` (mapa evento → schema, genérico no tipo da
+chave) com `publish`, `broadcast`, `union()` (união discriminada gerada, usada
+como corpo) e `asyncapi()` (documento AsyncAPI 3.0 com
+`x-tempest-perspective: server`, o primeiro que o SDK **escreve**: o pacote
+`asyncapi/` só lê, para gerar cliente de WebSocket). `sse/admin_router.py`:
+`make_sse_admin_router`, com `admin_dependency` obrigatório e `user_id` `UserId`
+(`UUID` ou `int`). Testes:
+`tests/sse/test_catalog.py`. Receita: `docs/recipes/sse-events.md`.
