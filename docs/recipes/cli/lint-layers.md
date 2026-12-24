@@ -209,6 +209,80 @@ src/db/repositories/orders/order.py:1: REPO002 (warning) imports `CustomerReposi
     `auth,queue,tasks,ssr` e com `admin,email,s3,cache,tasks-redis`; o
     `tests/cli/test_layer_lint.py` fixa os três).
 
+## Camada contornada (aviso)
+
+Código que funciona e ainda assim dá a volta na arquitetura:
+
+| Código | Onde | O que acusa |
+| --- | --- | --- |
+| `LAY004` | `routers/`, `controllers/`, `services/` | import que pula camada: router ou controller importando `repositories` (ou um `*Repository` re-exportado por `src.db`), e service importando `controllers` ou `api`. Importar um model para anotar tipo passa, e os providers de `api/dependencies/` ficam de fora: compor as camadas é o trabalho deles. Um `controllers/` só é camada na raiz do código ou ao lado de outra camada, então `src/hardware/controllers/` passa |
+| `REPO003` | todo o código | resultado de `await <repository>.get(...)` ou `get_by_id(...)` testado contra `None` (`is None`, `not row`, `if row`). Os dois levantam exceção quando não há linha, então o ramo nunca roda. `get_or_none` passa, e também o repository que redefine o método para devolver `None` ou que não herda do SDK |
+| `REPO004` | todo o código | paginação escrita à mão: `.offset(...)` numa query, ou o envelope com `total`, `page` ou `page_size`, e `pages` calculado. Passam a contagem copiada (`pages=page.pages`), a resposta de outra API (`total=data["total"]`) e a lista ordenada em memória (`total=len(ranked)`) |
+
+A `REPO003` e a `REPO004` só valem num projeto que importa um `*Repository` do
+SDK: elas descrevem o que o `BaseRepository` faz. Este service cai nas duas:
+
+```python
+# src/services/orders/order.py
+from uuid import UUID
+
+from sqlalchemy import select
+from tempest_fastapi_sdk import BaseRepository, BaseService
+
+from src.db.models import OrderModel
+from src.schemas import OrderResponseSchema
+
+
+class OrderService(
+    BaseService[BaseRepository[OrderModel, OrderResponseSchema], OrderResponseSchema]
+):
+    """Orders of a customer."""
+
+    async def status_of(self, order_id: UUID) -> str | None:
+        """Return the status of an order.
+
+        Args:
+            order_id (UUID): The order.
+
+        Returns:
+            str | None: The status, or ``None`` when there is no such order.
+        """
+        order = await self.repository.get_by_id(order_id)
+        if order is None:
+            return None
+        return order.status
+
+    async def second_page(self) -> list[OrderModel]:
+        """Return the orders from 21 to 40.
+
+        Returns:
+            list[OrderModel]: The rows.
+        """
+        rows = await self.repository.session.scalars(
+            select(OrderModel).offset(20).limit(20)
+        )
+        return list(rows)
+```
+
+Com um controller que importa `OrderRepository` e um teste com
+`patch("src.core.app.config")` (a `TST005`, [mais abaixo](#a-forma-da-suite-aviso)),
+a saída real é esta, com exit code `0`:
+
+```text
+src/controllers/orders/order.py:4: LAY004 (warning) imports `OrderRepository` from repositories/ into controllers/; ask a service for it.
+src/services/orders/order.py:26: REPO003 (warning) `OrderService.status_of` tests the result of `get_by_id(...)` for None, but `get_by_id` raises when there is no row, so this branch never runs; use `get_or_none(...)`, or drop the branch.
+src/services/orders/order.py:37: REPO004 (warning) `OrderService.second_page` pages a query with `.offset(...)`; let `BaseRepository.paginate` (or `cursor_paginate`) build the page.
+tests/test_orders.py:12: TST005 (warning) patching `src.core.app.config` without a substitute puts a MagicMock there, which answers any attribute, so the test keeps passing after the field is gone; pass the object to use (`SimpleNamespace(...)`, a settings copy), or `autospec=True`.
+4 layer finding(s): 0 error(s), 4 warning(s).
+```
+
+!!! tip "Quando o `get` é seu, ou o `offset` não é página"
+    O repository é reconhecido pelo **nome** (`repository`, `order_repository`,
+    `user_repo`). Um `get` do projeto que devolve `None` de propósito, um
+    `.offset(...)` que pega a mediana, ou a página de uma lista ranqueada em
+    memória entra no [arquivo de exceções](#aviso-erro-e-excecao-declarada), com o
+    motivo.
+
 ## O que service e controller recebem (aviso)
 
 | Código | Onde | O que acusa |
@@ -484,10 +558,83 @@ A forma certa — `TempestAPIRouter`, `@raises` abaixo do decorator e um
 `EndpointDoc` em `api/docs/<router>.py` — está em
 [Padrão de serviço](../../service-standard.md#erros-da-rota-tempestapirouter-raises).
 
+## O que a resposta de erro conta (aviso)
+
+O texto de uma exceção foi escrito para o log. O de um erro do SQLAlchemy traz o
+SQL e os parâmetros — e-mail, CPF, chave PIX — e, num `detail`, vai para o cliente:
+
+| Código | O que acusa |
+| --- | --- |
+| `SEC001` | `HTTPException(...)` do FastAPI ou do Starlette construída no projeto, com ou sem `raise`, por atributo ou alias. Ela responde sem `code` estável. Subclasse passa, e exception handler (`@app.exception_handler` ou a assinatura `(request, exc)`) fica de fora |
+| `SEC002` | `except` de erro de banco (`SQLAlchemyError`, `IntegrityError` e os outros de `sqlalchemy.exc`) que responde com `str(exc)`, `f"{exc}"`, `"%s" % exc`, `"{}".format(exc)`, `exc.args` ou `exc.orig` |
+| `SEC003` | o mesmo com qualquer outra exceção. A do SDK, ou a que desce de uma dele no projeto, passa: o texto dela já foi escrito para o cliente |
+
+A resposta é o que chega ao cliente: a mensagem posicional, `detail=`, `message=`
+ou `details=` de uma exceção que descende de `AppException` ou `HTTPException`, o
+conteúdo de um `JSONResponse(...)` devolvido e a chave `"detail"` de um `return`:
+
+```python
+# src/services/orders/checkout.py
+from uuid import UUID
+
+from fastapi import HTTPException
+from sqlalchemy.exc import SQLAlchemyError
+from tempest_fastapi_sdk import AppException, BaseRepository, BaseService
+
+from src.clients import GatewayClient, GatewayError
+from src.db.models import OrderModel
+from src.schemas import OrderResponseSchema
+
+
+class CheckoutService(
+    BaseService[BaseRepository[OrderModel, OrderResponseSchema], OrderResponseSchema]
+):
+    """Charges an order."""
+
+    async def charge(self, order_id: UUID, gateway: GatewayClient) -> None:
+        """Charge an order and record it.
+
+        Args:
+            order_id (UUID): The order.
+            gateway (GatewayClient): The payment gateway.
+
+        Raises:
+            HTTPException: When the gateway refuses.
+            AppException: When the order cannot be recorded.
+        """
+        order = await self.repository.get_by_id(order_id)
+        try:
+            await gateway.charge(order_id)
+        except GatewayError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        order.status = "paid"
+        try:
+            await self.repository.session.commit()
+        except SQLAlchemyError as exc:
+            raise AppException(message=f"Could not charge: {exc}") from exc
+```
+
+```text
+src/services/orders/checkout.py:33: SEC001 (warning) builds a raw `HTTPException`, which answers without a stable `code`; raise a named `AppException` subclass.
+src/services/orders/checkout.py:33: SEC003 (warning) puts the text of a caught exception in the response; log it, and answer with a message written for the client.
+src/services/orders/checkout.py:38: SEC002 (warning) puts the text of a database error in the response, with the SQL and its parameters; log it, and answer with a message written for the client.
+3 layer finding(s): 0 error(s), 3 warning(s).
+```
+
+A saída é uma exceção com nome e mensagem fixa (`GatewayRefusedException`); o
+`from exc` que já está ali leva a original para o traceback.
+
+!!! note "O que não chega ao cliente passa"
+    Exceção interna (`class WorkerError(Exception)`), argumento que o `__init__` da
+    exceção só manda para o log e `str(exc)` usado como chave
+    (`MESSAGES.get(str(exc), "...")`) não são acusados. Uma exceção do domínio
+    cujo texto você escreveu para o cliente é: declare-a no
+    [arquivo de exceções](#aviso-erro-e-excecao-declarada).
+
 ## A forma da suíte (aviso)
 
-As quatro regras `TST` leem os arquivos que o pytest coleta no `tests/` do
-projeto (`test_*.py` e `*_test.py`):
+As regras `TST` leem os arquivos que o pytest coleta no `tests/` do projeto
+(`test_*.py` e `*_test.py`); a `TST005` lê também `conftest.py` e helpers:
 
 | Código | O que acusa |
 | --- | --- |
@@ -495,8 +642,9 @@ projeto (`test_*.py` e `*_test.py`):
 | `TST002` | teste que não confere nada: sem `assert`, sem `with pytest.raises` / `warns` / `deprecated_call`, sem chamada `assert*` (`mock.assert_awaited_once()`) |
 | `TST003` | `pytest.raises(Exception)` ou `BaseException`, sozinho ou em tupla — qualquer bug passa |
 | `TST004` | `parametrize` cujo id leva um valor sorteado no import |
+| `TST005` | `patch("src.x.config")` (ou `settings`, ou `patch.object(modulo, "config")`) sem dizer o que entra no lugar. O `MagicMock` responde a qualquer atributo, e o teste segue verde depois que o campo sai das settings. Um substituto, `new=`, `spec=` ou `autospec=` passa |
 
-Este arquivo tem as quatro (saída real):
+Este arquivo tem as quatro primeiras (saída real):
 
 ```python
 # tests/test_orders.py

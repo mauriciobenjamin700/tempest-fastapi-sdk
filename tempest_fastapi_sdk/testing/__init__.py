@@ -19,6 +19,12 @@ from tempest_fastapi_sdk.testing.admin import admin_login as admin_login
 from tempest_fastapi_sdk.testing.admin import (
     admin_login_sync as admin_login_sync,
 )
+from tempest_fastapi_sdk.testing.api_docs import (
+    assert_documented_routes as assert_documented_routes,
+)
+from tempest_fastapi_sdk.testing.api_docs import (
+    assert_endpoint_docs as assert_endpoint_docs,
+)
 from tempest_fastapi_sdk.testing.database import (
     create_test_engine as create_test_engine,
 )
@@ -74,10 +80,16 @@ from tempest_fastapi_sdk.testing.privacy import (
     assert_subject_graph_valid as assert_subject_graph_valid,
 )
 from tempest_fastapi_sdk.testing.schemas import (
+    SchemaExampleFinding as SchemaExampleFinding,
+)
+from tempest_fastapi_sdk.testing.schemas import (
     SchemaMetadataFinding as SchemaMetadataFinding,
 )
 from tempest_fastapi_sdk.testing.schemas import (
     assert_schema_metadata as assert_schema_metadata,
+)
+from tempest_fastapi_sdk.testing.schemas import (
+    schema_example_findings as schema_example_findings,
 )
 from tempest_fastapi_sdk.testing.schemas import (
     schema_metadata_findings as schema_metadata_findings,
@@ -91,12 +103,15 @@ __all__: list[str] = [
     "FakeZapClient",
     "FormResponse",
     "ModelFactory",
+    "SchemaExampleFinding",
     "SchemaMetadataFinding",
     "SyncFormClient",
     "ZapSentText",
     "admin_csrf_token",
     "admin_login",
     "admin_login_sync",
+    "assert_documented_routes",
+    "assert_endpoint_docs",
     "assert_migration_graph",
     "assert_schema_metadata",
     "assert_subject_graph_valid",
@@ -108,6 +123,7 @@ __all__: list[str] = [
     "make_test_session",
     "make_zap_inbound",
     "make_zap_status",
+    "schema_example_findings",
     "schema_metadata_findings",
     "seq",
     "sign_zap_webhook",

@@ -8,6 +8,10 @@ only exist once Pydantic built the model. It imports the schemas package
 prints one line per field. The same check runs inside the suite as
 :func:`tempest_fastapi_sdk.testing.assert_schema_metadata`, which is how
 the project ``tempest new`` writes enforces it on every ``tempest check``.
+
+It also validates each example against its field
+(:func:`tempest_fastapi_sdk.testing.schema_example_findings`) and prints the
+refused ones as ``SCH001 (warning)``, which never changes the exit code.
 """
 
 from __future__ import annotations
@@ -45,6 +49,8 @@ def run_lint_schemas(
 ) -> int:
     """Import the schemas package and print its undocumented fields.
 
+    An example that its field refuses is printed too, as a warning.
+
     Args:
         module (str | None): Dotted name of the package to check.
             ``None`` picks :func:`default_schemas_module`.
@@ -54,10 +60,13 @@ def run_lint_schemas(
             standard output.
 
     Returns:
-        int: ``0`` when every field is documented, ``1`` when one is not,
-        ``2`` when the package does not import.
+        int: ``0`` when every field is documented (warnings or not), ``1``
+        when one is not, ``2`` when the package does not import.
     """
-    from tempest_fastapi_sdk.testing.schemas import schema_metadata_findings
+    from tempest_fastapi_sdk.testing.schemas import (
+        schema_example_findings,
+        schema_metadata_findings,
+    )
 
     output = stream or sys.stdout
     project = Path(root).resolve()
@@ -70,6 +79,11 @@ def run_lint_schemas(
         return 2
     finally:
         sys.path.remove(str(project))
+    warnings = schema_example_findings(target)
+    for warning in warnings:
+        output.write(warning.render() + "\n")
+    if warnings:
+        output.write(f"{len(warnings)} example(s) refused by their field (warning).\n")
     findings = schema_metadata_findings(target)
     for finding in findings:
         output.write(finding.render() + "\n")

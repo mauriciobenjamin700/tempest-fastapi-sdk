@@ -706,7 +706,10 @@ fails the gate. The suite runs the same checks too, in
 | `LAY001` | warning | a second class or a module-level function in `controllers/`, `repositories/` or `models/` |
 | `LAY002` | warning | a module at the root of a layer, outside a context package |
 | `LAY003` | warning | a layer module named after its layer (`checkout_service.py`) |
+| `LAY004` | warning | a router or controller importing `repositories`, or a service importing `controllers` / `api` |
 | `REPO002` | warning | a repository importing another repository |
+| `REPO003` | warning | the result of `get` / `get_by_id`, which raise on a miss, tested against `None` |
+| `REPO004` | warning | `.offset(...)` or a computed `pages` instead of `BaseRepository.paginate` |
 | `DI001` | warning | `AsyncSession` in a service or controller `__init__` |
 | `DI002` | warning | a service taking a `*Service`, or a controller taking a `*Controller` |
 | `DI003` | warning | a `from_session` anywhere |
@@ -720,10 +723,14 @@ fails the gate. The suite runs the same checks too, in
 | `RTR004` | warning | a `/api` prefix outside `build_api_router` |
 | `RTR005` | warning | a `fastapi.APIRouter` in a routers module outside `build_api_router` |
 | `RTR006` | warning | `summary=` / `description=` in a route decorator |
+| `SEC001` | warning | a raw `HTTPException(...)` outside an exception handler |
+| `SEC002` | warning | the text of a database error in the response (`detail=str(exc)`) |
+| `SEC003` | warning | the text of any other caught exception in the response |
 | `TST001` | warning | a test docstring without `Cenário:` and `Esperado:` |
 | `TST002` | warning | a test that checks nothing |
 | `TST003` | warning | `pytest.raises(Exception)` |
 | `TST004` | warning | a `parametrize` id holding a value drawn at import |
+| `TST005` | warning | `patch("src.x.config")` with nothing to put in its place |
 
 Migrate a rule at a time with `tempest lint-layers --rule <CODE>`.
 
