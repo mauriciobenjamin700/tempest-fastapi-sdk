@@ -180,7 +180,9 @@ async def test_cancelling_while_the_price_changes(db: AsyncDatabaseManager) -> N
         async with db.get_session_context() as session:
             return await service_for(session).release("o1")
 
-    assert await asyncio.gather(reprice(), cancel()) == [True, True]
+    released, cancelled = await asyncio.gather(reprice(), cancel())
+
+    assert (released, cancelled) == (True, True)
     assert (await spent(db), await live_redemptions(db)) == (0, 0)
 
 
