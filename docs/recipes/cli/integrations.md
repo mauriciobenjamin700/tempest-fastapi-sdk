@@ -119,6 +119,7 @@ de um sistema de terceiros:
 tempest openapi-client https://api.terceiro.com/openapi.json --name terceiro
 tempest openapi-client ./vendor/spec.yaml --name terceiro --force
 tempest openapi-client <spec> -H "Authorization: Bearer $TOKEN" --schemas-only
+tempest openapi-client <spec> --name terceiro --runtime common   # sem o SDK
 ```
 
 Escreve `<src|app>/integrations/<name>/` com `schemas.py` (uma classe por

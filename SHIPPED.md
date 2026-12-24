@@ -2603,6 +2603,12 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `# openapi: unsupported` comment above the affected field/method/
   parameter (v0.212.0) — never a silent wrong schema. YAML needs
   `[openapi]` (pyyaml); JSON needs nothing.
+  **Runtime target (#1235):** `--runtime common` (`ClientRuntimeEnum`, also on
+  `tempest asyncapi-client`) makes the generated package import `HTTPClient`,
+  `form_encode`, `BaseSchema` and the base enums from `tempest-common` instead
+  of the SDK, for a package that must not depend on it. The table of modules is
+  `openapi/runtime.py`; `tests/openapi/test_runtime_target.py` compares both
+  runtimes over the vendored provider specs.
   **Hostile text + wrong names (v0.211.0):** the spec's own prose used to
   break the generated package — text was interpolated **raw** into a
   double-quoted literal behind a guard (`"'" in repr(value)`) that matches

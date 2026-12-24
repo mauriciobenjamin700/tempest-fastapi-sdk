@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 
 from tempest_fastapi_sdk.openapi.ir import ClientIR, OperationIR, ParameterIR
+from tempest_fastapi_sdk.openapi.runtime import RUNTIME_MODULES, ClientRuntimeEnum
 from tempest_fastapi_sdk.openapi.source import (
     MAX_LINE as _MAX_LINE,
 )
@@ -474,7 +475,7 @@ def _annotation_text(client: ClientIR) -> str:
     return "\n".join(parts)
 
 
-def _import_block(client: ClientIR) -> list[str]:
+def _import_block(client: ClientIR, runtime: ClientRuntimeEnum) -> list[str]:
     """Render the generated module's isort-clean import block.
 
     Two things make this more than a fixed header. A path parameter typed
@@ -498,6 +499,8 @@ def _import_block(client: ClientIR) -> list[str]:
 
     Args:
         client (ClientIR): The parsed client.
+        runtime (ClientRuntimeEnum): Package the HTTP client and the form
+            encoder are imported from.
 
     Returns:
         list[str]: Source lines, ending with a blank line.
@@ -523,7 +526,7 @@ def _import_block(client: ClientIR) -> list[str]:
         sdk_names.append("form_encode")
     third_party: dict[str, list[str]] = {
         "pydantic": pydantic_names,
-        "tempest_fastapi_sdk.utils": sdk_names,
+        RUNTIME_MODULES[runtime].http: sdk_names,
     }
 
     lines: list[str] = ["from __future__ import annotations", ""]
@@ -547,7 +550,13 @@ def _uses(rendered: str, name: str) -> bool:
     return re.search(rf"\b{re.escape(name)}\b", rendered) is not None
 
 
-def rerun_hint(source: str, name: str, *, schemas_only: bool = False) -> list[str]:
+def rerun_hint(
+    source: str,
+    name: str,
+    *,
+    schemas_only: bool = False,
+    runtime: ClientRuntimeEnum = ClientRuntimeEnum.SDK,
+) -> list[str]:
     """Render the "rerun to refresh" command as short lines.
 
     A specification path or URL is often long enough that inlining the
@@ -567,6 +576,8 @@ def rerun_hint(source: str, name: str, *, schemas_only: bool = False) -> list[st
         source (str): The specification URL or path.
         name (str): The integration name.
         schemas_only (bool): Whether ``--schemas-only`` was used.
+        runtime (ClientRuntimeEnum): The ``--runtime`` used. The default is
+            left out of the command.
 
     Returns:
         list[str]: Indented command lines, none exceeding the line budget.
@@ -575,6 +586,8 @@ def rerun_hint(source: str, name: str, *, schemas_only: bool = False) -> list[st
     """
     source = _docstring_title(source)
     tail = f"--name {name}" + (" --schemas-only" if schemas_only else "")
+    if runtime is not ClientRuntimeEnum.SDK:
+        tail += f" --runtime {runtime.value}"
     single = f"    tempest openapi-client {source} {tail}"
     if len(single) <= _MAX_LINE:
         return [single]
@@ -592,13 +605,20 @@ def rerun_hint(source: str, name: str, *, schemas_only: bool = False) -> list[st
     ]
 
 
-def emit_client(client: ClientIR, *, schemas_module: str = "schemas") -> str:
+def emit_client(
+    client: ClientIR,
+    *,
+    schemas_module: str = "schemas",
+    runtime: ClientRuntimeEnum = ClientRuntimeEnum.SDK,
+) -> str:
     """Render the generated ``client.py`` module.
 
     Args:
         client (ClientIR): The parsed client.
         schemas_module (str): Module name to import the schemas from,
             relative to the generated package.
+        runtime (ClientRuntimeEnum): Package the module imports
+            ``HTTPClient`` and ``form_encode`` from.
 
     Returns:
         str: The complete module source, ending in a newline.
@@ -622,7 +642,7 @@ def emit_client(client: ClientIR, *, schemas_module: str = "schemas") -> str:
         "tests to exercise these methods without network access.",
         '"""',
         "",
-        *_import_block(client),
+        *_import_block(client, runtime),
     ]
     if schema_names:
         imported = ", ".join(schema_names)
