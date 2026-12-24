@@ -309,6 +309,14 @@ APPS_ROUTES: dict[str, RouteDoc] = {
         summary="Marcar todas como lidas",
         description=("Marca como lidas todas as notificações de quem chama."),
     ),
+    "coupons.quote": RouteDoc(
+        summary="Consultar um cupom",
+        description=(
+            "Diz o que o cupom faz com o preço, sem gastar o uso. A recusa "
+            "de regra também responde **200**, com o motivo em "
+            "``rejection`` e desconto zero. A consulta não reserva o cupom."
+        ),
+    ),
     "reviews.add_comment": RouteDoc(
         summary="Comentar num alvo",
         description=(

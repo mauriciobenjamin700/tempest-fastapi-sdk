@@ -18,6 +18,12 @@ from tempest_fastapi_sdk.exceptions.base import (
 from tempest_fastapi_sdk.exceptions.conflict import (
     ConflictException as ConflictException,
 )
+from tempest_fastapi_sdk.exceptions.coupons import (
+    CouponReferenceConflictException as CouponReferenceConflictException,
+)
+from tempest_fastapi_sdk.exceptions.coupons import (
+    CouponRejectedException as CouponRejectedException,
+)
 from tempest_fastapi_sdk.exceptions.eventsourcing import (
     WrongExpectedVersionException as WrongExpectedVersionException,
 )
@@ -304,6 +310,8 @@ __all__: list[str] = [
     "ApifyRequestException",
     "AppException",
     "ConflictException",
+    "CouponReferenceConflictException",
+    "CouponRejectedException",
     "EmailDeliveryException",
     "ExpiredSignedURLException",
     "ExpiredTokenException",

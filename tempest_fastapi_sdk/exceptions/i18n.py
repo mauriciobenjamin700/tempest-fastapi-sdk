@@ -113,6 +113,8 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "NOTIFICATION_NOT_FOUND": "Notificação não encontrada",
         "NOTIFICATION_CONTENT_INVALID": "A notificação não tem texto para entregar",
+        "COUPON_REJECTED": "Este cupom não pode ser usado nesta compra",
+        "COUPON_REFERENCE_CONFLICT": "Esta compra já tem um cupom aplicado",
         "WALLET_INSUFFICIENT_BALANCE": "Saldo insuficiente na carteira",
         "WALLET_PAYOUT_REJECTED": "O provedor recusou a transferência",
         "WALLET_PAYOUT_UNCERTAIN": (
@@ -329,6 +331,8 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "NOTIFICATION_NOT_FOUND": "Notification not found",
         "NOTIFICATION_CONTENT_INVALID": "The notification has no deliverable text",
+        "COUPON_REJECTED": "This coupon cannot be used on this purchase",
+        "COUPON_REFERENCE_CONFLICT": "This purchase already has a coupon applied",
         "WALLET_INSUFFICIENT_BALANCE": "Insufficient wallet balance",
         "WALLET_PAYOUT_REJECTED": "The provider rejected the transfer",
         "WALLET_PAYOUT_UNCERTAIN": (

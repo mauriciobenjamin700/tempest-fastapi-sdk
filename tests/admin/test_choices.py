@@ -183,6 +183,35 @@ class TestSubmission:
         assert '<option value="SHIPPED"' in page.text
         assert 'type="text" name="status"' not in page.text
 
+    async def test_a_required_select_starts_with_nothing_chosen(
+        self, app: tuple[FastAPI, AsyncDatabaseManager]
+    ) -> None:
+        """Cenário: form de criação e de edição com select obrigatório.
+
+        Esperado: a criação abre na opção vazia, então o ``required`` do
+        browser barra quem esqueceu o campo em vez de gravar a primeira opção.
+        A edição mostra o valor gravado e não oferece a opção vazia.
+        """
+        application, db = app
+        async with db.get_session_context() as session:
+            row = ShipmentModel(status="SHIPPED")
+            session.add(row)
+            await session.flush()
+            row_id = row.id
+
+        def options(html: str) -> list[str]:
+            box = re.search(r'<select name="status" required>.*?</select>', html, re.S)
+            assert box is not None
+            return re.findall(r'<option value="(\w*)"', box.group(0))
+
+        async with _client(application) as client:
+            await admin_login(client, "root@example.com", "hunter2")
+            new = await client.get(f"/admin/m/{_SLUG}/new")
+            edit = await client.get(f"/admin/m/{_SLUG}/{row_id}/edit")
+        assert options(new.text) == ["", "PENDING", "SHIPPED"]
+        assert options(edit.text) == ["PENDING", "SHIPPED"]
+        assert '<option value="SHIPPED" selected>' in edit.text
+
     async def test_a_value_outside_the_list_is_refused(
         self, app: tuple[FastAPI, AsyncDatabaseManager]
     ) -> None:

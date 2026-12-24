@@ -41,7 +41,7 @@
     <textarea name="{{ f.name }}" rows="2" {% if f.required %}required{% endif %}>{{ f.value }}</textarea>
     {% elif f.widget == 'select' %}
     <select name="{{ f.name }}" {% if f.required %}required{% endif %}>
-      {% if not f.required %}<option value="">{{ t("form.none") }}</option>{% endif %}
+      {% if not f.required or f.value == "" %}<option value="">{{ t("form.none") }}</option>{% endif %}
       {% for val, lbl in f.options %}<option value="{{ val }}" {% if (f.value | string) == val %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
     </select>
     {% elif f.widget == 'number' %}

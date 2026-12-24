@@ -644,6 +644,18 @@ which is `hashed_password` + the model's `__secret_columns__` +
     declares its secrets with
     `__secret_columns__: ClassVar[frozenset[str]] = frozenset({"api_key"})`.
 
+!!! tip "A counter only the code writes"
+    A counter on a form holds the value from when the page opened, and saving
+    undoes what happened meanwhile. Declare the column on the model with
+    `__readonly_columns__: ClassVar[frozenset[str]] = frozenset({"uses"})`: every
+    `AdminModel` of it then shows the column and takes no value for it, as if it
+    were in `readonly_fields`. The declaration adds to the base class's. The SDK's
+    coupon uses it on `redeemed_count`.
+
+    When the column is `NOT NULL` without a default, the create form cannot fill
+    it, and creating answers `Conflict creating <Model>`. That is a table only the
+    code writes: register it with `can_create=False`.
+
 A configuration that contradicts itself fails when the `AdminModel` is
 built, at boot, instead of rendering the secret:
 

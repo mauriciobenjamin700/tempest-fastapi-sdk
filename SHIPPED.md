@@ -2318,6 +2318,30 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `list_comments`/`rate` upsert/`get_user_rating`/`aggregate` → avg +
   count + per-star distribution), `make_reviews_router`; `RatingField`
   (`Annotated[int, 0..5]`) in `utils.fields`. Submodule import.
+- **`BaseModel.__readonly_columns__`** (#1203) — columns only the code
+  writes, declared on the model and merged along the MRO
+  (`get_readonly_columns`). Every `AdminModel` shows them and takes no value
+  for them on any form, with no `readonly_fields`. Recipe:
+  `docs/recipes/admin/forms.md`.
+- **Discount coupons** — `tempest_fastapi_sdk.coupons` (#1203).
+  `CouponService.evaluate` quotes and returns the `rejection`; `claim` joins
+  the caller's transaction, increments `redeemed_count` first (that `UPDATE`
+  is the row lock, on PostgreSQL and SQLite alike) and rechecks every rule
+  inside a savepoint, so a refusal undoes only the claim; `release` marks
+  the redemption and gives the use back once, also when the purchase is
+  being re-priced at that moment. One live redemption per purchase, by a
+  partial unique index on `reference_id`; it stores the currency, and a
+  repeated `claim` in another one is a conflict. Codes are normalized with
+  NFKC and lose invisible characters. `discount_kind` is an enum column and
+  `redeemed_count` is in `__readonly_columns__`. The scope is the
+  project's `CouponRule`, which gets `purchase.reference_id` on a claim; the
+  lock covers one coupon, so a first-purchase rule locks the buyer (recipe).
+  `tests/coupons/test_concurrency.py` races twelve sessions on PostgreSQL,
+  with a naive control that oversells, and
+  `tests/coupons/test_recipe_migration.py` runs the recipe's migration
+  against the models. Not built: stacking two coupons on one purchase, and
+  CRUD routes for coupons (the admin panel covers them). Recipe:
+  `docs/recipes/coupons.md`.
 - **Wallet (v0.304.0, `tempest_fastapi_sdk.wallet`, no extra, #400)** —
   balance in integer cents on the app's user row (`WalletBalanceMixin`,
   or `balance_attribute=` for an existing column) + ledger

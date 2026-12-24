@@ -32,6 +32,7 @@ from tempest_fastapi_sdk.auth import (
     make_auth_router,
 )
 from tempest_fastapi_sdk.chat import make_chat_router
+from tempest_fastapi_sdk.coupons import make_coupons_router
 from tempest_fastapi_sdk.db import (
     BaseUserModel,
     MFAMixin,
@@ -276,6 +277,12 @@ ROUTER_BUILDERS: dict[str, Callable[[dict[str, Any]], APIRouter]] = {
         upsert_schema=BaseSchema,
         response_schema=BaseSchema,
         prefix="/api/items",
+        **kw,
+    ),
+    "coupons": lambda kw: make_coupons_router(
+        service_factory=_anything,
+        session_factory=_session_factory,
+        current_user_id=_current_user,
         **kw,
     ),
     "push": lambda kw: make_push_router(

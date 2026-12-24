@@ -357,6 +357,21 @@ class BaseModel(
     The audit trail redacts them as if they were in ``__audit_redact__``.
     """
 
+    __readonly_columns__: ClassVar[frozenset[str]] = frozenset()
+    """Columns only the application's code writes, such as a counter.
+
+    The admin panel shows them and takes no value for them, on the create
+    form, the edit form, the bulk edit, the inline tables, the import and
+    the audit restore, as if every ``AdminModel`` of the model listed them
+    in ``readonly_fields``. A form holds the value it was opened with, so
+    saving a counter through one undoes what happened meanwhile. Merged
+    along the MRO by :meth:`get_readonly_columns`.
+
+    A row whose ``NOT NULL`` column without a default is named here cannot
+    be created through the panel: the form has no input for it. Register
+    such a model with ``AdminModel(..., can_create=False)``.
+    """
+
     type_annotation_map: ClassVar[dict[Any, Any]] = {
         enum.Enum: TempestEnum(),
     }
@@ -450,9 +465,33 @@ class BaseModel(
         Returns:
             frozenset[str]: The declared secret column names.
         """
+        return cls._merge_declared("__secret_columns__")
+
+    @classmethod
+    def get_readonly_columns(cls) -> frozenset[str]:
+        """Return every ``__readonly_columns__`` name declared along the MRO.
+
+        Merged like :meth:`get_secret_columns`, so a subclass that declares
+        its own does not drop its base's.
+
+        Returns:
+            frozenset[str]: The columns no form may write.
+        """
+        return cls._merge_declared("__readonly_columns__")
+
+    @classmethod
+    def _merge_declared(cls, attribute: str) -> frozenset[str]:
+        """Join what each class of the MRO declares under ``attribute``.
+
+        Args:
+            attribute (str): Name of a ``frozenset[str]`` class attribute.
+
+        Returns:
+            frozenset[str]: Every declared name.
+        """
         names: set[str] = set()
         for klass in cls.__mro__:
-            names.update(klass.__dict__.get("__secret_columns__", ()))
+            names.update(klass.__dict__.get(attribute, ()))
         return frozenset(names)
 
     def __repr__(self) -> str:
