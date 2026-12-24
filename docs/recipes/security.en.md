@@ -741,11 +741,11 @@ outage. The failure stays visible in the logs rather than being swallowed.
 The only effect of a store outage on the write path is that the ban is not
 recorded: the offending request is refused either way.
 
-The same holds when the IP does not resolve — with no transport peer (a Unix
-socket) and no `trusted_ip_header` present, the resolver returns `"unknown"` for
-every client. The probe is refused with `403`, but no ban is written or looked
-up for that key: banning `"unknown"` would refuse every unresolved client for
-`ban_seconds`.
+Nor is there a ban when the key is everyone's: an IP that does not resolve
+(`"unknown"`, no transport peer and no `trusted_ip_header`) and, since 1.10.0, an IP that is
+not public (`172.18.0.1`), which behind a proxy is usually the proxy's own. The probe gets
+`403`, and the log names the cause. How to check the proxy, two Nginx in a row and
+`ban_private_ips=True`: [The visitor's IP behind a proxy](http/client-ip.md).
 
 !!! danger "The IP must come from a header only the edge writes"
     Behind nginx, `X-Forwarded-For` is **appended** to whatever the client sent,

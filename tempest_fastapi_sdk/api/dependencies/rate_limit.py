@@ -27,6 +27,7 @@ from typing import Any
 
 from fastapi import Request, Response
 
+from tempest_fastapi_sdk.api.middlewares._shared_ip import rate_limit_client_ip
 from tempest_fastapi_sdk.api.middlewares.dependency_headers import (
     carry_dependency_headers,
 )
@@ -40,7 +41,6 @@ from tempest_fastapi_sdk.api.routing import route_template
 from tempest_fastapi_sdk.exceptions.too_many_requests import (
     TooManyRequestsException,
 )
-from tempest_fastapi_sdk.utils.client_ip import get_client_ip
 
 RateLimitKeyResult = str | Sequence[str]
 """What a route rate-limit key function returns: one key, or several."""
@@ -293,7 +293,7 @@ def make_rate_limit_dependency(
             Returns:
                 str: ``"ip:<addr>"``.
             """
-            return f"ip:{get_client_ip(request, trusted_header=trusted_ip_header)}"
+            return f"ip:{rate_limit_client_ip(request, trusted_ip_header)}"
 
         funcs = [_ip_key]
     elif callable(key):

@@ -37,7 +37,7 @@ from sqlalchemy import JSON, Boolean, Integer, String, Text, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from tempest_fastapi_sdk.alerts.builders import frames_of
-from tempest_fastapi_sdk.api.redaction import redact_database_errors
+from tempest_fastapi_sdk.api.redaction import redact_rejected_values
 from tempest_fastapi_sdk.core.redaction import RedactionPolicy
 from tempest_fastapi_sdk.db.model import BaseModel
 from tempest_fastapi_sdk.tasks.observability import DeadLetter
@@ -210,8 +210,9 @@ class DbDeadLetterSink:
     What a row holds, by default:
 
     * ``error`` — the exception's message after
-      :func:`~tempest_fastapi_sdk.api.redact_database_errors` (a database
-      error's ``DETAIL``, with the row's values, is replaced) and the
+      :func:`~tempest_fastapi_sdk.api.redact_rejected_values` (a database
+      error's ``DETAIL``, with the row's values, and a validation error's
+      ``input_value`` are replaced) and the
       :class:`~tempest_fastapi_sdk.core.redaction.RedactionPolicy` (e-mail,
       bearer, JWT and ``key=value`` secrets become ``[REDACTED]``);
     * ``traceback`` — ``file:line in function`` frames, innermost last,
@@ -236,7 +237,7 @@ class DbDeadLetterSink:
         *,
         policy: RedactionPolicy | None = DEFAULT_DEAD_LETTER_POLICY,
         redact_exception: Callable[[BaseException], BaseException] | None = (
-            redact_database_errors
+            redact_rejected_values
         ),
         store_arguments: bool | DeadLetterArgumentsSelector = True,
     ) -> None:
@@ -249,8 +250,8 @@ class DbDeadLetterSink:
             policy (RedactionPolicy | None): Scrubs the stored message;
                 ``None`` stores it without scrubbing.
             redact_exception (Callable[[BaseException], BaseException] | None):
-                Replaces a database error's text before it is read; ``None``
-                reads the exception as raised.
+                Replaces the text of a database or validation error
+                before it is read; ``None`` reads the exception as raised.
             store_arguments (bool | DeadLetterArgumentsSelector): ``True`` keeps the
                 call's ``args`` / ``kwargs``; ``False`` keeps ``[]`` / ``{}``;
                 a callable receives the dead letter and returns the

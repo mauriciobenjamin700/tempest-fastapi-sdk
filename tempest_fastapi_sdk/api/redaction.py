@@ -1,4 +1,4 @@
-"""Keep the database's own words out of the 5xx log.
+"""Keep the values an exception quotes out of the 5xx log.
 
 A database that refuses a write explains itself, and the explanation
 quotes the row. Postgres answers a duplicate with::
@@ -18,18 +18,33 @@ that was measured against Postgres 16 rather than assumed: it replaces
 the ``[parameters: ...]`` block SQLAlchemy appends, but the ``DETAIL``
 line is the **server's** text, relayed by the driver, and stays.
 
-:func:`redact_database_errors` is what the SDK's 5xx handlers apply
-before they log. It never changes the exception the application raised,
-the response, or what ``on_server_error`` receives — only the object the
-log record points at.
+A validation error quotes the value too. ``str(pydantic.ValidationError)``
+prints ``input_value='...'`` for every field, and FastAPI's
+``ResponseValidationError`` prints the whole error dictionaries, ``input``
+and ``ctx`` included: a schema built inside the server from a bad row
+writes the password it refused to the same files.
+
+:func:`redact_rejected_values` covers both and is what the SDK's 5xx
+handlers apply before they log; :func:`redact_database_errors` covers the
+database alone. Neither changes the exception the application raised, the
+response, or what ``on_server_error`` receives — only the object the log
+record points at.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Mapping
+from typing import cast
 
+from fastapi.exceptions import ValidationException
+from pydantic import ValidationError
 from sqlalchemy.exc import DBAPIError
 
+from tempest_fastapi_sdk.api._validation_text import (
+    describe_validation_errors,
+    text_of,
+)
 from tempest_fastapi_sdk.db.integrity import (
     describe_database_error,
     dotted_type_name,
@@ -43,6 +58,10 @@ the same object when there is nothing to hide, or a stand-in whose text
 is safe to write to disk. Must not raise and must not mutate its
 argument — the original is still the one ``on_server_error`` receives.
 """
+
+
+_Summarizer = Callable[[BaseException], str | None]
+"""Return the safe text of an exception that quotes data, else ``None``."""
 
 
 class RedactedError(Exception):
@@ -91,15 +110,104 @@ def _links(error: BaseException) -> list[BaseException]:
     return reachable
 
 
-def _holds_database_error(error: BaseException) -> bool:
-    """Tell whether a ``DBAPIError`` is anywhere in ``error``'s graph.
+def _summarize_database_error(error: BaseException) -> str | None:
+    """Summarize a ``DBAPIError``.
+
+    Args:
+        error (BaseException): One link of a chain.
+
+    Returns:
+        str | None: The summary, or ``None`` for any other exception.
+    """
+    if isinstance(error, DBAPIError):
+        return describe_database_error(error)
+    return None
+
+
+def _summarize_validation_error(error: BaseException) -> str | None:
+    """Summarize a pydantic or FastAPI validation error.
+
+    Args:
+        error (BaseException): One link of a chain.
+
+    Returns:
+        str | None: The ``loc``, ``msg`` and ``type`` of each entry, opened by
+        the model name or by the route, or ``None`` for any other exception.
+    """
+    if isinstance(error, ValidationError):
+        return describe_validation_errors(
+            cast("list[Mapping[str, object]]", error.errors(include_url=False)),
+            title=error.title,
+        )
+    if isinstance(error, ValidationException):
+        return describe_validation_errors(
+            [_as_entry(item) for item in error.errors()],
+            title=error.endpoint_path,
+        )
+    return None
+
+
+def _as_entry(item: object) -> Mapping[str, object]:
+    """Return one item of a FastAPI error as an ``errors()`` entry.
+
+    Args:
+        item (object): FastAPI's exceptions carry whatever the raiser passed,
+            so it may not be a mapping.
+
+    Returns:
+        Mapping[str, object]: The item, or an entry that does not print it.
+    """
+    if isinstance(item, Mapping):
+        return item
+    return {"type": "unknown", "msg": "entry withheld: it is not a mapping"}
+
+
+def _summarize_rejected_value(error: BaseException) -> str | None:
+    """Summarize either kind of exception that quotes the refused value.
+
+    Args:
+        error (BaseException): One link of a chain.
+
+    Returns:
+        str | None: The summary, or ``None`` for any other exception.
+    """
+    return _summarize_database_error(error) or _summarize_validation_error(error)
+
+
+def _summary(error: BaseException, summarize: _Summarizer) -> str | None:
+    """Run ``summarize``, which must not bring the raw text back by failing.
+
+    Args:
+        error (BaseException): One link of a chain.
+        summarize (_Summarizer): Decides which links quote data.
+
+    Returns:
+        str | None: The safe text, a notice when ``summarize`` raised, or
+        ``None`` when the link quotes nothing.
+    """
+    try:
+        return summarize(error)
+    except Exception as failure:
+        return f"text withheld: its summary raised {dotted_type_name(failure)}"
+
+
+def _quoted_texts(error: BaseException, summarize: _Summarizer) -> dict[str, str]:
+    """Collect the raw texts to hide anywhere in ``error``'s graph.
+
+    A wrapper such as ``raise SignupError(f"refused: {exc}") from exc``
+    carries the whole text of the exception below it, so hiding that link
+    alone is not enough.
 
     Args:
         error (BaseException): Where to start.
+        summarize (_Summarizer): Decides which links quote data.
 
     Returns:
-        bool: ``True`` when the chain or a group member holds one.
+        dict[str, str]: Raw text to safe summary, longest first. The text of
+        what caused a summarized error is in it too: a driver's exception
+        says the same sentence. Empty when nothing in the graph quotes data.
     """
+    found: dict[str, str] = {}
     seen: set[int] = set()
     pending: list[BaseException] = [error]
     while pending:
@@ -107,21 +215,50 @@ def _holds_database_error(error: BaseException) -> bool:
         if id(current) in seen:
             continue
         seen.add(id(current))
-        if isinstance(current, DBAPIError):
-            return True
         pending.extend(_links(current))
-    return False
+        summary = _summary(current, summarize)
+        if summary is None:
+            continue
+        below: BaseException | None = current
+        visited: set[int] = set()
+        while below is not None and id(below) not in visited:
+            visited.add(id(below))
+            for raw in (text_of(below), repr(below)):
+                if raw.strip():
+                    found.setdefault(raw, summary)
+            below = below.__cause__
+    return dict(sorted(found.items(), key=lambda item: len(item[0]), reverse=True))
 
 
-def _rebuild(error: BaseException, memo: dict[int, Exception]) -> Exception:
+def _hide(text: str, quoted: Mapping[str, str]) -> str:
+    """Replace every quoted raw text by its summary, in one pass.
+
+    Args:
+        text (str): The text of an exception that is not summarized.
+        quoted (Mapping[str, str]): What :func:`_quoted_texts` collected,
+            never empty.
+
+    Returns:
+        str: The text, safe to log.
+    """
+    pattern = "|".join(re.escape(raw) for raw in quoted)
+    return re.sub(pattern, lambda match: quoted[match.group()], text)
+
+
+def _rebuild(
+    error: BaseException,
+    memo: dict[int, Exception],
+    summarize: _Summarizer,
+    quoted: Mapping[str, str],
+) -> Exception:
     """Build the safe-to-log copy of one link and everything it reaches.
 
-    A ``DBAPIError`` becomes a :class:`RedactedError` carrying the
-    summary, and its own chain is dropped: what lies below it is the
-    driver's exception, whose text is the same server sentence. Any
-    other link keeps its text and is rebuilt only so its ``__cause__``
-    can point at the redacted copy — the original is never mutated.
-    An exception group is rebuilt as a group, member by member.
+    A link ``summarize`` answers for becomes a :class:`RedactedError`
+    carrying the summary, and its own chain and notes are dropped: what lies
+    below it (the driver's exception, the validators' own) repeats the same
+    data. Any other link is rebuilt, notes included, so its ``__cause__`` can
+    point at the redacted copy — the original is never mutated. An exception
+    group is rebuilt as a group, member by member.
 
     Every copy is an ``Exception`` — a :class:`RedactedError` or an
     ``ExceptionGroup`` of them — even when the original is a bare
@@ -134,6 +271,9 @@ def _rebuild(error: BaseException, memo: dict[int, Exception]) -> Exception:
         memo (dict[int, Exception]): Copies already built, by the
             original's ``id``, which is what keeps a cyclic chain from
             recursing forever.
+        summarize (_Summarizer): Decides which links quote data, and what
+            they say instead.
+        quoted (Mapping[str, str]): What :func:`_quoted_texts` collected.
 
     Returns:
         Exception: The copy, with the original's frames.
@@ -142,31 +282,52 @@ def _rebuild(error: BaseException, memo: dict[int, Exception]) -> Exception:
     if known is not None:
         return known
     copy: Exception
-    if isinstance(error, DBAPIError):
-        copy = RedactedError(dotted_type_name(error), describe_database_error(error))
+    name = dotted_type_name(error)
+    summary = _summary(error, summarize)
+    if summary is not None:
+        copy = RedactedError(name, summary)
         memo[id(error)] = copy
         copy.__suppress_context__ = True
         return copy.with_traceback(error.__traceback__)
     if isinstance(error, BaseExceptionGroup):
         members: list[Exception] = [
-            _rebuild(member, memo) for member in error.exceptions
+            _rebuild(member, memo, summarize, quoted) for member in error.exceptions
         ]
-        copy = ExceptionGroup(f"{dotted_type_name(error)}: {error.message}", members)
+        copy = ExceptionGroup(f"{name}: {_hide(error.message, quoted)}", members)
     else:
-        copy = RedactedError(dotted_type_name(error), str(error))
+        copy = RedactedError(name, _hide(text_of(error), quoted))
     memo[id(error)] = copy
-    copy.__suppress_context__ = error.__suppress_context__
+    for note in getattr(error, "__notes__", ()):
+        copy.add_note(_hide(str(note), quoted))
     if error.__cause__ is not None:
-        copy.__cause__ = _rebuild(error.__cause__, memo)
+        copy.__cause__ = _rebuild(error.__cause__, memo, summarize, quoted)
     if error.__context__ is not None:
-        copy.__context__ = _rebuild(error.__context__, memo)
+        copy.__context__ = _rebuild(error.__context__, memo, summarize, quoted)
+    copy.__suppress_context__ = error.__suppress_context__
     return copy.with_traceback(error.__traceback__)
+
+
+def _redact(error: BaseException, summarize: _Summarizer) -> BaseException:
+    """Return ``error``, or its copy when a link of it quotes data.
+
+    Args:
+        error (BaseException): The exception a handler caught.
+        summarize (_Summarizer): Decides which links quote data.
+
+    Returns:
+        BaseException: ``error`` itself, or its redacted copy.
+    """
+    quoted = _quoted_texts(error, summarize)
+    if not quoted:
+        return error
+    return _rebuild(error, {}, summarize, quoted)
 
 
 def redact_database_errors(error: BaseException) -> BaseException:
     """Return ``error``, or a stand-in when a database error is in it.
 
-    The default ``redact_exception`` of every SDK 5xx handler. Walks the
+    The database half of :func:`redact_rejected_values`, which is the
+    default ``redact_exception`` of every SDK 5xx handler. Walks the
     ``__cause__``/``__context__`` chain and exception-group members; when
     none is a ``sqlalchemy.exc.DBAPIError`` the original comes back
     untouched, so a non-database 500 logs exactly as before. Otherwise
@@ -179,7 +340,8 @@ def redact_database_errors(error: BaseException) -> BaseException:
     What is lost, on purpose: the driver's exception (asyncpg's
     ``UniqueViolationError`` and SQLAlchemy's adapter around it), whose
     text repeats the server sentence. Its type survives in the summary
-    as ``driver=...``.
+    as ``driver=...``. An exception raised above it with that sentence in
+    its own text (``f"refused: {exc}"``) has the part replaced too.
 
     Example:
 
@@ -195,13 +357,60 @@ def redact_database_errors(error: BaseException) -> BaseException:
     Returns:
         BaseException: ``error`` itself, or its redacted copy.
     """
-    if not _holds_database_error(error):
-        return error
-    return _rebuild(error, {})
+    return _redact(error, _summarize_database_error)
+
+
+def redact_rejected_values(error: BaseException) -> BaseException:
+    """Return ``error``, or a stand-in when it quotes a refused value.
+
+    The default ``redact_exception`` of every SDK 5xx handler, of the
+    alerts and of the task dead letter. Covers what
+    :func:`redact_database_errors` covers and the validation errors:
+    ``pydantic.ValidationError`` and FastAPI's ``RequestValidationError``,
+    ``WebSocketRequestValidationError`` and ``ResponseValidationError``.
+    They are replaced wherever they are — on top, in ``__cause__``, in
+    ``__context__`` or inside an exception group — by ``Login: 1 validation
+    error; password: String should have at most 5 characters
+    [string_too_long]``. ``input`` and ``ctx`` go, and the frames stay.
+
+    The message of a validator of yours is replaced by ``message withheld:
+    it repeats the input`` when it quotes a value of the input. An exception
+    raised above the refused one with its text (``f"refused: {exc}"``) has
+    that part replaced too.
+
+    When neither kind is in the graph the original comes back untouched.
+
+    What it does not reach: a validator message that shows only **a piece**
+    of the value (its last four digits); and a value the client sent as a
+    dictionary **key**, which is part of ``loc``.
+
+    Example:
+
+        >>> from pydantic import BaseModel, Field, ValidationError
+        >>> from tempest_fastapi_sdk.api import redact_rejected_values
+        >>>
+        >>> class Login(BaseModel):
+        ...     password: str = Field(max_length=5)
+        >>>
+        >>> def logged(password: str) -> str:
+        ...     try:
+        ...         Login(password=password)
+        ...     except ValidationError as error:
+        ...         return str(redact_rejected_values(error))
+        ...     return ""
+
+    Args:
+        error (BaseException): The exception a handler caught.
+
+    Returns:
+        BaseException: ``error`` itself, or its redacted copy.
+    """
+    return _redact(error, _summarize_rejected_value)
 
 
 __all__: list[str] = [
     "ExceptionRedactor",
     "RedactedError",
     "redact_database_errors",
+    "redact_rejected_values",
 ]

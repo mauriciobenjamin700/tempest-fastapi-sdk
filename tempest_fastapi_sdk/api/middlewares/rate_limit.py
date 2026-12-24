@@ -38,6 +38,7 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from tempest_fastapi_sdk.api.middlewares._exempt import PathExemption
+from tempest_fastapi_sdk.api.middlewares._shared_ip import rate_limit_client_ip
 from tempest_fastapi_sdk.api.middlewares.quota import (
     _GC_EVERY,
     _SERVER_NOW_LUA,
@@ -49,7 +50,6 @@ from tempest_fastapi_sdk.api.middlewares.quota import (
 from tempest_fastapi_sdk.exceptions.too_many_requests import (
     TooManyRequestsException,
 )
-from tempest_fastapi_sdk.utils.client_ip import get_client_ip
 
 logger = logging.getLogger(__name__)
 
@@ -555,7 +555,7 @@ def key_by_ip(*, trusted_header: str | None = None) -> Callable[[Request], str]:
     """
 
     def _key(request: Request) -> str:
-        return f"ip:{get_client_ip(request, trusted_header=trusted_header)}"
+        return f"ip:{rate_limit_client_ip(request, trusted_header)}"
 
     return _key
 
@@ -601,7 +601,7 @@ def key_by_header(
         if value and is_known(value):
             return f"{scope}:{value}"
         if fallback_to_ip:
-            return f"ip:{get_client_ip(request, trusted_header=trusted_ip_header)}"
+            return f"ip:{rate_limit_client_ip(request, trusted_ip_header)}"
         return f"{scope}:anonymous"
 
     return _key
@@ -647,7 +647,7 @@ def key_by_jwt_claim(
                 if value is not None:
                     return f"{label}:{value}"
         if fallback_to_ip:
-            return f"ip:{get_client_ip(request, trusted_header=trusted_ip_header)}"
+            return f"ip:{rate_limit_client_ip(request, trusted_ip_header)}"
         return f"{label}:anonymous"
 
     return _key
@@ -852,9 +852,8 @@ class RateLimitMiddleware:
         if key_func is not None:
             self._key_func: Callable[[Request], str] = key_func
         else:
-            self._key_func = lambda request: get_client_ip(
-                request,
-                trusted_header=trusted_ip_header,
+            self._key_func = lambda request: rate_limit_client_ip(
+                request, trusted_ip_header
             )
         self._policy: RateLimitPolicy | None = policy
         self._store: RateLimitStore = store or MemoryRateLimitStore()
