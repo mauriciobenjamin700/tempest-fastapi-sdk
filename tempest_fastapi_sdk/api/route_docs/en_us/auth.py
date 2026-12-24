@@ -98,10 +98,10 @@ AUTH_ROUTES: dict[str, RouteDoc] = {
             "issued (valid for ``AUTH_PASSWORD_RESET_TTL_SECONDS``). "
             "When ``EmailUtils`` is wired the reset link is **emailed** "
             "(localized via ``AUTH_DEFAULT_LOCALE``) and ``reset_url`` "
-            "stays ``null`` in the body; when email is not configured — "
-            "or ``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` — the "
-            "ready-to-use ``reset_url`` is returned in the body so you "
-            "can drive the flow without SMTP."
+            "stays ``null`` in the body; only in development, with "
+            "``AUTH_RETURN_TOKEN_IN_RESPONSE=True``, the ready-to-use "
+            "``reset_url`` is returned in the body so you can drive the "
+            "flow without SMTP."
         ),
     ),
     "auth.password_reset_confirm": RouteDoc(
@@ -200,9 +200,9 @@ AUTH_ROUTES: dict[str, RouteDoc] = {
             "address (valid for ``AUTH_EMAIL_CHANGE_TTL_SECONDS``); the "
             "account email only changes once that link is confirmed via "
             "``POST /auth/email-change/confirm``. When "
-            "``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` or the ``[email]`` "
-            "extra is absent, the ready-to-use ``confirm_url`` is "
-            "returned in the body instead of emailed. A confirmation mail "
+            "``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` (development), the "
+            "ready-to-use ``confirm_url`` is returned in the body instead "
+            "of emailed. A confirmation mail "
             "the SMTP server does not take answers **503** "
             "``EMAIL_UNAVAILABLE`` and stores no token."
         ),
@@ -314,8 +314,8 @@ AUTH_ROUTES: dict[str, RouteDoc] = {
             "(``activation_required=true``). When ``EmailUtils`` is "
             "wired the activation link is **emailed** (localized via "
             "``AUTH_DEFAULT_LOCALE``) and ``activation_url`` is "
-            "``null``; when email is not configured — or "
-            "``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` — the ready-to-use "
+            "``null``; only in development, with "
+            "``AUTH_RETURN_TOKEN_IN_RESPONSE=True``, the ready-to-use "
             "``activation_url`` is returned in the body instead so you "
             "can complete activation without SMTP.\n\n"
             "**SMTP failure.** When the activation mail cannot be "

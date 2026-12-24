@@ -2616,6 +2616,12 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `# openapi: unsupported` comment above the affected field/method/
   parameter (v0.212.0) — never a silent wrong schema. YAML needs
   `[openapi]` (pyyaml); JSON needs nothing.
+  **Runtime target (#1235):** `--runtime common` (`ClientRuntimeEnum`, also on
+  `tempest asyncapi-client`) makes the generated package import `HTTPClient`,
+  `form_encode`, `BaseSchema` and the base enums from `tempest-common` instead
+  of the SDK, for a package that must not depend on it. The table of modules is
+  `openapi/runtime.py`; `tests/openapi/test_runtime_target.py` compares both
+  runtimes over the vendored provider specs.
   **Hostile text + wrong names (v0.211.0):** the spec's own prose used to
   break the generated package — text was interpolated **raw** into a
   double-quoted literal behind a guard (`"'" in repr(value)`) that matches
@@ -6160,10 +6166,11 @@ métodos herdados com `inherited_members`.
   `RedisFactStore`, `DbAgentRunSink` e `VoiceProfileService` cumprem os
   protocolos do `tempest-agents`).
 - Exceções: o núcleo constrói o erro por `tempest_agents.errors.make_error`,
-  e `tempest_fastapi_sdk/_agents_errors.py` registra `ValidationException`,
-  `NotFoundException`, `ForbiddenException` e `FileTooLargeException` como
-  as factories (chamado pelo `__init__` de `genai` e de `agents`; importa a
-  classe só quando o núcleo levanta). Sem `register_exception_handlers` a
+  e o SDK registra `ValidationException`, `NotFoundException`,
+  `ForbiddenException` e `FileTooLargeException` (chamado pelo `__init__` de
+  `genai` e de `agents`; importa a classe só quando o núcleo levanta). Desde o
+  #1234 o registro é o `tempest_fastapi_sdk/_extracted_errors.py`, por pacote
+  extraído. Sem `register_exception_handlers` a
   rota segue em `422`/`413`: `tests/genai/test_agents_error_factories.py`.
 - Extras `[genai*]` viram passthrough para o extra do `tempest-agents`
   (`[genai]` → `[local]`, `[genai-rag]` → `[rag]` + `pgvector`, os outros
@@ -6563,10 +6570,15 @@ e `tests/sse/test_broker_revocation.py`.
 
 - `core/url_redaction.py`: `redact_request_url(value, *, replacement=REDACTED)`
   = `redact_capability_url` (token de `/activate|password-reset|email-change|email-verify/{token}`,
-  `signature=`, `*token=`) mais `OAUTH_CALLBACK_QUERY_PATTERN` (valores de
-  `code=` e `state=`, chaves em `OAUTH_CALLBACK_QUERY_KEYS`), reexportados em
-  `tempest_fastapi_sdk.core`. O padrão serve também como `extra_patterns` de
-  um `RedactionPolicy`.
+  `signature=`, `*token=`) mais os valores de `credential_query_keys()`:
+  `CREDENTIAL_QUERY_KEYS` (`code`, `state`, `ticket`, `token`) e os nomes que
+  `register_credential_query_keys` recebeu (#1244). Registram o próprio nome:
+  `make_sse_router` (`ticket_param`), `make_bearer_token_dependency`
+  (`query_param`), `make_websocket_router` e `make_hostbridge_router`
+  (`password`). `CREDENTIAL_QUERY_PATTERN` serve também como `extra_patterns`
+  de um `RedactionPolicy`. `OAUTH_CALLBACK_QUERY_KEYS`/`_PATTERN` são apelidos
+  depreciados na 1.10.0, removidos na 2.0.0. Guard:
+  `tests/test_query_credential_guard.py`.
 - Passam por ela: `AccessLogMiddleware`, os handlers do
   `register_exception_handlers` (e as linhas de falha do `on_server_error` e do
   `envelope_builder`), o exemplar do `LatencyMiddleware`,
@@ -6575,8 +6587,9 @@ e `tests/sse/test_broker_revocation.py`.
   `setup_tracing` têm `redact_capability_urls=True` (keyword-only) para
   desligar.
 - `init_sentry` instala o callback redator também em `before_send_span`
-  (3.x) / `before_send_transaction` (2.x) e o padrão dele inclui
-  `OAUTH_CALLBACK_QUERY_PATTERN`.
+  (3.x) / `before_send_transaction` (2.x) e o padrão dele lê
+  `credential_query_pattern()` a cada evento, então cobre nome registrado
+  depois do `init`.
 - O cookie de state do OAuth guarda um nonce; o `state` da URL é o SHA-256
   dele, então a URL do callback num log não remonta o cookie.
 - Testes: `tests/core/test_url_redaction.py`,
@@ -6710,3 +6723,47 @@ de observabilidade mora em `admin/_observability_texts.py`. Fora do escopo:
 histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
 `tests/api/test_latency_router.py` (`TestDiscoveredDependencies`). Receitas:
 `docs/recipes/admin/observability.md`, `docs/recipes/latency-store.md`.
+
+## Clientes de `integrations` sem framework no import (#1233)
+
+Importar um cliente, um adapter ou o contrato de `integrations` não carrega
+FastAPI, Starlette, SQLAlchemy nem Alembic. Os `__init__` que alcançam webhook,
+router ou tabela são lazy (PEP 562), e o cliente importa a exceção do SDK na
+hora do `raise` (#1254, de @Alberto7131). O evento verificado do webhook mora em
+`payment/{openpix,mercado_pago}/_webhook_event.py` e a dependency de entrega do
+Mercado Pago em `payment/adapters/_mercado_pago_delivery.py`. Onze módulos
+continuam precisando do framework (dependency, router, tabela), listados em
+`EDGE_MODULES`. É o primeiro passo da extração para o `tempest-integrations`
+(#1237). Teste: `tests/test_integrations_framework_free_guard.py`.
+
+## Registro das exceções do SDK por pacote extraído (#1234)
+
+`tempest_fastapi_sdk/_extracted_errors.py` generaliza o antigo
+`_agents_errors.py`: `EXTRACTED_ERRORS` diz, por pacote extraído
+(`tempest_agents`, `tempest_common.security`, `.schemas`, `.storage`, `.pdf`,
+`.spreadsheet`, `.eventsourcing`, `.authz`), qual classe do SDK substitui cada
+erro sem framework, e `register_extracted_errors("<pacote>")` registra no
+`tempest_common.errors` sem importar FastAPI: a classe só é importada quando o
+`make_error` a constrói. `exceptions/_common_errors.py` lê a mesma tabela. O
+passo a passo de cada extração está no `CLAUDE.md` da raiz. Ficou de fora:
+`storage` e `authz` ainda carregam FastAPI pelo próprio `__init__`, e `pdf` e
+`spreadsheet`, pela classe do SDK que reexportam. Teste:
+`tests/test_extracted_errors_guard.py`.
+## Middlewares por rota e texto de router do SDK (#1221, #1232, #1223, #1224)
+
+- `BodySizeLimitMiddleware(overrides=, error_message=, error_code=)` (#1221):
+  teto por prefixo de path, o mais longo vence; `exclude_paths` vence o
+  `overrides`. Testes: `tests/api/test_body_size.py`.
+- `RateLimitMiddleware(only_paths=, only_methods=, name=)` (#1232): escopo por
+  path (igualdade) e método, com `name` obrigatório prefixando a chave.
+  Testes: `tests/api/test_rate_limit_scope.py`.
+- `PrivateResponseMiddleware` + `mark_private_response`
+  (`api/middlewares/private_response.py`, #1223): `Cache-Control: private` e
+  `Vary` em todo status da rota marcada. Testes:
+  `tests/api/test_private_response.py`.
+- `apply_endpoint_docs(router, docs)` (`api/endpoint_doc.py`, #1224): texto do
+  OpenAPI por nome de handler em router de factory. Testes:
+  `tests/api/test_apply_endpoint_docs.py`.
+
+Receitas: `docs/recipes/http/body-cache.md`, `docs/recipes/http/rate-limit.md`
+e `docs/service-standard.md`.

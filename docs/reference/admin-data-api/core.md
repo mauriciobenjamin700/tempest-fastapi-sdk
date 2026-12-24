@@ -31,6 +31,12 @@ Primitivas transversais: tipagem estrita, logging, observabilidade por camada, r
 ::: tempest_fastapi_sdk.core.redaction.CAPABILITY_QUERY_PATTERN
 ::: tempest_fastapi_sdk.core.redaction.redact_capability_url
 ::: tempest_fastapi_sdk.core.redaction.SECRET_KEY_PATTERN
+::: tempest_fastapi_sdk.core.url_redaction.redact_request_url
+::: tempest_fastapi_sdk.core.url_redaction.register_credential_query_keys
+::: tempest_fastapi_sdk.core.url_redaction.credential_query_keys
+::: tempest_fastapi_sdk.core.url_redaction.credential_query_pattern
+::: tempest_fastapi_sdk.core.url_redaction.CREDENTIAL_QUERY_KEYS
+::: tempest_fastapi_sdk.core.url_redaction.CREDENTIAL_QUERY_PATTERN
 ::: tempest_fastapi_sdk.core.sentry.make_sentry_before_send
 ::: tempest_fastapi_sdk.core.sentry.SentryBeforeSend
 ::: tempest_fastapi_sdk.core.sentry.SENTRY_FILTERED

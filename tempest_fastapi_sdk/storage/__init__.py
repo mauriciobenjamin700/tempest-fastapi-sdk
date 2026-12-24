@@ -15,6 +15,7 @@ access key to one bucket: every call is signed with the credential of the
 bucket it names.
 """
 
+from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
 from tempest_fastapi_sdk.settings.storage_credential import (
     StorageBucketCredential as StorageBucketCredential,
 )
@@ -120,6 +121,8 @@ from tempest_fastapi_sdk.storage.tus import (
 from tempest_fastapi_sdk.storage.tus import (
     make_tus_router as make_tus_router,
 )
+
+register_extracted_errors("tempest_common.storage", "tempest_common.security")
 
 __all__: list[str] = [
     "DEFAULT_LOCAL_MAX_UPLOAD_BYTES",

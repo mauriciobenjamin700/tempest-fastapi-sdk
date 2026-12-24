@@ -49,8 +49,6 @@ safe for the contract to live here.
 
 from typing import TYPE_CHECKING, Any
 
-from tempest_fastapi_sdk.integrations.payment import openpix as openpix
-from tempest_fastapi_sdk.integrations.payment import stripe as stripe
 from tempest_fastapi_sdk.integrations.payment.base import (
     CardCharge as CardCharge,
 )
@@ -111,29 +109,42 @@ from tempest_fastapi_sdk.integrations.payment.settlement import (
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.integrations.payment import adapters as adapters
+    from tempest_fastapi_sdk.integrations.payment import openpix as openpix
+    from tempest_fastapi_sdk.integrations.payment import stripe as stripe
 
 
-def __getattr__(name: str) -> Any:
-    """Resolve the ``adapters`` subpackage on first access.
+_LAZY_SUBPACKAGES: frozenset[str] = frozenset({"adapters", "openpix", "stripe"})
 
-    Args:
-        name (str): The attribute being looked up.
 
-    Returns:
-        Any: The ``adapters`` subpackage.
+if not TYPE_CHECKING:
 
-    Raises:
-        AttributeError: For any other name.
+    def __getattr__(name: str) -> Any:
+        """Resolve a payment subpackage on first access.
 
-    Importing ``adapters`` eagerly here would defeat the point of the
-    providers being lazy: an adapter reaches into its provider's generated
-    schemas, so ``import ...integrations.payment`` would build them all.
-    """
-    if name == "adapters":
-        from importlib import import_module
+        Args:
+            name (str): The attribute being looked up.
 
-        return import_module(f"{__name__}.adapters")
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        Returns:
+            Any: The requested subpackage.
+
+        Raises:
+            AttributeError: For any other name.
+
+        Importing ``adapters``, ``openpix``, or ``stripe`` eagerly here would
+        pull provider schemas and webhook dependencies into ``sys.modules``.
+        """
+        if name in _LAZY_SUBPACKAGES:
+            from importlib import import_module
+
+            module = import_module(f"{__name__}.{name}")
+            globals()[name] = module
+            return module
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__() -> list[str]:
+    """List the exported names, loaded or not."""
+    return sorted({*globals(), *__all__})
 
 
 __all__: list[str] = [

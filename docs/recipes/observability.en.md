@@ -180,8 +180,10 @@ setup_tracing(
     conventions). `setup_tracing` installs a `server_request_hook` that
     rewrites those attributes with `redact_request_url` before any exporter
     sees them: the token of `/auth/password-reset/{token}` and its siblings, a
-    signed URL's `signature` and the OAuth callback's `code`/`state` read
-    `[REDACTED]`, and the span name keeps the route template. To export the
+    signed URL's `signature`, the OAuth callback's `code`/`state` and
+    *(v1.10.0+)* the SSE stream's `ticket` read `[REDACTED]`, and the span
+    name keeps the route template. The span of a WebSocket handshake hides
+    `?token=`. To export the
     raw URL, `setup_tracing(..., redact_capability_urls=False)`. Spans that
     FastAPI produces on its own when `setup_tracing` runs too late (the
     `RuntimeWarning` case) do not go through the hook. Checked with

@@ -81,17 +81,15 @@ class SignupResponseSchema(BaseSchema):
       user must confirm the activation link before logging in.
       ``activation_required=True``, the tokens stay ``None`` and
       ``activation_url`` is set only when
-      ``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` (dev) or when the
-      ``[email]`` extra isn't wired (so the link has to ship via
-      the response instead of via SMTP).
+      ``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` (dev).
 
     Attributes:
         user_id (UUID): Primary key of the freshly-inserted row.
         activation_required (bool): Whether the user still needs
             to confirm via the activation link.
         activation_url (str | None): Front-end URL the user must
-            visit. ``None`` when the link travelled via email or
-            activation was skipped.
+            visit, set only with ``AUTH_RETURN_TOKEN_IN_RESPONSE=True``.
+            ``None`` otherwise.
         access_token (str | None): Short-lived JWT. Only set
             when ``activation_required=False``.
         refresh_token (str | None): Long-lived JWT. Only set
@@ -112,10 +110,10 @@ class SignupResponseSchema(BaseSchema):
         default=None,
         title="Activation URL",
         description=(
-            "When set, the front-end URL the user must visit to "
-            "confirm. ``None`` means the email was sent (production "
-            "default) or activation was skipped via "
-            "``AUTH_AUTO_ACTIVATE``."
+            "The front-end URL the user must visit to confirm, set "
+            "only when ``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` (dev "
+            "mode). ``None`` in production — the link only goes via "
+            "email — and when ``AUTH_AUTO_ACTIVATE`` skipped activation."
         ),
         examples=[None, "http://localhost:3000/activate?token=…"],
     )
@@ -164,10 +162,9 @@ class ActivationResendResponseSchema(BaseSchema):
     Attributes:
         message (str): Generic sentence, identical in every case.
         activation_url (str | None): The ready-to-use link, set only
-            when the caller surfaces it — ``AUTH_RETURN_TOKEN_IN_RESPONSE``
-            or no ``EmailUtils`` wired — **and** the account was really
-            pending. ``None`` otherwise, including when the link was
-            emailed.
+            when ``AUTH_RETURN_TOKEN_IN_RESPONSE`` is on **and** the
+            account was really pending. ``None`` otherwise, including
+            when the link was emailed.
     """
 
     message: str = Field(
@@ -444,9 +441,8 @@ class PasswordResetResponseSchema(BaseSchema):
 
     ``message`` is the same generic string regardless of whether
     the email matched an account. ``reset_url`` is populated only
-    when ``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` or when the
-    ``[email]`` extra isn't installed — otherwise the link only
-    travels through SMTP.
+    when ``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` — otherwise the link
+    only travels through SMTP.
 
     Attributes:
         message (str): Human-readable summary of the next step.
@@ -467,8 +463,8 @@ class PasswordResetResponseSchema(BaseSchema):
         title="Reset URL",
         description=(
             "Set only when ``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` "
-            "(dev mode) or when the ``[email]`` extra is missing. "
-            "``None`` in production — the link only goes via email."
+            "(dev mode). ``None`` in production — the link only goes "
+            "via email."
         ),
         examples=[None, "http://localhost:3000/reset-password?token=…"],
     )
@@ -707,9 +703,8 @@ class PasswordResetToken(BaseSchema):
 
     Returned by :meth:`UserAuthService.request_password_reset`
     when the email matches a user **and** the caller asked the
-    service to surface the link (either via
-    ``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` or because no
-    :class:`EmailUtils` was wired). The plaintext token is
+    service to surface the link via
+    ``AUTH_RETURN_TOKEN_IN_RESPONSE=True``. The plaintext token is
     one-shot, hashed at rest, and expires after
     ``AUTH_PASSWORD_RESET_TTL_SECONDS`` (default 1 hour).
 
