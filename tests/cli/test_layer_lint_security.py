@@ -17,6 +17,15 @@ from tempest_fastapi_sdk.cli.layer_lint import RULES, lint_layers
 SECURITY_RULES: frozenset[str] = frozenset({"SEC001", "SEC002", "SEC003"})
 """The rules this file pins."""
 
+REFUSED: str = """
+from tempest_fastapi_sdk.exceptions import ConflictException
+
+
+class Refused(ConflictException):
+    code = "REFUSED"
+"""
+"""The project's exception the tests raise, which becomes a response."""
+
 
 def _found(root: Path, source: str) -> list[tuple[str, int, str | None]]:
     """Write one service module and run the three rules over it.
@@ -28,9 +37,14 @@ def _found(root: Path, source: str) -> list[tuple[str, int, str | None]]:
     Returns:
         list[tuple[str, int, str | None]]: ``(code, line, subject)`` each.
     """
-    path = root / "src" / "services" / "orders" / "order.py"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(textwrap.dedent(source).lstrip(), encoding="utf-8")
+    modules = {
+        "src/core/exceptions.py": REFUSED,
+        "src/services/orders/order.py": source,
+    }
+    for name, text in modules.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(textwrap.dedent(text).lstrip(), encoding="utf-8")
     return [
         (item.code, item.line, item.subject)
         for item in lint_layers(root, rules=SECURITY_RULES)

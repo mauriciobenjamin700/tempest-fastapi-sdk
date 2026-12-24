@@ -260,14 +260,36 @@ RAISING_LOOKUPS: frozenset[str] = frozenset({"get", "get_by_id"})
 """``BaseRepository`` lookups that raise instead of returning ``None``."""
 
 
+REPOSITORY_ALIASES: tuple[str, ...] = ("repository", "repo")
+"""What the name of a variable holding a repository ends in (``REPO003``)."""
+
+
+NULLABLE_NAMES: frozenset[str] = frozenset({"Any", "Optional"})
+"""Names that let an annotation admit ``None`` without writing it."""
+
+
 PAGE_COUNT_KEY: str = "pages"
 """Field of the page envelope that ``REPO004`` looks for."""
 
 
-PAGE_ENVELOPE_KEYS: frozenset[str] = frozenset(
-    {"items", "total", "page", "page_size", "size"}
-)
-"""Fields that, next to :data:`PAGE_COUNT_KEY`, make a page envelope."""
+PAGE_TOTAL_KEY: str = "total"
+"""Field that, with one of :data:`PAGE_POSITION_KEYS`, makes the envelope."""
+
+
+PAGE_POSITION_KEYS: frozenset[str] = frozenset({"page", "page_size"})
+"""Fields that say which page it is. A document has ``pages`` and ``size``."""
+
+
+PAGE_DIVISIONS: frozenset[str] = frozenset({"ceil", "divmod"})
+"""Functions that, like ``/`` and ``//``, tell a page count is computed."""
+
+
+PAGE_QUERY_METHODS: frozenset[str] = frozenset({"limit", "order_by", "select"})
+"""What the chain of an ``.offset(...)`` has when it pages a SQL query."""
+
+
+QUERY_TYPE: str = "Select"
+"""SQLAlchemy's class of a query, as an annotation names it."""
 
 
 HTTP_EXCEPTION: str = "HTTPException"
@@ -311,8 +333,29 @@ LEAKY_ATTRIBUTES: frozenset[str] = frozenset({"args", "orig", "params", "stateme
 """Exception attributes that hold its text, or the query behind it."""
 
 
-TEXT_CALLS: frozenset[str] = frozenset({"repr", "str"})
-"""Builtins that turn an exception into its text."""
+TEXT_CALLS: frozenset[str] = frozenset({"format", "repr", "str"})
+"""Calls that turn an exception into its text, ``"{}".format(exc)`` included."""
+
+
+LOOKUP_METHODS: frozenset[str] = frozenset({"get", "pop"})
+"""Mapping methods whose first argument is a key, not part of the answer."""
+
+
+RESPONSE_CLASSES: frozenset[str] = frozenset(
+    {
+        "HTMLResponse",
+        "JSONResponse",
+        "ORJSONResponse",
+        "PlainTextResponse",
+        "Response",
+        "UJSONResponse",
+    }
+)
+"""Response classes whose content reaches the client whatever its keys."""
+
+
+RESPONSE_ARGUMENTS: frozenset[str] = frozenset({"content", "headers"})
+"""Keyword arguments of :data:`RESPONSE_CLASSES` the client receives."""
 
 
 CONFIG_NAMES: frozenset[str] = frozenset({"config", "settings"})

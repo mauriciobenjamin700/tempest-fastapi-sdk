@@ -3,13 +3,22 @@
 A raw ``HTTPException`` has no stable ``code``, and the text of a caught
 exception was written for the log: a SQLAlchemy error carries the statement
 and its bound parameters, an HTTP client error the URL it called.
+
+``SEC002`` and ``SEC003`` follow the text to the response. An exception that
+descends from neither ``AppException`` nor ``HTTPException`` is not one, an
+argument its ``__init__`` only logs is not sent, and a text used as a key
+picks the message without being in it.
 """
 
 from __future__ import annotations
 
 import ast
+import importlib
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from functools import cache
+
+from fastapi import HTTPException
 
 from tempest_fastapi_sdk.cli._layer_lint_layers import _annotation_names, _call_name
 from tempest_fastapi_sdk.cli._layer_lint_rules import (
@@ -20,11 +29,14 @@ from tempest_fastapi_sdk.cli._layer_lint_rules import (
     HTTP_EXCEPTION,
     HTTP_EXCEPTION_PACKAGES,
     LEAKY_ATTRIBUTES,
+    LOOKUP_METHODS,
+    RESPONSE_ARGUMENTS,
+    RESPONSE_CLASSES,
     TEXT_CALLS,
     LayerFinding,
     _ParsedModule,
 )
-from tempest_fastapi_sdk.cli._layer_lint_scan import _base_name, _sdk_imports
+from tempest_fastapi_sdk.cli._layer_lint_scan import _base_name
 
 _Function = ast.FunctionDef | ast.AsyncFunctionDef
 
@@ -37,11 +49,29 @@ class _Caught:
         name (str): The variable holding it.
         types (frozenset[str]): The class names it was caught or annotated as.
         texts (set[str]): Local names its text was stored in.
+        built (dict[str, ast.Call]): What each local name was built from, so
+            that ``raise error`` leads to ``error = Refused(...)``.
     """
 
     name: str
     types: frozenset[str]
     texts: set[str] = field(default_factory=set)
+    built: dict[str, ast.Call] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class _Answers:
+    """The exceptions of a project that become an error response.
+
+    Attributes:
+        names (frozenset[str]): The classes that descend from ``AppException``
+            or ``HTTPException``, by the name the code gives them.
+        initializers (dict[str, _Function]): For the ones of the project, the
+            ``__init__`` they declare or inherit from another of its classes.
+    """
+
+    names: frozenset[str]
+    initializers: dict[str, _Function]
 
 
 def _http_exception_names(module: ast.Module) -> set[str]:
@@ -63,34 +93,104 @@ def _http_exception_names(module: ast.Module) -> set[str]:
     }
 
 
-def _client_exceptions(modules: list[_ParsedModule]) -> set[str]:
-    """Return the exceptions whose text was written for the client.
+@cache
+def _sdk_answers(module: str, name: str) -> bool:
+    """Tell whether an exception of the SDK becomes a response.
+
+    Args:
+        module (str): The SDK module it is imported from.
+        name (str): The class.
+
+    Returns:
+        bool: False for ``RoomFullError`` or ``WebPushError``, which no
+        handler answers. True when this version of the SDK, or an extra that
+        is not installed, does not let the class be read.
+    """
+    try:
+        found = getattr(importlib.import_module(module), name)
+    except (AttributeError, ImportError):
+        return True
+    return isinstance(found, type) and issubclass(found, HTTPException)
+
+
+def _answering_exceptions(modules: list[_ParsedModule]) -> _Answers:
+    """Find the exceptions whose arguments become an error response.
 
     Args:
         modules (list[_ParsedModule]): Every source module.
 
     Returns:
-        set[str]: The exceptions imported from ``tempest_fastapi_sdk`` and
-        the project classes that descend from one of them, by name.
+        _Answers: The ones imported from ``tempest_fastapi_sdk``, ``fastapi``
+        and ``starlette``, and the project classes that descend from them.
     """
-    known = {
-        local
-        for parsed in modules
-        for local, name in _sdk_imports(parsed.tree).items()
-        if name.endswith(EXCEPTION_SUFFIXES)
-    }
-    parents = {
-        node.name: {_base_name(base) for base in node.bases}
-        for parsed in modules
-        for node in ast.walk(parsed.tree)
-        if isinstance(node, ast.ClassDef) and node.name.endswith(EXCEPTION_SUFFIXES)
-    }
+    known: set[str] = set()
+    parents: dict[str, list[str]] = {}
+    own: dict[str, _Function] = {}
+    for parsed in modules:
+        known |= _http_exception_names(parsed.tree)
+        for node in ast.walk(parsed.tree):
+            if isinstance(node, ast.ImportFrom) and node.module is not None:
+                known.update(
+                    alias.asname or alias.name
+                    for alias in node.names
+                    if node.module.split(".")[0] == "tempest_fastapi_sdk"
+                    and alias.name.endswith(EXCEPTION_SUFFIXES)
+                    and _sdk_answers(node.module, alias.name)
+                )
+            elif isinstance(node, ast.ClassDef):
+                parents[node.name] = [
+                    name for base in node.bases if (name := _base_name(base))
+                ]
+                for method in node.body:
+                    if (
+                        isinstance(method, ast.FunctionDef | ast.AsyncFunctionDef)
+                        and method.name == "__init__"
+                    ):
+                        own[node.name] = method
+    known.add(HTTP_EXCEPTION)
     pending = True
     while pending:
-        found = {name for name, bases in parents.items() if bases & known} - known
+        found = {
+            name for name, bases in parents.items() if known.intersection(bases)
+        } - known
         known |= found
         pending = bool(found)
-    return known
+    initializers: dict[str, _Function] = {}
+    for name in known:
+        line = [name]
+        for current in line:
+            if current in own:
+                initializers[name] = own[current]
+                break
+            line.extend(base for base in parents.get(current, ()) if base not in line)
+    return _Answers(frozenset(known), initializers)
+
+
+def _only_logs(initializer: _Function, parameter: str) -> bool:
+    """Tell whether an exception takes an argument and keeps it from the client.
+
+    Args:
+        initializer (_Function): Its ``__init__``.
+        parameter (str): The argument, by name.
+
+    Returns:
+        bool: True when nothing but a call on its own line reads it
+        (``logger.error("failed: %s", detail)``), the ``__init__`` of the
+        parent class aside.
+    """
+    logged = {
+        id(name)
+        for statement in ast.walk(initializer)
+        if isinstance(statement, ast.Expr)
+        and isinstance(statement.value, ast.Call)
+        and _call_name(statement.value) != "__init__"
+        for name in ast.walk(statement)
+    }
+    return all(
+        id(node) in logged
+        for node in ast.walk(initializer)
+        if isinstance(node, ast.Name) and node.id == parameter
+    )
 
 
 def _handled(function: _Function) -> list[_Caught]:
@@ -163,6 +263,35 @@ def _raw_http_exceptions(
         yield from _raw_http_exceptions(child, names, inner)
 
 
+def _answered_parts(value: ast.AST) -> Iterator[ast.AST]:
+    """Walk an expression, leaving out what only chooses its value.
+
+    Args:
+        value (ast.AST): The expression.
+
+    Yields:
+        ast.AST: Each node, except the key of a lookup (``TEXTS[str(exc)]``,
+        ``TEXTS.get(str(exc), "...")``) and a condition.
+    """
+    yield value
+    skipped: list[ast.AST] = []
+    if isinstance(value, ast.Compare):
+        return
+    if isinstance(value, ast.Subscript):
+        skipped = [value.slice]
+    elif isinstance(value, ast.IfExp):
+        skipped = [value.test]
+    elif (
+        isinstance(value, ast.Call)
+        and isinstance(value.func, ast.Attribute)
+        and value.func.attr in LOOKUP_METHODS
+    ):
+        skipped = [*value.args[:1]]
+    for child in ast.iter_child_nodes(value):
+        if child not in skipped:
+            yield from _answered_parts(child)
+
+
 def _texts(value: ast.AST, caught: _Caught) -> bool:
     """Tell whether an expression carries the text of a caught exception.
 
@@ -172,23 +301,48 @@ def _texts(value: ast.AST, caught: _Caught) -> bool:
 
     Returns:
         bool: True for ``str(exc)``, ``repr(exc)``, ``f"{exc}"``,
-        ``exc.args``, ``exc.orig``, a name one of them was stored in, and
-        what is built from them.
+        ``"%s" % exc``, ``"{}".format(exc)``, ``exc.args``, ``exc.orig``, a
+        name one of them was stored in, and what is built from them.
     """
-    for node in ast.walk(value):
+    for node in _answered_parts(value):
+        read: list[ast.expr] = []
         if isinstance(node, ast.Name) and node.id in caught.texts:
             return True
-        if isinstance(node, ast.Call):
-            read = node.args if _call_name(node) in TEXT_CALLS else []
+        if isinstance(node, ast.Call) and _call_name(node) in TEXT_CALLS:
+            read = [*node.args, *(item.value for item in node.keywords)]
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod):
+            right = node.right
+            read = right.elts if isinstance(right, ast.Tuple) else [right]
         elif isinstance(node, ast.FormattedValue) or (
             isinstance(node, ast.Attribute) and node.attr in LEAKY_ATTRIBUTES
         ):
             read = [node.value]
-        else:
-            continue
         if any(isinstance(item, ast.Name) and item.id == caught.name for item in read):
             return True
     return False
+
+
+def _follow(caught: _Caught, body: list[ast.stmt]) -> _Caught:
+    """Record the local names that carry the text of an exception.
+
+    Args:
+        caught (_Caught): The exception.
+        body (list[ast.stmt]): The statements it is in scope of.
+
+    Returns:
+        _Caught: The same object, with ``reason`` of ``reason = str(exc)`` and
+        ``error`` of ``error = Refused(...)``.
+    """
+    for statement in body:
+        for node in ast.walk(statement):
+            if not isinstance(node, ast.Assign):
+                continue
+            names = [item.id for item in node.targets if isinstance(item, ast.Name)]
+            if isinstance(node.value, ast.Call):
+                caught.built.update(dict.fromkeys(names, node.value))
+            if _texts(node.value, caught):
+                caught.texts.update(names)
+    return caught
 
 
 def _caught_by(handler: ast.ExceptHandler) -> _Caught | None:
@@ -203,14 +357,8 @@ def _caught_by(handler: ast.ExceptHandler) -> _Caught | None:
     """
     if handler.name is None:
         return None
-    caught = _Caught(handler.name, frozenset(_annotation_names(handler.type)))
-    for statement in handler.body:
-        for node in ast.walk(statement):
-            if isinstance(node, ast.Assign) and _texts(node.value, caught):
-                caught.texts.update(
-                    target.id for target in node.targets if isinstance(target, ast.Name)
-                )
-    return caught
+    names = frozenset(_annotation_names(handler.type))
+    return _follow(_Caught(handler.name, names), handler.body)
 
 
 def _scopes(
@@ -232,7 +380,8 @@ def _scopes(
         if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
             inner = f"{owner}.{child.name}" if owner else child.name
             if not isinstance(child, ast.ClassDef) and _is_exception_handler(child):
-                visible = (*scope, *_handled(child))
+                handled = (_follow(item, child.body) for item in _handled(child))
+                visible = (*scope, *handled)
         elif isinstance(child, ast.ExceptHandler):
             caught = _caught_by(child)
             if caught is not None:
@@ -243,34 +392,86 @@ def _scopes(
         yield from _scopes(child, visible, inner)
 
 
+def _sent_arguments(call: ast.Call, answers: _Answers) -> Iterator[ast.expr]:
+    """Yield the arguments of an exception that end in its response.
+
+    Args:
+        call (ast.Call): The construction of the exception.
+        answers (_Answers): The exceptions that become a response.
+
+    Yields:
+        ast.expr: The positional arguments and the ``detail=`` /
+        ``message=`` / ``details=`` ones, minus what the ``__init__`` of the
+        project only logs. Nothing for a class that is not a response.
+    """
+    name = _call_name(call) or ""
+    if name not in answers.names:
+        return
+    initializer = answers.initializers.get(name)
+    parameters: list[str] = []
+    if initializer is not None:
+        arguments = initializer.args
+        parameters = [item.arg for item in (*arguments.posonlyargs, *arguments.args)]
+    sent = [
+        *zip(parameters[1:] + [""] * len(call.args), call.args, strict=False),
+        *(
+            (item.arg, item.value)
+            for item in call.keywords
+            if item.arg in DETAIL_ARGUMENTS
+        ),
+    ]
+    declared = (
+        {item.arg for item in ast.walk(initializer) if isinstance(item, ast.arg)}
+        if initializer is not None
+        else set()
+    )
+    for parameter, value in sent:
+        if (
+            initializer is None
+            or parameter not in declared
+            or not _only_logs(initializer, parameter)
+        ):
+            yield value
+
+
 def _details(
-    statement: ast.Raise | ast.Return, positional: set[str]
+    statement: ast.Raise | ast.Return, scope: tuple[_Caught, ...], answers: _Answers
 ) -> Iterator[ast.expr]:
-    """Yield what a statement puts in the detail of an error response.
+    """Yield what a statement puts in an error response.
 
     Args:
         statement (ast.Raise | ast.Return): The statement.
-        positional (set[str]): Names of the exceptions whose positional
-            arguments are known to reach the client.
+        scope (tuple[_Caught, ...]): The exceptions in scope, whose blocks may
+            have built what the statement names.
+        answers (_Answers): The exceptions that become a response.
 
     Yields:
-        ast.expr: For ``raise X(...)``, the ``detail=`` / ``message=`` /
-        ``details=`` arguments, plus the positional ones of a class in
-        ``positional``; for a ``return``, the value of a ``"detail"`` key.
+        ast.expr: For a ``raise``, what :func:`_sent_arguments` finds; for a
+        ``return``, the content of a response and the value of a ``"detail"``
+        key.
     """
-    if isinstance(statement, ast.Raise):
-        if isinstance(statement.exc, ast.Call):
-            if _call_name(statement.exc) in positional:
-                yield from statement.exc.args
-            for item in statement.exc.keywords:
-                if item.arg in DETAIL_ARGUMENTS:
-                    yield item.value
+    value = statement.exc if isinstance(statement, ast.Raise) else statement.value
+    if isinstance(value, ast.Name):
+        for caught in scope:
+            value = caught.built.get(value.id, value)
+            if isinstance(value, ast.Call):
+                break
+    if value is None:
         return
-    for node in ast.walk(statement):
-        if isinstance(node, ast.Dict):
-            for key, value in zip(node.keys, node.values, strict=True):
+    if isinstance(statement, ast.Raise):
+        if isinstance(value, ast.Call):
+            yield from _sent_arguments(value, answers)
+        return
+    for node in ast.walk(value):
+        if isinstance(node, ast.Call) and _call_name(node) in RESPONSE_CLASSES:
+            yield from node.args
+            yield from (
+                item.value for item in node.keywords if item.arg in RESPONSE_ARGUMENTS
+            )
+        elif isinstance(node, ast.Dict):
+            for key, item in zip(node.keys, node.values, strict=True):
                 if isinstance(key, ast.Constant) and key.value == "detail":
-                    yield value
+                    yield item
 
 
 def _check_error_details(modules: list[_ParsedModule]) -> list[LayerFinding]:
@@ -283,7 +484,7 @@ def _check_error_details(modules: list[_ParsedModule]) -> list[LayerFinding]:
         list[LayerFinding]: The violations, in file order.
     """
     findings: list[LayerFinding] = []
-    client_exceptions = _client_exceptions(modules)
+    answers = _answering_exceptions(modules)
     for parsed in modules:
         http_names = _http_exception_names(parsed.tree)
         for call, owner in _raw_http_exceptions(parsed.tree, http_names):
@@ -299,23 +500,14 @@ def _check_error_details(modules: list[_ParsedModule]) -> list[LayerFinding]:
                     ),
                 )
             )
-        positional = {
-            HTTP_EXCEPTION,
-            *http_names,
-            *(
-                local
-                for local, name in _sdk_imports(parsed.tree).items()
-                if name.endswith(EXCEPTION_SUFFIXES)
-            ),
-        }
         for statement, scope, owner in _scopes(parsed.tree):
-            details = [*_details(statement, positional)]
+            details = [*_details(statement, scope, answers)]
             leaked = next(
                 (
                     item
                     for item in scope
                     for value in details
-                    if not (item.types and item.types <= client_exceptions)
+                    if not (item.types and item.types <= answers.names)
                     and _texts(value, item)
                 ),
                 None,
