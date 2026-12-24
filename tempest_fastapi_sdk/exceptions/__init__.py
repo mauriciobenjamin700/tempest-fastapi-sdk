@@ -114,6 +114,12 @@ from tempest_fastapi_sdk.exceptions.jwt import (
 from tempest_fastapi_sdk.exceptions.jwt import (
     InvalidTokenException as InvalidTokenException,
 )
+from tempest_fastapi_sdk.exceptions.legal import (
+    LegalDocumentNotFoundException as LegalDocumentNotFoundException,
+)
+from tempest_fastapi_sdk.exceptions.legal import (
+    LegalVersionOutdatedException as LegalVersionOutdatedException,
+)
 from tempest_fastapi_sdk.exceptions.not_found import (
     NotFoundException as NotFoundException,
 )
@@ -320,6 +326,8 @@ __all__: list[str] = [
     "InvalidFilterValueException",
     "InvalidSignedURLException",
     "InvalidTokenException",
+    "LegalDocumentNotFoundException",
+    "LegalVersionOutdatedException",
     "LinkedInApiException",
     "LinkedInForbiddenException",
     "LinkedInRateLimitException",

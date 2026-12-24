@@ -233,6 +233,7 @@ plugins:
               - "Latency history in the database (rollup)": recipes/latency-rollup.md
               - "Latency per route in Redis (multi-worker)": recipes/latency-store.md
               - Layer observability: recipes/layer-observability.md
+              - "Legal documents and consent (LGPD)": recipes/legal-documents.md
               - Lifespan dependencies: recipes/lifespan-dependencies.md
               - "LinkedIn (OAuth and Posts API)": recipes/linkedin.md
               - Live location: recipes/live-location.md
@@ -386,6 +387,7 @@ plugins:
               - "Documents and files":
                   - "Index": reference/documents-files.md
                   - "artifacts": reference/documents-files/artifacts.md
+                  - "legal": reference/documents-files/legal.md
                   - "pdf": reference/documents-files/pdf.md
                   - "privacy": reference/documents-files/privacy.md
                   - "share": reference/documents-files/share.md
@@ -765,6 +767,7 @@ nav:
       - "CSS tipado (StyleSheet e tokens)": recipes/ui-css.md
       - Dependências de lifespan: recipes/lifespan-dependencies.md
       - "Deploy seguro (migrations + shutdown)": recipes/deploy-safety.md
+      - "Documentos legais e aceite (LGPD)": recipes/legal-documents.md
       - Downloads: recipes/downloads.md
       - Email transacional: recipes/email.md
       - "Erros do app (relatados pelo cliente)": recipes/app-errors.md
@@ -943,6 +946,7 @@ nav:
       - "Documentos e arquivos":
           - "Índice": reference/documents-files.md
           - "artifacts": reference/documents-files/artifacts.md
+          - "legal": reference/documents-files/legal.md
           - "pdf": reference/documents-files/pdf.md
           - "privacy": reference/documents-files/privacy.md
           - "share": reference/documents-files/share.md

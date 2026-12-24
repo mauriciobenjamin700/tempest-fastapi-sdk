@@ -284,6 +284,28 @@ APPS_ROUTES: dict[str, RouteDoc] = {
             "processamento acontece depois, fora desta rota."
         ),
     ),
+    "legal.accept": RouteDoc(
+        summary="Aceitar um documento",
+        description=(
+            "Registra que quem chama aceitou a versão vigente. Mande em "
+            "``version`` a versão que estava na tela: se saiu uma mais nova, "
+            "a resposta é **409**. Repetir o aceite devolve o primeiro."
+        ),
+    ),
+    "legal.get_document": RouteDoc(
+        summary="Ler um documento legal",
+        description=(
+            "Devolve a versão vigente, com o texto em Markdown e o SHA-256 "
+            "dele. Rota pública. **404** para um tipo que não existe."
+        ),
+    ),
+    "legal.get_status": RouteDoc(
+        summary="Consultar os aceites pendentes",
+        description=(
+            "Diz, por documento, a versão vigente e a última que quem chama "
+            "aceitou. Uma versão nova volta o documento a pendente."
+        ),
+    ),
     "reviews.add_comment": RouteDoc(
         summary="Comentar num alvo",
         description=(

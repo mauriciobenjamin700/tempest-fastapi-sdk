@@ -111,6 +111,8 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "PIX_REFUND_REFERENCE_CONFLICT": (
             "Esta referência de estorno já foi usada com outro valor"
         ),
+        "LEGAL_DOCUMENT_NOT_FOUND": "Documento legal não encontrado",
+        "LEGAL_VERSION_OUTDATED": "Leia a versão mais nova deste documento",
         "WALLET_INSUFFICIENT_BALANCE": "Saldo insuficiente na carteira",
         "WALLET_PAYOUT_REJECTED": "O provedor recusou a transferência",
         "WALLET_PAYOUT_UNCERTAIN": (
@@ -325,6 +327,8 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "PIX_REFUND_REFERENCE_CONFLICT": (
             "The refund reference was already used for another amount"
         ),
+        "LEGAL_DOCUMENT_NOT_FOUND": "Legal document not found",
+        "LEGAL_VERSION_OUTDATED": "A newer version of this document must be read first",
         "WALLET_INSUFFICIENT_BALANCE": "Insufficient wallet balance",
         "WALLET_PAYOUT_REJECTED": "The provider rejected the transfer",
         "WALLET_PAYOUT_UNCERTAIN": (

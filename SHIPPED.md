@@ -137,6 +137,17 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `PushResult` carries `message_id`, `error_code` (provider's word or
   `PushErrorCodeEnum`) and `status_code`; `PushDispatcher.send` returns
   `str | None`. Recipe: `docs/recipes/push.md`.
+- **Legal documents and consent** — `tempest_fastapi_sdk.legal` (#1211).
+  `LegalDocuments` reads `<root>/<kind>/v<N>.md` at construction (a broken
+  file stops the boot) and keeps them in memory; `store=` takes anything
+  with `get`/`set` (`redis.asyncio.Redis` as is, no `[cache]` extra) so
+  replicas agree during a rolling deploy, and `warm_up` never replaces a
+  newer version. `LegalService.accept` is one `ON CONFLICT DO NOTHING` per
+  user, type and version; sending the version read turns a stale screen
+  into a `409`. `status` compares files with rows, so a new version is
+  pending with no migration. The user FK is `RESTRICT` by default. Not
+  built: a dependency that blocks routes while something is pending.
+  Recipe: `docs/recipes/legal-documents.md`.
 - **Per-user tables keyed by UUID or int** — `user_id_column` /
   `UserIdType` / `UserIdT` in `tempest_fastapi_sdk.db` (module
   `db/user_id.py`): the one helper behind every `make_*_model` that takes
