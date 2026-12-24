@@ -53,6 +53,73 @@ src.schemas.order.OrderCreateSchema.total_cents: missing title, description, exa
 - Título em branco e `examples=[]` contam como ausentes. Pacote que não
   importa sai com exit code `2` e o traceback.
 
+## O exemplo de um campo de lista é uma lista
+
+`examples` é uma lista de **valores inteiros**. Num `tags: list[str]`,
+`examples=["a", "b"]` documenta uma string onde o payload pede um array: o Swagger
+mostra o item solto, e quem copia recebe `422`. Este schema tem esse erro e outro,
+um exemplo que o próprio campo recusa:
+
+```python
+# src/schemas/order.py
+from enum import Enum
+
+from pydantic import Field
+from tempest_fastapi_sdk import BaseSchema
+
+
+class OrderStatusEnum(Enum):
+    """Onde o pedido está."""
+
+    OPEN = "open"
+    PAID = "paid"
+
+
+class OrderFilterSchema(BaseSchema):
+    """Filtro da listagem."""
+
+    tags: list[str] = Field(
+        title="Tags", description="Tags do pedido.", examples=["a", "b"]
+    )
+    status: OrderStatusEnum = Field(
+        title="Status", description="Status do pedido.", examples=["opne"]
+    )
+```
+
+Saída real do `tempest lint-schemas`, exit code `1`:
+
+```text
+src.schemas.order.OrderFilterSchema.status: SCH001 (warning) example 'opne' does not validate: Input should be 'open' or 'paid'
+1 example(s) refused by their field (warning).
+src.schemas.order.OrderFilterSchema.tags: a list field takes a list of lists: examples=[['a', 'b']]
+1 schema field(s) without documentation.
+```
+
+| O que acusa | Severidade | Onde falha |
+| --- | --- | --- |
+| item solto num campo que só aceita lista (`list`, `set`, `tuple`, `Sequence`, com ou sem `None`) | erro | no comando e no `assert_schema_metadata` |
+| `SCH001` — exemplo que o tipo ou os limites do campo recusam | aviso | em lugar nenhum: o comando imprime e o exit code não muda |
+
+Para acusar o `SCH001` na suíte também, chame `schema_example_findings`:
+
+```python
+# tests/unit/architecture/test_schema_examples.py
+import src.schemas
+from tempest_fastapi_sdk.testing import schema_example_findings
+
+
+def test_every_example_is_a_valid_value() -> None:
+    """Cenário: os exemplos de ``src.schemas``. Esperado: o campo aceita todos."""
+    findings = schema_example_findings(src.schemas)
+    assert [finding.render() for finding in findings] == []
+```
+
+Ficam de fora do `SCH001` os campos em que o tipo sozinho não decide: `UploadFile`,
+campo com `@field_validator` que roda antes do tipo, e o campo genérico de uma base
+(o `items` do `BasePaginationSchema`).
+
+## Na suíte
+
 O mesmo check roda **dentro da suíte**, que é como o projeto do
 `tempest new` o cobra a cada `tempest check` — o scaffold já traz este
 teste:

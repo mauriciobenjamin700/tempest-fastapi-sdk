@@ -18,6 +18,16 @@ all three. A field whose type holds another schema (``AddressSchema``,
 ``list[ItemSchema]``, ``ItemSchema | None``) needs only ``title`` and
 ``description``: its examples are the nested schema's own.
 
+``examples`` is a list of **whole values**, so a field that holds a list
+needs a list of lists: ``examples=[["a", "b"]]``. ``examples=["a", "b"]``
+documents a string where the payload takes an array, and a client that copies
+it gets a 422. That shape is reported with the missing metadata.
+
+:func:`schema_example_findings` goes further and validates every example
+against its field's type. It is a separate check, reported as a warning by
+``tempest lint-schemas`` and never by :func:`assert_schema_metadata`, because
+it can refuse an example a project shipped for years.
+
 Each field is reported once, on the class that declares it, however many
 exported schemas inherit it — a base the module does not export is still
 checked through its subclasses. The check imports nothing itself: it
@@ -27,20 +37,41 @@ gets on the path.
 
 from __future__ import annotations
 
+import collections.abc
 import inspect
+import types
 import typing
+from collections.abc import Iterator
 from dataclasses import dataclass
 from types import ModuleType
-from typing import Any
+from typing import Annotated, Any, TypeVar
 
-from pydantic import BaseModel
+from pydantic import BaseModel, TypeAdapter, ValidationError
+from pydantic.errors import PydanticUserError
 from pydantic.fields import FieldInfo
+from starlette.datastructures import UploadFile
 
 LEAF_METADATA: tuple[str, ...] = ("title", "description", "examples")
 """What a field holding a plain value must declare."""
 
 NESTED_METADATA: tuple[str, ...] = ("title", "description")
 """What a field holding another schema must declare."""
+
+EXAMPLE_TYPE_CODE: str = "SCH001"
+"""Code of a :class:`SchemaExampleFinding`: an example its field refuses."""
+
+_ARRAY_TYPES: tuple[type, ...] = (
+    list,
+    tuple,
+    set,
+    frozenset,
+    collections.abc.Sequence,
+    collections.abc.Set,
+)
+"""Origins that reach the OpenAPI document as an array."""
+
+_UNION_ORIGINS: tuple[object, ...] = (typing.Union, types.UnionType)
+"""``X | Y`` and ``Union[X, Y]`` have different origins."""
 
 
 @dataclass(frozen=True)
@@ -53,19 +84,59 @@ class SchemaMetadataFinding:
         field (str): The field name.
         missing (tuple[str, ...]): The metadata it lacks, in
             :data:`LEAF_METADATA` order.
+        expected_examples (str | None): For a list field whose examples are
+            loose items, the ``examples=...`` that documents a list. ``None``
+            when their shape is right.
     """
 
     schema: str
     field: str
     missing: tuple[str, ...]
+    expected_examples: str | None = None
 
     def render(self) -> str:
         """Format the finding as ``module.Class.field: missing a, b``.
 
         Returns:
-            str: The one-line report.
+            str: The one-line report. A list field with loose examples reads
+            ``module.Class.field: a list field takes a list of lists: ...``.
         """
-        return f"{self.schema}.{self.field}: missing {', '.join(self.missing)}"
+        problems: list[str] = []
+        if self.missing:
+            problems.append(f"missing {', '.join(self.missing)}")
+        if self.expected_examples is not None:
+            problems.append(
+                f"a list field takes a list of lists: {self.expected_examples}"
+            )
+        return f"{self.schema}.{self.field}: {'; '.join(problems)}"
+
+
+@dataclass(frozen=True)
+class SchemaExampleFinding:
+    """One example that its own field would refuse.
+
+    Attributes:
+        schema (str): ``module.ClassName`` of the class declaring the field.
+        field (str): The field name.
+        example (str): The example, as ``repr``.
+        error (str): What the validation said about it.
+    """
+
+    schema: str
+    field: str
+    example: str
+    error: str
+
+    def render(self) -> str:
+        """Format the finding as one line, with its code.
+
+        Returns:
+            str: ``module.Class.field: SCH001 (warning) example ... : error``.
+        """
+        return (
+            f"{self.schema}.{self.field}: {EXAMPLE_TYPE_CODE} (warning) example "
+            f"{self.example} does not validate: {self.error}"
+        )
 
 
 def _exported_schemas(module: ModuleType) -> list[type[BaseModel]]:
@@ -154,6 +225,158 @@ def _missing_metadata(info: FieldInfo) -> tuple[str, ...]:
     return tuple(name for name in required if not present[name])
 
 
+def _alternatives(annotation: Any) -> Iterator[Any]:
+    """Yield the members of a union, or the annotation itself.
+
+    Args:
+        annotation (Any): A field annotation.
+
+    Yields:
+        Any: Each alternative, with ``Annotated`` and nested unions opened.
+    """
+    origin = typing.get_origin(annotation)
+    if origin is Annotated:
+        yield from _alternatives(typing.get_args(annotation)[0])
+    elif origin in _UNION_ORIGINS:
+        for member in typing.get_args(annotation):
+            yield from _alternatives(member)
+    else:
+        yield annotation
+
+
+def _expected_examples(info: FieldInfo) -> str | None:
+    """Give the right ``examples`` for a list field that documents items.
+
+    Args:
+        info (FieldInfo): The field.
+
+    Returns:
+        str | None: ``examples=[...]`` with the loose items gathered in one
+        list, or ``None`` when the field may hold something other than a list
+        or every example already is one (or an accepted ``None``).
+    """
+    members = [*_alternatives(info.annotation)]
+    values = [member for member in members if member is not types.NoneType]
+    arrays = [
+        member
+        for member in values
+        if inspect.isclass(origin := typing.get_origin(member) or member)
+        and origin in _ARRAY_TYPES
+    ]
+    if not values or len(arrays) != len(values):
+        return None
+    examples = info.examples or []
+    loose = [
+        example
+        for example in examples
+        if not isinstance(example, (list, tuple, set, frozenset))
+        and not (example is None and types.NoneType in members)
+    ]
+    if not loose:
+        return None
+    kept = [example for example in examples if example not in loose]
+    return f"examples={[loose, *kept]!r}"
+
+
+def _mentions(annotation: Any, kind: type) -> bool:
+    """Tell whether a class, or an instance of it, appears in an annotation.
+
+    Args:
+        annotation (Any): A field annotation.
+        kind (type): The class to look for (``UploadFile``, ``TypeVar``).
+
+    Returns:
+        bool: True at any depth.
+    """
+    if isinstance(annotation, kind):
+        return True
+    if inspect.isclass(annotation) and issubclass(annotation, kind):
+        return True
+    return any(_mentions(argument, kind) for argument in typing.get_args(annotation))
+
+
+def _example_errors(
+    owner: type[BaseModel], schema: type[BaseModel], name: str, info: FieldInfo
+) -> Iterator[tuple[object, str]]:
+    """Validate a field's examples against its type and constraints.
+
+    Left out, because the example is right and the bare type cannot tell: a
+    field with its own ``@field_validator`` running before (or instead of) the
+    type; an uploaded file, which JSON has no value for; and a field a generic
+    base declares as a type variable, whose example was written before
+    ``Page[OrderSchema]`` gave it a type.
+
+    Args:
+        owner (type[BaseModel]): The class that declares the field.
+        schema (type[BaseModel]): The exported schema it was found in.
+        name (str): The field name.
+        info (FieldInfo): The field.
+
+    Yields:
+        tuple[object, str]: The example and what the validation said.
+    """
+    rewritten = any(
+        decorator.info.mode != "after"
+        and {name, "*"}.intersection(decorator.info.fields)
+        for decorator in schema.__pydantic_decorators__.field_validators.values()
+    )
+    declared = owner.model_fields.get(name, info).annotation
+    if (
+        rewritten
+        or not info.examples
+        or _mentions(declared, UploadFile)
+        or _mentions(declared, TypeVar)
+    ):
+        return
+    try:
+        adapter: TypeAdapter[Any] = TypeAdapter(
+            Annotated[info.annotation, *info.metadata]
+            if info.metadata
+            else info.annotation
+        )
+    except PydanticUserError:
+        return
+    for example in info.examples:
+        try:
+            adapter.validate_python(example)
+        except ValidationError as exc:
+            first = exc.errors()[0]
+            where = ".".join(str(part) for part in first["loc"])
+            yield example, f"{where}: {first['msg']}" if where else first["msg"]
+
+
+def schema_example_findings(module: ModuleType) -> list[SchemaExampleFinding]:
+    """Validate every example of every schema a module exports.
+
+    An example is a whole value the client may send, so it has to pass the
+    field's own type and constraints: ``examples=["opne"]`` on an enum, or a
+    three-letter code on a ``max_length=2``, documents a request that fails.
+
+    Args:
+        module (ModuleType): A module or package, usually the project's
+            ``schemas`` package.
+
+    Returns:
+        list[SchemaExampleFinding]: One finding per refused example, each on
+        the class declaring its field, sorted by schema and field. Loose
+        items on a list field are left to :func:`schema_metadata_findings`,
+        and a field whose type Pydantic cannot validate on its own is
+        skipped.
+    """
+    findings: dict[tuple[str, str, str], SchemaExampleFinding] = {}
+    for schema in _exported_schemas(module):
+        for name, info in schema.model_fields.items():
+            if _expected_examples(info) is not None:
+                continue
+            owner = _declaring_class(schema, name)
+            path = f"{owner.__module__}.{owner.__qualname__}"
+            for example, error in _example_errors(owner, schema, name, info):
+                findings[(path, name, repr(example))] = SchemaExampleFinding(
+                    schema=path, field=name, example=repr(example), error=error
+                )
+    return [findings[key] for key in sorted(findings)]
+
+
 def schema_metadata_findings(module: ModuleType) -> list[SchemaMetadataFinding]:
     """Check every field of every schema a module exports.
 
@@ -162,26 +385,34 @@ def schema_metadata_findings(module: ModuleType) -> list[SchemaMetadataFinding]:
             ``schemas`` package.
 
     Returns:
-        list[SchemaMetadataFinding]: One finding per undocumented field,
-        each on the class declaring it, sorted by schema and field. Empty
-        when every field is documented.
+        list[SchemaMetadataFinding]: One finding per field that lacks
+        metadata or documents a list with loose items, each on the class
+        declaring it, sorted by schema and field. Empty when every field is
+        documented.
     """
     findings: dict[tuple[str, str], SchemaMetadataFinding] = {}
     for schema in _exported_schemas(module):
         for name, info in schema.model_fields.items():
             missing = _missing_metadata(info)
-            if not missing:
+            expected = _expected_examples(info)
+            if not missing and expected is None:
                 continue
             owner = _declaring_class(schema, name)
             key = (f"{owner.__module__}.{owner.__qualname__}", name)
             findings[key] = SchemaMetadataFinding(
-                schema=key[0], field=name, missing=missing
+                schema=key[0],
+                field=name,
+                missing=missing,
+                expected_examples=expected,
             )
     return [findings[key] for key in sorted(findings)]
 
 
 def assert_schema_metadata(module: ModuleType) -> None:
-    """Fail when an exported schema field is missing its documentation.
+    """Fail when an exported schema field is not properly documented.
+
+    That is: when it lacks ``title``, ``description`` or ``examples``, or when
+    it holds a list and an example is a loose item instead of a list.
 
     Args:
         module (ModuleType): A module or package, usually the project's
@@ -194,15 +425,19 @@ def assert_schema_metadata(module: ModuleType) -> None:
     if findings:
         lines = "\n".join(f"  {finding.render()}" for finding in findings)
         raise AssertionError(
-            f"{len(findings)} schema field(s) without title/description/examples "
-            f"in {module.__name__}:\n{lines}"
+            f"{len(findings)} schema field(s) without title/description/examples, "
+            f"or with loose items as the examples of a list, in "
+            f"{module.__name__}:\n{lines}"
         )
 
 
 __all__: list[str] = [
+    "EXAMPLE_TYPE_CODE",
     "LEAF_METADATA",
     "NESTED_METADATA",
+    "SchemaExampleFinding",
     "SchemaMetadataFinding",
     "assert_schema_metadata",
+    "schema_example_findings",
     "schema_metadata_findings",
 ]

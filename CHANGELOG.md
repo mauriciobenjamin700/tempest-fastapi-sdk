@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`SCH001`: exemplo que o próprio campo recusa** (#1197). O `tempest lint-schemas` valida cada `examples` contra o tipo e os limites do campo e imprime o recusado como aviso, sem mudar o exit code. `tempest_fastapi_sdk.testing.schema_example_findings(modulo)` devolve os mesmos achados para quem quiser falhar na suíte. Testes: `tests/testing/test_schema_examples.py`. Receita: `docs/recipes/cli/lint-schemas.md`.
+
+### Changed
+
+- **`tempest lint-schemas` e `assert_schema_metadata` acusam campo de lista com exemplo solto** (#1197). `tags: list[str] = Field(examples=["a", "b"])` documentava uma string onde o payload pede um array; a mensagem mostra a forma certa, `examples=[['a', 'b']]`. Vale para `list`, `set`, `frozenset`, `tuple` e `Sequence`, com ou sem `None`. **Um projeto que documenta listas assim passa a falhar no `tempest check`.** `SchemaMetadataFinding` ganhou `expected_examples` (`None` por padrão). Testes: `tests/testing/test_schema_examples.py`.
+
 ## [1.9.0] — 2026-12-23
 
 ### Added

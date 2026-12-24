@@ -71,10 +71,16 @@ from tempest_fastapi_sdk.testing.privacy import (
     assert_subject_graph_valid as assert_subject_graph_valid,
 )
 from tempest_fastapi_sdk.testing.schemas import (
+    SchemaExampleFinding as SchemaExampleFinding,
+)
+from tempest_fastapi_sdk.testing.schemas import (
     SchemaMetadataFinding as SchemaMetadataFinding,
 )
 from tempest_fastapi_sdk.testing.schemas import (
     assert_schema_metadata as assert_schema_metadata,
+)
+from tempest_fastapi_sdk.testing.schemas import (
+    schema_example_findings as schema_example_findings,
 )
 from tempest_fastapi_sdk.testing.schemas import (
     schema_metadata_findings as schema_metadata_findings,
@@ -88,6 +94,7 @@ __all__: list[str] = [
     "FakeZapClient",
     "FormResponse",
     "ModelFactory",
+    "SchemaExampleFinding",
     "SchemaMetadataFinding",
     "SyncFormClient",
     "ZapSentText",
@@ -104,6 +111,7 @@ __all__: list[str] = [
     "make_test_session",
     "make_zap_inbound",
     "make_zap_status",
+    "schema_example_findings",
     "schema_metadata_findings",
     "seq",
     "sign_zap_webhook",
