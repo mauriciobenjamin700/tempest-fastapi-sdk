@@ -59,7 +59,7 @@ class EmailChangeConfirmSchema(BaseSchema):
         min_length=16,
         title="Email-change token",
         description="Opaque token from the confirmation email / response body.",
-        examples=["abc123def456…"],
+        examples=["example-email-change-token-0123456789"],
     )
 
 

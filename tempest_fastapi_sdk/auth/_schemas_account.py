@@ -519,7 +519,7 @@ class PasswordResetConfirmSchema(BaseSchema):
         min_length=16,
         title="Reset token",
         description="Opaque token from the reset email / response body.",
-        examples=["abc123def456…"],
+        examples=["example-reset-token-0123456789"],
     )
     new_password: str = Field(
         min_length=1,

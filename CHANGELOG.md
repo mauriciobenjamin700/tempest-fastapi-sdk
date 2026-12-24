@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`OAUTH_CALLBACK_QUERY_KEYS` e `OAUTH_CALLBACK_QUERY_PATTERN` depreciados** em favor de `CREDENTIAL_QUERY_KEYS` e `CREDENTIAL_QUERY_PATTERN` (#1244), porque a lista deixou de ser só do callback OAuth. Os nomes antigos continuam resolvendo, com `TempestDeprecationWarning`, até a 2.0.0, e agora trazem também `ticket` e `token`; saíram do `__all__`, então `import *` não os traz.
 
+### Fixed
+
+- **Exemplo de token que o próprio campo recusava** em `PasswordResetConfirmSchema.token` e `EmailChangeConfirmSchema.token`: o OpenAPI trazia um valor de 13 caracteres para um campo com mínimo de 16, e o "Try it out" do `/docs` respondia `422`. Testes: `tests/auth/test_schema_examples.py`.
+
 ### Security
 
 - **`UserAuthService` sem `EmailUtils` não devolve mais o link na resposta** (#1253). Com `ENV=development` ou `test` e `email=None` (o default do construtor), `POST /auth/password-reset/request` devolvia um `reset_url` válido para a conta de qualquer pessoa, sem autenticação e sem `AUTH_RETURN_TOKEN_IN_RESPONSE`; a mesma condição valia para ativação, cadastro (rota e página de `make_auth_pages_router`), troca, verificação e recuperação de e-mail. Agora só a flag põe o link na resposta. Sem ela e sem mailer, a rota responde como se o e-mail tivesse saído e o logger `tempest_fastapi_sdk.auth.service` registra um `WARNING` com o fluxo, sem token, link nem endereço. `request_password_reset`, `request_activation`, `request_email_change`, `request_email_verification` e `request_email_recovery` devolvem `None` nesse caso; `UserAuthService.signup` continua devolvendo o `ActivationToken` ao código que o chama. Fora de `development`/`test` (sem `ENV` inclusive) nada muda: esses fluxos já respondiam `503 INTEGRATION_DISABLED`, e `ENV=production` continua recusando subir com a flag. Testes: `tests/auth/test_missing_mailer_hides_link.py`.
