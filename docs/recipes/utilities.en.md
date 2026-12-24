@@ -318,6 +318,50 @@ valid
 Serving files from disk with signed URLs already wired is covered in
 [Local disk storage](local-storage.md).
 
+## Signed id for a QR code: `IdTokenSigner`
+
+A check-in QR code, or a "confirm your attendance" link, carries the id of a
+record. `IdTokenSigner` adds to the `UUID` the proof that the server wrote it,
+with no token table:
+
+```python
+from uuid import UUID, uuid4
+
+from tempest_fastapi_sdk.utils import IdTokenSigner
+
+signer: IdTokenSigner = IdTokenSigner("application-secret", "check-in")
+ticket_id: UUID = uuid4()
+token: str = signer.sign(ticket_id)
+
+assert signer.verify(token) == ticket_id
+assert signer.verify(token[:-1]) is None
+```
+
+The second argument is the use: a `"check-in"` token does not pass in a signer of
+another context with the same secret. The same id always gives the same token, so
+the QR code can be drawn again instead of stored. The token does not expire and
+whoever holds it can read the id: after `verify`, look the record up and check its
+state.
+
+## JWT key that arrives later: `DeferredJWTUtils`
+
+A router captures the `JWTUtils` while the application is assembled, before the
+database or the vault that holds the key can be read. `DeferredJWTUtils` is a
+`JWTUtils` with no key until `bind`:
+
+```python
+from tempest_fastapi_sdk.utils import DeferredJWTUtils
+
+tokens: DeferredJWTUtils = DeferredJWTUtils(issuer="orders")
+assert tokens.decode_or_none("x") is None
+
+tokens.bind("a-key-with-at-least-32-bytes-in-it")
+assert tokens.is_bound
+```
+
+Before `bind`, `encode` and `decode` raise `RuntimeError` and `decode_or_none`
+returns `None`. An empty key in `bind` is a `ValueError`.
+
 ## Form payload: `form_encode`
 
 Some APIs (Stripe is the best known) take `application/x-www-form-urlencoded`
@@ -404,5 +448,7 @@ dark.
 - `generate_password()`: a password the policy always accepts, by
   construction.
 - `sign_path` / `verify_path`: a link that expires, bound to one `purpose`.
+- `IdTokenSigner(secret, context)`: signed `UUID` for a QR code or a link.
+- `DeferredJWTUtils`: a `JWTUtils` whose key arrives in `bind`.
 - `form_encode`: nested dict in bracket notation, never sending `None`.
 - `is_light`: dark or light text over any color.

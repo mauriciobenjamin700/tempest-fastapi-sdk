@@ -6958,7 +6958,9 @@ Viram reexport, nos mesmos caminhos: `api/oauth.py` e os três `_oauth_*`,
 `utils/_http_cache.py` e `websockets/_token_lifetime.py`. Ficam no SDK o
 `.dependency()` dos dois verificadores de webhook (subclasses das do common), o
 `WebhookSender`, o `make_auth_router`, o router e o serviço do Web Push, e as
-exceções OAuth, que passam a morar todas em `exceptions/oauth.py`. O token do
+exceções OAuth, que passam a morar todas em `exceptions/oauth.py`. Entram em
+`utils`, por reexport, `IdTokenSigner` (`utils/id_signer.py`) e
+`DeferredJWTUtils`; a tabela de segredos da #1230 continua em aberto. O token do
 Google vai no corpo, um perfil sem id e um `2xx` malformado são `502`, header
 condicional ilegível é ignorado, e token, `endpoint` e `auth` ficam fora do
 `repr`. Testes: `tests/api/test_oauth_hostile_answers.py`,

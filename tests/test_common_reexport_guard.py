@@ -75,6 +75,7 @@ REEXPORTS: dict[str, str] = {
         "tempest_common.eventsourcing.aggregate"
     ),
     "tempest_fastapi_sdk.utils.forms": "tempest_common.http.forms",
+    "tempest_fastapi_sdk.utils.id_signer": "tempest_common.security.id_signer",
     "tempest_fastapi_sdk.utils._http_cache": "tempest_common.http.validators",
     "tempest_fastapi_sdk.utils.token_types": "tempest_common.security.token_types",
     "tempest_fastapi_sdk.utils.vapid": "tempest_common.security.vapid",
