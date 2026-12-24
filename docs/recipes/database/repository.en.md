@@ -212,11 +212,16 @@ class CategoryRepository(BaseRepository[CategoryModel]):
 `repository.delete(id)` on a category with products now raises
 `CategoryInUseException`, and so do `delete_many`, `delete_batch`,
 `delete_audited` and the `TenantScopedRepository`, which takes the same kwarg.
-Three details:
+Four details:
 
-- **Only the foreign key becomes a conflict.** Any other violation (a
-  `NOT NULL` or `CHECK` fired by a trigger, a pending insert with a broken key)
-  is still an `IntegrityError`.
+- **Only a reference to the row becomes a conflict.** Any other violation
+  (`NOT NULL` or `CHECK` from a trigger, a pending insert with a broken key) is
+  still an `IntegrityError`. On SQLite, so is a `DEFERRED` key refused at `COMMIT`
+  with another write pending: the message does not say which of the two failed.
+- **`delete_audited` deletes through the ORM**, which on a plain `relationship()`
+  sets the children's key to `NULL` first. If the key is `NOT NULL`, you get the
+  conflict; if it is nullable, the children lose their parent and the delete goes
+  through. With `passive_deletes="all"` they always block it.
 - **Without the kwarg nothing changes.** The `IntegrityError` goes up as it
   always did, even with `conflict_exception=` set, which does not cover
   deletes.
@@ -286,7 +291,7 @@ shortcut for the single-column case.
     `table` of a unique comes from `table_name`; a bare message, without the
     driver exception behind it, still leaves it `None`, because the sentence
     does not say it and splitting the constraint name on a convention would
-    be a guess. The `sqlstate` (`23505`, `23503`, `23502`, `23514`) also
+    be a guess. The `sqlstate` (`23505`, `23503`, `23001`, `23502`, `23514`) also
     classifies a violation whose sentence the server translated: with
     `lc_messages=de_DE.utf8`, on both SQLAlchemy versions, a unique came back
     `unique` with constraint and table, and with `columns=()`, because the

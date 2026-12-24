@@ -212,11 +212,15 @@ class CategoryRepository(BaseRepository[CategoryModel]):
 O `repository.delete(id)` de uma categoria com produtos agora levanta
 `CategoryInUseException`, e vale o mesmo para `delete_many`, `delete_batch`,
 `delete_audited` e para o `TenantScopedRepository`, que recebe o mesmo kwarg.
-Três detalhes:
+Quatro detalhes:
 
-- **Só a foreign key vira conflito.** Outra violação (um `NOT NULL` ou `CHECK`
-  disparado por trigger, um insert pendente na sessão com chave inválida)
-  continua `IntegrityError`.
+- **Só a referência ao registro vira conflito.** Outra violação (`NOT NULL` ou
+  `CHECK` de um trigger, insert pendente com chave inválida) continua
+  `IntegrityError`. No SQLite, também a chave `DEFERRED` recusada no `COMMIT` com
+  outra escrita pendente: a mensagem não diz qual das duas falhou.
+- **`delete_audited` apaga pelo ORM**, que numa `relationship()` comum põe `NULL` na
+  chave dos filhos antes. Se ela é `NOT NULL`, vira conflito; se aceita `NULL`, os
+  filhos ficam sem pai e o delete passa. Com `passive_deletes="all"`, sempre barram.
 - **Sem o kwarg, nada muda.** O `IntegrityError` sobe como sempre, mesmo com
   `conflict_exception=` configurado, que não cobre os deletes.
 - **A transação é desfeita antes de a exceção subir**, e o rollback expira
@@ -284,7 +288,7 @@ para o caso de uma coluna só.
     instalação sem `[postgres]` não precisa dele. A `table` de uma unique vem
     do `table_name`; uma mensagem solta, sem a exceção do driver atrás, ainda
     deixa `None`, porque a frase não diz e dividir o nome da constraint numa
-    convenção seria chute. O `sqlstate` (`23505`, `23503`, `23502`, `23514`)
+    convenção seria chute. O `sqlstate` (`23505`, `23503`, `23001`, `23502`, `23514`)
     também classifica uma violação cuja frase o servidor traduziu: com
     `lc_messages=de_DE.utf8`, nas duas versões do SQLAlchemy, uma unique
     voltou `unique` com constraint e tabela, e com `columns=()`, porque o

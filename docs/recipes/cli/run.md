@@ -347,6 +347,9 @@ Seeded via src.db.seeds:seed.
 - **`case_insensitive=True`** compara texto sem diferenciar maiúscula. Use quando o
   índice único da tabela é sobre `lower(name)`: na comparação exata, `Sertanejo`
   tentaria entrar ao lado de `SERTANEJO` e o índice derrubaria o seed inteiro.
+- **A chave é comparada como vai ser gravada**: um `@validates` que normaliza o
+  texto, o tipo da coluna e o fuso que o SQLite descarta entram na conta, então a
+  segunda execução encontra a linha da primeira.
 - **Não commita**: quem abriu a sessão decide, e `tempest db seed` commita no fim.
 
 Um seed de várias tabelas devolve uma lista de relatórios, e a CLI imprime todos.

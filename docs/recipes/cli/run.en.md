@@ -345,6 +345,9 @@ Seeded via src.db.seeds:seed.
 - **`case_insensitive=True`** compares text without case. Use it when the table's
   unique index is on `lower(name)`: compared exactly, `Sertanejo` would try to go
   in beside `SERTANEJO` and the index would take the whole seed down.
+- **The key is compared the way it is stored**: a `@validates` that normalizes the
+  text, the column type and the timezone SQLite drops are all taken into account,
+  so the second run finds the first run's row.
 - **It does not commit**: whoever opened the session decides, and `tempest db seed`
   commits at the end.
 

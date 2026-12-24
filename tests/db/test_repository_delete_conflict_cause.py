@@ -32,6 +32,7 @@ class _CrateModel(BaseModel):
     name: Mapped[str] = mapped_column(String(50), nullable=False)
     bottles: Mapped[list[_CrateBottleModel]] = relationship()
     notes: Mapped[list[_CrateNoteModel]] = relationship()
+    tags: Mapped[list[_CrateTagModel]] = relationship(passive_deletes="all")
 
 
 class _CrateBottleModel(BaseModel):
@@ -63,6 +64,16 @@ class _CrateSealModel(BaseModel):
     crate_id: Mapped[UUID] = mapped_column(
         ForeignKey("delete_cause_crate.id", deferrable=True, initially="DEFERRED"),
         nullable=False,
+    )
+
+
+class _CrateTagModel(BaseModel):
+    """Child that can lose its crate, on a collection that never lets it."""
+
+    __tablename__ = "delete_cause_tag"
+
+    crate_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("delete_cause_crate.id"), nullable=True
     )
 
 
@@ -140,6 +151,18 @@ class TestDeleteThroughTheOrm:
             select(func.count()).where(_CrateNoteModel.crate_id.is_(None))
         )
         assert kept == 1
+
+    async def test_passive_deletes_all_keeps_the_child_in_the_way(
+        self, session: AsyncSession
+    ) -> None:
+        """The ORM leaves the key alone, so the foreign key is what refuses."""
+        repo = _crates(session)
+        crate = await repo.add(_CrateModel(name="a"))
+        session.add(_CrateTagModel(crate_id=crate.id))
+        await session.commit()
+
+        with pytest.raises(CrateInUseException):
+            await repo.delete_audited(crate)
 
     async def test_another_not_null_of_the_child_stays_raw(
         self, session: AsyncSession
