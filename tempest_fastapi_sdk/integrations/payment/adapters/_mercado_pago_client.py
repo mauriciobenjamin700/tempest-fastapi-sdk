@@ -29,10 +29,10 @@ from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping imp
     _is_retryable,
     _order_body,
 )
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.money import from_cents
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
+from tempest_fastapi_sdk.integrations.payment.mercado_pago._webhook_event import (
     MercadoPagoWebhookEvent,
 )
+from tempest_fastapi_sdk.integrations.payment.mercado_pago.money import from_cents
 from tempest_fastapi_sdk.utils.http_client import HTTPClient
 
 

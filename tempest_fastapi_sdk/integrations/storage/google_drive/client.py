@@ -93,6 +93,7 @@ from tempest_fastapi_sdk.integrations.storage.google_drive._client_support impor
     _retry_after,
     _session_not_found,
     _starting_parent,
+    _transport_error,
 )
 from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
     escape_query_value as escape_query_value,
@@ -304,17 +305,7 @@ class GoogleDriveClient:
                 )
             except httpx.TransportError as exc:
                 if attempt >= self.max_retries:
-                    from tempest_fastapi_sdk.exceptions.integration import (
-                        GoogleDriveException,
-                    )
-
-                    raise GoogleDriveException(
-                        upstream_status=None,
-                        reason="transport_error",
-                        message=(
-                            f"Could not reach Google Drive ({type(exc).__name__})."
-                        ),
-                    ) from exc
+                    raise _transport_error(exc) from exc
                 status_label = type(exc).__name__
                 failed: httpx.Response | None = None
             else:
@@ -906,18 +897,7 @@ class GoogleDriveClient:
                 )
             except httpx.TransportError as exc:
                 if attempt >= self.max_retries:
-                    from tempest_fastapi_sdk.exceptions.integration import (
-                        GoogleDriveException,
-                    )
-
-                    raise GoogleDriveException(
-                        upstream_status=None,
-                        reason="transport_error",
-                        message=(
-                            "Could not reach Google Drive while uploading "
-                            f"({type(exc).__name__})."
-                        ),
-                    ) from exc
+                    raise _transport_error(exc, " while uploading") from exc
                 status_label = type(exc).__name__
                 failed: httpx.Response | None = None
             else:

@@ -10,6 +10,23 @@ importa quando você mexe em integração com API de terceiro.
 segmento de import. Nada aqui é importado por `import tempest_fastapi_sdk`;
 cada integração é alcançada pelo caminho do provedor.
 
+## Cliente não carrega framework
+
+Importar um cliente, um adapter ou o contrato não carrega `fastapi` nem
+`sqlalchemy` (#1233) — é o que permite este subpacote sair do SDK. Três regras:
+
+- **`__init__` que alcança dependency, router ou tabela é lazy** (PEP 562):
+  import sob `TYPE_CHECKING` e nome resolvido no `__getattr__`. Um import de
+  `webhooks` no topo de um `__init__` leva o FastAPI a todo cliente da árvore.
+- **Exceção do SDK é importada na linha de cima do `raise`**, dentro da
+  função. No topo do módulo ela carrega o FastAPI no import, porque herda de
+  `fastapi.HTTPException`.
+- **Dependency, router e tabela moram em módulo próprio**, listado em
+  `EDGE_MODULES` do guard. Tipo que o adapter lê (o evento do webhook) fica fora
+  dele, em `_webhook_event.py`.
+
+Guard: `tests/test_integrations_framework_free_guard.py`.
+
 ## Metade gerada: versionada, nunca editada à mão
 
 O gerado vem de spec pinada em `vendor/<provedor>-openapi.yaml` via

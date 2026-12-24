@@ -280,6 +280,31 @@ def _session_not_found(response: httpx.Response) -> GoogleDriveException:
     )
 
 
+def _transport_error(
+    exc: httpx.TransportError,
+    during: str = "",
+) -> GoogleDriveException:
+    """Build the error for a Google Drive that could not be reached.
+
+    Args:
+        exc (httpx.TransportError): What the last attempt raised. Only its
+            class name goes into the message.
+        during (str): What was going on, with a leading space; empty for a
+            plain request.
+
+    Returns:
+        GoogleDriveException: Reason ``"transport_error"``, no upstream
+        status.
+    """
+    from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+
+    return GoogleDriveException(
+        upstream_status=None,
+        reason="transport_error",
+        message=f"Could not reach Google Drive{during} ({type(exc).__name__}).",
+    )
+
+
 def _committed_bytes(response: httpx.Response) -> int:
     """Read how many bytes a ``308`` says the session holds.
 
