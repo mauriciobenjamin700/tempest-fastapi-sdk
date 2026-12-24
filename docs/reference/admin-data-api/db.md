@@ -62,6 +62,7 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
 ::: tempest_fastapi_sdk.db.datetime_type.NaiveUtcDateTime
 ::: tempest_fastapi_sdk.db.mixins.AuditMixin
 ::: tempest_fastapi_sdk.db.mixins.MFAMixin
+::: tempest_fastapi_sdk.db.mixins.LastActiveMixin
 ::: tempest_fastapi_sdk.db.mixins.NameMixin
 ::: tempest_fastapi_sdk.db.mixins.LocaleColumnMixin
 ::: tempest_fastapi_sdk.db.connection.AsyncDatabaseManager

@@ -293,3 +293,41 @@ Combina direto com o `current_user_dependency(optional=True)`: a rota passa `Use
 
 !!! tip "Já tem o `auth_service`? Use os mirrors estáticos"
     Os mesmos guards existem como staticmethods em `UserAuthService` — `auth_service.require_admin(current)` — pra quando você já injeta o service e não quer um import extra. Mesma semântica, mesma exceção.
+
+## 5. Última atividade da conta — `track_activity=`
+
+O `last_login_at` não diz quando a pessoa usou o sistema: com refresh token, ela abre o app todo dia com um login de semanas atrás. Misture o `LastActiveMixin` no model e diga a precisão que você precisa:
+
+```python
+# src/db/models/user.py
+from tempest_fastapi_sdk.db import BaseUserModel, LastActiveMixin
+
+
+class UserModel(LastActiveMixin, BaseUserModel):
+    """Usuários, com a data do último uso em ``last_active_at``."""
+
+    __tablename__ = "users"
+```
+
+```python
+# src/api/dependencies/auth.py
+from datetime import timedelta
+
+from src.api.dependencies.resources import auth_service
+
+get_current_user = auth_service.current_user_dependency(
+    track_activity=timedelta(minutes=5),
+)
+```
+
+A coluna nova pede uma migration. A partir daí, a primeira request de cada conta em cada intervalo grava `user.last_active_at`; as outras não escrevem nada. A condição está no `WHERE` do `UPDATE`, então duas réplicas não regravam um valor ainda recente: cada processo lembra até 10.000 contas e manda um `UPDATE` por conta e intervalo, e só um deles acha a linha vencida.
+
+- **Desligado por padrão.** Sem `track_activity`, o mixin só declara a coluna.
+- **Não mexe no trabalho da request.** A escrita tem a própria sessão, no `db=` do service, e acontece antes de o usuário ser carregado. O `updated_at` não anda.
+- **Falhar não derruba a request.** O logger `tempest_fastapi_sdk.auth.activity` registra um `WARNING`, a request segue e a conta é tentada de novo 30 segundos depois. A espera pela escrita é cortada em 2 segundos.
+- **Conta só a pessoa.** Sessão de [impersonação do admin](../admin/permissions.md) não conta, nem conta que a dependency recusa. As rotas do próprio `make_auth_router` usam uma dependency própria, sem rastreio.
+
+!!! warning "SQLite: resolva o usuário antes de outra dependency ler o banco"
+    No SQLite, uma segunda conexão que grava com a transação da request já aberta faz a escrita da **request** falhar com `database is locked`. Se outra dependency usou a sessão antes, o SDK pula o registro e avisa no log. No PostgreSQL isso não se aplica.
+
+Medido em `tests/auth/test_track_activity.py`: 5 requests em sequência e 8 simultâneas geram um `UPDATE` cada, com o usuário carregado inteiro e o trabalho não commitado da request preservado.

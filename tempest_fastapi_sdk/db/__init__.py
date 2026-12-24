@@ -169,6 +169,7 @@ from tempest_fastapi_sdk.db.migrations import (
     require_sqlite_foreign_keys_off as require_sqlite_foreign_keys_off,
 )
 from tempest_fastapi_sdk.db.mixins import AuditMixin as AuditMixin
+from tempest_fastapi_sdk.db.mixins import LastActiveMixin as LastActiveMixin
 from tempest_fastapi_sdk.db.mixins import LocaleColumnMixin as LocaleColumnMixin
 from tempest_fastapi_sdk.db.mixins import MFAMixin as MFAMixin
 from tempest_fastapi_sdk.db.mixins import NameMixin as NameMixin
@@ -403,6 +404,7 @@ __all__: list[str] = [
     "IntegerPrimaryKeyMixin",
     "IntegrityFailure",
     "IntegrityViolationEnum",
+    "LastActiveMixin",
     "LocaleColumnMixin",
     "MFAMixin",
     "NaiveTimestampMixin",

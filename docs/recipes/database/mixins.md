@@ -100,6 +100,11 @@ class UserService(BaseService[UserRepository, UserResponse]):
     usuário quando o projeto liga o fluxo MFA bundled. Detalhes em
     [MFA (TOTP / 2FA) »](../mfa.md).
 
+!!! info "Última atividade também"
+    `LastActiveMixin` adiciona `last_active_at` ao modelo de usuário, gravado por
+    `current_user_dependency(track_activity=...)` no máximo uma vez por intervalo.
+    Detalhes em [Pegar o `current_user`](../auth-flow/current-user.md).
+
 ## Locale — idioma preferido do usuário
 
 `LocaleColumnMixin` adiciona uma coluna `locale` (BCP-47, ex. `"pt-BR"`,

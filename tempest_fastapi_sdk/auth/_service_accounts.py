@@ -28,6 +28,7 @@ from tempest_fastapi_sdk.db.integrity import (
     IntegrityViolationEnum,
     parse_integrity_error,
 )
+from tempest_fastapi_sdk.db.mixins import LastActiveMixin
 from tempest_fastapi_sdk.db.user_token_model import (
     UserTokenPurposeEnum,
 )
@@ -372,12 +373,18 @@ class AuthAccountFlows(AuthDependencyFlows):
         in ``__secret_columns__`` along its MRO
         (:meth:`~tempest_fastapi_sdk.BaseModel.get_secret_columns`): a
         column the project marks as a secret is a credential, and a sign-up
-        form never decides a credential.
+        form never decides a credential. A model with
+        :class:`~tempest_fastapi_sdk.db.LastActiveMixin` adds
+        ``last_active_at``, which the service writes; a column of that name
+        the project declared itself stays settable.
 
         Returns:
             frozenset[str]: The protected column names.
         """
-        return SIGNUP_PROTECTED_FIELDS | self.user_model.get_secret_columns()
+        protected = SIGNUP_PROTECTED_FIELDS | self.user_model.get_secret_columns()
+        if issubclass(self.user_model, LastActiveMixin):
+            protected |= {"last_active_at"}
+        return protected
 
     def _check_signup_fields(self, fields: Mapping[str, Any]) -> None:
         """Refuse ``signup(fields=...)`` keys the service will not set.

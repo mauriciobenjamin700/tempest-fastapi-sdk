@@ -14,6 +14,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tempest_fastapi_sdk.auth import guards as auth_guards
+from tempest_fastapi_sdk.auth._activity import ActivityTracker
 from tempest_fastapi_sdk.auth._service_mfa import (
     AuthMFAFlows,
 )
@@ -63,10 +64,11 @@ class AuthDependencyFlows(AuthMFAFlows):
         require_active: bool = True,
         inactive_exception: GuardException | None = None,
         unauthorized_message: str = MISSING_TOKEN_MESSAGE,
+        track_activity: timedelta | None = None,
     ) -> Callable[..., Awaitable[Any]]:
         """Build a FastAPI dependency that returns the authenticated user.
 
-        Wraps :func:`tempest_fastapi_sdk.api.make_jwt_user_dependency` with
+        Follows :func:`tempest_fastapi_sdk.api.make_jwt_user_dependency` with
         this service's own :class:`JWTUtils` and :meth:`get_user`, so
         the bearer token is verified with the **same** secret the
         service signs with — there is no second ``JWTUtils`` to keep in
@@ -166,6 +168,18 @@ class AuthDependencyFlows(AuthMFAFlows):
                 here forwarded no message to
                 :func:`~tempest_fastapi_sdk.api.make_jwt_user_dependency`, and
                 the English phrase reached the end user.
+            track_activity (timedelta | None): Keep
+                ``user.last_active_at``
+                (:class:`~tempest_fastapi_sdk.db.LastActiveMixin`) as the
+                last request that used the account, writing only when the
+                stored value is older than this. ``None`` (default) writes
+                nothing. The write runs before the user is loaded, in a
+                session of its own on ``self.db``: it never commits the
+                request's work, leaves ``updated_at`` alone, and a failure
+                is logged as ``WARNING`` on
+                ``tempest_fastapi_sdk.auth.activity`` while the request
+                goes on. An impersonated session, and an account this
+                dependency refuses, are not recorded.
 
         Returns:
             Callable[..., Awaitable[Any]]: An async FastAPI dependency
@@ -180,18 +194,34 @@ class AuthDependencyFlows(AuthMFAFlows):
             return carries the loader's type.
 
         Raises:
-            RuntimeError: When the service was created without ``db=``.
-            ValueError: When ``soft`` and ``optional`` are both ``True``.
+            RuntimeError: When the service was created without ``db=``, or
+                ``track_activity`` is set and the user model has no
+                :class:`~tempest_fastapi_sdk.db.LastActiveMixin`.
+            ValueError: When ``soft`` and ``optional`` are both ``True``, or
+                ``track_activity`` is not positive.
         """
         if self.db is None:
             raise RuntimeError(
                 "UserAuthService was created without `db=`; pass an "
                 "AsyncDatabaseManager to use current_user_dependency."
             )
+        from tempest_fastapi_sdk.api.dependencies._jwt_user import (
+            build_jwt_user_dependency,
+        )
         from tempest_fastapi_sdk.api.dependencies.auth import (
-            make_jwt_user_dependency,
+            make_bearer_token_dependency,
         )
 
+        tracker = (
+            None
+            if track_activity is None
+            else ActivityTracker(
+                self.db,
+                self.user_model,
+                track_activity,
+                require_live=require_active,
+            )
+        )
         resolved_cookie_name = (
             cookie_name if cookie_name is not None else self._access_cookie_name()
         )
@@ -221,9 +251,12 @@ class AuthDependencyFlows(AuthMFAFlows):
                 account matches the subject.
             """
             try:
-                return await self.get_user(subject, session)
+                user = await self.get_user(subject, session)
             except NotFoundException:
                 return None
+            if tracker is not None:
+                tracker.observe(user)
+            return user
 
         async def load_active_user(
             subject: str | UUID,
@@ -255,17 +288,23 @@ class AuthDependencyFlows(AuthMFAFlows):
                 exception=inactive_exception or self.inactive_account_error,
             )
 
-        return make_jwt_user_dependency(
-            self.jwt,
+        return build_jwt_user_dependency(
+            make_bearer_token_dependency(
+                self.jwt,
+                soft=soft,
+                optional=optional,
+                cookie_name=resolved_cookie_name,
+                query_param=query_param,
+                strict=strict,
+                legacy_claims=legacy_claims,
+                error_message=unauthorized_message,
+            ),
             load_active_user if require_active else load_token_user,
             soft=soft,
-            optional=optional,
-            cookie_name=resolved_cookie_name,
-            query_param=query_param,
-            strict=strict,
-            legacy_claims=legacy_claims,
+            subject_claim="sub",
             error_message=unauthorized_message,
             session_dependency=session_dependency or self.db.session_dependency,
+            before_load=None if tracker is None else tracker.record,
         )
 
     def _access_cookie_name(self) -> str | None:

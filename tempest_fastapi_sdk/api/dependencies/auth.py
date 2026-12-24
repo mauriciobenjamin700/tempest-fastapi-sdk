@@ -8,6 +8,10 @@ from typing import TYPE_CHECKING, Any, Literal, cast, overload
 from fastapi import Depends, Header, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from tempest_fastapi_sdk.api.dependencies._jwt_user import (
+    INVALID_TOKEN_CHALLENGE,
+    build_jwt_user_dependency,
+)
 from tempest_fastapi_sdk.api.middlewares.dependency_headers import (
     carry_dependency_headers,
 )
@@ -39,13 +43,6 @@ RFC 9110 §15.5.2 requires the header on every ``401``; without it a generic
 HTTP client, proxy or API tool cannot discover that the resource wants a
 bearer token. The exception handler copies ``exc.headers`` to the response,
 so each refusal passes it as ``headers=``."""
-
-_INVALID_TOKEN_CHALLENGE: str = 'Bearer error="invalid_token"'
-"""``WWW-Authenticate`` of a ``401`` whose token was refused (RFC 6750 §3.1).
-
-Sent for a token that is malformed, badly signed, expired, of a type the
-route does not accept, or whose subject the loader declined: RFC 6750 files
-all of them under ``invalid_token``."""
 
 
 def _present(value: str | None) -> str | None:
@@ -385,7 +382,7 @@ def make_bearer_token_dependency(
         except UnauthorizedException as exc:
             exc.headers = {
                 **(exc.headers or {}),
-                "WWW-Authenticate": _INVALID_TOKEN_CHALLENGE,
+                "WWW-Authenticate": INVALID_TOKEN_CHALLENGE,
             }
             raise
         if not token_type_allowed(
@@ -396,7 +393,7 @@ def make_bearer_token_dependency(
         ):
             raise UnauthorizedException(
                 message=error_message,
-                headers={"WWW-Authenticate": _INVALID_TOKEN_CHALLENGE},
+                headers={"WWW-Authenticate": INVALID_TOKEN_CHALLENGE},
             )
         return payload
 
@@ -605,75 +602,14 @@ def make_jwt_user_dependency[UserT](
         error_message=error_message,
     )
 
-    def _resolved(user: UserT | None) -> UserT | None:
-        """Apply the ``soft`` rule to whatever the loader returned.
-
-        Args:
-            user (UserT | None): The loader's return value.
-
-        Returns:
-            UserT | None: The user, or ``None`` in soft mode.
-
-        Raises:
-            UnauthorizedException: When the loader declined the subject
-                and ``soft`` is ``False``.
-
-        The loader is documented as the seam where a service refuses a
-        subject — deactivated account, id that no longer resolves, malformed
-        subject. Returning ``None`` there used to reach the handler as
-        ``None``, so the route answered 200 with a user the loader had
-        rejected, and deactivating an account had no effect until the access
-        token expired. A declined subject is the same outcome as an absent
-        one, so it gets the same answer.
-        """
-        if user is None and not soft:
-            raise UnauthorizedException(
-                message=error_message,
-                headers={"WWW-Authenticate": _INVALID_TOKEN_CHALLENGE},
-            )
-        return user
-
-    if session_dependency is None:
-
-        async def _current_user_owns_session(
-            payload: dict[str, Any] | None = Depends(decode_bearer),
-        ) -> UserT | None:
-            if payload is None:
-                return None
-            subject = payload.get(subject_claim)
-            if subject is None:
-                if soft:
-                    return None
-                raise UnauthorizedException(
-                    message=error_message,
-                    headers={"WWW-Authenticate": _INVALID_TOKEN_CHALLENGE},
-                )
-            return _resolved(await user_loader(subject))
-
-        dependency = _current_user_owns_session
-
-    else:
-
-        async def _current_user_shared_session(
-            payload: dict[str, Any] | None = Depends(decode_bearer),
-            session: Any = Depends(session_dependency),
-        ) -> UserT | None:
-            if payload is None:
-                return None
-            subject = payload.get(subject_claim)
-            if subject is None:
-                if soft:
-                    return None
-                raise UnauthorizedException(
-                    message=error_message,
-                    headers={"WWW-Authenticate": _INVALID_TOKEN_CHALLENGE},
-                )
-            return _resolved(await user_loader(subject, session))
-
-        dependency = _current_user_shared_session
-
-    dependency.__doc__ = "Decode the bearer JWT and resolve the authenticated user."
-    return dependency
+    return build_jwt_user_dependency(
+        decode_bearer,
+        user_loader,
+        soft=soft,
+        subject_claim=subject_claim,
+        error_message=error_message,
+        session_dependency=session_dependency,
+    )
 
 
 def make_mfa_required_dependency(

@@ -295,3 +295,41 @@ It pairs directly with `current_user_dependency(optional=True)`: the route passe
 
 !!! tip "Already have `auth_service`? Use the static mirrors"
     The same guards exist as static methods on `UserAuthService` — `auth_service.require_admin(current)` — for when you already inject the service and don't want an extra import. Same semantics, same exception.
+
+## 5. Last activity of the account — `track_activity=`
+
+`last_login_at` does not say when somebody used the system: with refresh tokens they open the app every day on a login of weeks ago. Mix `LastActiveMixin` into the model and state the precision you need:
+
+```python
+# src/db/models/user.py
+from tempest_fastapi_sdk.db import BaseUserModel, LastActiveMixin
+
+
+class UserModel(LastActiveMixin, BaseUserModel):
+    """Users, with the date of the last use in ``last_active_at``."""
+
+    __tablename__ = "users"
+```
+
+```python
+# src/api/dependencies/auth.py
+from datetime import timedelta
+
+from src.api.dependencies.resources import auth_service
+
+get_current_user = auth_service.current_user_dependency(
+    track_activity=timedelta(minutes=5),
+)
+```
+
+The new column needs a migration. From then on, the first request of each account in each interval writes `user.last_active_at`; the others write nothing. The condition is in the `WHERE` of the `UPDATE`, so two replicas do not rewrite a value that is still recent: each process remembers up to 10,000 accounts and sends one `UPDATE` per account and interval, and only one of them finds the row due.
+
+- **Off by default.** Without `track_activity` the mixin only declares the column.
+- **The request's work is left alone.** The write has its own session, on the service's `db=`, and happens before the user is loaded. `updated_at` does not move.
+- **A failure does not break the request.** The `tempest_fastapi_sdk.auth.activity` logger records a `WARNING`, the request goes on, and the account is tried again 30 seconds later. Waiting for the write is cut at 2 seconds.
+- **Only the person counts.** An [admin impersonation](../admin/permissions.md) session does not, nor does an account the dependency refuses. The routes of `make_auth_router` itself use their own dependency, without tracking.
+
+!!! warning "SQLite: resolve the user before another dependency reads the database"
+    On SQLite, a second connection that writes while the request transaction is already open makes the **request's** write fail with `database is locked`. When another dependency used the session first, the SDK skips the record and says so in the log. This does not apply to PostgreSQL.
+
+Measured in `tests/auth/test_track_activity.py`: 5 requests in a row and 8 at once produce one `UPDATE` each, with the loaded user whole and the request's uncommitted work preserved.
