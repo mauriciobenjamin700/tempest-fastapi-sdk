@@ -25,10 +25,13 @@ class SentPush:
     Attributes:
         device (PushDevice): Where it would have gone.
         payload (PushPayloadSchema): What it would have carried.
+        message_id (str | None): The id :meth:`FakePushDispatcher.send`
+            returned for it.
     """
 
     device: PushDevice
     payload: PushPayloadSchema
+    message_id: str | None = None
 
 
 class FakePushDispatcher(_Steerable):
@@ -61,12 +64,16 @@ class FakePushDispatcher(_Steerable):
         self.platforms: frozenset[str] = frozenset(claimed)
         self.sent: list[SentPush] = []
 
-    async def send(self, device: PushDevice, payload: PushPayloadSchema) -> None:
+    async def send(self, device: PushDevice, payload: PushPayloadSchema) -> str | None:
         """Record a delivery instead of performing one.
 
         Args:
             device (PushDevice): The target device.
             payload (PushPayloadSchema): The notification.
+
+        Returns:
+            str | None: A message id, unique within this fake (``fake-1``,
+            ``fake-2``...), as FCM would issue.
 
         Raises:
             BaseException: Whatever :meth:`fail_next` queued — queue
@@ -74,7 +81,11 @@ class FakePushDispatcher(_Steerable):
                 exercise the path that prunes a dead token.
         """
         self._record("send")
-        self.sent.append(SentPush(device=device, payload=payload))
+        message_id = f"fake-{len(self.sent) + 1}"
+        self.sent.append(
+            SentPush(device=device, payload=payload, message_id=message_id)
+        )
+        return message_id
 
     def sent_to(self, token: str) -> list[SentPush]:
         """Every delivery aimed at one device token.

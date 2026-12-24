@@ -131,9 +131,19 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `tests/webpush/` passes with zero edits. Two measured details:
   `Message.token` is deprecated in favour of `fid` on firebase-admin 7.5.0
   but they are different wire fields, so registration tokens stay in `token`;
-  and FCM's `InvalidArgumentError` deliberately does **not** prune, because
-  it covers malformed payloads too and pruning on it would wipe a fleet.
-  Recipe: `docs/recipes/push.md`.
+  and FCM's `InvalidArgumentError` prunes only when the server's sentence
+  says the registration token is not valid (#1192), because the type covers
+  malformed payloads too and pruning on it would wipe a fleet.
+  `PushResult` carries `message_id`, `error_code` (provider's word or
+  `PushErrorCodeEnum`) and `status_code`; `PushDispatcher.send` returns
+  `str | None`. Recipe: `docs/recipes/push.md`.
+- **Per-user tables keyed by UUID or int** — `user_id_column` /
+  `UserIdType` / `UserIdT` in `tempest_fastapi_sdk.db` (module
+  `db/user_id.py`): the one helper behind every `make_*_model` that takes
+  `user_id_type=`. `make_device_token_model` uses it, and
+  `DeviceService[Model, int]` types the integer-keyed service (`UUID` stays
+  the default). The older per-user factories (auth, wallet, reviews, chat,
+  web push subscription) still assume UUID.
 - **Stripe (v0.232.0, no extra)** —
   `tempest_fastapi_sdk.integrations.payment.stripe`. `StripeClient` over
   `HTTPClient` with a generic `StripeResource` (create/retrieve/update/delete/

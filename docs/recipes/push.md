@@ -60,6 +60,32 @@ Uma tabela para os dois mundos: linha de navegador guarda `p256dh` /
 `auth`; linha de celular deixa esses campos `NULL` e põe o token de
 registro do FCM em `token`.
 
+??? info "Meu usuário tem PK inteira"
+    `user_id_column` monta a FK nos dois casos: `UUID` (o padrão) ou `int`.
+    Com `int` a coluna é `BIGINT`, que o PostgreSQL aceita apontando para
+    uma PK `INTEGER` ou `BIGINT`. O `# type: ignore` existe porque a base
+    anota `Mapped[UUID]`.
+
+    ```python
+    # src/db/models/device.py
+    from sqlalchemy.orm import Mapped
+
+    from tempest_fastapi_sdk.db import BaseDeviceTokenModel, user_id_column
+
+
+    class DeviceModel(BaseDeviceTokenModel):
+        """Um aparelho de um usuário com PK inteira."""
+
+        __tablename__ = "device_tokens"
+
+        user_id: Mapped[int] = user_id_column(  # type: ignore[assignment]
+            "users", user_id_type=int
+        )
+    ```
+
+    O serviço ganha o tipo da chave no segundo parâmetro:
+    `DeviceService[DeviceModel, int]`. Sem ele, continua `UUID`.
+
 ### 2. Os transportes
 
 ```python
@@ -195,8 +221,8 @@ class PushDispatcher(Protocol):
 
     platforms: frozenset[str]
 
-    async def send(self, device: PushDevice, payload: PushPayloadSchema) -> None:
-        """Entrega o payload no aparelho."""
+    async def send(self, device: PushDevice, payload: PushPayloadSchema) -> str | None:
+        """Entrega o payload no aparelho e devolve o id da mensagem, se houver."""
         ...
 ```
 
@@ -204,6 +230,9 @@ class PushDispatcher(Protocol):
 o serviço depende do contrato, nunca de um backend concreto. Um teste
 passa um transporte falso sem herdar de nada; um provedor novo (APNs
 direto, Huawei Push) entra sem tocar no serviço.
+
+O `str` é o id que o provedor deu à mensagem aceita; quem não tem id
+devolve `None`. Um transporte anotado `-> None` continua valendo.
 
 O interessante — fan-out, poda, falha parcial — é trabalho do **serviço**,
 não do transporte. É o que impede as duas metades de divergirem.
@@ -235,17 +264,22 @@ mais, a linha sai do banco — mas cada provedor fala isso do seu jeito:
 | Web Push | `p256dh` fora da curva P-256 ou `auth` que não é base64url; endpoint IPv6 literal ou com `usuário:senha@` (a `py_vapid` não assina o `aud`) | `PushDeviceGoneError` → linha apagada (#1041) |
 | FCM | `UnregisteredError` | `PushDeviceGoneError` → linha apagada |
 | FCM | `SenderIdMismatchError` (token de outro projeto) | `PushDeviceGoneError` → linha apagada |
+| FCM | `InvalidArgumentError` com a frase "The registration token is not a valid FCM registration token" | `PushDeviceGoneError` → linha apagada (#1192) |
 | FCM | credencial recusada pelo Google (`RefreshError` de `invalid_grant`, chave revogada, relógio errado) | `PushError` → linha **mantida**: a culpa é do serviço, não do aparelho (#1042) |
 | Qualquer um | qualquer outra falha | `PushError` → linha **mantida**, tenta de novo |
 
-!!! danger "`InvalidArgumentError` do FCM **não** poda — de propósito"
+!!! danger "`InvalidArgumentError` do FCM só poda quando a frase acusa o token"
     O FCM levanta `InvalidArgumentError` tanto para token ruim quanto
     para **payload malformado**, e o tipo da exceção não separa os dois.
-    Tratar isso como "aparelho morto" apagaria a frota inteira do usuário
-    na primeira vez que um corpo de notificação sair errado. O custo da
-    escolha oposta é uma tentativa falha por fan-out até o cliente
-    re-registrar — o erro mais barato dos dois. Isso diverge da proposta
-    original da issue #157, de propósito.
+    Tratar o tipo como "aparelho morto" apagaria a frota inteira do usuário
+    na primeira vez que um corpo de notificação sair errado. O
+    `firebase-admin` preserva a frase da resposta, e só a que diz que o
+    token de registro não é válido poda; qualquer outra mantém a linha, ao
+    custo de uma tentativa falha por fan-out até o cliente re-registrar.
+
+    O detalhe estruturado (`fieldViolations` em `message.token`) **não** é
+    usado: há relato do FCM respondendo isso para
+    [token válido com problema no payload](https://github.com/firebase/firebase-admin-node/issues/1224).
 
 ### Falha de um aparelho não aborta os outros
 
@@ -286,6 +320,27 @@ async def main() -> None:
 
 asyncio.run(main())
 ```
+
+#### Por que este aparelho não recebeu?
+
+Cada item de `result.results` é um `PushResult` com o que o provedor
+respondeu:
+
+| Desfecho | `delivered` | `pruned` | `error_code` | `status_code` |
+| --- | --- | --- | --- | --- |
+| Aceito | `True` | `False` | `None` | `None` |
+| Token morto (FCM) | `False` | `True` | `UNREGISTERED` | `404` |
+| Token malformado (FCM) | `False` | `True` | `INVALID_ARGUMENT` | `400` |
+| Payload inválido (FCM) | `False` | `False` | `INVALID_ARGUMENT` | `400` |
+| Assinatura morta (Web Push) | `False` | `True` | `None` | `404` / `410` |
+| Outra recusa (Web Push) | `False` | `False` | `None` | o status HTTP |
+| Credencial do Google recusada, ou claims VAPID que não assinam | `False` | `False` | `CREDENTIAL_REFUSED` | `None` |
+| Sem resposta: DNS, conexão, timeout | `False` | `False` | `NETWORK_ERROR` | `None` |
+
+No aceite, `message_id` traz o id que o FCM emitiu
+(`projects/<projeto>/messages/<id>`); o Web Push não emite um, e ali ele
+fica `None`. Quando nenhum provedor respondeu, o `error_code` é um valor de
+`PushErrorCodeEnum`; fora isso, é a palavra do próprio provedor.
 
 !!! tip "Token de aparelho nunca aparece em log"
     Um token de registro é credencial: quem tem, notifica aquele
@@ -429,9 +484,10 @@ mesmo: o push mobile é descartado. Só uma chamada direta a
   navegador e celular.
 - Poda unificada: 404/410 e `UNREGISTERED`/`SenderIdMismatch` apagam a
   linha; qualquer outra falha mantém e tenta de novo. `InvalidArgument`
-  do FCM **não** poda, para um payload ruim não apagar a frota.
+  do FCM só poda quando a resposta acusa o token, para um payload ruim não
+  apagar a frota.
 - Falha de um aparelho não aborta os outros; o `PushFanoutResult` diz
   quem entregou, quem foi podado, quem falhou e quem ficou sem
-  transporte.
+  transporte, com `message_id`, `error_code` e `status_code` por aparelho.
 - Token nunca aparece em log nem em resposta — só o hash mascarado.
 - `tempest_fastapi_sdk.webpush` continua igual; `push` é adição.

@@ -248,6 +248,15 @@ class PushResult:
             it was deleted from the store.
         error (str | None): Short description of the failure, when the
             attempt neither delivered nor pruned.
+        message_id (str | None): The provider's id for the accepted
+            message. FCM issues one; Web Push does not.
+        error_code (str | None): Why the device was pruned or failed: the
+            provider's code, or a
+            :class:`~tempest_fastapi_sdk.push.PushErrorCodeEnum` value when
+            no provider answered. ``None`` on delivery, and when only an
+            HTTP status came back (Web Push).
+        status_code (int | None): HTTP status of a refusal. ``None`` on
+            delivery and when no answer arrived.
     """
 
     platform: PushPlatformEnum
@@ -255,6 +264,9 @@ class PushResult:
     delivered: bool
     pruned: bool = False
     error: str | None = None
+    message_id: str | None = None
+    error_code: str | None = None
+    status_code: int | None = None
 
 
 class PushFanoutSummaryDict(TypedDict):
