@@ -75,7 +75,8 @@ The rules:
   ``repositories/`` (or a ``*Repository`` re-exported by ``src.db``), and
   ``services/`` importing from ``controllers/`` or ``api/``. Only the
   project's own packages count, and a model imported to annotate a type is
-  not a layer. The providers in ``api/dependencies/`` are not in
+  not a layer. ``controllers/`` and ``routers/`` are one at the source root
+  or next to another layer: ``src/hardware/controllers/`` commands motors. The providers in ``api/dependencies/`` are not in
   ``routers/``: composing the layers is their job.
 * ``REPO002`` (warning) — a module in ``repositories/`` imports a
   ``*Repository`` name from another repository module (an absolute import
@@ -88,17 +89,20 @@ The rules:
   ``get_by_id(...)`` tested against ``None`` (or for truth). Both raise when
   there is no row, so the branch is dead, and a test whose mock returns
   ``None`` still walks through it. ``get_or_none`` is the lookup that
-  returns ``None``. A repository is recognized by its name (``repository``,
-  ``order_repository``, ``user_repo``, ``UserRepository(session)``), so one
-  whose own ``get`` does return ``None`` is a declared exception. A name
+  returns ``None``. The class of a repository comes from an annotation, from
+  what it is built from, or from its name (``order_repository``,
+  ``user_repo``); one that overrides the lookup to return ``None``, or that
+  does not descend from the SDK's, is left alone. A name
   that also holds another value (``row = None`` before a ``try``) is left
   alone. ``REPO003`` and ``REPO004`` only run on a project that imports a
   ``*Repository`` from ``tempest_fastapi_sdk``: they describe that base.
-* ``REPO004`` (warning) — pagination written by hand: a ``.offset(...)``
-  call, or an envelope (a call or a dict with ``pages`` next to ``items``,
-  ``total``, ``page``...) whose ``pages`` is computed. Copying the count of
-  another envelope (``pages=page.pages``) and the literal of an empty page
-  pass. An ``offset`` that does not build a page is a declared exception.
+* ``REPO004`` (warning) — pagination written by hand: an ``.offset(...)``
+  in a chain with ``select``, ``limit`` or ``order_by``, or an envelope (a
+  call or a dict with ``pages``, ``total`` and ``page`` or ``page_size``)
+  whose ``pages`` is computed. Copying the count of another envelope
+  (``pages=page.pages``), the literal of an empty page, a total read from
+  another API's answer and the ``len(...)`` of a list ranked in memory pass.
+  An ``offset`` that does not build a page is a declared exception.
 * ``DI001`` (warning) — the ``__init__`` of a class in ``services/`` or
   ``controllers/`` takes a parameter annotated with ``AsyncSession``. The
   session reaches the repository; the service receives the repository.
@@ -198,16 +202,18 @@ The rules:
   signature).
 * ``SEC002`` (warning) — an ``except`` of a database error
   (:data:`DATABASE_ERRORS`) whose response carries ``str(exc)``,
-  ``repr(exc)``, ``f"{exc}"``, ``exc.args`` or ``exc.orig``, straight or
-  through a local variable. The response is the ``detail=`` / ``message=`` /
-  ``details=`` of the ``raise``, the positional arguments of an SDK
-  exception or an ``HTTPException``, and the ``"detail"`` key of a
-  ``return``.
+  ``repr(exc)``, ``f"{exc}"``, ``"%s" % exc``, ``"{}".format(exc)``,
+  ``exc.args`` or ``exc.orig``, straight or through a local variable. The
+  response is the positional, ``detail=``, ``message=`` and ``details=``
+  arguments of an exception that descends from ``AppException`` or
+  ``HTTPException``, minus the ones its ``__init__`` only logs; the content
+  of a returned ``JSONResponse``; and the ``"detail"`` key of a ``return``.
+  A text used as a key or in a condition is not part of it.
 * ``SEC003`` (warning) — the same with any other caught exception, or the
   one an exception handler receives. An exception of the SDK, or one that
   descends from it in the project, passes: its text was written for the
-  client. The rule does not read the ``__init__`` of the exception raised,
-  so one that only logs its ``detail`` is a declared exception.
+  client. A domain exception of the project whose text is meant for the
+  client is a declared exception.
 
 ``tests/`` is the project's suite: ``<target>/tests``, or the one beside
 a source-root target (``tempest lint-layers src`` reads ``./tests``).

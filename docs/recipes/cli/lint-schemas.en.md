@@ -114,9 +114,19 @@ def test_every_example_is_a_valid_value() -> None:
     assert [finding.render() for finding in findings] == []
 ```
 
-`SCH001` leaves out the fields whose type alone cannot decide: `UploadFile`, a field
-with a `@field_validator` that runs before the type, and the generic field of a base
-(the `items` of `BasePaginationSchema`).
+The example is validated as the JSON a client sends, with the schema's
+`model_config`: in a `strict=True` field, `examples=["2026-01-01T00:00:00Z"]` is right
+for a `datetime`, and a `pattern` with a lookahead works if the model asks for
+`regex_engine="python-re"`.
+
+If the field takes the list written as text, the text is the right example and neither
+check reports it: `Json[list[int]]`, a `BeforeValidator` that does `split(",")`, a
+`@field_validator` or a `@model_validator` with `mode="before"`, `"plain"` or `"wrap"`.
+
+`SCH001` leaves out the fields whose type alone cannot decide: `UploadFile`, a field a
+validator of the class rewrites before the type, the generic field of a base (the
+`items` of `BasePaginationSchema`), and the example on which a validator raises
+something that is not a refusal (`AttributeError`).
 
 ## In the suite
 

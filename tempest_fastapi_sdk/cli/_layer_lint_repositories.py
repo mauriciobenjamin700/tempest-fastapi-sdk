@@ -137,23 +137,33 @@ class _Repositories:
             bool: True only when every class the expression may be inherits it
             from the SDK, and at least one class was found.
         """
-        candidates = self._candidates(parsed, receiver)
-        sdk = {*_sdk_imports(parsed.tree)}
+        sdk = {
+            local
+            for local, name in _sdk_imports(parsed.tree).items()
+            if name.endswith(REPOSITORY_SUFFIX)
+        }
+        candidates = self._candidates(parsed, receiver, sdk)
+        if candidates is None:
+            return True
         return bool(candidates) and all(
             name in sdk or self._raises(name, lookup) is True for name in candidates
         )
 
-    def _candidates(self, parsed: _ParsedModule, receiver: ast.expr) -> list[str]:
+    def _candidates(
+        self, parsed: _ParsedModule, receiver: ast.expr, sdk: set[str]
+    ) -> list[str] | None:
         """List the classes an expression may be an instance of.
 
         Args:
             parsed (_ParsedModule): The module the expression is in.
             receiver (ast.expr): The expression.
+            sdk (set[str]): The SDK repositories the module imports.
 
         Returns:
-            list[str]: The class it is built from, annotated with or named
-            after. For a bare ``repository``, the ones the module mentions, or
-            every one of the project. Empty when nothing matches.
+            list[str] | None: The class it is built from, annotated with or
+            named after; empty when nothing matches. For a bare
+            ``repository``, the ones the module mentions, or every one of the
+            project, or ``None`` when it only uses the SDK's own.
         """
         if isinstance(receiver, ast.Call):
             return [_call_name(receiver) or ""]
@@ -179,7 +189,8 @@ class _Repositories:
             if isinstance(node, ast.ImportFrom)
             for alias in node.names
         }
-        return [known for known in self.known if known in mentioned] or self.known
+        named = [known for known in self.known if known in mentioned]
+        return [*named, *sdk] or self.known or None
 
 
 def _declared_types(module: ast.Module) -> Iterator[tuple[str, str]]:

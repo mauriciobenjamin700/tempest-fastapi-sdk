@@ -6699,14 +6699,19 @@ histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
 `testing/schemas.py`: exemplo solto em campo de lista é achado do
 `assert_schema_metadata`/`tempest lint-schemas` (com a forma certa em
 `expected_examples`), e `schema_example_findings` (`SCH001`, aviso) valida cada
-exemplo contra o tipo e os limites do campo. `cli/_layer_lint_usage.py`:
-`LAY004`, `REPO003`, `REPO004`; `_layer_lint_tests.py`: `TST005`;
-`_layer_lint_security.py`: `SEC001` a `SEC003` — todas aviso, todas com
-exceção declarada. `testing/api_docs.py`: `assert_documented_routes` e
-`assert_endpoint_docs`. Fora do escopo: o `SEC002`/`SEC003` não lê o `__init__`
-da exceção levantada (uma que só loga o `detail` é exceção declarada), e a
-`REPO003` reconhece o repository pelo nome da variável. Testes:
-`tests/testing/test_schema_examples.py`, `tests/testing/test_api_docs.py`,
-`tests/cli/test_layer_lint_usage.py`, `tests/cli/test_layer_lint_security.py`.
+exemplo contra o tipo e os limites do campo, como JSON e com o `model_config`
+do schema. `cli/_layer_lint_usage.py`: `LAY004`, `REPO003`, `REPO004`;
+`_layer_lint_repositories.py`: a classe por trás de cada `repository`, e se o
+`get` dela levanta; `_layer_lint_tests.py`: `TST005`; `_layer_lint_security.py`:
+`SEC001` a `SEC003` — todas aviso, todas com exceção declarada. `testing/api_docs.py`: `assert_documented_routes` e
+`assert_endpoint_docs`. Fora do escopo: a `SEC002`/`SEC003` só segue exceção
+cuja classe está no projeto ou no SDK (a de outro pacote da empresa passa) e
+acusa a exceção do domínio cujo texto foi escrito para o cliente; a `REPO004`
+não vê página cortada em memória (`total=len(rows)`). Testes:
+`tests/testing/test_schema_examples.py`,
+`tests/testing/test_schema_examples_validators.py`,
+`tests/testing/test_api_docs.py`, `tests/cli/test_layer_lint_usage.py`,
+`tests/cli/test_layer_lint_security.py`,
+`tests/cli/test_layer_lint_security_reach.py`.
 Receitas: `docs/recipes/cli/lint-schemas.md`, `docs/recipes/cli/lint-layers.md`,
 `docs/recipes/testing/app.md`.

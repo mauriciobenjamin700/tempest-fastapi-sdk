@@ -214,9 +214,9 @@ Code that works and still goes around the architecture:
 
 | Code | Where | What it reports |
 | --- | --- | --- |
-| `LAY004` | `routers/`, `controllers/`, `services/` | an import that skips a layer: a router or a controller importing `repositories` (or a `*Repository` re-exported by `src.db`), and a service importing `controllers` or `api`. Importing a model to annotate a type passes, and the providers in `api/dependencies/` are left out: composing the layers is their job |
-| `REPO003` | all the code | the result of `await <repository>.get(...)` or `get_by_id(...)` tested against `None` (`is None`, `not row`, `if row`). Both raise when there is no row, so the branch never runs. `get_or_none` passes |
-| `REPO004` | all the code | pagination written by hand: `.offset(...)`, or the envelope with a computed `pages`. Copying the count of another page (`pages=page.pages`) passes |
+| `LAY004` | `routers/`, `controllers/`, `services/` | an import that skips a layer: a router or a controller importing `repositories` (or a `*Repository` re-exported by `src.db`), and a service importing `controllers` or `api`. Importing a model to annotate a type passes, and the providers in `api/dependencies/` are left out: composing the layers is their job. A `controllers/` is a layer only at the source root or next to another layer, so `src/hardware/controllers/` passes |
+| `REPO003` | all the code | the result of `await <repository>.get(...)` or `get_by_id(...)` tested against `None` (`is None`, `not row`, `if row`). Both raise when there is no row, so the branch never runs. `get_or_none` passes, and so does a repository that overrides the method to return `None`, or that does not inherit from the SDK |
+| `REPO004` | all the code | pagination written by hand: `.offset(...)` on a query, or the envelope with `total`, `page` or `page_size`, and a computed `pages`. A copied count (`pages=page.pages`), the answer of another API (`total=data["total"]`) and a list ranked in memory (`total=len(ranked)`) pass |
 
 `REPO003` and `REPO004` only apply to a project that imports a `*Repository` from
 the SDK: they describe what `BaseRepository` does. This service falls into both:
@@ -567,11 +567,13 @@ the client:
 | Code | What it reports |
 | --- | --- |
 | `SEC001` | an `HTTPException(...)` from FastAPI or Starlette built in the project, raised or not, as an attribute or under an alias. It answers without a stable `code`. A subclass passes, and an exception handler (`@app.exception_handler` or the `(request, exc)` signature) is left out |
-| `SEC002` | an `except` of a database error (`SQLAlchemyError`, `IntegrityError` and the others in `sqlalchemy.exc`) that answers with `str(exc)`, `f"{exc}"`, `exc.args` or `exc.orig` |
+| `SEC002` | an `except` of a database error (`SQLAlchemyError`, `IntegrityError` and the others in `sqlalchemy.exc`) that answers with `str(exc)`, `f"{exc}"`, `"%s" % exc`, `"{}".format(exc)`, `exc.args` or `exc.orig` |
 | `SEC003` | the same with any other exception. One of the SDK's, or one that descends from it in the project, passes: its text was already written for the client |
 
-The response is the `detail=`, `message=` or `details=` of the `raise`, the
-positional message of an SDK exception, and the `"detail"` key of a `return`:
+The response is what reaches the client: the positional message, `detail=`,
+`message=` or `details=` of an exception that descends from `AppException` or
+`HTTPException`, the content of a returned `JSONResponse(...)` and the `"detail"` key
+of a `return`:
 
 ```python
 # src/services/orders/checkout.py
@@ -624,10 +626,12 @@ src/services/orders/checkout.py:38: SEC002 (warning) puts the text of a database
 The way out is a named exception with a fixed message (`GatewayRefusedException`);
 the `from exc` already there takes the original one to the traceback.
 
-!!! note "An exception that only logs its `detail`"
-    The rule reads the `raise`, not the class's `__init__`. An exception that
-    takes `detail=str(exc)`, sends it to the log and answers something else is
-    reported too: declare it in the [exceptions file](#warning-error-and-declared-exception).
+!!! note "What does not reach the client passes"
+    An internal exception (`class WorkerError(Exception)`), an argument the
+    exception's `__init__` only sends to the log, and `str(exc)` used as a key
+    (`MESSAGES.get(str(exc), "...")`) are not reported. A domain exception whose
+    text you wrote for the client is: declare it in the
+    [exceptions file](#warning-error-and-declared-exception).
 
 ## The shape of the suite (warning)
 

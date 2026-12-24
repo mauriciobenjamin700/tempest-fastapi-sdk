@@ -114,9 +114,19 @@ def test_every_example_is_a_valid_value() -> None:
     assert [finding.render() for finding in findings] == []
 ```
 
+O exemplo é validado como o JSON que o cliente manda, com o `model_config` do
+schema: num campo `strict=True`, `examples=["2026-01-01T00:00:00Z"]` vale para um
+`datetime`, e um `pattern` com lookahead funciona se o model pede
+`regex_engine="python-re"`.
+
+Se o campo recebe a lista escrita como texto, o texto é o exemplo certo e nenhuma das
+duas checagens acusa: `Json[list[int]]`, `BeforeValidator` que faz `split(",")`,
+`@field_validator` ou `@model_validator` com `mode="before"`, `"plain"` ou `"wrap"`.
+
 Ficam de fora do `SCH001` os campos em que o tipo sozinho não decide: `UploadFile`,
-campo com `@field_validator` que roda antes do tipo, e o campo genérico de uma base
-(o `items` do `BasePaginationSchema`).
+campo que um validador da classe reescreve antes do tipo, o campo genérico de uma base
+(o `items` do `BasePaginationSchema`) e o exemplo em que um validador levanta outra
+coisa que não uma recusa (`AttributeError`).
 
 ## Na suíte
 

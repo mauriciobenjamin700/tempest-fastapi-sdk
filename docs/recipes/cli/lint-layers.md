@@ -212,9 +212,9 @@ Código que funciona e ainda assim dá a volta na arquitetura:
 
 | Código | Onde | O que acusa |
 | --- | --- | --- |
-| `LAY004` | `routers/`, `controllers/`, `services/` | import que pula camada: router ou controller importando `repositories` (ou um `*Repository` re-exportado por `src.db`), e service importando `controllers` ou `api`. Importar um model para anotar tipo passa, e os providers de `api/dependencies/` ficam de fora: compor as camadas é o trabalho deles |
-| `REPO003` | todo o código | resultado de `await <repository>.get(...)` ou `get_by_id(...)` testado contra `None` (`is None`, `not row`, `if row`). Os dois levantam exceção quando não há linha, então o ramo nunca roda. `get_or_none` passa |
-| `REPO004` | todo o código | paginação escrita à mão: `.offset(...)`, ou o envelope com `pages` calculado. Copiar a contagem de outra página (`pages=page.pages`) passa |
+| `LAY004` | `routers/`, `controllers/`, `services/` | import que pula camada: router ou controller importando `repositories` (ou um `*Repository` re-exportado por `src.db`), e service importando `controllers` ou `api`. Importar um model para anotar tipo passa, e os providers de `api/dependencies/` ficam de fora: compor as camadas é o trabalho deles. Um `controllers/` só é camada na raiz do código ou ao lado de outra camada, então `src/hardware/controllers/` passa |
+| `REPO003` | todo o código | resultado de `await <repository>.get(...)` ou `get_by_id(...)` testado contra `None` (`is None`, `not row`, `if row`). Os dois levantam exceção quando não há linha, então o ramo nunca roda. `get_or_none` passa, e também o repository que redefine o método para devolver `None` ou que não herda do SDK |
+| `REPO004` | todo o código | paginação escrita à mão: `.offset(...)` numa query, ou o envelope com `total`, `page` ou `page_size`, e `pages` calculado. Passam a contagem copiada (`pages=page.pages`), a resposta de outra API (`total=data["total"]`) e a lista ordenada em memória (`total=len(ranked)`) |
 
 A `REPO003` e a `REPO004` só valem num projeto que importa um `*Repository` do
 SDK: elas descrevem o que o `BaseRepository` faz. Este service cai nas duas:
@@ -563,11 +563,12 @@ SQL e os parâmetros — e-mail, CPF, chave PIX — e, num `detail`, vai para o 
 | Código | O que acusa |
 | --- | --- |
 | `SEC001` | `HTTPException(...)` do FastAPI ou do Starlette construída no projeto, com ou sem `raise`, por atributo ou alias. Ela responde sem `code` estável. Subclasse passa, e exception handler (`@app.exception_handler` ou a assinatura `(request, exc)`) fica de fora |
-| `SEC002` | `except` de erro de banco (`SQLAlchemyError`, `IntegrityError` e os outros de `sqlalchemy.exc`) que responde com `str(exc)`, `f"{exc}"`, `exc.args` ou `exc.orig` |
+| `SEC002` | `except` de erro de banco (`SQLAlchemyError`, `IntegrityError` e os outros de `sqlalchemy.exc`) que responde com `str(exc)`, `f"{exc}"`, `"%s" % exc`, `"{}".format(exc)`, `exc.args` ou `exc.orig` |
 | `SEC003` | o mesmo com qualquer outra exceção. A do SDK, ou a que desce de uma dele no projeto, passa: o texto dela já foi escrito para o cliente |
 
-A resposta é o `detail=`, `message=` ou `details=` do `raise`, a mensagem
-posicional de uma exceção do SDK e a chave `"detail"` de um `return`:
+A resposta é o que chega ao cliente: a mensagem posicional, `detail=`, `message=`
+ou `details=` de uma exceção que descende de `AppException` ou `HTTPException`, o
+conteúdo de um `JSONResponse(...)` devolvido e a chave `"detail"` de um `return`:
 
 ```python
 # src/services/orders/checkout.py
@@ -620,10 +621,12 @@ src/services/orders/checkout.py:38: SEC002 (warning) puts the text of a database
 A saída é uma exceção com nome e mensagem fixa (`GatewayRefusedException`); o
 `from exc` que já está ali leva a original para o traceback.
 
-!!! note "Exceção que só loga o `detail`"
-    A regra lê o `raise`, não o `__init__` da classe. Uma exceção que recebe
-    `detail=str(exc)`, manda para o log e responde outra coisa também é acusada:
-    declare-a no [arquivo de exceções](#aviso-erro-e-excecao-declarada).
+!!! note "O que não chega ao cliente passa"
+    Exceção interna (`class WorkerError(Exception)`), argumento que o `__init__` da
+    exceção só manda para o log e `str(exc)` usado como chave
+    (`MESSAGES.get(str(exc), "...")`) não são acusados. Uma exceção do domínio
+    cujo texto você escreveu para o cliente é: declare-a no
+    [arquivo de exceções](#aviso-erro-e-excecao-declarada).
 
 ## A forma da suíte (aviso)
 

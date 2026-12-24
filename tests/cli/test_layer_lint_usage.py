@@ -372,6 +372,43 @@ class TestDeadNone:
         )
         assert _found(project) == [("REPO003", 4, "load")]
 
+    def test_the_sdk_repository_used_without_a_subclass(self, tmp_path: Path) -> None:
+        """Cenário: um projeto sem repository próprio, só o ``BaseRepository``.
+
+        Esperado: acusa no service que o parametriza, no que o recebe por tipo e
+        no que só diz ``self.repository``.
+        """
+        _write(
+            tmp_path,
+            "src/services/orders/order.py",
+            """
+            from tempest_fastapi_sdk.db import BaseRepository
+
+
+            class OrderService(BaseService[BaseRepository[OrderModel, Out], Out]):
+                async def load(self) -> object:
+                    return (await self.repository.get_by_id(1)) or None
+
+
+            async def read(orders_repo: BaseRepository[OrderModel, Out]) -> object:
+                return (await orders_repo.get_by_id(1)) or None
+            """,
+        )
+        _write(
+            tmp_path,
+            "src/services/orders/other.py",
+            """
+            class OtherService:
+                async def load(self) -> object:
+                    return (await self.repository.get_by_id(1)) or None
+            """,
+        )
+        assert _found(tmp_path) == [
+            ("REPO003", 6, "OrderService.load"),
+            ("REPO003", 10, "read"),
+            ("REPO003", 3, "OtherService.load"),
+        ]
+
     def test_a_repository_outside_the_sdk_passes(self, project: Path) -> None:
         """Cenário: um repository sobre Redis, que não herda do SDK.
 
