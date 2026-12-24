@@ -3,9 +3,9 @@
 Exposes a service + router pair so a scaffolded project can mount
 end-to-end account management in one wiring call. Requires the
 ``[auth]`` extra for password hashing and JWT issuance;
-``[email]`` is optional — when missing, activation / reset links
-return in the JSON response body instead of being mailed
-(toggled by the ``AUTH_RETURN_TOKEN_IN_RESPONSE`` setting).
+``[email]`` is optional — in development, the
+``AUTH_RETURN_TOKEN_IN_RESPONSE`` setting returns the activation / reset
+links in the JSON response body instead of mailing them.
 
 Re-exports use the PEP 484 ``from x import Y as Y`` explicit
 re-export form combined with ``__all__`` so every type-checker

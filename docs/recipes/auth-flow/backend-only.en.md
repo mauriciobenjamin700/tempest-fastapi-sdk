@@ -41,10 +41,15 @@ from fastapi import Depends, FastAPI
 from tempest_fastapi_sdk import AsyncDatabaseManager
 from tempest_fastapi_sdk.auth import AuthUserSchema, UserAuthService, make_auth_router
 from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
-from tempest_fastapi_sdk.settings import AuthSettings, DatabaseSettings, JWTSettings
+from tempest_fastapi_sdk.settings import (
+    AuthSettings,
+    DatabaseSettings,
+    EnvironmentSettings,
+    JWTSettings,
+)
 
 
-class Settings(DatabaseSettings, JWTSettings, AuthSettings):
+class Settings(EnvironmentSettings, DatabaseSettings, JWTSettings, AuthSettings):
     """Settings read from the environment (and from `.env`)."""
 
 
@@ -117,10 +122,10 @@ if __name__ == "__main__":
 
 Three lines do this section's work:
 
-- **`email=None`** — with no `EmailUtils`, the activation link comes back
-  **in the body** of `signup` (the `activation_url` field). You don't need
-  `AUTH_RETURN_TOKEN_IN_RESPONSE=true`: with `email=None` the link shows up
-  anyway, and it is the only place it shows up.
+- **`email=None`** — with no `EmailUtils`, no email goes out. The activation
+  link comes back **in the body** of `signup` (the `activation_url` field)
+  because step 2 turns on `AUTH_RETURN_TOKEN_IN_RESPONSE=true`. Without the
+  flag the field is `null` and the server only logs a warning.
 - **`db.create_tables()`** — creates `users` and `user_tokens` in SQLite
   (`./app.db`, the `DATABASE_URL` default). Fine for dev; in production the
   schema comes from Alembic, as in [Concrete UserTokenModel](setup.md#concrete-usertokenmodel).
@@ -131,10 +136,16 @@ Three lines do this section's work:
 
 ```bash
 # .env
+ENV=development
 AUTH_BACKEND_LINKS=true
+AUTH_RETURN_TOKEN_IN_RESPONSE=true
 AUTH_ACTIVATION_URL_TEMPLATE=http://127.0.0.1:8000/auth/activate/{token}
 AUTH_PASSWORD_RESET_URL_TEMPLATE=http://127.0.0.1:8000/auth/password-reset/{token}
 ```
+
+`AUTH_RETURN_TOKEN_IN_RESPONSE=true` hands the link to whoever sent the
+request, no matter who: it is a development convenience, and
+`ENV=production` refuses to boot with it on.
 
 `AUTH_BACKEND_LINKS=true` turns on [Mode E](modes.md#mode-e-backend-only-v0320): the
 backend mounts `GET /auth/activate/{token}`, an HTML page that activates the
@@ -439,8 +450,9 @@ installed).
 
 **Recap.**
 
-- With no frontend, the link comes in the `signup` body while `email=None`;
-  with real email, only in the email.
+- With no frontend and no email, `AUTH_RETURN_TOKEN_IN_RESPONSE=true` puts
+  the link in the `signup` body, in development only; with real email, only
+  in the email.
 - `POST /auth/activate/{token}` activates and already returns the JWT pair;
   `GET` on the same path is the Mode E HTML page, which asks for a login
   afterwards.
