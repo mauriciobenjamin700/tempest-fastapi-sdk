@@ -1,10 +1,10 @@
 ---
-description: "Use para injetar o usuário autenticado nas suas rotas via `current_user_dependency()`; contém ordem header/cookie/query, `soft=True` e guards no service."
+description: "Use para injetar o usuário autenticado nas suas rotas via `current_user_dependency()`; contém ordem header/cookie/query, `optional=True`, `soft=True` e guards no service."
 ---
 
 # Pegar o `current_user` da requisição
 
-Use para injetar o usuário autenticado nas suas rotas, com auth opcional (`soft=True`) e guards dentro do service.
+Use para injetar o usuário autenticado nas suas rotas, com auth opcional (`optional=True` ou `soft=True`) e guards dentro do service.
 
 Parte da receita [Bundled auth flow (signup / activate / login / reset)](../auth-flow.md).
 
@@ -16,17 +16,18 @@ Desde a v0.49.0, o próprio `UserAuthService` constrói essa dependency — `cur
 2. Decodifica e verifica o JWT com **o mesmo `JWTUtils` que o service usou pra assinar** — sem segundo segredo pra manter sincronizado.
 3. Pega o `sub` (id do usuário) do payload, abre uma sessão a partir do `db=` e devolve o `UserModel` persistido.
 4. Recusa a conta desativada com `403` *(v0.305.0+)* — ver abaixo.
-5. Responde `401` quando o `sub` não acha conta — conta apagada depois de o token ser emitido *(v0.344.0+; antes era `404`, que o front não lê como "sessão encerrada")*. Com `soft=True`, devolve `None`.
+5. Responde `401` quando o `sub` não acha conta — conta apagada depois de o token ser emitido *(v0.344.0+; antes era `404`, que o front não lê como "sessão encerrada")*. Com `soft=True`, devolve `None`; com `optional=True`, continua `401`.
 
 ## 1. Declare a dependency uma vez
 
-O service já tem `user_model`, `JWTUtils` e a sessão — então não precisa escrever `load_user` à mão. Junte as duas variantes no `src/api/dependencies/auth.py`:
+O service já tem `user_model`, `JWTUtils` e a sessão — então não precisa escrever `load_user` à mão. Junte as variantes no `src/api/dependencies/auth.py`:
 
 ```python
 # src/api/dependencies/auth.py
 from src.api.dependencies.resources import auth_service
 
 get_current_user = auth_service.current_user_dependency()
+get_viewer = auth_service.current_user_dependency(optional=True)
 get_current_user_or_none = auth_service.current_user_dependency(soft=True)
 ```
 
@@ -184,9 +185,47 @@ async def profile(current: UserModel = Depends(get_current_user)) -> UserRespons
     toca no banco. Com o `session_factory` do `AsyncDatabaseManager`
     (`expire_on_commit=False`) não há query extra nenhuma.
 
-## 3. Auth opcional — `soft=True`
+## 3. Auth opcional — `optional=True` ou `soft=True`
 
-Para rotas que funcionam logado **e** anônimo (ex.: feed público que personaliza se houver login), use a variante `soft` — ela devolve `None` em vez de levantar:
+Os dois modos atendem logado **e** anônimo. A diferença é o que acontece com quem **mandou** um token que não vale mais:
+
+| A request traz | padrão | `optional=True` | `soft=True` |
+|---|---|---|---|
+| nenhum token | `401 UNAUTHORIZED` | `None` | `None` |
+| token válido | usuário | usuário | usuário |
+| token vencido | `401 TOKEN_EXPIRED` | `401 TOKEN_EXPIRED` | `None` |
+| token inválido | `401 INVALID_TOKEN` | `401 INVALID_TOKEN` | `None` |
+| token de conta desativada | `403 ACCOUNT_INACTIVE` | `403 ACCOUNT_INACTIVE` | `None` |
+| token de conta apagada | `401 UNAUTHORIZED` | `401 UNAUTHORIZED` | `None` |
+
+**`optional=True`** é o modo da rota pública cuja resposta muda conforme quem pergunta: o visitante recebe a versão pública, o dono recebe a completa, e o dono com a sessão vencida recebe `401` — o sinal para o app renovar o token. Com `soft=True` ele receberia a versão pública com `200`; uma tela de edição preenchida com ela gravaria os campos que faltaram como vazios.
+
+```python
+from uuid import UUID
+
+from fastapi import APIRouter, Depends
+
+from src.api.dependencies.auth import get_viewer
+from src.db.models import UserModel
+from src.schemas import ProfileResponseSchema
+from src.services import ProfileService
+
+profile_service = ProfileService()
+
+router = APIRouter()
+
+
+@router.get("/profiles/{profile_id}")
+async def profile(
+    profile_id: UUID,
+    viewer: UserModel | None = Depends(get_viewer),
+) -> ProfileResponseSchema:
+    """Perfil público; o dono vê também os campos privados."""
+    is_owner: bool = viewer is not None and viewer.id == profile_id
+    return await profile_service.get(profile_id, include_private=is_owner)
+```
+
+**`soft=True`** é o modo da rota que precisa responder mesmo com a sessão morta: receber o relatório de erro do app, ou um feed que só personaliza a ordem quando dá:
 
 ```python
 from fastapi import APIRouter, Depends
@@ -210,6 +249,9 @@ async def feed(
         return await feed_service.public()
     return await feed_service.personalized(current.id)
 ```
+
+!!! warning "Os dois modos não combinam"
+    `soft=True` e `optional=True` juntos levantam `ValueError` na montagem: diante de um token vencido, um devolve `None` e o outro responde `401`. A tabela acima está coberta em `tests/auth/test_optional_current_user.py`, com o token no header e no cookie.
 
 !!! tip "Role e permission são o próximo passo"
     Quando a rota precisa de **papel** (`admin`) ou **permissão** (`users:write`) e não só "estar logado", troque por `make_role_dependency` / `make_permission_dependency`. Veja a [receita HTTP »](../http.md) — mesma `JWTUtils`, mesmo padrão de `Depends`.
@@ -247,7 +289,7 @@ class ReportService:
         await self.repository.purge(by=admin.id)   # `admin` não é mais `| None`
 ```
 
-Combina direto com o `current_user_dependency(soft=True)`: a rota passa `UserModel | None`, e o guard decide no service.
+Combina direto com o `current_user_dependency(optional=True)`: a rota passa `UserModel | None`, e o guard decide no service.
 
 !!! tip "Já tem o `auth_service`? Use os mirrors estáticos"
     Os mesmos guards existem como staticmethods em `UserAuthService` — `auth_service.require_admin(current)` — pra quando você já injeta o service e não quer um import extra. Mesma semântica, mesma exceção.

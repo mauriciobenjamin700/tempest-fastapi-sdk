@@ -54,6 +54,7 @@ class AuthDependencyFlows(AuthMFAFlows):
         self,
         *,
         soft: bool = False,
+        optional: bool = False,
         session_dependency: Callable[..., Any] | None = None,
         cookie_name: str | None = None,
         query_param: str | None = None,
@@ -91,8 +92,18 @@ class AuthDependencyFlows(AuthMFAFlows):
 
         Args:
             soft (bool): When ``True``, the dependency returns ``None``
-                instead of raising on a missing / invalid token — for
-                endpoints that work both authenticated and anonymous.
+                instead of raising on a missing / invalid token — for an
+                endpoint that must answer even when the session is over
+                (an error report sent by the app, for one).
+            optional (bool): When ``True``, the dependency returns ``None``
+                only when the request carries **no** token — for a public
+                endpoint whose answer depends on who asks. A token that
+                was sent is judged as in the default mode: ``401``
+                ``TOKEN_EXPIRED`` / ``INVALID_TOKEN``, ``401`` for a
+                deleted account and the ``require_active`` rule for a
+                deactivated one, so an owner whose session expired is told
+                to refresh instead of being served the visitor's version.
+                Refused together with ``soft``.
             session_dependency (Callable[..., Any] | None): The
                 request-scoped session provider to share with
                 repositories. Defaults to ``self.db.session_dependency``.
@@ -158,7 +169,8 @@ class AuthDependencyFlows(AuthMFAFlows):
 
         Returns:
             Callable[..., Awaitable[Any]]: An async FastAPI dependency
-            yielding the user (or ``None`` in soft mode). The user is
+            yielding the user (or ``None`` in soft mode, and for a request
+            without a token in optional mode). The user is
             typed ``Any`` on purpose: the service is not generic in the
             user model, so the only static type it knows is
             ``BaseUserModel``, and naming it would make every route cast
@@ -169,6 +181,7 @@ class AuthDependencyFlows(AuthMFAFlows):
 
         Raises:
             RuntimeError: When the service was created without ``db=``.
+            ValueError: When ``soft`` and ``optional`` are both ``True``.
         """
         if self.db is None:
             raise RuntimeError(
@@ -246,6 +259,7 @@ class AuthDependencyFlows(AuthMFAFlows):
             self.jwt,
             load_active_user if require_active else load_token_user,
             soft=soft,
+            optional=optional,
             cookie_name=resolved_cookie_name,
             query_param=query_param,
             strict=strict,

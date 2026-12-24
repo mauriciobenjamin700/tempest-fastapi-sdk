@@ -230,6 +230,7 @@ def make_bearer_token_dependency(
     tokens: JWTUtils | Callable[[Request], JWTUtils],
     *,
     soft: bool = False,
+    optional: bool = False,
     bearer_scheme: HTTPBearer | None = None,
     cookie_name: str | None = None,
     query_param: str | None = None,
@@ -285,8 +286,13 @@ def make_bearer_token_dependency(
             to verify the token, or a factory called with each request that
             returns it — for a helper built after import, in ``create_app``.
         soft (bool): When ``True``, return ``None`` on missing or
-            invalid tokens instead of raising. Useful for endpoints
-            that work both authenticated and anonymous.
+            invalid tokens instead of raising. Useful for an endpoint
+            that must answer even when the session is over.
+        optional (bool): When ``True``, return ``None`` only when **no**
+            token was sent; an expired or invalid one still raises, so
+            the client learns it has to refresh. For a public endpoint
+            whose answer depends on who asks. Refused together with
+            ``soft``.
         bearer_scheme (HTTPBearer | None): Override the bearer scheme.
             Defaults to ``HTTPBearer(auto_error=False)``.
         cookie_name (str | None): When set, fall back to this cookie for
@@ -330,8 +336,17 @@ def make_bearer_token_dependency(
         Callable[..., Coroutine[Any, Any, dict[str, Any] | None]]: An
         async FastAPI dependency yielding the decoded claims dict
         (or ``None`` when ``soft=True`` and the token is absent /
-        invalid).
+        invalid, or ``optional=True`` and it is absent).
+
+    Raises:
+        ValueError: When ``soft`` and ``optional`` are both ``True``.
     """
+    if soft and optional:
+        raise ValueError(
+            "soft=True and optional=True contradict each other on an expired "
+            "or invalid token: soft returns None, optional answers 401. "
+            "Pass only one."
+        )
     scheme: HTTPBearer = bearer_scheme or HTTPBearer(auto_error=False)
     if query_param is not None:
         register_credential_query_keys(query_param)
@@ -348,7 +363,7 @@ def make_bearer_token_dependency(
         if raw_token is None and query_param is not None:
             raw_token = _present(request.query_params.get(query_param))
         if raw_token is None:
-            if soft:
+            if soft or optional:
                 return None
             raise UnauthorizedException(
                 message=error_message,
@@ -398,6 +413,7 @@ def make_jwt_user_dependency[UserT](
     user_loader: Callable[..., Awaitable[UserT | None]],
     *,
     soft: Literal[False] = False,
+    optional: Literal[False] = False,
     bearer_scheme: HTTPBearer | None = None,
     cookie_name: str | None = None,
     query_param: str | None = None,
@@ -416,6 +432,7 @@ def make_jwt_user_dependency[UserT](
     user_loader: Callable[..., Awaitable[UserT | None]],
     *,
     soft: Literal[True],
+    optional: Literal[False] = False,
     bearer_scheme: HTTPBearer | None = None,
     cookie_name: str | None = None,
     query_param: str | None = None,
@@ -434,6 +451,7 @@ def make_jwt_user_dependency[UserT](
     user_loader: Callable[..., Awaitable[UserT | None]],
     *,
     soft: bool = False,
+    optional: bool = False,
     bearer_scheme: HTTPBearer | None = None,
     cookie_name: str | None = None,
     query_param: str | None = None,
@@ -451,6 +469,7 @@ def make_jwt_user_dependency[UserT](
     user_loader: Callable[..., Awaitable[UserT | None]],
     *,
     soft: bool = False,
+    optional: bool = False,
     bearer_scheme: HTTPBearer | None = None,
     cookie_name: str | None = None,
     query_param: str | None = None,
@@ -515,6 +534,10 @@ def make_jwt_user_dependency[UserT](
         soft (bool): When ``True``, return ``None`` instead of
             raising on a missing or invalid token, and when the loader
             declines the subject.
+        optional (bool): When ``True``, return ``None`` only when no token
+            was sent. Anything that was sent is judged as in the default
+            mode: an expired or invalid token, and a subject the loader
+            declines, raise. Refused together with ``soft``.
         bearer_scheme (HTTPBearer | None): Override the bearer scheme.
         cookie_name (str | None): When set, fall back to this cookie for
             the access token when the ``Authorization`` header is absent.
@@ -558,16 +581,21 @@ def make_jwt_user_dependency[UserT](
 
     Returns:
         Callable[..., Awaitable[UserT | None]]: An async FastAPI
-        dependency yielding the user (or ``None`` in soft mode). The user
+        dependency yielding the user (or ``None`` in soft mode, and for a
+        request without a token in optional mode). The user
         type is whatever ``user_loader`` returns, so a route reads the
         consumer's own model, attributes of its subclass included; with
-        ``soft=False`` (the default, or ``Literal[False]``) the overloads
+        both flags off (the default, or ``Literal[False]``) the overloads
         drop the ``None``, because the dependency raises instead of
         yielding it.
+
+    Raises:
+        ValueError: When ``soft`` and ``optional`` are both ``True``.
     """
     decode_bearer = make_bearer_token_dependency(
         tokens,
         soft=soft,
+        optional=optional,
         bearer_scheme=bearer_scheme,
         cookie_name=cookie_name,
         query_param=query_param,
