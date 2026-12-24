@@ -14,8 +14,8 @@ import builtins
 from typing import Any
 
 import pytest
+from tempest_common.slides import mermaid
 
-from tempest_fastapi_sdk.slides import mermaid
 from tempest_fastapi_sdk.slides.mermaid import (
     fit_svg_to_page,
     mermaid_error_html,

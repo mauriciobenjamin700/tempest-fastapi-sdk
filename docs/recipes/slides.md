@@ -631,7 +631,7 @@ recusadas no mesmo documento, `{"refused_count": 1}`.
     `AppException` — e a rota responde 500. A mensagem nomeia o extra, igual
     para HTML, PDF, PPTX, DOCX e Markdown → PDF:
     `Rendering slides needs python-pptx. Install the extra: pip install
-    "tempest-fastapi-sdk[slides]"` (com `jinja2`, `weasyprint`, `python-docx`
+    "tempest-common[slides]" (tempest-fastapi-sdk[slides] brings it too).` (com `jinja2`, `weasyprint`, `python-docx`
     ou `markdown` no lugar do pacote que faltou). É defeito de instalação, não
     de entrada: instale o extra em vez de tratar o erro na rota.
 

@@ -177,6 +177,15 @@ Utilitários: validação BR, senha, HTTP client, retry, upload, datas e formata
 ::: tempest_fastapi_sdk.utils.regex.normalize_pix_key
 ::: tempest_fastapi_sdk.utils.regex.only_digits
 ::: tempest_fastapi_sdk.utils.regex.parse_phone_br
+::: tempest_fastapi_sdk.utils.regex.CAR_PLATE_PATTERN
+::: tempest_fastapi_sdk.utils.regex.CarPlateField
+::: tempest_fastapi_sdk.utils.regex.cnpj_check_digits
+::: tempest_fastapi_sdk.utils.regex.format_cpf_cnpj
+::: tempest_fastapi_sdk.utils.regex.generate_cnpj
+::: tempest_fastapi_sdk.utils.regex.is_valid_car_plate
+::: tempest_fastapi_sdk.utils.regex.mask_cpf_cnpj
+::: tempest_fastapi_sdk.utils.regex.normalize_car_plate
+::: tempest_fastapi_sdk.utils.regex.validate_pix_key
 ::: tempest_fastapi_sdk.utils.regex.PHONE_BR_PATTERN
 ::: tempest_fastapi_sdk.utils.regex.PhoneBRField
 ::: tempest_fastapi_sdk.utils.regex.PhoneNumberBR

@@ -49,13 +49,13 @@ form combined with ``__all__`` so every type-checker accepts
 diagnostic.
 """
 
-from tempest_fastapi_sdk.slides.exceptions import (
+from tempest_fastapi_sdk.exceptions.slides import (
     MarkdownArchiveError as MarkdownArchiveError,
 )
-from tempest_fastapi_sdk.slides.exceptions import (
+from tempest_fastapi_sdk.exceptions.slides import (
     SlideSourceEmptyError as SlideSourceEmptyError,
 )
-from tempest_fastapi_sdk.slides.exceptions import (
+from tempest_fastapi_sdk.exceptions.slides import (
     SlideSourceTooLargeError as SlideSourceTooLargeError,
 )
 from tempest_fastapi_sdk.slides.markdown_pdf import (

@@ -101,6 +101,11 @@ from tempest_fastapi_sdk.exceptions.pdf import (
     PdfExtractError,
     TemplateNotFound,
 )
+from tempest_fastapi_sdk.exceptions.slides import (
+    MarkdownArchiveError,
+    SlideSourceEmptyError,
+    SlideSourceTooLargeError,
+)
 from tempest_fastapi_sdk.exceptions.spreadsheet import (
     GoogleSheetAccessError,
     GoogleSheetRowError,
@@ -109,6 +114,7 @@ from tempest_fastapi_sdk.exceptions.spreadsheet import (
     SpreadsheetRowError,
     SpreadsheetTooLargeError,
 )
+from tempest_fastapi_sdk.exceptions.status import InvalidStatusTransitionException
 
 ROOT: Path = Path(__file__).resolve().parent.parent
 
@@ -149,6 +155,14 @@ PINNED_SPECIFIC: dict[type[HTTPException], tuple[int, str, type[HTTPException]]]
     TemplateNotFound: (404, "PDF_TEMPLATE_NOT_FOUND", NotFoundException),
     PdfDecryptError: (400, "PDF_DECRYPT_FAILED", ValidationException),
     PdfExtractError: (422, "PDF_EXTRACT_FAILED", AppException),
+    SlideSourceEmptyError: (422, "SLIDES_SOURCE_EMPTY", ValidationException),
+    SlideSourceTooLargeError: (413, "SLIDES_SOURCE_TOO_LARGE", AppException),
+    MarkdownArchiveError: (422, "MARKDOWN_ARCHIVE_INVALID", ValidationException),
+    InvalidStatusTransitionException: (
+        409,
+        "INVALID_STATUS_TRANSITION",
+        ConflictException,
+    ),
     InvalidSpreadsheetError: (422, "SPREADSHEET_INVALID", AppException),
     SheetNotFoundError: (422, "SPREADSHEET_SHEET_NOT_FOUND", AppException),
     SpreadsheetRowError: (422, "SPREADSHEET_ROW_INVALID", AppException),
@@ -317,6 +331,17 @@ def test_password_too_long_reaches_the_same_state_in_both_forms() -> None:
     assert _state(new) == _state(old)
     assert _state(old)["message_params"] == {"max_bytes": 72, "length_bytes": 80}
     assert isinstance(new, ValueError)
+
+
+def test_slide_errors_reach_the_same_state_in_both_forms() -> None:
+    from tempest_common.slides.errors import MarkdownArchiveError as CommonArchive
+    from tempest_common.slides.errors import source_too_large
+
+    assert _state(source_too_large(5)) == _state(SlideSourceTooLargeError(5))
+    assert _state(source_too_large(5))["message_params"] == {"limit": 5}
+    assert _state(make_error(CommonArchive, details={"reason": "too_large"})) == (
+        _state(MarkdownArchiveError("too_large"))
+    )
 
 
 def test_password_too_long_from_the_real_hash() -> None:

@@ -136,7 +136,7 @@ class TestEscape:
             """
             return value
 
-        monkeypatch.setattr("tempest_fastapi_sdk.share.page.escape", identity)
+        monkeypatch.setattr("tempest_common.share.page.escape", identity)
         page = render_share_page(
             _preview(title=PAYLOAD),
             url="https://api.example.com/s/1",

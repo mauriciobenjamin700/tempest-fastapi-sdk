@@ -6855,11 +6855,11 @@ Receitas: `docs/recipes/cli/lint-schemas.md`, `docs/recipes/cli/lint-layers.md`,
 `redact_rejected_values` (`api/redaction.py`) é o `redact_exception` padrão dos
 handlers de 5xx, dos alertas e do `DbDeadLetterSink`: compõe o resumo do banco
 (`describe_database_error`) com o da validação (`loc`, `msg` e `type` de cada
-item, sem `input` nem `ctx`) numa só passada de `_rebuild`, em `__cause__`,
+item, sem `input` nem `ctx`) numa só passada, em `__cause__`,
 `__context__`, `ExceptionGroup` e na exceção de cima que copiou o texto. O `msg`
 que repete um valor da entrada sai; o que mostra só um pedaço dele fica. A regra
-está em `api/_validation_text.py`, portada do `tempest-common`, que passa a ser
-a dona quando o piso alcançar a versão que a traz. `ValidationError` gerado no
+é do `tempest-common` (`safe_exc_info`); o SDK registra nele o `DBAPIError`
+(`db/integrity.py`) e os erros de validação do FastAPI (`api/redaction.py`). `ValidationError` gerado no
 servidor responde 500 com o envelope padrão. A parte de quem loga num `except`
 (`describe_exception`, `safe_exc_info`, `LogUtils` aceitando exceção em
 `exc_info`) é do `tempest-common`. Testes:
@@ -6950,3 +6950,17 @@ escopo: rastrear as rotas do próprio `make_auth_router` e `exclude=` no
 `tests/auth/test_cookie_logout_all_sessions.py`,
 `tests/auth/test_logout_ends_every_session_store.py`,
 `tests/auth/test_optional_current_user.py`, `tests/auth/test_track_activity.py`.
+
+## Slides, prévia de link, redação e Sentry vêm do `tempest-common` (#1243)
+
+Viram reexport, nos mesmos caminhos: `slides/*`, `share/*` (menos
+`share/router.py`), `core/br_redaction.py`, `core/typed.py`,
+`core/sentry_init.py`, `core/url_redaction.py`, `utils/naming.py`,
+`api/_validation_text.py`, `wallet.mask_pix_key` e `db.integrity.dotted_type_name`.
+Ficam no SDK: o router de share, os apelidos depreciados
+`OAUTH_CALLBACK_QUERY_*`, `redact_database_errors` e `redact_rejected_values`
+(agora sobre `safe_exc_info`) e as exceções HTTP de slides
+(`exceptions/slides.py`) e de mudança de status (`exceptions/status.py`).
+`utils/regex.py` ganha CNPJ alfanumérico, placa, máscara e `validate_pix_key`.
+Guards: `tests/test_common_reexport_guard.py` (mesmo objeto, sem cópia) e
+`tests/test_common_error_registry_guard.py` (status e código).

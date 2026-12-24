@@ -68,6 +68,8 @@ from dataclasses import dataclass, field
 from typing import Any, Final
 
 from sqlalchemy.exc import DBAPIError, IntegrityError
+from tempest_common.redaction import dotted_type_name as dotted_type_name
+from tempest_common.redaction import register_exception_describer
 
 from tempest_fastapi_sdk.core.enums import BaseStrEnum
 
@@ -523,22 +525,6 @@ the traceback does not mistake the summary for the whole message.
 """
 
 
-def dotted_type_name(error: BaseException) -> str:
-    """Return the name the traceback module would print for ``error``.
-
-    Args:
-        error (BaseException): The exception to name.
-
-    Returns:
-        str: ``module.QualName``, or the bare qualified name for a
-        builtin.
-    """
-    kind = type(error)
-    if kind.__module__ in ("builtins", "__main__"):
-        return kind.__qualname__
-    return f"{kind.__module__}.{kind.__qualname__}"
-
-
 def describe_database_error(error: DBAPIError) -> str:
     """Summarize a database error without the server's text.
 
@@ -582,6 +568,9 @@ def describe_database_error(error: DBAPIError) -> str:
         parts.append(f"driver={dotted_type_name(error.orig)}")
     parts.append(WITHHELD_NOTICE)
     return "; ".join(parts)
+
+
+register_exception_describer(DBAPIError, describe_database_error)
 
 
 __all__: list[str] = [

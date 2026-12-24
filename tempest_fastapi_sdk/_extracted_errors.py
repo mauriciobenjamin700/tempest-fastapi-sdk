@@ -117,6 +117,17 @@ EXTRACTED_ERRORS: Mapping[str, Mapping[str, str]] = {
             "tempest_fastapi_sdk.exceptions.validation:PasswordTooLongException"
         ),
     },
+    "tempest_common.slides": {
+        "tempest_common.slides.errors:MarkdownArchiveError": (
+            "tempest_fastapi_sdk.exceptions.slides:MarkdownArchiveError"
+        ),
+        "tempest_common.slides.errors:SlideSourceEmptyError": (
+            "tempest_fastapi_sdk.exceptions.slides:SlideSourceEmptyError"
+        ),
+        "tempest_common.slides.errors:SlideSourceTooLargeError": (
+            "tempest_fastapi_sdk.exceptions.slides:SlideSourceTooLargeError"
+        ),
+    },
     "tempest_common.spreadsheet": {
         "tempest_common.spreadsheet.errors:GoogleSheetAccessError": (
             "tempest_fastapi_sdk.exceptions.spreadsheet:GoogleSheetAccessError"
@@ -135,6 +146,11 @@ EXTRACTED_ERRORS: Mapping[str, Mapping[str, str]] = {
         ),
         "tempest_common.spreadsheet.errors:SpreadsheetTooLargeError": (
             "tempest_fastapi_sdk.exceptions.spreadsheet:SpreadsheetTooLargeError"
+        ),
+    },
+    "tempest_common.status": {
+        "tempest_common.status.transitions:InvalidStatusTransitionError": (
+            "tempest_fastapi_sdk.exceptions.status:InvalidStatusTransitionException"
         ),
     },
     "tempest_common.storage": {

@@ -287,6 +287,7 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.utils.password import (
         generate_password as generate_password,
     )
+    from tempest_fastapi_sdk.utils.regex import CAR_PLATE_PATTERN as CAR_PLATE_PATTERN
     from tempest_fastapi_sdk.utils.regex import (
         CEP_PATTERN as CEP_PATTERN,
     )
@@ -302,6 +303,7 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.utils.regex import (
         PHONE_BR_PATTERN as PHONE_BR_PATTERN,
     )
+    from tempest_fastapi_sdk.utils.regex import CarPlateField as CarPlateField
     from tempest_fastapi_sdk.utils.regex import (
         CEPField as CEPField,
     )
@@ -329,9 +331,13 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.utils.regex import (
         PixKeyType as PixKeyType,
     )
+    from tempest_fastapi_sdk.utils.regex import cnpj_check_digits as cnpj_check_digits
     from tempest_fastapi_sdk.utils.regex import (
         detect_pix_key_type as detect_pix_key_type,
     )
+    from tempest_fastapi_sdk.utils.regex import format_cpf_cnpj as format_cpf_cnpj
+    from tempest_fastapi_sdk.utils.regex import generate_cnpj as generate_cnpj
+    from tempest_fastapi_sdk.utils.regex import is_valid_car_plate as is_valid_car_plate
     from tempest_fastapi_sdk.utils.regex import (
         is_valid_cep as is_valid_cep,
     )
@@ -352,6 +358,10 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.utils.regex import (
         is_valid_pix_key as is_valid_pix_key,
+    )
+    from tempest_fastapi_sdk.utils.regex import mask_cpf_cnpj as mask_cpf_cnpj
+    from tempest_fastapi_sdk.utils.regex import (
+        normalize_car_plate as normalize_car_plate,
     )
     from tempest_fastapi_sdk.utils.regex import (
         normalize_cep as normalize_cep,
@@ -380,6 +390,7 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.utils.regex import (
         parse_phone_br as parse_phone_br,
     )
+    from tempest_fastapi_sdk.utils.regex import validate_pix_key as validate_pix_key
     from tempest_fastapi_sdk.utils.retry import (
         RetryLogger as RetryLogger,
     )
@@ -673,6 +684,15 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "normalize_phone_br": "tempest_fastapi_sdk.utils.regex",
     "normalize_pix_key": "tempest_fastapi_sdk.utils.regex",
     "only_digits": "tempest_fastapi_sdk.utils.regex",
+    "CAR_PLATE_PATTERN": "tempest_fastapi_sdk.utils.regex",
+    "CarPlateField": "tempest_fastapi_sdk.utils.regex",
+    "cnpj_check_digits": "tempest_fastapi_sdk.utils.regex",
+    "format_cpf_cnpj": "tempest_fastapi_sdk.utils.regex",
+    "generate_cnpj": "tempest_fastapi_sdk.utils.regex",
+    "is_valid_car_plate": "tempest_fastapi_sdk.utils.regex",
+    "mask_cpf_cnpj": "tempest_fastapi_sdk.utils.regex",
+    "normalize_car_plate": "tempest_fastapi_sdk.utils.regex",
+    "validate_pix_key": "tempest_fastapi_sdk.utils.regex",
     "parse_phone_br": "tempest_fastapi_sdk.utils.regex",
     "RetryLogger": "tempest_fastapi_sdk.utils.retry",
     "RetryPolicy": "tempest_fastapi_sdk.utils.retry",
@@ -784,6 +804,7 @@ __all__: list[str] = [
     "AMR_HARDWARE_KEY",
     "AMR_OTP",
     "AMR_PASSWORD",
+    "CAR_PLATE_PATTERN",
     "CENT",
     "CEP_PATTERN",
     "CNPJ_PATTERN",
@@ -826,6 +847,7 @@ __all__: list[str] = [
     "CPFOrCNPJField",
     "CPUMetrics",
     "CPUMetricsDict",
+    "CarPlateField",
     "CentsField",
     "ChoiceBR",
     "CircuitOpenError",
@@ -909,11 +931,14 @@ __all__: list[str] = [
     "check_vapid_subject",
     "cities_by_uf",
     "city_choices",
+    "cnpj_check_digits",
     "detect_pix_key_type",
     "form_encode",
+    "format_cpf_cnpj",
     "format_currency_br",
     "format_percent_br",
     "format_quantity_br",
+    "generate_cnpj",
     "generate_opaque_token",
     "generate_password",
     "get_client_ip",
@@ -923,6 +948,7 @@ __all__: list[str] = [
     "hash_opaque_token",
     "image_media_type_field",
     "is_light",
+    "is_valid_car_plate",
     "is_valid_cep",
     "is_valid_city",
     "is_valid_cnpj",
@@ -935,7 +961,9 @@ __all__: list[str] = [
     "is_valid_vapid_subject",
     "list_states",
     "login_throttle_key",
+    "mask_cpf_cnpj",
     "modify_dict",
+    "normalize_car_plate",
     "normalize_cep",
     "normalize_city",
     "normalize_cnpj",
@@ -965,6 +993,7 @@ __all__: list[str] = [
     "token_type_allowed",
     "uf_choices",
     "utcnow",
+    "validate_pix_key",
     "verify_opaque_token",
     "verify_path",
 ]

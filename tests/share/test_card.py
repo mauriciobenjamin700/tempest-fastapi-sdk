@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
+from tempest_common.share import card as card_module
 
 from tempest_fastapi_sdk.share import (
     OG_IMAGE_HEIGHT,
@@ -14,7 +15,6 @@ from tempest_fastapi_sdk.share import (
     ShareCardRenderer,
     ShareCardSchema,
 )
-from tempest_fastapi_sdk.share import card as card_module
 from tempest_fastapi_sdk.share.card import MARGIN
 
 pytestmark = pytest.mark.skipif(

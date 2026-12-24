@@ -108,7 +108,7 @@ class TestOptions:
     ) -> None:
         """``init_sentry`` runs before the routers register their names."""
         monkeypatch.setattr(
-            "tempest_fastapi_sdk.core.url_redaction._registered_keys", set()
+            "tempest_common.redaction.url_redaction._registered_keys", set()
         )
         init_sentry(_Settings(_env_file=None, SENTRY_DSN=DSN), component="api")
         before_send = recorded_init[0]["before_send"]

@@ -632,7 +632,7 @@ two refused references in one document, `{"refused_count": 1}`.
     `AppException` — and the route answers 500. The message names the extra,
     the same for HTML, PDF, PPTX, DOCX and Markdown to PDF:
     `Rendering slides needs python-pptx. Install the extra: pip install
-    "tempest-fastapi-sdk[slides]"` (with `jinja2`, `weasyprint`,
+    "tempest-common[slides]" (tempest-fastapi-sdk[slides] brings it too).` (with `jinja2`, `weasyprint`,
     `python-docx` or `markdown` in place of the missing package). It is an
     installation defect, not an input one: install the extra rather than
     handling the error in the route.
