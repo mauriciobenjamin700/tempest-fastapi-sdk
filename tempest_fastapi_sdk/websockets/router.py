@@ -63,6 +63,7 @@ from uuid import UUID
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect, status
 from starlette.websockets import WebSocketState
 
+from tempest_fastapi_sdk.core.url_redaction import register_credential_query_keys
 from tempest_fastapi_sdk.utils.token_types import ACCESS_TOKEN_TYPE, token_type_allowed
 from tempest_fastapi_sdk.websockets._token_lifetime import token_deadline
 from tempest_fastapi_sdk.websockets.heartbeat import Liveness, heartbeat
@@ -180,6 +181,12 @@ def make_websocket_router(
     reset, an e-mail change or a logout-everywhere closes the user's
     sockets too.
 
+    The ``?token=`` parameter is registered with
+    :func:`~tempest_fastapi_sdk.core.register_credential_query_keys`, so the
+    diagnostics the SDK writes (the OpenTelemetry span of the handshake
+    included) hide its value. The access log of uvicorn or of a proxy does
+    not go through the SDK and still prints the URL whole.
+
     Args:
         handler (WSHandler): Coroutine the SDK invokes once per
             authenticated connection. The handler is responsible
@@ -205,6 +212,7 @@ def make_websocket_router(
     Returns:
         APIRouter: Ready to mount with ``app.include_router``.
     """
+    register_credential_query_keys("token")
     router = APIRouter(tags=list(tags or ["websocket"]))
 
     @router.websocket(path)
