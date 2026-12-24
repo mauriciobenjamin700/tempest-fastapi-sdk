@@ -490,11 +490,13 @@ class AuthMailFlows(AuthServiceCore):
         activation link can never arrive is never inserted, and a reset
         request never mints a token nobody receives.
 
-        Nothing is refused when no mail would be sent anyway — no
+        Nothing is refused here when no mail would be sent anyway — no
         ``EmailUtils`` wired, or ``AUTH_RETURN_TOKEN_IN_RESPONSE`` on for
         a flow whose link travels in the response. A mailer without an
         ``enabled`` attribute (a test double written before the flag
-        existed) counts as enabled.
+        existed) counts as enabled. A service with no ``EmailUtils`` and
+        the flag off answers as if the mail had gone out, never with the
+        link, and :meth:`_mails_link` logs that it went nowhere.
 
         The check runs before the account lookup, so a refused reset
         answers the same for a known and an unknown address.
@@ -504,12 +506,11 @@ class AuthMailFlows(AuthServiceCore):
         :class:`~tempest_fastapi_sdk.settings.EnvironmentSettings`, from the
         ``ENV`` environment variable otherwise; unset counts as production),
         a flow carrying a link is refused the same way whenever the link
-        would travel in the response body instead of the mail — no
-        ``EmailUtils`` wired, or ``AUTH_RETURN_TOKEN_IN_RESPONSE`` on. Those
-        are development conveniences: in production they hand a reset or
-        activation link to whoever typed the address. The production guard
-        refuses the flag at boot; this covers the missing mailer, which is
-        a constructor argument no settings guard can see.
+        would not travel by mail — no ``EmailUtils`` wired, so nobody would
+        ever receive it, or ``AUTH_RETURN_TOKEN_IN_RESPONSE`` on, which
+        hands a reset or activation link to whoever typed the address. The
+        production guard refuses the flag at boot; this covers the missing
+        mailer, which is a constructor argument no settings guard can see.
 
         Args:
             carries_token (bool): ``True`` (default) for a mail carrying a
@@ -522,9 +523,9 @@ class AuthMailFlows(AuthServiceCore):
             IntegrationDisabledException: When the wired mailer is
                 disabled and the operation would need it, or outside
                 ``development``/``test`` (``ENV`` unset included) when the
-                link would be surfaced in the response.
+                link would not travel by mail.
         """
-        if carries_token and self._links_surface_in_production():
+        if carries_token and self._production_link_is_not_mailed():
             raise IntegrationDisabledException("email")
         if self.email is None or getattr(self.email, "enabled", True):
             return
@@ -532,8 +533,8 @@ class AuthMailFlows(AuthServiceCore):
             return
         raise IntegrationDisabledException("email")
 
-    def _links_surface_in_production(self) -> bool:
-        """Tell whether a link would reach the response body in production.
+    def _production_link_is_not_mailed(self) -> bool:
+        """Tell whether production would mint a link that no mail carries.
 
         The environment is read from ``auth_settings.ENV`` when the
         settings compose :class:`~tempest_fastapi_sdk.settings.EnvironmentSettings`,
@@ -543,8 +544,8 @@ class AuthMailFlows(AuthServiceCore):
 
         Returns:
             bool: ``True`` when the environment is not ``development`` or
-            ``test`` and the link would be surfaced instead of mailed — no
-            ``EmailUtils`` wired, or ``AUTH_RETURN_TOKEN_IN_RESPONSE`` on.
+            ``test`` and the link would not be mailed — no ``EmailUtils``
+            wired, or ``AUTH_RETURN_TOKEN_IN_RESPONSE`` on.
         """
         environment = getattr(self.auth_settings, "ENV", None) or os.environ.get("ENV")
         if environment in {"development", "test"}:
@@ -651,6 +652,36 @@ class AuthMailFlows(AuthServiceCore):
         )
         return rendered
 
+    def _mails_link(self, kind: str) -> bool:
+        """Tell whether a link goes out by mail, warning when it goes nowhere.
+
+        ``AUTH_RETURN_TOKEN_IN_RESPONSE`` is the only thing that puts a link
+        in the response. Without it and without an ``EmailUtils`` the caller
+        is answered as if the mail had gone out — so the response tells
+        nothing about the account — and the operator learns from this
+        warning that nobody received the link. The record names the flow
+        only: never the token, the URL or the address.
+
+        Args:
+            kind (str): Which link, for the log.
+
+        Returns:
+            bool: ``True`` when the caller must render and send the mail.
+        """
+        if self.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE:
+            return False
+        if self.email is None:
+            _LOGGER.warning(
+                "Auth %s link was not delivered: no EmailUtils on "
+                "UserAuthService. Pass email=EmailUtils(...), or set "
+                "AUTH_RETURN_TOKEN_IN_RESPONSE=true in development to get the "
+                "link in the response",
+                kind,
+                extra={"auth_flow": kind},
+            )
+            return False
+        return True
+
     async def _maybe_send_activation_email(
         self,
         user: BaseUserModel,
@@ -664,7 +695,7 @@ class AuthMailFlows(AuthServiceCore):
         ``AUTH_STAMP_LOCALE_IN_LINK`` is off) so the page it opens cannot
         answer in a different language.
         """
-        if self.email is None or self.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE:
+        if not self._mails_link("activation"):
             return
         _plain, url, expires_at = token_bundle
         locale = resolve_locale(
@@ -701,7 +732,7 @@ class AuthMailFlows(AuthServiceCore):
         Same locale resolution as the activation email: stored user
         preference first, the emailed link stamped with the result.
         """
-        if self.email is None or self.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE:
+        if not self._mails_link("password_reset"):
             return
         _plain, url, expires_at = token_bundle
         locale = resolve_locale(
@@ -739,7 +770,7 @@ class AuthMailFlows(AuthServiceCore):
         Localized from the user's stored preference, with the link
         stamped so the confirmation page matches this email.
         """
-        if self.email is None or self.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE:
+        if not self._mails_link("email_change"):
             return
         _plain, url, expires_at = token_bundle
         locale = resolve_locale(
@@ -777,7 +808,7 @@ class AuthMailFlows(AuthServiceCore):
         Localized from the user's stored preference, with the link
         stamped so the verification page matches this email.
         """
-        if self.email is None or self.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE:
+        if not self._mails_link("email_verification"):
             return
         _plain, url, expires_at = token_bundle
         locale = resolve_locale(

@@ -67,7 +67,7 @@ async def _replay(harness: Harness, cookie: str) -> int:
 
 class TestCookieSessionsEnd:
     async def test_password_reset_ends_the_cookie_session(self, tmp_path: Path) -> None:
-        harness = await _build(tmp_path)
+        harness = await _build(tmp_path, AUTH_RETURN_TOKEN_IN_RESPONSE=True)
         await _account(harness)
         cookie = await _login_cookie(harness)
         async with harness.factory() as session:

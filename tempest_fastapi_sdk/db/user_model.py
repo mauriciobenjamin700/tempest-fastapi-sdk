@@ -73,7 +73,7 @@ class BaseUserModel(BaseModel):
             the new address, and creating an account from a social login
             whose provider reported ``email_verified is True``. Activating
             through the admin site or ``tempest user activate``, and the
-            flows where the link comes back in the HTTP response
+            configurations where the link does not travel by mail alone
             (``AUTH_AUTO_ACTIVATE``, ``AUTH_RETURN_TOKEN_IN_RESPONSE``, no
             ``EmailUtils``), leave it alone. An ORM flush that changes
             ``email`` without also writing this column resets it to

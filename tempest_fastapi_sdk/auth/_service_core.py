@@ -196,10 +196,12 @@ class AuthServiceCore:
             jwt_settings (JWTSettings): The mixin populating
                 signing keys and TTLs.
             email (EmailUtils | None): Configured email helper.
-                When ``None``, the service returns the link in the
-                response (and never tries to send) — except under
-                ``ENV=production``, where every flow carrying a link
-                answers ``503 INTEGRATION_DISABLED`` instead (see
+                When ``None``, the service never tries to send: with
+                ``ENV`` at ``development`` or ``test`` a flow carrying a
+                link answers as if the mail had gone out and logs a
+                warning (``AUTH_RETURN_TOKEN_IN_RESPONSE`` returns the
+                link in the response instead), and in any other
+                environment it answers ``503 INTEGRATION_DISABLED`` (see
                 :meth:`require_mail_delivery`).
             passwords (PasswordUtils | None): Override for tests;
                 defaults to a fresh instance.
@@ -284,9 +286,10 @@ class AuthServiceCore:
         that, each letting a registrant confirm an address they cannot
         read: ``AUTH_AUTO_ACTIVATE`` (active at signup, no link at all),
         ``AUTH_RETURN_TOKEN_IN_RESPONSE`` (the link comes back in the HTTP
-        response), and a service built without ``EmailUtils`` (which
-        returns the link the same way). Under any of them the flows still
-        work, but none of them stamps ``email_verified_at``.
+        response), and a service built without ``EmailUtils`` (no mail goes
+        out, so a link redeemed there came from the code that called the
+        service). Under any of them the flows still work, but none of them
+        stamps ``email_verified_at``.
 
         Returns:
             bool: ``True`` when a confirmed activation, verification or
