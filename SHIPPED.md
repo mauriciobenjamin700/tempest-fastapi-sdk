@@ -6984,7 +6984,6 @@ condicional ilegível é ignorado, e token, `endpoint` e `auth` ficam fora do
 `repr`. Testes: `tests/api/test_oauth_hostile_answers.py`,
 `tests/storage/test_hostile_conditional_headers.py`,
 `tests/webpush/test_secrets.py`.
-=======
 
 ## Slides, prévia de link, redação e Sentry vêm do `tempest-common` (#1243)
 
@@ -6999,4 +6998,28 @@ Ficam no SDK: o router de share, os apelidos depreciados
 `utils/regex.py` ganha CNPJ alfanumérico, placa, máscara e `validate_pix_key`.
 Guards: `tests/test_common_reexport_guard.py` (mesmo objeto, sem cópia) e
 `tests/test_common_error_registry_guard.py` (status e código).
->>>>>>> ref/shim-utils-br-redacao
+=======
+
+## Métricas e alertas no `tempest-common`
+
+`metrics` (sinks, janelas de latência, `RedisLatencyStore`, `PrometheusSink`,
+`DependencyMetrics`, `PerformanceMetrics`, sondas), `core.timing`,
+`core.loop_lag`, `utils.metrics`, `core.alerting` e `alerts`
+(`notifier`, `channels`, `protocols`, `schemas`) são reexport do
+`tempest-common`. No SDK ficam o que precisa de FastAPI ou SQLAlchemy: os
+middlewares, as rotas, `db.pool_metrics`, `metrics.rollup` (que usa
+`summarize_steps` e `canonical_labels_hash` de lá), `alerts.builders`,
+`alerts.recipients` e `alerts.dead_letter`. Os registros do `AlertNotifier`, das
+sondas e do `MetricsUtils` saem com logger `tempest_common.*`. Guard:
+`tests/test_common_reexport_guard.py`.
+
+## Tarefas em segundo plano e transições de status
+
+`tempest_fastapi_sdk.core` reexporta do `tempest-common` o `spawn_background` e
+o `run_periodically` (tarefa avulsa e periódica no processo, sem broker) e o
+`StatusTransitions` (tabela de mudanças de status permitidas). A recusa
+padrão é `InvalidStatusTransitionException` (`409`), registrada em
+`EXTRACTED_ERRORS`. Testes: `tests/core/test_background.py` e
+`tests/core/test_status.py`. Receitas: `docs/recipes/background-tasks.md` e
+`docs/recipes/status-transitions.md`.
+>>>>>>> ref/shim-metrics-alerts

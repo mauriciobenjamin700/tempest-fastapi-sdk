@@ -187,7 +187,7 @@ class TestNeverRaises:
         """Nobody configured is logged, not raised."""
         mailer = FakeEmailUtils()
 
-        with caplog.at_level("WARNING", logger="tempest_fastapi_sdk.alerts"):
+        with caplog.at_level("WARNING", logger="tempest_common.alerts"):
             delivered = await _notifier(mailer, emails=[" ", ""]).notify(_alert())
 
         assert delivered is False
@@ -200,7 +200,7 @@ class TestNeverRaises:
         """An SMTP refusal does not escape."""
         notifier = AlertNotifier(_FailingChannel(), static_recipients(["a@b.test"]))
 
-        with caplog.at_level("ERROR", logger="tempest_fastapi_sdk.alerts"):
+        with caplog.at_level("ERROR", logger="tempest_common.alerts"):
             delivered = await notifier.notify(_alert())
 
         assert delivered is False
@@ -214,7 +214,7 @@ class TestNeverRaises:
         mailer = FakeEmailUtils()
         notifier = _notifier(mailer, backend=_BrokenBackend())
 
-        with caplog.at_level("WARNING", logger="tempest_fastapi_sdk.alerts"):
+        with caplog.at_level("WARNING", logger="tempest_common.alerts"):
             for _ in range(5):
                 await notifier.notify(_alert())
 
@@ -299,7 +299,7 @@ class TestDefaultStoreIsBounded:
 
     async def test_counters_expire_without_scanning_every_key(self) -> None:
         """A key past its TTL is gone, and the store never outgrows its cap."""
-        from tempest_fastapi_sdk.alerts._counters import BoundedMemoryCounters
+        from tempest_common.alerts._counters import BoundedMemoryCounters
 
         now = [0.0]
         store = BoundedMemoryCounters(max_keys=4, clock=lambda: now[0])

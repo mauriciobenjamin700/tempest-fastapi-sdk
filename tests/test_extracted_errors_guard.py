@@ -77,6 +77,9 @@ NOT_YET_FREE: dict[str, str] = {
     "tempest_fastapi_sdk.artifacts.digest": (
         "the package __init__ imports the admin action and the SQLAlchemy model"
     ),
+    "tempest_fastapi_sdk.alerts.notifier": (
+        "the package __init__ imports the builders, which import the FastAPI layer"
+    ),
     "tempest_fastapi_sdk.authz": (
         "the package __init__ imports the FastAPI permission checker"
     ),

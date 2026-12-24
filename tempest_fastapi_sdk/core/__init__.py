@@ -14,6 +14,8 @@ from tempest_fastapi_sdk.core.alerting import (
 from tempest_fastapi_sdk.core.alerting import (
     AppErrorSeverityEnum as AppErrorSeverityEnum,
 )
+from tempest_fastapi_sdk.core.background import run_periodically as run_periodically
+from tempest_fastapi_sdk.core.background import spawn_background as spawn_background
 from tempest_fastapi_sdk.core.br_redaction import (
     BrazilianRedactionPolicy as BrazilianRedactionPolicy,
 )
@@ -160,6 +162,10 @@ from tempest_fastapi_sdk.core.sentry_init import (
     SentryComponentEnum as SentryComponentEnum,
 )
 from tempest_fastapi_sdk.core.sentry_init import init_sentry as init_sentry
+from tempest_fastapi_sdk.core.status import (
+    InvalidStatusTransitionError as InvalidStatusTransitionError,
+)
+from tempest_fastapi_sdk.core.status import StatusTransitions as StatusTransitions
 from tempest_fastapi_sdk.core.timing import (
     DEFAULT_TIMING_LOGGER as DEFAULT_TIMING_LOGGER,
 )
@@ -259,6 +265,7 @@ __all__: list[str] = [
     "BaseStrEnum",
     "BrazilianRedactionPolicy",
     "DocsLocale",
+    "InvalidStatusTransitionError",
     "JSONFormatter",
     "LifespanDependencyMixin",
     "LocaleEnum",
@@ -268,6 +275,7 @@ __all__: list[str] = [
     "RedactionPolicy",
     "SentryBeforeSend",
     "SentryComponentEnum",
+    "StatusTransitions",
     "TempestDeprecationWarning",
     "TimedOperation",
     "clear_layer_timings",
@@ -291,7 +299,9 @@ __all__: list[str] = [
     "reinitialize_logging",
     "request_id_ctx",
     "require_annotations",
+    "run_periodically",
     "set_request_id",
+    "spawn_background",
     "start_layer_timings",
     "strict_types",
     "timed",

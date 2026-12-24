@@ -20,6 +20,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from sqlalchemy import String
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
+from tempest_common.metrics import timing as timing_mod
 
 from tempest_fastapi_sdk import (
     AsyncDatabaseManager,
@@ -41,7 +42,6 @@ from tempest_fastapi_sdk.core import (
     start_layer_timings,
     timed,
 )
-from tempest_fastapi_sdk.core import timing as timing_mod
 
 REPO_ROOT: Path = Path(__file__).resolve().parents[2]
 TEST_LOGGER: str = "tempest.timing.test"

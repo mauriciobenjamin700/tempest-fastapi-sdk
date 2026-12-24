@@ -57,7 +57,7 @@ ALERT_APP_MIN_SEVERITY=fatal
 
 | Variável | Default | O que controla |
 | --- | --- | --- |
-| `ALERT_ENABLED` | `false` | Liga tudo. Ligado sem destinatário (`ALERT_EMAILS` vazio e sem `admin_recipients`), o alerta é descartado com um `WARNING` no log `tempest_fastapi_sdk.alerts` — nada mais. Desligado, toda chamada é no-op e `disabled_integrations()` lista `"alerts"`. |
+| `ALERT_ENABLED` | `false` | Liga tudo. Ligado sem destinatário (`ALERT_EMAILS` vazio e sem `admin_recipients`), o alerta é descartado com um `WARNING` no log `tempest_common.alerts` — nada mais. Desligado, toda chamada é no-op e `disabled_integrations()` lista `"alerts"`. |
 | `ALERT_EMAILS` | `[]` | Destinatários fixos. |
 | `ALERT_WINDOW_SECONDS` | `900` | Depois de um alerta, o mesmo defeito fica quieto por esse tempo. |
 | `ALERT_MAX_PER_WINDOW` | `20` | Teto de e-mails por janela somando todos os defeitos de uma origem (API e app contam separado). |
@@ -471,7 +471,7 @@ A mesma política serve ao log: `configure_logging(redact=BrazilianRedactionPoli
 ## Nada aqui derruba a resposta
 
 Falha de SMTP, de Redis ou da consulta de destinatários é logada em
-`tempest_fastapi_sdk.alerts` e engolida. O cliente continua recebendo o mesmo
+`tempest_common.alerts` e engolida. O cliente continua recebendo o mesmo
 `500` com o mesmo envelope — testado com o mailer falso configurado para
 recusar o envio.
 

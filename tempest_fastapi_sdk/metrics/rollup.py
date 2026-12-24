@@ -18,8 +18,6 @@ The table is the consumer's model composed with :class:`LatencySummaryMixin`::
 from __future__ import annotations
 
 import asyncio
-import hashlib
-import json
 import math
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
@@ -41,6 +39,10 @@ from sqlalchemy import (
 from sqlalchemy.engine import Row
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Mapped, declared_attr, mapped_column
+from tempest_common.metrics.latency import (
+    canonical_labels_hash as canonical_labels_hash,
+)
+from tempest_common.metrics.latency import summarize_steps
 
 from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
 from tempest_fastapi_sdk.db.datetime_type import UtcDateTime
@@ -82,28 +84,6 @@ _WINDOW_COLUMNS: Final[tuple[str, ...]] = (
 
 _GroupKey = tuple[str, str, int]
 """``(key, labels_hash, window_start epoch)``: one summary row."""
-
-
-def canonical_labels_hash(labels: Mapping[str, str] | None) -> str:
-    """Hash a label set canonically, for the unique key of a summary row.
-
-    The labels are rendered as JSON with sorted keys and no spaces (the same
-    canonical form the Redis store uses for its members) and hashed with
-    SHA-256, so ``{"b": "2", "a": "1"}`` and ``{"a": "1", "b": "2"}`` give
-    the same digest.
-
-    Args:
-        labels (Mapping[str, str] | None): The labels; ``None`` is empty.
-
-    Returns:
-        str: 64 lowercase hex characters.
-    """
-    canonical = json.dumps(
-        {str(name): str(value) for name, value in sorted((labels or {}).items())},
-        separators=(",", ":"),
-        ensure_ascii=False,
-    )
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 class LatencySummaryMixin:
@@ -311,32 +291,6 @@ def _row_to_window(row: LatencySummaryMixin | Row[Any]) -> LatencyWindow:
         max_exemplar=exemplar,
         buckets=dict(buckets or {}),
     )
-
-
-def _merge_steps(windows: Sequence[LatencyWindow], step: int) -> list[LatencyPoint]:
-    """Group windows by epoch-aligned step and summarize each step.
-
-    Pure CPU work, so :meth:`LatencyRollup.series` runs it in a thread when
-    there are many windows.
-
-    Args:
-        windows (Sequence[LatencyWindow]): The windows, any order.
-        step (int): Step length in seconds.
-
-    Returns:
-        list[LatencyPoint]: One point per step that has data, oldest first.
-    """
-    grouped: dict[int, list[LatencyWindow]] = {}
-    for window in windows:
-        bucket = int(window.start.timestamp() // step) * step
-        grouped.setdefault(bucket, []).append(window)
-    return [
-        LatencyPoint(
-            start=datetime.fromtimestamp(bucket, UTC),
-            summary=summarize_windows(grouped[bucket]),
-        )
-        for bucket in sorted(grouped)
-    ]
 
 
 def _as_seconds(value: int | timedelta, name: str) -> int:
@@ -878,8 +832,8 @@ class LatencyRollup:
             raise ValueError("step_seconds must be > 0")
         windows = await self.windows(key, start=start, end=end, labels=labels)
         if len(windows) >= THREAD_MERGE_MIN_WINDOWS:
-            return await asyncio.to_thread(_merge_steps, windows, step)
-        return _merge_steps(windows, step)
+            return await asyncio.to_thread(summarize_steps, windows, step)
+        return summarize_steps(windows, step)
 
 
 __all__: list[str] = [

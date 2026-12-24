@@ -28,7 +28,7 @@ from tempest_fastapi_sdk.metrics import (
 )
 from tempest_fastapi_sdk.utils import MetricsUtils
 
-PROBE_LOGGER = "tempest_fastapi_sdk.metrics.probes"
+PROBE_LOGGER = "tempest_common.metrics.probes"
 
 
 class ProbeRollupModel(BaseModel, LatencySummaryMixin):

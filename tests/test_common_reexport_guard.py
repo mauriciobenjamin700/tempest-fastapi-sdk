@@ -111,6 +111,23 @@ REEXPORTS: dict[str, str] = {
     "tempest_fastapi_sdk.share.page": "tempest_common.share.page",
     "tempest_fastapi_sdk.share.qr": "tempest_common.share.qr",
     "tempest_fastapi_sdk.share.schemas": "tempest_common.share.schemas",
+    "tempest_fastapi_sdk.metrics.sink": "tempest_common.metrics.sink",
+    "tempest_fastapi_sdk.metrics.latency": "tempest_common.metrics.latency",
+    "tempest_fastapi_sdk.metrics.redis_latency": "tempest_common.metrics.redis_latency",
+    "tempest_fastapi_sdk.metrics.prometheus": "tempest_common.metrics.prometheus",
+    "tempest_fastapi_sdk.metrics.dependency": "tempest_common.metrics.dependency",
+    "tempest_fastapi_sdk.metrics.performance": "tempest_common.metrics.performance",
+    "tempest_fastapi_sdk.metrics.probes": "tempest_common.metrics.probes",
+    "tempest_fastapi_sdk.core.timing": "tempest_common.metrics.timing",
+    "tempest_fastapi_sdk.core.loop_lag": "tempest_common.metrics.loop_lag",
+    "tempest_fastapi_sdk.utils.metrics": "tempest_common.metrics.system",
+    "tempest_fastapi_sdk.alerts.notifier": "tempest_common.alerts.notifier",
+    "tempest_fastapi_sdk.alerts.channels": "tempest_common.alerts.channels",
+    "tempest_fastapi_sdk.alerts.protocols": "tempest_common.alerts.protocols",
+    "tempest_fastapi_sdk.alerts.schemas": "tempest_common.alerts.schemas",
+    "tempest_fastapi_sdk.core.alerting": "tempest_common.alerts.vocabulary",
+    "tempest_fastapi_sdk.core.background": "tempest_common.lifecycle.background",
+    "tempest_fastapi_sdk.core.status": "tempest_common.status.transitions",
 }
 """Converted SDK module → the ``tempest-common`` module that defines its names."""
 
@@ -152,6 +169,10 @@ PARTIAL_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
             "generate_oauth_state",
         ),
     ),
+    "tempest_fastapi_sdk.metrics.rollup": (
+        "tempest_common.metrics.latency",
+        ("canonical_labels_hash",),
+    ),
 }
 """SDK modules that re-export some public names and define others (#1104).
 
@@ -159,6 +180,7 @@ PARTIAL_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
 FastAPI's ``UploadFile``; ``exceptions.i18n`` keeps the SDK's own message
 table and :func:`default_message_catalog` (see :data:`OWN_NAMES`);
 ``api.oauth`` keeps the SDK's exceptions, ``OAuthError`` included. The
+``metrics.rollup`` keeps the summary table, which needs SQLAlchemy. The
 listed names must be the common objects; the rest of ``__all__`` is the
 SDK's.
 """
@@ -228,6 +250,30 @@ PRIVATE_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
     "tempest_fastapi_sdk.webpush.dispatcher": (
         "tempest_common.webpush.dispatcher",
         ("_vapid_can_sign_for",),
+    ),
+    "tempest_fastapi_sdk.metrics.dependency": (
+        "tempest_common.metrics.dependency",
+        ("_validate_identifier",),
+    ),
+    "tempest_fastapi_sdk.metrics.probes": (
+        "tempest_common.metrics.probes",
+        ("logger",),
+    ),
+    "tempest_fastapi_sdk.utils.metrics": (
+        "tempest_common.metrics.system",
+        ("logger",),
+    ),
+    "tempest_fastapi_sdk.alerts.notifier": (
+        "tempest_common.alerts.notifier",
+        ("logger",),
+    ),
+    "tempest_fastapi_sdk.core.timing": (
+        "tempest_common.metrics.timing",
+        ("ClsT", "F", "_validate_timing_args"),
+    ),
+    "tempest_fastapi_sdk.core.loop_lag": (
+        "tempest_common.metrics.loop_lag",
+        ("DEFAULT_MAX_STACK_CHARS", "DEFAULT_MAX_STACK_FRAMES"),
     ),
 }
 """Names outside ``__all__`` that the SDK or its suite reads from the old path.
@@ -437,6 +483,71 @@ def test_retry_logs_under_the_common_logger(caplog: pytest.LogCaptureFixture) ->
     names: set[str] = {record.name for record in caplog.records}
     assert "tempest_common.http.retry" in names
     assert "tempest_fastapi_sdk.utils.retry" not in names
+
+
+def test_alerts_and_metrics_log_under_the_common_loggers(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The moved modules log by the names the CHANGELOG tells operators to use.
+
+    ``AlertNotifier`` logged as ``tempest_fastapi_sdk.alerts``, the probes as
+    ``tempest_fastapi_sdk.metrics.probes`` and ``MetricsUtils`` as
+    ``tempest_fastapi_sdk.utils.metrics`` until they moved.
+    """
+    import asyncio
+
+    from tempest_fastapi_sdk.alerts import (
+        AlertNotifier,
+        AlertSchema,
+        AlertSourceEnum,
+        EmailAlertChannel,
+        static_recipients,
+    )
+    from tempest_fastapi_sdk.metrics import HostResourceProbe, RecordingSink
+    from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils
+    from tempest_fastapi_sdk.utils import MetricsUtils
+
+    async def fail_each() -> None:
+        """Make the notifier, the disk probe and the disk reading each log."""
+        notifier = AlertNotifier(
+            EmailAlertChannel(FakeEmailUtils()), static_recipients([])
+        )
+        await notifier.notify(
+            AlertSchema(
+                source=AlertSourceEnum.API_SERVER_ERROR,
+                title="guard",
+                fingerprint="guard",
+                summary="guard",
+            )
+        )
+        await HostResourceProbe(sink=RecordingSink(), disk_path="/missing").probe()
+        MetricsUtils.disks(["/missing"])
+
+    with caplog.at_level(logging.WARNING):
+        asyncio.run(fail_each())
+
+    names: set[str] = {record.name for record in caplog.records}
+    assert {
+        "tempest_common.alerts",
+        "tempest_common.metrics.probes",
+        "tempest_common.metrics.system",
+    } <= names
+    assert [name for name in names if name.startswith("tempest_fastapi_sdk")] == []
+
+
+def test_layer_timings_context_var_is_shared() -> None:
+    """The timers and the SDK's access log read one ``ContextVar``."""
+    from tempest_common.metrics import get_layer_timings as common_reads
+
+    from tempest_fastapi_sdk.core import clear_layer_timings, start_layer_timings
+    from tempest_fastapi_sdk.core.timing import record_layer_timing
+
+    token = start_layer_timings()
+    try:
+        record_layer_timing("service", 12.5)
+        assert common_reads() == {"service": 12.5}
+    finally:
+        clear_layer_timings(token)
 
 
 def test_root_logging_latch_has_one_home() -> None:
