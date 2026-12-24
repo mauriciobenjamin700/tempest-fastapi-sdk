@@ -360,6 +360,13 @@ does not delete them: the device is alive, the wiring is missing. They
 come back under `skipped`, and start being delivered the day an
 `FCMTransport` is added.
 
+### Keeping what happened
+
+`PushFanoutResult` is gone when the call returns. To answer "why did it not
+arrive?" next week, build the service with `delivery_log=` and each device
+becomes a line in a table, masked, with the reason. The recipe is in
+[Notification center](notifications.md#push-alone-without-the-center).
+
 ### Narrowing the fan-out
 
 ```python

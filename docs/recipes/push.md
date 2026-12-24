@@ -355,6 +355,13 @@ não apaga essas linhas: o aparelho está vivo, o que falta é fiação. Elas
 saem em `skipped`, e passam a ser entregues no dia em que o
 `FCMTransport` for adicionado.
 
+### Guardar o que aconteceu
+
+O `PushFanoutResult` some no fim da chamada. Para responder "por que não
+chegou?" na semana seguinte, monte o serviço com `delivery_log=` e cada aparelho
+vira uma linha na tabela, mascarado, com o motivo. A receita está em
+[Central de notificações](notifications.md#so-push-sem-a-central).
+
 ### Recortar o fan-out
 
 ```python

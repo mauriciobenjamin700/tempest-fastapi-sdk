@@ -284,6 +284,31 @@ APPS_ROUTES: dict[str, RouteDoc] = {
             "processamento acontece depois, fora desta rota."
         ),
     ),
+    "notifications.list_notifications": RouteDoc(
+        summary="Paginar as notificações",
+        description=(
+            "Pagina as notificações de quem chama, da mais nova para a mais "
+            "antiga. ``unread=true`` traz só as não lidas e ``unread=false`` "
+            "só as lidas. ``unread`` na resposta é o total de não lidas da "
+            "caixa inteira."
+        ),
+    ),
+    "notifications.get_unread_count": RouteDoc(
+        summary="Contar as notificações não lidas",
+        description=("Devolve só o número de não lidas de quem chama."),
+    ),
+    "notifications.mark_read": RouteDoc(
+        summary="Marcar uma notificação como lida",
+        description=(
+            "Marca a notificação de quem chama como lida. Repetir a chamada "
+            "mantém o primeiro horário de leitura. **404** quando ela não "
+            "existe ou é de outra pessoa."
+        ),
+    ),
+    "notifications.mark_all_read": RouteDoc(
+        summary="Marcar todas como lidas",
+        description=("Marca como lidas todas as notificações de quem chama."),
+    ),
     "reviews.add_comment": RouteDoc(
         summary="Comentar num alvo",
         description=(

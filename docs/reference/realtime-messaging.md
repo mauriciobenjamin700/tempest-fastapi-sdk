@@ -20,6 +20,7 @@ Uma página por módulo; cada uma renderiza a API pública dele a partir das doc
 | [`eventsourcing`](realtime-messaging/eventsourcing.md) | Event sourcing: o protocolo de event store com backends SQL e KurrentDB. |
 | [`flags`](realtime-messaging/flags.md) | Feature flags: o serviço, os backends (memória, env, Redis, composto) e a dependência do FastAPI. |
 | [`mcp`](realtime-messaging/mcp.md) | Model Context Protocol nas duas direções, sobre o FastMCP. |
+| [`notifications`](realtime-messaging/notifications.md) | Central de notificações: caixa de entrada, canais (SSE, push, e-mail) e registro de entrega. |
 | [`push`](realtime-messaging/push.md) | Push unificado: uma API para navegador e celular, com o model de token de dispositivo. |
 | [`queue`](realtime-messaging/queue.md) | Fila de mensagens sobre o FastStream: publisher, consumer, topologia, retry, dedup e tracing. |
 | [`reviews`](realtime-messaging/reviews.md) | Comentários e avaliações de 0 a 5 estrelas sobre qualquer alvo. |
