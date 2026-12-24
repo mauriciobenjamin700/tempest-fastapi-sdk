@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`PushResult` diz o que o provedor respondeu** (#1192): campos novos `message_id` (o id que o FCM emite no aceite; o Web Push não emite), `error_code` e `status_code`, todos `None` por padrão, e `PushError(error_code=)`. `error_code` é a palavra do provedor (`UNREGISTERED`, `INVALID_ARGUMENT`) ou, quando nenhum respondeu, um valor do enum novo `PushErrorCodeEnum` (`CREDENTIAL_REFUSED`, `ENDPOINT_REFUSED`, `NETWORK_ERROR`, `UNEXPECTED_ERROR`, `UNUSABLE_KEYS`). `PushDispatcher.send` passa a devolver `str | None`; transporte que devolve `None` continua valendo. `FakePushDispatcher.send` devolve `fake-1`, `fake-2`..., também em `SentPush.message_id`. Testes: `tests/push/test_results.py`, com o cliente HTTP real do `firebase-admin` contra um servidor local.
+- **`user_id` UUID ou inteiro nas tabelas por usuário**: `user_id_column(user_table, *, user_id_type=UUID, ondelete="CASCADE", index=True)` (em `tempest_fastapi_sdk.db`) monta a FK `NOT NULL` para o usuário, `Uuid` ou `BigInteger`, e `make_device_token_model` ganha `user_id_type=`. `DeviceService` aceita o tipo da chave no segundo parâmetro (`DeviceService[DeviceModel, int]`); `DeviceService[DeviceModel]` continua `UUID`. Tipos novos: `UserId`, `UserIdType`, `UserIdT`. Testes: `tests/db/test_user_id.py` (a FK `BIGINT` para PK `INTEGER` e a recusa do tipo errado no `postgres:16-alpine`, `uv run pytest tests/db/test_user_id.py -m docker`).
+
+### Fixed
+
+- **Token malformado do FCM sai da base** (#1192). O FCM responde `InvalidArgumentError` para token malformado e para payload inválido, então o `FCMTransport` nunca podava, e o token ruim custava uma tentativa por envio para sempre. Agora a resposta com a frase "The registration token is not a valid FCM registration token" vira `PushDeviceGoneError`; qualquer outro `InvalidArgumentError` mantém o dispositivo, inclusive o que só traz `fieldViolations` em `message.token`. Teste: `tests/push/test_results.py` (`TestFcmOutcomes::test_refusals`).
+
 ## [1.9.0] — 2026-12-23
 
 ### Added
