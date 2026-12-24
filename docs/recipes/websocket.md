@@ -131,6 +131,28 @@ Quando ambos vêm, **subprotocol vence**.
 !!! warning "Token na query vaza em logs"
     `?token=<jwt>` aparece nos access logs de proxy/Nginx, no header `Referer` e no histórico do browser — qualquer um deles pode reter o JWT em texto plano. Prefira sempre o subprotocol (`["bearer", jwt]`) quando o cliente for seu; use o query param só como fallback pra clientes que não conseguem setar subprotocol.
 
+### Log do uvicorn
+
+O que o **SDK** escreve sobre o request esconde o valor: o span do handshake sai como `/ws?token=[REDACTED]`. O log do próprio uvicorn não passa pelo SDK e imprime a URL inteira. Medido no uvicorn 0.52.4, com o `AccessLogMiddleware` ligado (`tests/websockets/test_router_live.py`, `test_uvicorn_logs_the_token_the_sdk_hides`):
+
+```text
+INFO:     127.0.0.1:45004 - "GET /sse/stream?ticket=SEGREDO HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:45008 - "WebSocket /ws?token=WSSEGREDO" [accepted]
+```
+
+A primeira linha some com `access_log=False`, e o `AccessLogMiddleware` já registra o mesmo request sem a credencial:
+
+```python
+from tempest_fastapi_sdk import run_server
+
+
+def run() -> None:
+    """Sobe o serviço sem o access log do uvicorn."""
+    run_server("src.api.app:app", access_log=False)
+```
+
+A linha do WebSocket sai pelo logger `uvicorn.error`, que o `access_log=False` **não** desliga: ali, só o subprotocol tira o token do log.
+
 Sem token, ou com o resolver retornando `None`, o SDK **aceita o handshake e logo em seguida fecha** o socket com código `4401`, antes do handler rodar. O cliente recebe o `open` e, na sequência, um `close` com `code === 4401`.
 
 ### Só o access token abre socket

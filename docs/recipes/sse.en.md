@@ -845,7 +845,7 @@ async function openEvents(accessToken) {
     the access token, carrying the channel in the `ch` claim and living
     **60 seconds**. Every bearer dependency in the SDK
     (`current_user_dependency`, `make_bearer_token_dependency`) refuses that
-    `typ`, so a ticket copied out of a log opens **that** stream for a
+    `typ`, so a ticket copied out of a log (the SDK's hides it; [uvicorn's does not](websocket.md#uvicorns-log)) opens **that** stream for a
     minute and calls nothing else — it can't even buy another ticket. It
     isn't single-use: within that minute it opens the stream as many times
     as it's presented.

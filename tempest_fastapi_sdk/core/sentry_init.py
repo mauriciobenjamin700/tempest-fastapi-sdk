@@ -9,12 +9,19 @@ from __future__ import annotations
 
 import inspect
 import logging
+import re
+from collections.abc import Mapping
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from tempest_fastapi_sdk.core.enums import BaseStrEnum
 from tempest_fastapi_sdk.core.redaction import SECRET_KEY_PATTERN, RedactionPolicy
-from tempest_fastapi_sdk.core.sentry import SENTRY_FILTERED, make_sentry_before_send
-from tempest_fastapi_sdk.core.url_redaction import OAUTH_CALLBACK_QUERY_PATTERN
+from tempest_fastapi_sdk.core.sentry import (
+    SENTRY_FILTERED,
+    SentryBeforeSend,
+    make_sentry_before_send,
+)
+from tempest_fastapi_sdk.core.url_redaction import credential_query_pattern
 
 if TYPE_CHECKING:
     from sentry_sdk.integrations import Integration
@@ -183,21 +190,48 @@ through ``before_send_span``. Both carry the request URL (``url.path``,
 """
 
 
-def _default_policy() -> RedactionPolicy:
-    """Build the policy :func:`init_sentry` redacts with when none is given.
+@lru_cache(maxsize=1)
+def _default_before_send(query_pattern: re.Pattern[str]) -> SentryBeforeSend:
+    """Build the callback :func:`init_sentry` redacts with when no policy is given.
 
     The default of :func:`make_sentry_before_send` (keys, the default text
     patterns, :data:`SECRET_KEY_PATTERN`, written as ``[Filtered]``) plus
-    :data:`~tempest_fastapi_sdk.core.url_redaction.OAUTH_CALLBACK_QUERY_PATTERN`,
-    so the OAuth callback's ``code`` and ``state`` are hidden too.
+    ``query_pattern``, so the credentials the SDK's routes read from the query
+    string are hidden too.
+
+    Args:
+        query_pattern (re.Pattern[str]): What
+            :func:`~tempest_fastapi_sdk.core.url_redaction.credential_query_pattern`
+            returns now. It is the cache key: the policy is rebuilt only when
+            a route registered another credential parameter.
 
     Returns:
-        RedactionPolicy: The policy.
+        SentryBeforeSend: The callback.
     """
-    return RedactionPolicy(
-        extra_patterns=(SECRET_KEY_PATTERN, OAUTH_CALLBACK_QUERY_PATTERN),
-        replacement=SENTRY_FILTERED,
+    return make_sentry_before_send(
+        RedactionPolicy(
+            extra_patterns=(SECRET_KEY_PATTERN, query_pattern),
+            replacement=SENTRY_FILTERED,
+        )
     )
+
+
+def _redact_event[E: Mapping[str, object]](event: E, hint: object, /) -> E:
+    """Redact a Sentry payload with the credential names registered by now.
+
+    ``init_sentry`` usually runs before the routers are built, so the names
+    they register (:func:`register_credential_query_keys
+    <tempest_fastapi_sdk.core.url_redaction.register_credential_query_keys>`)
+    are read per event instead of at ``init``.
+
+    Args:
+        event (E): The event, transaction, span or log Sentry is about to send.
+        hint (object): Sentry's hint dict. Not used by the callback.
+
+    Returns:
+        E: ``event`` itself, redacted.
+    """
+    return _default_before_send(credential_query_pattern())(event, hint)
 
 
 def _extra_hook_options(hook: object) -> dict[str, object]:
@@ -265,8 +299,10 @@ def init_sentry(
             process kind; selects the integrations and becomes the tag.
         policy (RedactionPolicy | None): Redaction policy of the
             ``before_send`` and of the tracing hooks. ``None`` uses the
-            default of :func:`make_sentry_before_send` plus
-            :data:`~tempest_fastapi_sdk.core.url_redaction.OAUTH_CALLBACK_QUERY_PATTERN`.
+            default of :func:`make_sentry_before_send` plus the query
+            parameters of
+            :func:`~tempest_fastapi_sdk.core.url_redaction.credential_query_keys`,
+            including the ones registered after this call.
         structured_logs (bool): ``True`` sends what the code writes with
             ``sentry_sdk.logger`` to Sentry Logs on ``sentry-sdk`` 2.x
             (``enable_logs=True``) and still ships no stdlib ``logging``
@@ -297,7 +333,9 @@ def init_sentry(
         raise ImportError(SENTRY_INSTALL_HINT) from exc
     if sentry_sdk.get_client().is_active():
         return False
-    redact = make_sentry_before_send(policy or _default_policy())
+    redact: SentryBeforeSend = (
+        make_sentry_before_send(policy) if policy is not None else _redact_event
+    )
     init_options: dict[str, Any] = {
         "dsn": settings.SENTRY_DSN,
         "before_send": redact,

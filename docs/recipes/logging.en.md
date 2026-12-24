@@ -1158,12 +1158,12 @@ A deprecated endpoint that took a bearer-equivalent token as a path parameter
 reaches the middleware with the token in the URL — refusing the request in the
 handler does **not** un-log it.
 
-The credential-bearing URLs the **SDK itself** issues are hidden by default: the
+The credential-bearing URLs the **SDK itself** issues are hidden by default (only in what the SDK writes — uvicorn's access log prints the whole URL, see [uvicorn's log](websocket.md#uvicorns-log)): the
 token segment of `/activate/{token}`, `/password-reset/{token}`,
 `/email-change/{token}` and `/email-verify/{token}` (the e-mailed
 `AUTH_BACKEND_LINKS=True` link stays redeemable after a visit), the value of
 every `signature=` or `*token=` query parameter, such as a signed URL's
-`signature`, and *(v1.7.0+)* the OAuth callback's `code` and `state`. The line
+`signature`, *(v1.7.0+)* the OAuth callback's `code` and `state` and *(v1.10.0+)* the SSE stream's `ticket`, under whatever name `ticket_param=` or `query_param=` gives it. The line
 reads `GET /auth/password-reset/[REDACTED] 200`. This is `redact_request_url`,
 on by default (`redact_capability_urls=True`); turn it off only if every log
 reader may also redeem those links.
@@ -1173,7 +1173,7 @@ reader may also redeem those links.
 | `register_exception_handlers` (500, `AppException`, `HTTPException`, validation, a failing `on_server_error`) | the `extra=` `path` and the message, in `error.log` / `500.log` | not configurable |
 | `SlowRequestMiddleware`, `LatencyMiddleware`, `setup_tracing`, `init_sentry` | `SlowRequestSample.path`; the latency exemplar `path` (kept by `RedisLatencyStore`, copied by `LatencyRollup`); the span's `http.target`, `http.url` and `url.*` attributes; Sentry spans (`before_send_span`, 3.x) and transactions (`before_send_transaction`, 2.x), with the `before_send` policy | `redact_capability_urls=False`; for `init_sentry`, pass the hook in `**options` |
 
-Your own URL secrets go through `redact`, on path and query, **after** this:
+A query parameter of your own that carries a credential: call `register_credential_query_keys("invite_key")` (from `tempest_fastapi_sdk.core`) once, and it reads `[REDACTED]` in all of those places. A secret in the **path** goes through `redact`, **after** this:
 
 ```python
 # src/api/app.py

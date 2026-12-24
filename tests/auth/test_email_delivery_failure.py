@@ -89,7 +89,8 @@ def build_service(
 
     Args:
         mailer (EmailUtils | None): The mailer; ``None`` surfaces links
-            in the response, which is how the tests seed tokens.
+            in the response (``AUTH_RETURN_TOKEN_IN_RESPONSE``), which is
+            how the tests seed tokens.
         notify_old (bool): ``AUTH_EMAIL_CHANGE_NOTIFY_OLD``.
 
     Returns:
@@ -101,6 +102,7 @@ def build_service(
         auth_settings=AuthSettings(
             AUTH_EMAIL_CHANGE_NOTIFY_OLD=notify_old,
             AUTH_EMAIL_RECOVERY_ENABLED=True,
+            AUTH_RETURN_TOKEN_IN_RESPONSE=mailer is None,
         ),
         jwt_settings=JWTSettings(JWT_SECRET="x" * 32),
         email=mailer,

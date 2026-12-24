@@ -440,7 +440,7 @@ def install_signup_pages(ctx: SignupPagesContext) -> None:
             activation_url = (
                 activation.url
                 if not isinstance(activation, ActivationWithheld)
-                and (settings.AUTH_RETURN_TOKEN_IN_RESPONSE or service.email is None)
+                and settings.AUTH_RETURN_TOKEN_IN_RESPONSE
                 else None
             )
             return _page(

@@ -28,6 +28,7 @@ from starlette.responses import StreamingResponse
 
 from tempest_fastapi_sdk.api.dependencies.auth import _resolve_tokens
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
+from tempest_fastapi_sdk.core.url_redaction import register_credential_query_keys
 from tempest_fastapi_sdk.exceptions.unauthorized import UnauthorizedException
 from tempest_fastapi_sdk.sse.broker import SSEBroker
 from tempest_fastapi_sdk.sse.schemas import SSETicketResponseSchema
@@ -129,7 +130,10 @@ def make_sse_router(
         ticket_ttl (timedelta | None): Lifetime of a ticket. ``None``
             (default) uses :data:`DEFAULT_SSE_TICKET_TTL` (60 seconds).
         ticket_param (str): Query parameter the stream route reads the
-            ticket from. Defaults to ``"ticket"``.
+            ticket from. Defaults to ``"ticket"``. The name is registered
+            with
+            :func:`~tempest_fastapi_sdk.core.register_credential_query_keys`,
+            so the ticket is hidden in every diagnostic the SDK writes.
         docs_locale (str | None): Language of the OpenAPI ``summary``
             and ``description`` text — ``"en-US"`` or ``"pt-BR"``.
             ``None`` (default) reads ``API_DOCS_LOCALE`` through
@@ -147,6 +151,7 @@ def make_sse_router(
     ttl_seconds = int(resolved_ttl.total_seconds())
     if ttl_seconds < 1:
         raise ValueError("ticket_ttl must be at least one second.")
+    register_credential_query_keys(ticket_param)
 
     def resolve_broker(request: Request) -> SSEBroker:
         """Return the broker for this request.
