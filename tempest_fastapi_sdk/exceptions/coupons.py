@@ -19,7 +19,7 @@ class CouponRejectedException(AppException):
 class CouponReferenceConflictException(AppException):
     """Raised when a purchase already holds a different redemption.
 
-    Another coupon, another user or another amount on the same reference.
+    Another coupon, user, amount or currency on the same reference.
     Release the purchase first: granting a second discount, or keeping one
     computed over another amount, is how a discount passes the price.
     """

@@ -8,10 +8,13 @@ released. The project ships the concrete tables, so foreign keys and
 
 from __future__ import annotations
 
+import unicodedata
 from datetime import datetime
+from typing import ClassVar, Final
 from uuid import UUID
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     ForeignKey,
     Index,
@@ -24,6 +27,7 @@ from sqlalchemy.orm import Mapped, declared_attr, mapped_column, validates
 
 from tempest_fastapi_sdk.core.enums import BaseStrEnum
 from tempest_fastapi_sdk.db.datetime_type import UtcDateTime
+from tempest_fastapi_sdk.db.enums import enum_column
 from tempest_fastapi_sdk.db.model import BaseModel
 from tempest_fastapi_sdk.db.user_id import UserIdType, user_id_column
 
@@ -38,6 +42,14 @@ FULL_DISCOUNT_BPS: int = 10_000
 
 DEFAULT_CURRENCY: str = "BRL"
 """Currency of a coupon that does not name one."""
+
+CURRENCY_PATTERN: str = r"^[A-Za-z]{3}$"
+"""What a currency looks like: the three letters of ISO 4217."""
+
+_INVISIBLE_CATEGORIES: Final[frozenset[str]] = frozenset({"Cc", "Cf", "Cs"})
+"""Unicode categories a code never keeps: control characters, format
+characters (zero-width space, byte order mark, soft hyphen) and lone
+surrogates."""
 
 
 class CouponDiscountKindEnum(BaseStrEnum):
@@ -55,16 +67,34 @@ class CouponDiscountKindEnum(BaseStrEnum):
 def normalize_coupon_code(code: str) -> str:
     """Return the form a code is stored and looked up in.
 
-    People type codes from a poster, so case and surrounding spaces do not
-    matter.
+    People type codes from a poster and paste them from a chat, so case,
+    surrounding spaces and characters nobody sees do not matter. Dropping
+    control characters also keeps a ``NUL``, which PostgreSQL refuses in
+    text, away from the database.
+
+    The Unicode form is **NFKC**, not NFC. Both join an accent typed apart
+    from its letter. NFKC also joins the compatibility forms: a code posted
+    in the "bold" or full-width letters social networks are full of is found
+    by whoever copies it. Counted over every code point of Unicode 15.0,
+    1188 non-ASCII characters become ASCII letters or digits under NFKC and
+    11 under NFC. The price is that ``10²`` and ``102``, or ``1ª`` and
+    ``1A``, are one code: the second is refused as a duplicate when it is
+    created. Letters of other scripts that merely look alike, such as a
+    Greek tau, stay different under both.
 
     Args:
         code (str): The code as typed.
 
     Returns:
-        str: Trimmed and upper-cased.
+        str: Normalized, without invisible characters, trimmed and
+        upper-cased.
     """
-    return code.strip().upper()
+    visible = "".join(
+        character
+        for character in unicodedata.normalize("NFKC", code)
+        if unicodedata.category(character) not in _INVISIBLE_CATEGORIES
+    )
+    return unicodedata.normalize("NFKC", visible.upper()).strip()
 
 
 class BaseCouponModel(BaseModel):
@@ -72,10 +102,16 @@ class BaseCouponModel(BaseModel):
 
     ``is_active`` turns the coupon off without losing its history.
 
+    ``redeemed_count`` is in ``__readonly_columns__``: the admin panel shows
+    it and takes no value for it, because a form saved while the coupon is
+    selling would write back the count it was opened with.
+
     Attributes:
         code (str): Unique, normalized by :func:`normalize_coupon_code` on
             every assignment.
-        discount_kind (str): A :class:`CouponDiscountKindEnum` value.
+        discount_kind (CouponDiscountKindEnum): What ``discount_value``
+            counts. Anything else is refused on assignment and by the
+            database.
         discount_value (int): Cents or basis points, by ``discount_kind``.
         currency (str): ISO 4217 code of a fixed discount. A percentage
             applies to any currency.
@@ -90,19 +126,21 @@ class BaseCouponModel(BaseModel):
 
     __abstract__ = True
 
+    __readonly_columns__: ClassVar[frozenset[str]] = frozenset({"redeemed_count"})
+
     code: Mapped[str] = mapped_column(
         String(CODE_MAX_LENGTH),
         nullable=False,
         unique=True,
         doc="The code, trimmed and upper-cased.",
     )
-    discount_kind: Mapped[str] = mapped_column(
-        String(16),
+    discount_kind: Mapped[CouponDiscountKindEnum] = enum_column(
+        CouponDiscountKindEnum,
         nullable=False,
         doc="percent or fixed.",
     )
     discount_value: Mapped[int] = mapped_column(
-        Integer,
+        BigInteger,
         nullable=False,
         doc="Basis points or cents, by discount_kind.",
     )
@@ -149,6 +187,22 @@ class BaseCouponModel(BaseModel):
         """
         return normalize_coupon_code(value)
 
+    @validates("discount_kind")
+    def _check_discount_kind(self, _key: str, value: str) -> CouponDiscountKindEnum:
+        """Refuse a kind that is neither percent nor fixed.
+
+        Args:
+            _key (str): Attribute name.
+            value (str): The kind as given.
+
+        Returns:
+            CouponDiscountKindEnum: The member.
+
+        Raises:
+            ValueError: When there is no such kind.
+        """
+        return CouponDiscountKindEnum(value)
+
     @validates("currency")
     def _normalize_currency(self, _key: str, value: str) -> str:
         """Store the currency upper-cased, as ISO 4217 writes it.
@@ -192,6 +246,7 @@ class BaseCouponRedemptionModel(BaseModel):
         reference_id (str): The purchase, in the application's ids.
         amount_cents (int): Price before the discount.
         discount_cents (int): What the coupon took off.
+        currency (str): ISO 4217 code of both amounts.
         released_at (datetime | None): When the use was given back.
     """
 
@@ -207,10 +262,13 @@ class BaseCouponRedemptionModel(BaseModel):
         String(REFERENCE_MAX_LENGTH), nullable=False, doc="The purchase."
     )
     amount_cents: Mapped[int] = mapped_column(
-        Integer, nullable=False, doc="Price before the discount."
+        BigInteger, nullable=False, doc="Price before the discount."
     )
     discount_cents: Mapped[int] = mapped_column(
-        Integer, nullable=False, doc="What the coupon took off."
+        BigInteger, nullable=False, doc="What the coupon took off."
+    )
+    currency: Mapped[str] = mapped_column(
+        String(3), nullable=False, doc="ISO 4217 code of both amounts."
     )
     released_at: Mapped[datetime | None] = mapped_column(
         UtcDateTime,
@@ -305,6 +363,7 @@ def make_coupon_redemption_model(
 
 __all__: list[str] = [
     "CODE_MAX_LENGTH",
+    "CURRENCY_PATTERN",
     "DEFAULT_CURRENCY",
     "FULL_DISCOUNT_BPS",
     "REFERENCE_MAX_LENGTH",

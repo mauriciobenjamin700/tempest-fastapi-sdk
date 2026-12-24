@@ -9,6 +9,7 @@ under it, which is what stops two buyers from taking the last use.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Awaitable, Mapping
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Generic, Protocol
@@ -20,8 +21,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing_extensions import TypeVar
 
 from tempest_fastapi_sdk.coupons.models import (
+    CURRENCY_PATTERN,
     DEFAULT_CURRENCY,
     FULL_DISCOUNT_BPS,
+    REFERENCE_MAX_LENGTH,
     BaseCouponModel,
     CouponDiscountKindEnum,
     normalize_coupon_code,
@@ -65,12 +68,18 @@ class CouponRule(Protocol[CouponModelT_contra]):
     ) -> Awaitable[str | None]:
         """Decide whether the coupon covers the purchase.
 
-        Runs last, on the quote and again on the claim. On the claim the
-        coupon's row is locked and ``session`` is the caller's transaction,
-        so what the rule reads there is what the decision rests on.
+        Runs last, on the quote and again on the claim, where ``session``
+        is the caller's transaction and ``purchase.reference_id`` is the
+        purchase being paid.
+
+        On the claim **this** coupon's row is locked, so two claims of the
+        same coupon never run the rule at the same time. A claim of another
+        coupon does: a rule about the buyer, such as a first purchase, has
+        to lock the buyer's row itself.
 
         Args:
-            session (AsyncSession): The service's session. Read only.
+            session (AsyncSession): The service's session. Read and lock,
+                do not write.
             coupon (CouponModelT_contra): The coupon.
             purchase (CouponPurchase): What is being bought.
 
@@ -82,20 +91,26 @@ class CouponRule(Protocol[CouponModelT_contra]):
         ...
 
 
-def coupon_discount_cents(kind: str, value: int, amount_cents: int) -> int:
+def coupon_discount_cents(
+    kind: CouponDiscountKindEnum | str, value: int, amount_cents: int
+) -> int:
     """Compute a discount in whole cents, never above the price.
 
     A percentage rounds **down** to the cent: 10% of 99 cents is 9.
 
     Args:
-        kind (str): A :class:`CouponDiscountKindEnum` value.
+        kind (CouponDiscountKindEnum | str): What ``value`` counts.
         value (int): Basis points or cents, by ``kind``.
         amount_cents (int): The price.
 
     Returns:
         int: Cents to take off.
+
+    Raises:
+        ValueError: When ``kind`` is not a :class:`CouponDiscountKindEnum`
+            value.
     """
-    if kind == CouponDiscountKindEnum.PERCENT.value:
+    if CouponDiscountKindEnum(kind) is CouponDiscountKindEnum.PERCENT:
         discount = amount_cents * value // FULL_DISCOUNT_BPS
     else:
         discount = value
@@ -103,7 +118,22 @@ def coupon_discount_cents(kind: str, value: int, amount_cents: int) -> int:
 
 
 class _AlreadyHeld(Exception):  # noqa: N818
-    """Unwind a claim whose purchase already holds a redemption."""
+    """Unwind a claim whose purchase already holds a redemption.
+
+    Attributes:
+        held (CouponRedemptionSchema): The redemption, read under the
+            coupon's lock. Undoing the claim drops that lock, and a release
+            waiting for it may win before anything is read again.
+    """
+
+    def __init__(self, held: CouponRedemptionSchema) -> None:
+        """Carry the redemption out of the savepoint.
+
+        Args:
+            held (CouponRedemptionSchema): The redemption found.
+        """
+        super().__init__()
+        self.held: CouponRedemptionSchema = held
 
 
 class CouponService(Generic[CouponModelT]):
@@ -182,8 +212,8 @@ class CouponService(Generic[CouponModelT]):
             discount.
 
         Raises:
-            ValueError: When ``amount_cents`` is negative. No business rule
-                raises.
+            ValueError: When ``amount_cents`` is negative or ``currency`` is
+                not three letters. No business rule raises.
         """
         purchase = _purchase(user_id, amount_cents, currency, context)
         normalized = normalize_coupon_code(code)
@@ -242,24 +272,34 @@ class CouponService(Generic[CouponModelT]):
                 the claim is undone: the caller may catch it and go on
                 without the discount.
             CouponReferenceConflictException: When the purchase already
-                holds a redemption with another coupon, user or amount.
-            ValueError: When ``amount_cents`` is negative.
+                holds a redemption with another coupon, user, amount or
+                currency.
+            ValueError: When ``amount_cents`` is negative, ``currency`` is
+                not three letters or ``reference_id`` is too long.
         """
-        purchase = _purchase(user_id, amount_cents, currency, context)
-        normalized = normalize_coupon_code(code)
         reference = str(reference_id)
+        if len(reference) > REFERENCE_MAX_LENGTH:
+            raise ValueError(
+                f"reference_id must have at most {REFERENCE_MAX_LENGTH} characters"
+            )
+        purchase = _purchase(user_id, amount_cents, currency, context, reference)
+        normalized = normalize_coupon_code(code)
         async with transaction(self._session):
             try:
                 async with savepoint(self._session):
                     return await self._spend(normalized, reference, purchase)
-            except (_AlreadyHeld, CouponRejectedException, IntegrityError):
-                held = await self._held(reference)
-                if held is None:
+            except _AlreadyHeld as found:
+                held = found.held
+            except IntegrityError:
+                rival = await self._held(reference)
+                if rival is None:
                     raise
-        if (held.code, held.user_id, held.amount_cents) != (
+                held = rival
+        if (held.code, held.user_id, held.amount_cents, held.currency) != (
             normalized,
             user_id,
             amount_cents,
+            purchase.currency,
         ):
             raise CouponReferenceConflictException(details={"code": held.code})
         return held
@@ -271,6 +311,10 @@ class CouponService(Generic[CouponModelT]):
         transaction. The redemption is kept, marked as released, and the
         same purchase may claim a coupon again.
 
+        When another transaction is replacing the redemption (a ``release``
+        and a new ``claim`` to change the price), this waits for it and
+        gives back the new one.
+
         Args:
             reference_id (str | UUID): The purchase.
 
@@ -278,28 +322,51 @@ class CouponService(Generic[CouponModelT]):
             bool: ``True`` when a use was given back; ``False`` when the
             purchase holds none, which includes the second call.
         """
-        redemption = self.redemptions.model
+        reference = str(reference_id)
         coupon = self.coupons.model
         async with transaction(self._session):
-            coupon_id = await self._session.scalar(
-                update(redemption)
-                .where(
-                    redemption.reference_id == str(reference_id),
-                    redemption.released_at.is_(None),
-                )
-                .values(released_at=utcnow())
-                .returning(redemption.coupon_id)
-                .execution_options(synchronize_session=False)
-            )
-            if coupon_id is None:
-                return False
+            coupon_id = await self._mark_released(reference)
+            while coupon_id is None:
+                if await self._held(reference) is None:
+                    return False
+                coupon_id = await self._mark_released(reference)
             await self._session.execute(
                 update(coupon)
                 .where(coupon.id == coupon_id)
-                .values(redeemed_count=coupon.redeemed_count - 1)
+                .values(
+                    redeemed_count=coupon.redeemed_count - 1,
+                    updated_at=coupon.updated_at,
+                )
                 .execution_options(synchronize_session=False)
             )
         return True
+
+    async def _mark_released(self, reference: str) -> UUID | None:
+        """Mark the live redemption of a purchase as released.
+
+        On PostgreSQL the ``UPDATE`` looks for rows as of its start. After
+        waiting for a transaction that replaced the redemption, it finds the
+        old row released and does not see the new one, so ``None`` is not
+        proof that the purchase holds nothing.
+
+        Args:
+            reference (str): The purchase.
+
+        Returns:
+            UUID | None: The coupon to give the use back to.
+        """
+        redemption = self.redemptions.model
+        coupon_id: UUID | None = await self._session.scalar(
+            update(redemption)
+            .where(
+                redemption.reference_id == reference,
+                redemption.released_at.is_(None),
+            )
+            .values(released_at=utcnow())
+            .returning(redemption.coupon_id)
+            .execution_options(synchronize_session=False)
+        )
+        return coupon_id
 
     async def _spend(
         self, code: str, reference: str, purchase: CouponPurchase
@@ -309,6 +376,9 @@ class CouponService(Generic[CouponModelT]):
         The ``UPDATE`` comes before any check because it is what locks the
         row, on PostgreSQL and on SQLite alike. The use it counts is undone
         by the savepoint around this method whenever it raises.
+
+        It writes ``updated_at`` back unchanged: a sale is not an edit, and
+        the admin panel refuses a form whose row moved since it was opened.
 
         Args:
             code (str): The normalized code.
@@ -329,12 +399,15 @@ class CouponService(Generic[CouponModelT]):
         coupon = await self._session.scalar(
             update(model)
             .where(model.code == code)
-            .values(redeemed_count=model.redeemed_count + 1)
+            .values(
+                redeemed_count=model.redeemed_count + 1, updated_at=model.updated_at
+            )
             .returning(model)
             .execution_options(synchronize_session=False, populate_existing=True)
         )
-        if await self._held(reference) is not None:
-            raise _AlreadyHeld
+        held = await self._held(reference)
+        if held is not None:
+            raise _AlreadyHeld(held)
         rejection, discount = await self._decide(
             coupon,
             purchase,
@@ -350,6 +423,7 @@ class CouponService(Generic[CouponModelT]):
             reference_id=reference,
             amount_cents=purchase.amount_cents,
             discount_cents=discount,
+            currency=purchase.currency,
         )
         self._session.add(row)
         await self._session.flush()
@@ -361,6 +435,7 @@ class CouponService(Generic[CouponModelT]):
             reference_id=reference,
             amount_cents=purchase.amount_cents,
             discount_cents=discount,
+            currency=purchase.currency,
             created_at=row.created_at,
         )
 
@@ -386,6 +461,7 @@ class CouponService(Generic[CouponModelT]):
                         redemption.reference_id,
                         redemption.amount_cents,
                         redemption.discount_cents,
+                        redemption.currency,
                         redemption.created_at,
                     )
                     .join(coupon, coupon.id == redemption.coupon_id)
@@ -416,7 +492,7 @@ class CouponService(Generic[CouponModelT]):
         """
         if coupon is None:
             return CouponRejectionEnum.NOT_FOUND.value, 0
-        fixed = coupon.discount_kind == CouponDiscountKindEnum.FIXED.value
+        fixed = coupon.discount_kind is CouponDiscountKindEnum.FIXED
         discount = coupon_discount_cents(
             coupon.discount_kind, coupon.discount_value, purchase.amount_cents
         )
@@ -471,6 +547,7 @@ def _purchase(
     amount_cents: int,
     currency: str,
     context: Mapping[str, JsonValue] | None,
+    reference: str | None = None,
 ) -> CouponPurchase:
     """Build the purchase, refusing a price that is a bug.
 
@@ -479,20 +556,25 @@ def _purchase(
         amount_cents (int): The price.
         currency (str): ISO 4217 code.
         context (Mapping[str, JsonValue] | None): About the purchase.
+        reference (str | None): The purchase's id, on a claim.
 
     Returns:
         CouponPurchase: The purchase.
 
     Raises:
-        ValueError: When the price is negative.
+        ValueError: When the price is negative or the currency is not three
+            letters.
     """
     if amount_cents < 0:
         raise ValueError("amount_cents must be >= 0")
+    if re.fullmatch(CURRENCY_PATTERN, currency) is None:
+        raise ValueError(f"currency must be an ISO 4217 code, got {currency!r}")
     return CouponPurchase(
         user_id=user_id,
         amount_cents=amount_cents,
         currency=currency.upper(),
         context=dict(context or {}),
+        reference_id=reference,
     )
 
 

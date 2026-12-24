@@ -10,7 +10,11 @@ from uuid import UUID
 from pydantic import Field, JsonValue
 
 from tempest_fastapi_sdk.core.enums import BaseStrEnum
-from tempest_fastapi_sdk.coupons.models import CODE_MAX_LENGTH, DEFAULT_CURRENCY
+from tempest_fastapi_sdk.coupons.models import (
+    CODE_MAX_LENGTH,
+    CURRENCY_PATTERN,
+    DEFAULT_CURRENCY,
+)
 from tempest_fastapi_sdk.db.user_id import UserId
 from tempest_fastapi_sdk.schemas.base import BaseSchema
 
@@ -55,12 +59,16 @@ class CouponPurchase:
         currency (str): ISO 4217 code of the price.
         context (Mapping[str, JsonValue]): Whatever the caller passed about
             the purchase, such as the plan or the product.
+        reference_id (str | None): The purchase being paid, on a claim. A
+            rule that counts the buyer's orders leaves this one out, since
+            it is usually written before the claim. ``None`` on a quote.
     """
 
     user_id: UserId
     amount_cents: int
     currency: str = DEFAULT_CURRENCY
     context: Mapping[str, JsonValue] = field(default_factory=dict)
+    reference_id: str | None = None
 
 
 class CouponQuoteSchema(BaseSchema):
@@ -119,8 +127,7 @@ class CouponQuoteRequestSchema(BaseSchema):
     )
     currency: str = Field(
         default=DEFAULT_CURRENCY,
-        min_length=3,
-        max_length=3,
+        pattern=CURRENCY_PATTERN,
         title="Currency",
         description="ISO 4217 code of the price.",
         examples=["BRL"],
@@ -144,6 +151,7 @@ class CouponRedemptionSchema(BaseSchema):
         reference_id (str): The purchase.
         amount_cents (int): Price before the discount.
         discount_cents (int): What came off.
+        currency (str): ISO 4217 code of both amounts.
         created_at (datetime): When it was spent.
     """
 
@@ -157,6 +165,9 @@ class CouponRedemptionSchema(BaseSchema):
     )
     discount_cents: int = Field(
         title="Discount", description="Cents taken off.", examples=[500]
+    )
+    currency: str = Field(
+        title="Currency", description="ISO 4217 code.", examples=["BRL"]
     )
     created_at: datetime = Field(title="At", description="When it was spent.")
 

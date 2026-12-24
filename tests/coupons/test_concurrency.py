@@ -27,8 +27,10 @@ from tempest_fastapi_sdk.db import transaction
 from tempest_fastapi_sdk.exceptions import CouponRejectedException
 from tests.coupons._app import (
     Coupon,
+    Order,
     add_coupon,
     add_users,
+    first_purchase,
     live_redemptions,
     service_for,
     spent,
@@ -146,6 +148,126 @@ async def test_a_double_release_gives_back_once(db: AsyncDatabaseManager) -> Non
 
     assert answers.count(True) == 1
     assert (await spent(db), await live_redemptions(db)) == (1, 1)
+
+
+async def test_cancelling_while_the_price_changes(db: AsyncDatabaseManager) -> None:
+    """The cancel waits for the new redemption and gives that one back.
+
+    The re-price replaces the live row, so the cancel wakes up on a row that
+    is no longer live. It answered ``False`` and the use was never returned.
+    """
+    (user_id,) = await add_users(db)
+    await add_coupon(db)
+    async with db.get_session_context() as session:
+        await service_for(session).claim(
+            "TEN", user_id=user_id, reference_id="o1", amount_cents=5000
+        )
+    replaced = asyncio.Event()
+
+    async def reprice() -> bool:
+        async with db.get_session_context() as session, transaction(session):
+            coupons = service_for(session)
+            released = await coupons.release("o1")
+            await coupons.claim(
+                "TEN", user_id=user_id, reference_id="o1", amount_cents=4000
+            )
+            replaced.set()
+            await asyncio.sleep(0.2)
+            return released
+
+    async def cancel() -> bool:
+        await replaced.wait()
+        async with db.get_session_context() as session:
+            return await service_for(session).release("o1")
+
+    assert await asyncio.gather(reprice(), cancel()) == [True, True]
+    assert (await spent(db), await live_redemptions(db)) == (0, 0)
+
+
+@pytest.mark.parametrize("db", ["postgres"], indirect=True)
+@pytest.mark.docker
+async def test_a_retry_racing_the_release(
+    db: AsyncDatabaseManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The retry answers with the redemption it read under the lock.
+
+    The release is let in at the only moment it can hurt: after the retry
+    has read the redemption, blocked on the coupon until the retry's
+    savepoint is undone. A second read then found nothing, and a private
+    exception reached the caller.
+    """
+    (user_id,) = await add_users(db)
+    await add_coupon(db)
+    async with db.get_session_context() as session:
+        first = await service_for(session).claim(
+            "TEN", user_id=user_id, reference_id="o1", amount_cents=5000
+        )
+
+    async def release() -> bool:
+        async with db.get_session_context() as other:
+            return await service_for(other).release("o1")
+
+    async with db.get_session_context() as session:
+        coupons = service_for(session)
+        read = coupons._held
+        releasing: list[asyncio.Task[bool]] = []
+
+        async def read_with_a_release_waiting(
+            reference: str,
+        ) -> CouponRedemptionSchema | None:
+            if releasing:
+                await releasing[0]
+                return await read(reference)
+            found = await read(reference)
+            releasing.append(asyncio.create_task(release()))
+            await asyncio.sleep(0.1)
+            assert not releasing[0].done()
+            return found
+
+        monkeypatch.setattr(coupons, "_held", read_with_a_release_waiting)
+        again = await coupons.claim(
+            "TEN", user_id=user_id, reference_id="o1", amount_cents=5000
+        )
+
+    assert again == first
+    assert await releasing[0] is True
+    assert (await spent(db), await live_redemptions(db)) == (0, 0)
+
+
+@pytest.mark.parametrize("db", ["postgres"], indirect=True)
+@pytest.mark.docker
+async def test_a_first_purchase_rule_across_two_coupons(
+    db: AsyncDatabaseManager,
+) -> None:
+    """Two tabs, two coupons: the coupon's lock does not make them wait.
+
+    The rule locks the buyer itself. Without that both read no other order
+    and both get the discount.
+    """
+    (user_id,) = await add_users(db)
+    await add_coupon(db)
+    await add_coupon(db, code="OTHER")
+    start = asyncio.Event()
+
+    async def buy(code: str) -> str | None:
+        async with db.get_session_context() as session:
+            await start.wait()
+            try:
+                async with transaction(session):
+                    order = Order(total_cents=5000, user_id=user_id)
+                    session.add(order)
+                    await session.flush()
+                    await service_for(session, rule=first_purchase).claim(
+                        code, user_id=user_id, reference_id=order.id, amount_cents=5000
+                    )
+                    await asyncio.sleep(0.05)
+                    return None
+            except CouponRejectedException as refused:
+                return str(refused.details["rejection"])
+
+    answers = await _race(buy("TEN"), buy("OTHER"), start=start)
+
+    assert sorted(map(str, answers)) == ["NOT_FIRST_PURCHASE", "None"]
 
 
 @pytest.mark.parametrize("db", ["postgres"], indirect=True)

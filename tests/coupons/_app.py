@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from typing import Any
+from uuid import UUID
 
-from sqlalchemy import Integer, String, select
+from sqlalchemy import ForeignKey, Integer, String, Uuid, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -12,6 +13,7 @@ from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
 from tempest_fastapi_sdk.coupons import (
     BaseCouponModel,
     CouponDiscountKindEnum,
+    CouponPurchase,
     CouponRule,
     CouponService,
     make_coupon_redemption_model,
@@ -64,6 +66,9 @@ class Order(BaseModel):
     __tablename__ = "coupon_orders"
 
     total_cents: Mapped[int] = mapped_column(Integer)
+    user_id: Mapped[UUID | None] = mapped_column(
+        Uuid, ForeignKey("coupon_users.id"), default=None
+    )
 
 
 TABLES: list[Any] = [
@@ -71,6 +76,32 @@ TABLES: list[Any] = [
     for model in (CouponUser, CouponIntUser, Coupon, Redemption, IntRedemption, Order)
 ]
 """Every table above, parents first."""
+
+
+async def first_purchase(
+    session: AsyncSession, coupon: Coupon, purchase: CouponPurchase, /
+) -> str | None:
+    """Refuse a buyer with another order, as the recipe writes the rule.
+
+    Args:
+        session (AsyncSession): The service's session.
+        coupon (Coupon): The coupon.
+        purchase (CouponPurchase): What is being bought.
+
+    Returns:
+        str | None: ``NOT_FIRST_PURCHASE`` when there is another order.
+    """
+    others = (
+        select(func.count()).select_from(Order).where(Order.user_id == purchase.user_id)
+    )
+    if purchase.reference_id is not None:
+        await session.execute(
+            select(CouponUser.id)
+            .where(CouponUser.id == purchase.user_id)
+            .with_for_update(key_share=True)
+        )
+        others = others.where(Order.id != UUID(purchase.reference_id))
+    return "NOT_FIRST_PURCHASE" if await session.scalar(others) else None
 
 
 def service_for(

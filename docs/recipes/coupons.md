@@ -104,7 +104,7 @@ async def setup() -> dict[str, UUID]:
         session.add(
             CouponModel(
                 code="WELCOME10",
-                discount_kind=CouponDiscountKindEnum.PERCENT.value,
+                discount_kind=CouponDiscountKindEnum.PERCENT,
                 discount_value=1000,
                 max_redemptions=100,
                 max_redemptions_per_user=1,
@@ -216,8 +216,9 @@ async def cancel_order(session: AsyncSession, order: OrderModel) -> None:
 - `claim` de novo para a mesma compra devolve o primeiro resgate e não gasta
   outro uso;
 - `release` de novo devolve `False` e não devolve dois usos;
-- uma compra tem **um** cupom por vez. Trocar o cupom, ou mudar o preço, pede um
-  `release` antes; sem ele o `claim` levanta `CouponReferenceConflictException`.
+- uma compra tem **um** cupom por vez. Trocar o cupom, o preço ou a moeda pede um
+  `release` antes; sem ele o `claim` levanta `CouponReferenceConflictException`;
+- ele tem no máximo 64 caracteres. Acima disso o `claim` levanta `ValueError`.
 
 !!! tip "Resgate perto do fim da transação"
     A linha do cupom fica travada até a transação terminar. Duas compras com o
@@ -245,7 +246,7 @@ async def create_campaign(session: AsyncSession) -> None:
     await coupons.add(
         CouponModel(
             code="NATAL",
-            discount_kind=CouponDiscountKindEnum.PERCENT.value,
+            discount_kind=CouponDiscountKindEnum.PERCENT,
             discount_value=1250,
             starts_at=datetime(2026, 12, 1, tzinfo=UTC),
             ends_at=datetime(2026, 12, 26, tzinfo=UTC),
@@ -256,7 +257,7 @@ async def create_campaign(session: AsyncSession) -> None:
     await coupons.add(
         CouponModel(
             code="MENOS15",
-            discount_kind=CouponDiscountKindEnum.FIXED.value,
+            discount_kind=CouponDiscountKindEnum.FIXED,
             discount_value=1500,
         )
     )
@@ -264,17 +265,50 @@ async def create_campaign(session: AsyncSession) -> None:
 
 | Coluna | Efeito |
 | --- | --- |
-| `code` | guardado sem espaço nas pontas e em maiúsculas; a busca faz o mesmo |
+| `code` | guardado normalizado: maiúsculas, sem espaço nas pontas e sem caractere invisível; a busca faz o mesmo |
+| `discount_kind` | `PERCENT` ou `FIXED`; o model e o banco recusam qualquer outro valor |
 | `discount_value` | pontos-base no `PERCENT`, centavos no `FIXED` |
 | `currency` | só vale para o `FIXED`; o padrão é `BRL` |
 | `starts_at`, `ends_at` | o cupom vale a partir do primeiro e **antes** do segundo |
 | `max_redemptions`, `max_redemptions_per_user` | `None` é sem limite |
-| `redeemed_count` | usos gastos agora; quem escreve é o serviço |
+| `redeemed_count` | usos gastos agora; quem escreve é o serviço, e o admin só mostra |
 | `is_active` | desliga o cupom sem perder o histórico |
 
 Percentual arredonda para baixo: 10% de 99 centavos dá 9. O desconto nunca passa
 do preço, e o banco tem um `CHECK` para a faixa do percentual e outro para o
 desconto contra o preço.
+
+!!! note "Código copiado do Instagram"
+    O código passa por Unicode NFKC. `𝐏𝐑𝐎𝐌𝐎𝟏𝟎`, em letras "estilizadas", acha o
+    cupom `PROMO10`, e `promoção` é o mesmo código com o acento escrito junto ou
+    separado da letra. O outro lado disso: `10²` e `102` são um código só, e
+    criar o segundo dá erro de duplicidade.
+
+### No admin
+
+Registre as duas tabelas:
+
+```python
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
+
+from src.db.models import CouponModel, CouponRedemptionModel
+
+site = AdminSite(title="Painel")
+site.register(AdminModel(CouponModel))
+site.register(
+    AdminModel(
+        CouponRedemptionModel, can_create=False, can_edit=False, can_delete=False
+    )
+)
+```
+
+O tipo do desconto aparece como lista. O `redeemed_count` aparece no detalhe e não
+no formulário: salvar um cupom que está vendendo não volta o contador para o valor
+de quando a página abriu. Vender também não conta como edição, então a tela não
+recusa o seu "desligar" porque alguém comprou nesse meio-tempo.
+
+Resgate não se edita à mão. O contador do cupom e os resgates vivos têm que bater,
+e só o `claim` e o `release` mudam os dois juntos.
 
 ## Para que o cupom vale
 
@@ -329,6 +363,52 @@ def build_coupons(session: AsyncSession) -> CouponService[PlanCouponModel]:
 A regra devolve `None` quando vale, ou o motivo. O motivo pode ser uma palavra
 sua, e ela chega igual ao `rejection`.
 
+### Só na primeira compra
+
+O pedido costuma ser gravado antes do `claim`, porque o `reference_id` é o id dele.
+Uma regra que conta pedidos encontra o próprio pedido e recusa todo mundo. Por isso
+a regra recebe `purchase.reference_id`: ele é `None` na consulta e o id da compra no
+resgate.
+
+```python
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tempest_fastapi_sdk.coupons import BaseCouponModel, CouponPurchase
+
+from src.db.models import OrderModel, UserModel
+
+
+async def first_purchase(
+    session: AsyncSession, coupon: BaseCouponModel, purchase: CouponPurchase, /
+) -> str | None:
+    """Refuse a buyer who has another order."""
+    others = (
+        select(func.count())
+        .select_from(OrderModel)
+        .where(OrderModel.user_id == purchase.user_id)
+    )
+    if purchase.reference_id is not None:
+        await session.execute(
+            select(UserModel.id)
+            .where(UserModel.id == purchase.user_id)
+            .with_for_update(key_share=True)
+        )
+        others = others.where(OrderModel.id != UUID(purchase.reference_id))
+    return "NOT_FIRST_PURCHASE" if await session.scalar(others) else None
+```
+
+!!! warning "A trava é de um cupom só"
+    O `claim` trava a linha do cupom. Dois cupons diferentes não esperam um pelo
+    outro: em duas abas, o mesmo cliente usaria os dois na "primeira" compra. O
+    `with_for_update` trava o cliente e faz a segunda aba esperar.
+
+    Use `key_share=True`. O pedido recém-gravado já segura a linha do cliente pela
+    chave estrangeira, e sem a opção as duas abas esperam uma pela outra: o
+    PostgreSQL encerra uma com `deadlock detected`.
+
 !!! danger "Limite de tentativas na rota de consulta"
     A resposta diz se um código existe. Sem limite, alguém testa códigos até
     acertar. Monte a rota atrás do
@@ -340,7 +420,9 @@ Os testes de concorrência ficam em `tests/coupons/test_concurrency.py`: doze
 compradores, cada um na sua conexão, disputam o último uso. Rode
 `uv run pytest tests/coupons -m docker` para vê-los contra um PostgreSQL real,
 onde um passa e onze são recusados. O mesmo arquivo tem um controle que confere
-antes e grava depois: ali o último uso é vendido mais de uma vez.
+antes e grava depois: ali o último uso é vendido mais de uma vez. Ele também cobre
+o cancelamento no meio de uma troca de preço, a repetição do `claim` contra o
+`release` e a regra de primeira compra com dois cupons.
 
 !!! warning "SQLite não prova a concorrência"
     O SQLite deixa um escritor por vez no arquivo inteiro e não tem trava de
@@ -387,8 +469,17 @@ def upgrade() -> None:
         "coupons",
         *_base_columns(),
         sa.Column("code", sa.String(length=64), nullable=False),
-        sa.Column("discount_kind", sa.String(length=16), nullable=False),
-        sa.Column("discount_value", sa.Integer(), nullable=False),
+        sa.Column(
+            "discount_kind",
+            sa.Enum(
+                "fixed",
+                "percent",
+                name="coupon_discount_kind_enum",
+                create_constraint=True,
+            ),
+            nullable=False,
+        ),
+        sa.Column("discount_value", sa.BigInteger(), nullable=False),
         sa.Column(
             "currency", sa.String(length=3), server_default="BRL", nullable=False
         ),
@@ -402,10 +493,10 @@ def upgrade() -> None:
         sa.CheckConstraint(
             "discount_value > 0 AND "
             "(discount_kind <> 'percent' OR discount_value <= 10000)",
-            name="ck_coupons_discount_value_range",
+            name=op.f("ck_coupons_discount_value_range"),
         ),
         sa.CheckConstraint(
-            "redeemed_count >= 0", name="ck_coupons_redeemed_count_positive"
+            "redeemed_count >= 0", name=op.f("ck_coupons_redeemed_count_positive")
         ),
         sa.PrimaryKeyConstraint("id", name="pk_coupons"),
         sa.UniqueConstraint("code", name="uq_coupons_code"),
@@ -416,12 +507,13 @@ def upgrade() -> None:
         sa.Column("coupon_id", sa.Uuid(), nullable=False),
         sa.Column("user_id", sa.Uuid(), nullable=False),
         sa.Column("reference_id", sa.String(length=64), nullable=False),
-        sa.Column("amount_cents", sa.Integer(), nullable=False),
-        sa.Column("discount_cents", sa.Integer(), nullable=False),
+        sa.Column("amount_cents", sa.BigInteger(), nullable=False),
+        sa.Column("discount_cents", sa.BigInteger(), nullable=False),
+        sa.Column("currency", sa.String(length=3), nullable=False),
         sa.Column("released_at", UtcDateTime(timezone=True), nullable=True),
         sa.CheckConstraint(
             "discount_cents >= 0 AND discount_cents <= amount_cents",
-            name="ck_coupon_redemptions_discount_within_amount",
+            name=op.f("ck_coupon_redemptions_discount_within_amount"),
         ),
         sa.ForeignKeyConstraint(["coupon_id"], ["coupons.id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
@@ -449,6 +541,7 @@ def downgrade() -> None:
     """Drop both tables."""
     op.drop_table("coupon_redemptions")
     op.drop_table("coupons")
+    op.drop_enum_type("coupon_discount_kind_enum")
 ```
 
 !!! tip "Chave inteira"

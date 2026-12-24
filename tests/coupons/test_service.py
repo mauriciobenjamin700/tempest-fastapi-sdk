@@ -7,8 +7,8 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import insert, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import insert, select, text
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tempest_fastapi_sdk import AsyncDatabaseManager, BaseRepository
@@ -32,6 +32,7 @@ from tests.coupons._app import (
     Redemption,
     add_coupon,
     add_users,
+    first_purchase,
     live_redemptions,
     service_for,
     spent,
@@ -56,6 +57,14 @@ class TestDiscount:
     ) -> None:
         """A percentage rounds down and a fixed discount stops at the price."""
         assert coupon_discount_cents(kind, value, amount) == expected
+
+    @pytest.mark.parametrize("kind", ["PERCENT", "percentual", ""])
+    def test_an_unknown_kind_is_not_a_fixed_discount(self, kind: str) -> None:
+        """``PERCENT`` with 5000 took 50.00 off instead of half the price."""
+        with pytest.raises(ValueError, match="CouponDiscountKindEnum"):
+            coupon_discount_cents(kind, 5000, 6000)
+        with pytest.raises(ValueError, match="CouponDiscountKindEnum"):
+            Coupon(code="HALF", discount_kind=kind, discount_value=5000)
 
 
 class TestEvaluate:
@@ -145,12 +154,43 @@ class TestEvaluate:
         assert monthly.rejection == raised.value.details["rejection"] == "OUT_OF_SCOPE"
         assert annual.rejection is None
 
-    async def test_a_negative_price_is_a_bug(self, db: AsyncDatabaseManager) -> None:
+    async def test_a_first_purchase_rule_ignores_the_order_being_paid(
+        self, db: AsyncDatabaseManager
+    ) -> None:
+        """The order is written before the claim, so the rule must see its id."""
+        (user_id,) = await add_users(db)
+        await add_coupon(db)
+        async with db.get_session_context() as session:
+            coupons = service_for(session, rule=first_purchase)
+            quote = await coupons.evaluate("TEN", user_id=user_id, amount_cents=5000)
+            assert quote.rejection is None
+            async with transaction(session):
+                order = Order(total_cents=5000, user_id=user_id)
+                session.add(order)
+                await session.flush()
+                claimed = await coupons.claim(
+                    "TEN", user_id=user_id, reference_id=order.id, amount_cents=5000
+                )
+            assert claimed.discount_cents == 500
+            again = await coupons.evaluate("TEN", user_id=user_id, amount_cents=5000)
+        assert again.rejection == "NOT_FIRST_PURCHASE"
+
+    @pytest.mark.parametrize(
+        ("amount", "currency", "message"),
+        [
+            (-1, "BRL", "amount_cents"),
+            (100, "REAL", "currency"),
+            (100, "R$", "currency"),
+        ],
+    )
+    async def test_a_nonsense_price_is_a_bug(
+        self, db: AsyncDatabaseManager, amount: int, currency: str, message: str
+    ) -> None:
         """Not a business rule, so it does raise."""
         async with db.get_session_context() as session:
-            with pytest.raises(ValueError, match="amount_cents"):
+            with pytest.raises(ValueError, match=message):
                 await service_for(session).evaluate(
-                    "TEN", user_id=uuid4(), amount_cents=-1
+                    "TEN", user_id=uuid4(), amount_cents=amount, currency=currency
                 )
 
 
@@ -197,6 +237,83 @@ class TestClaim:
             )
         assert again.discount_cents == 10
         assert (await spent(db), await spent(db, "OTHER")) == (0, 1)
+
+    async def test_the_same_purchase_in_another_currency(
+        self, db: AsyncDatabaseManager
+    ) -> None:
+        """15.00 off in BRL must not become 15.00 off in USD."""
+        (user_id,) = await add_users(db)
+        await add_coupon(db, discount_kind="fixed", discount_value=1500)
+        async with db.get_session_context() as session:
+            coupons = service_for(session)
+            first = await coupons.claim(
+                "TEN", user_id=user_id, reference_id="o1", amount_cents=5000
+            )
+            again = await coupons.claim(
+                "TEN",
+                user_id=user_id,
+                reference_id="o1",
+                amount_cents=5000,
+                currency="brl",
+            )
+            with pytest.raises(CouponReferenceConflictException):
+                await coupons.claim(
+                    "TEN",
+                    user_id=user_id,
+                    reference_id="o1",
+                    amount_cents=5000,
+                    currency="USD",
+                )
+        assert first == again
+        assert first.currency == "BRL"
+
+    async def test_an_amount_above_32_bits(self, db: AsyncDatabaseManager) -> None:
+        """PostgreSQL refused what SQLite took; the wallet's cents are 64 bits."""
+        (user_id,) = await add_users(db)
+        await add_coupon(db)
+        async with db.get_session_context() as session:
+            claimed = await service_for(session).claim(
+                "TEN", user_id=user_id, reference_id="o1", amount_cents=3_000_000_000
+            )
+        assert claimed.discount_cents == 300_000_000
+
+    async def test_a_reference_too_long_is_refused_on_both_databases(
+        self, db: AsyncDatabaseManager
+    ) -> None:
+        """SQLite stored 65 characters and PostgreSQL answered an error."""
+        (user_id,) = await add_users(db)
+        await add_coupon(db)
+        async with db.get_session_context() as session:
+            coupons = service_for(session)
+            await coupons.claim(
+                "TEN", user_id=user_id, reference_id="x" * 64, amount_cents=5000
+            )
+            with pytest.raises(ValueError, match="reference_id"):
+                await coupons.claim(
+                    "TEN", user_id=user_id, reference_id="x" * 65, amount_cents=5000
+                )
+        assert await spent(db) == 1
+
+    async def test_a_sale_is_not_an_edit_of_the_coupon(
+        self, db: AsyncDatabaseManager
+    ) -> None:
+        """``updated_at`` is the version the admin checks before saving."""
+        (user_id,) = await add_users(db)
+        await add_coupon(db)
+
+        async def version() -> Any:
+            async with db.get_session_context() as session:
+                return await session.scalar(select(Coupon.updated_at))
+
+        before = await version()
+        async with db.get_session_context() as session:
+            await service_for(session).claim(
+                "TEN", user_id=user_id, reference_id="o1", amount_cents=5000
+            )
+        assert await version() == before
+        async with db.get_session_context() as session:
+            assert await service_for(session).release("o1") is True
+        assert await version() == before
 
     async def test_rolls_back_with_the_caller(self, db: AsyncDatabaseManager) -> None:
         """An order that fails after the claim spends nothing."""
@@ -293,6 +410,15 @@ class TestTables:
         with pytest.raises(IntegrityError):
             await add_coupon(db, **fields)
 
+    async def test_and_a_kind_nobody_defined(self, db: AsyncDatabaseManager) -> None:
+        """A row written in SQL cannot turn 50% into 50.00 either."""
+        await add_coupon(db)
+        with pytest.raises(DBAPIError):
+            async with db.get_session_context() as session:
+                await session.execute(
+                    text("UPDATE t_coupons SET discount_kind = 'PERCENT'")
+                )
+
     async def test_and_a_discount_above_the_price(
         self, db: AsyncDatabaseManager
     ) -> None:
@@ -310,6 +436,7 @@ class TestTables:
                         reference_id="o1",
                         amount_cents=100,
                         discount_cents=101,
+                        currency="BRL",
                     )
                 )
 
