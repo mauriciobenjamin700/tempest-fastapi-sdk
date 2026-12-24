@@ -56,10 +56,10 @@ class _Sink:
 @pytest.mark.parametrize("page", RECIPES, ids=lambda page: page.name)
 def test_the_recipe_subscribes_to_the_retry_topology(page: Path) -> None:
     """A plain subscription rejects without requeue and the broker discards."""
-    text = page.read_text(encoding="utf-8")
+    lines = page.read_text(encoding="utf-8").splitlines()
+    subscriptions = [line for line in lines if line.strip().startswith("@broker.on(")]
 
-    assert "@broker.on(TOPOLOGY)" in text
-    assert '@broker.on("notifications")' not in text
+    assert [line.strip() for line in subscriptions] == ["@broker.on(TOPOLOGY)"]
 
 
 @pytest.mark.docker

@@ -94,6 +94,7 @@ HARMLESS: frozenset[str] = frozenset(
         "start",
         "status",
         "type",
+        "unread",
         "user_id",
         "with_receipts",
         "=LOCALE_QUERY_PARAM",
