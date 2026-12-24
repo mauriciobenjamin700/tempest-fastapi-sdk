@@ -11,6 +11,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from tempest_fastapi_sdk.api.middlewares.dependency_headers import (
     carry_dependency_headers,
 )
+from tempest_fastapi_sdk.core.url_redaction import register_credential_query_keys
 from tempest_fastapi_sdk.exceptions.forbidden import (
     ForbiddenException,
     MFARequiredException,
@@ -274,7 +275,10 @@ def make_bearer_token_dependency(
         A token in the query string leaks into access logs, the browser
         history and any ``Referer`` header. Only enable ``query_param``
         with **short-lived** access tokens (never a refresh token),
-        always over TLS, and scrub the value from your log format.
+        always over TLS. The name is registered with
+        :func:`~tempest_fastapi_sdk.core.register_credential_query_keys`, so
+        the diagnostics the SDK writes hide the value; the access log of
+        uvicorn, of a proxy or of any other writer does not.
 
     Args:
         tokens (JWTUtils | Callable[[Request], JWTUtils]): The JWT helper used
@@ -329,6 +333,8 @@ def make_bearer_token_dependency(
         invalid).
     """
     scheme: HTTPBearer = bearer_scheme or HTTPBearer(auto_error=False)
+    if query_param is not None:
+        register_credential_query_keys(query_param)
 
     async def _decode_bearer(
         request: Request,
