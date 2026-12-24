@@ -18,8 +18,6 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from functools import cache
 
-from fastapi import HTTPException
-
 from tempest_fastapi_sdk.cli._layer_lint_layers import _annotation_names, _call_name
 from tempest_fastapi_sdk.cli._layer_lint_rules import (
     DATABASE_ERRORS,
@@ -97,6 +95,9 @@ def _http_exception_names(module: ast.Module) -> set[str]:
 def _sdk_answers(module: str, name: str) -> bool:
     """Tell whether an exception of the SDK becomes a response.
 
+    FastAPI is imported here, not with the module: the CLI imports the rules
+    to list its commands, and has to start without the framework.
+
     Args:
         module (str): The SDK module it is imported from.
         name (str): The class.
@@ -106,6 +107,8 @@ def _sdk_answers(module: str, name: str) -> bool:
         handler answers. True when this version of the SDK, or an extra that
         is not installed, does not let the class be read.
     """
+    from fastapi import HTTPException
+
     try:
         found = getattr(importlib.import_module(module), name)
     except (AttributeError, ImportError):
