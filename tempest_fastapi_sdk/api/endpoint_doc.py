@@ -11,9 +11,17 @@ template, copied into each service as ``src/api/docs/base.py``. A
 project that still has that file keeps working — ``RTR006`` reads the
 decorator, not where the type comes from — and migrates by deleting the
 file and importing ``from tempest_fastapi_sdk.api import EndpointDoc``.
+
+A router built by a factory of the SDK has no decorator of yours to spread
+into. :func:`apply_endpoint_docs` gives its routes the same constants, by
+handler name.
 """
 
+from collections.abc import Mapping
 from typing import NotRequired, TypedDict
+
+from fastapi import APIRouter
+from fastapi.routing import APIRoute, iter_route_contexts
 
 
 class EndpointDoc(TypedDict):
@@ -50,4 +58,62 @@ class EndpointDoc(TypedDict):
     response_description: NotRequired[str]
 
 
-__all__: list[str] = ["EndpointDoc"]
+def apply_endpoint_docs(router: APIRouter, docs: Mapping[str, EndpointDoc]) -> None:
+    """Replace the OpenAPI text of routes a factory already built.
+
+    Each key is the name of the handler function (``"login"``); every route
+    it serves gets the text, including the ones of a router nested in
+    ``router``. A handler left out of ``docs`` keeps the text it has. Every
+    name is checked before anything is changed, so a wrong one leaves the
+    router untouched.
+
+    Call it right after the factory, before the application builds its
+    OpenAPI document or serves a request: FastAPI caches both.
+
+    Args:
+        router (APIRouter): The router, as the factory returned it.
+        docs (Mapping[str, EndpointDoc]): Handler name to its text. Keys
+            absent from an :class:`EndpointDoc` keep the route's value.
+
+    Raises:
+        KeyError: When a name matches no HTTP route of ``router`` — a typo,
+            or a handler the SDK renamed. The message lists the names the
+            router has.
+
+    Examples:
+        >>> router = APIRouter()
+        >>> @router.get("/ping", summary="Ping")
+        ... async def ping() -> str:
+        ...     return "pong"
+        >>> apply_endpoint_docs(
+        ...     router,
+        ...     {"ping": {"summary": "Verifica o serviço", "description": "Público."}},
+        ... )
+        >>> router.routes[0].summary
+        'Verifica o serviço'
+    """
+    routes: dict[str, list[APIRoute]] = {}
+    for context in iter_route_contexts(router.routes):
+        route = context.original_route
+        if isinstance(route, APIRoute):
+            handler: str = getattr(route.endpoint, "__name__", route.name)
+            routes.setdefault(handler, []).append(route)
+    unknown = sorted(set(docs) - set(routes))
+    if unknown:
+        raise KeyError(
+            f"no route handler named {', '.join(map(repr, unknown))} in this "
+            f"router; it has {', '.join(sorted(routes)) or 'none'}"
+        )
+    for name, doc in docs.items():
+        for route in routes[name]:
+            route.summary = doc["summary"]
+            route.description = doc["description"]
+            if "deprecated" in doc:
+                route.deprecated = doc["deprecated"]
+            if "operation_id" in doc:
+                route.operation_id = doc["operation_id"]
+            if "response_description" in doc:
+                route.response_description = doc["response_description"]
+
+
+__all__: list[str] = ["EndpointDoc", "apply_endpoint_docs"]

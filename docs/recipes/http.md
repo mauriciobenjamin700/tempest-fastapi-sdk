@@ -15,7 +15,8 @@ Você vai montar aqui a superfície HTTP inteira de um serviço a partir dos pri
 - **Dependências JWT / bearer / role / permission** — controle de rota por token e por papel.
 - **`RateLimitMiddleware`** — janela deslizante, chave por IP/usuário/tenant, store em memória ou Redis.
 - **`make_rate_limit_dependency`** — o mesmo limite em uma rota só, com chave que pode ler o corpo (`key_by_body_field`).
-- **`BodySizeLimitMiddleware`** — teto de bytes no corpo do request, com 413 antes de qualquer parse.
+- **`BodySizeLimitMiddleware`** — teto de bytes no corpo do request, geral e por rota (`overrides`), com 413 antes de qualquer parse.
+- **`PrivateResponseMiddleware`** — `Cache-Control: private` e `Vary` em todo status da rota marcada com `mark_private_response`.
 - **`SlowRequestMiddleware`** — chama um callback com um `SlowRequestSample` (rota, status, duração, camadas, queries, atributos) para todo request acima de um limite.
 - **`WebhookSignatureVerifier` / `RSAWebhookSignatureVerifier`** — validação de webhooks assinados (HMAC ou RSA).
 - **`build_pagination_link_header`** — header `Link` RFC 8288 no estilo GitHub.
@@ -35,7 +36,7 @@ Use esta tabela para abrir só a subpágina da tarefa que você tem; elas estão
 | [Bootstrap da aplicação e envelope de erro](http/bootstrap.md) | Use para criar a app com `create_app`, ter liveness/readiness, pôr todo 4xx e o 422 no envelope de erro, notificar falhas e localizar mensagens. |
 | [Dependências JWT bearer, usuário atual e role](http/jwt.md) | Use para proteger rotas por token, papel e permissão, com o `JWTUtils` criado no `create_app`. |
 | [Rate limit (middleware e por rota)](http/rate-limit.md) | Use para limitar requisições por IP, usuário, tenant ou plano, com estado no Redis, token bucket, headers `RateLimit-*` e limite numa rota só. |
-| [Limite de body e cache HTTP (ETag / 304)](http/body-cache.md) | Use para recusar corpo grande com 413 antes do parse, responder 304 com ETag sem misturar requisições autenticadas e manter o `no-store` de rota protegida que devolve `Response` própria. |
+| [Limite de body e cache HTTP (ETag / 304)](http/body-cache.md) | Use para recusar corpo grande com 413 antes do parse, responder 304 com ETag sem misturar requisições autenticadas, pôr `private`/`Vary` na resposta que depende de quem lê e manter o `no-store` de rota protegida que devolve `Response` própria. |
 | [Requests lentos (callback por request)](http/slow-requests.md) | Use para guardar cada request que passou de um limite de duração, com rota, status, tempo por camada, queries e atributos da aplicação, via `SlowRequestMiddleware`. |
 | [Webhooks: verificar e enviar](http/webhooks.md) | Use para validar webhooks assinados (HMAC ou RSA) que chegam e entregar webhooks de saída com `WebhookSender`. |
 | [Link de paginação, tool-spec, servidor e settings](http/extras.md) | Use para emitir o header `Link` de paginação, expor `/tool-spec`, subir o uvicorn com `run_server` e compor settings com mixins. |

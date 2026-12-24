@@ -6736,3 +6736,21 @@ passo a passo de cada extração está no `CLAUDE.md` da raiz. Ficou de fora:
 `storage` e `authz` ainda carregam FastAPI pelo próprio `__init__`, e `pdf` e
 `spreadsheet`, pela classe do SDK que reexportam. Teste:
 `tests/test_extracted_errors_guard.py`.
+## Middlewares por rota e texto de router do SDK (#1221, #1232, #1223, #1224)
+
+- `BodySizeLimitMiddleware(overrides=, error_message=, error_code=)` (#1221):
+  teto por prefixo de path, o mais longo vence; `exclude_paths` vence o
+  `overrides`. Testes: `tests/api/test_body_size.py`.
+- `RateLimitMiddleware(only_paths=, only_methods=, name=)` (#1232): escopo por
+  path (igualdade) e método, com `name` obrigatório prefixando a chave.
+  Testes: `tests/api/test_rate_limit_scope.py`.
+- `PrivateResponseMiddleware` + `mark_private_response`
+  (`api/middlewares/private_response.py`, #1223): `Cache-Control: private` e
+  `Vary` em todo status da rota marcada. Testes:
+  `tests/api/test_private_response.py`.
+- `apply_endpoint_docs(router, docs)` (`api/endpoint_doc.py`, #1224): texto do
+  OpenAPI por nome de handler em router de factory. Testes:
+  `tests/api/test_apply_endpoint_docs.py`.
+
+Receitas: `docs/recipes/http/body-cache.md`, `docs/recipes/http/rate-limit.md`
+e `docs/service-standard.md`.
