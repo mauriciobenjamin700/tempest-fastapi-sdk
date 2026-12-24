@@ -15,7 +15,6 @@ from typing import Any
 import aiosmtplib
 import pytest
 
-import tempest_fastapi_sdk.utils.email as email_module
 from tempest_fastapi_sdk.exceptions import EmailDeliveryException
 from tempest_fastapi_sdk.utils import EmailUtils
 from tests.utils.smtp_server import TinySMTP
@@ -272,7 +271,7 @@ class TestRequireTLS:
         async def fake_send(message: Any, **kwargs: Any) -> None:
             calls.append(kwargs)
 
-        monkeypatch.setattr(email_module._aiosmtplib, "send", fake_send)
+        monkeypatch.setattr(aiosmtplib, "send", fake_send)
         mailer = EmailUtils(
             "smtp.acme.com",
             587,

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import sys
+
 import pytest
 
 from tempest_fastapi_sdk.exceptions import IntegrationDisabledException
 from tempest_fastapi_sdk.utils import EmailUtils
-from tempest_fastapi_sdk.utils import email as email_module
 
 
 def disabled_mailer() -> EmailUtils:
@@ -38,7 +39,7 @@ def test_require_enabled_is_the_public_check() -> None:
 
 
 def test_builds_without_the_email_extra(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(email_module, "_aiosmtplib", None)
+    monkeypatch.setitem(sys.modules, "aiosmtplib", None)
     assert disabled_mailer().enabled is False
     with pytest.raises(ImportError):
         EmailUtils("h", 25, from_addr="a@acme.com")

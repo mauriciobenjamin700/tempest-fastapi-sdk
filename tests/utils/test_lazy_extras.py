@@ -84,11 +84,11 @@ def test_top_level_import_survives_missing_extra(
 
 
 def test_email_utils_raises_clear_error_without_extra(hide_module: Any) -> None:
-    """EmailUtils() raises ImportError with the [email] hint."""
+    """EmailUtils() raises ImportError naming both packages with the extra."""
     hide_module("aiosmtplib")
     _drop_module("tempest_fastapi_sdk")
     pkg = importlib.import_module("tempest_fastapi_sdk.utils")
-    with pytest.raises(ImportError, match=r"\[email\] extra"):
+    with pytest.raises(ImportError, match=r"tempest-fastapi-sdk\[email\]"):
         pkg.EmailUtils(host="x", port=25, from_addr="x@y.z")
 
 

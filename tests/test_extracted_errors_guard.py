@@ -71,11 +71,20 @@ EXTRACTED_ROOT: re.Pattern[str] = re.compile(r"^tempest_(?!fastapi_sdk(?:\.|$))\
 """Import roots that hold code extracted from the SDK."""
 
 NOT_YET_FREE: dict[str, str] = {
+    "tempest_fastapi_sdk.artifacts.digest": (
+        "the package __init__ imports the admin action and the SQLAlchemy model"
+    ),
     "tempest_fastapi_sdk.authz": (
         "the package __init__ imports the FastAPI permission checker"
     ),
+    "tempest_fastapi_sdk.privacy.storage": (
+        "the package __init__ imports SubjectGraph, which reads SQLAlchemy metadata"
+    ),
     "tempest_fastapi_sdk.storage": (
         "the package __init__ imports the download responses and the routers"
+    ),
+    "tempest_fastapi_sdk.testing.fakes.email": (
+        "the tempest_fastapi_sdk.testing __init__ imports the app fixtures"
     ),
 }
 """Packages that register lazily but still import a framework → why."""

@@ -7,9 +7,9 @@ from email.policy import default
 from pathlib import Path
 from typing import Any
 
+import aiosmtplib
 import pytest
 
-import tempest_fastapi_sdk.utils.email as email_module
 from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils
 from tempest_fastapi_sdk.utils import EmailAttachment, EmailUtils
 from tests.utils.smtp_server import TinySMTP
@@ -46,7 +46,7 @@ def captured(monkeypatch: pytest.MonkeyPatch) -> CapturingSend:
         CapturingSend: The recorder.
     """
     fake = CapturingSend()
-    monkeypatch.setattr(email_module._aiosmtplib, "send", fake)
+    monkeypatch.setattr(aiosmtplib, "send", fake)
     return fake
 
 

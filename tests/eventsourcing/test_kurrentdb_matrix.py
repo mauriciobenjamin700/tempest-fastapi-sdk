@@ -17,11 +17,11 @@ one container and port per run.
 
 from __future__ import annotations
 
+import importlib.metadata
 import os
 import re
 import shutil
 import subprocess
-import tomllib
 from pathlib import Path
 
 import pytest
@@ -41,9 +41,10 @@ def _declared_floor() -> str:
     Raises:
         AssertionError: When the extra declares no floor.
     """
-    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
-    for requirement in project["optional-dependencies"]["kurrentdb"]:
-        match = re.fullmatch(r"kurrentdbclient>=([\w.]+)", requirement)
+    for requirement in importlib.metadata.requires("tempest-common") or []:
+        match = re.match(
+            r"kurrentdbclient>=([\w.]+); extra == ['\"]kurrentdb['\"]", requirement
+        )
         if match:
             return match.group(1)
     raise AssertionError("the kurrentdb extra declares no kurrentdbclient floor")

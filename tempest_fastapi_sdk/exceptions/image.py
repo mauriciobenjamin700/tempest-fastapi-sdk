@@ -9,6 +9,13 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
+from tempest_common.images.errors import (
+    ImageDecodeError,
+    ImageFormatUnsupportedError,
+    ImageTooLargeError,
+    ImageTypeMismatchError,
+)
+
 from tempest_fastapi_sdk.exceptions.base import AppException
 from tempest_fastapi_sdk.exceptions.upload import (
     FileTooLargeException,
@@ -16,7 +23,7 @@ from tempest_fastapi_sdk.exceptions.upload import (
 )
 
 
-class ImageDecodeException(AppException):
+class ImageDecodeException(AppException, ImageDecodeError):  # noqa: N818
     """Raised when the bytes are not an image the declared format can decode.
 
     Covers content no accepted decoder recognizes and a recognized image
@@ -29,7 +36,9 @@ class ImageDecodeException(AppException):
     details_example: ClassVar[dict[str, Any]] = {"declared": "image/jpeg"}
 
 
-class ImageTypeMismatchException(InvalidFileTypeException):
+class ImageTypeMismatchException(  # noqa: N818
+    InvalidFileTypeException, ImageTypeMismatchError
+):
     """Raised when the image's real format differs from the declared one.
 
     The declared type is client-controlled; the decoder reads the real
@@ -45,7 +54,9 @@ class ImageTypeMismatchException(InvalidFileTypeException):
     }
 
 
-class ImageFormatUnsupportedException(InvalidFileTypeException):
+class ImageFormatUnsupportedException(  # noqa: N818
+    InvalidFileTypeException, ImageFormatUnsupportedError
+):
     """Raised when the declared type is not one the function can re-encode.
 
     Pillow ships no HEIC codec, so ``image/heic`` lands here, as does any
@@ -58,7 +69,7 @@ class ImageFormatUnsupportedException(InvalidFileTypeException):
     details_example: ClassVar[dict[str, Any]] = {"declared": "image/heic"}
 
 
-class ImageTooLargeException(FileTooLargeException):
+class ImageTooLargeException(FileTooLargeException, ImageTooLargeError):  # noqa: N818
     """Raised when the image has more pixels than the configured ceiling.
 
     The check reads the dimensions from the header, before any pixel is

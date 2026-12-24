@@ -64,8 +64,7 @@ auth = [
     "pyjwt>=2.13.0",
 ]
 email = [
-    "aiosmtplib>=5.1.2",
-    "jinja2>=3.1.6",
+    "tempest-common[email]>=0.6.0",
     "email-validator>=2.3.0",
 ]
 upload = [
@@ -338,7 +337,7 @@ postgres = [
 # tests/eventsourcing/test_kurrentdb_matrix.py). Imported only inside
 # `eventsourcing/kurrentdb.py` functions, so the rest of the SDK does not need it.
 kurrentdb = [
-    "kurrentdbclient>=1.3.0",
+    "tempest-common[kurrentdb]>=0.6.0",
 ]
 otel = [
     "opentelemetry-sdk>=1.44.0",

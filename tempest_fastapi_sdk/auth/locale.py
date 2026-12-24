@@ -31,14 +31,14 @@ from __future__ import annotations
 from datetime import datetime
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
+from tempest_fastapi_sdk._bundled_email_templates import (
+    DEFAULT_AUTH_LOCALE as DEFAULT_AUTH_LOCALE,
+)
 from tempest_fastapi_sdk.exceptions.i18n import parse_accept_language
 
 SUPPORTED_LOCALES: tuple[str, ...] = ("pt-BR", "en-US")
 """Locales the SDK ships bundled auth templates for. ``pt-BR`` is first
 so it acts as the default when nothing else matches."""
-
-DEFAULT_AUTH_LOCALE: str = "pt-BR"
-"""Locale used when no value is configured and nothing is negotiated."""
 
 LOCALE_QUERY_PARAM: str = "lang"
 """Query parameter carrying the locale from an emailed link to the page it

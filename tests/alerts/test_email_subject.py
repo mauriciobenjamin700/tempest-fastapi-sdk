@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from email.message import EmailMessage
 
+import aiosmtplib
 import pytest
 
 from tempest_fastapi_sdk.alerts import (
@@ -20,7 +21,6 @@ from tempest_fastapi_sdk.alerts import (
     static_recipients,
 )
 from tempest_fastapi_sdk.utils import EmailUtils
-from tempest_fastapi_sdk.utils import email as email_module
 
 HOSTILE_TITLE: str = "App error on ios 1.0: E\r\nBcc: x@evil.test"
 """A title whose ``code`` carries a CR LF and a header after it."""
@@ -54,7 +54,7 @@ def captured(monkeypatch: pytest.MonkeyPatch) -> CapturedMessages:
         CapturedMessages: What the mailer handed to the transport.
     """
     fake = CapturedMessages()
-    monkeypatch.setattr(email_module._aiosmtplib, "send", fake)
+    monkeypatch.setattr(aiosmtplib, "send", fake)
     return fake
 
 

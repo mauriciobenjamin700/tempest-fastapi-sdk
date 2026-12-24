@@ -24,7 +24,7 @@ from fastapi.params import Depends
 from pydantic import Field
 
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
-from tempest_fastapi_sdk.artifacts.digest import _read_file_digest
+from tempest_fastapi_sdk.artifacts.digest import read_file_digest
 from tempest_fastapi_sdk.modelops.monitoring import MonitoringReport
 from tempest_fastapi_sdk.modelops.serving import OnnxPredictor, PredictorInfo
 from tempest_fastapi_sdk.schemas.base import BaseSchema
@@ -246,7 +246,7 @@ class RegistryModelSource:
             await s3.fget_object(str(row.file_key), partial, bucket=bucket)
             expected = self._expected_digest(row)
             if expected is not None:
-                actual, _ = await asyncio.to_thread(_read_file_digest, partial)
+                actual, _ = await asyncio.to_thread(read_file_digest, partial)
                 if actual != expected:
                     raise RuntimeError(
                         f"{self.name} version {version}: downloaded file has "
