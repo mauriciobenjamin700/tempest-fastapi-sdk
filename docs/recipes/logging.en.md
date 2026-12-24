@@ -514,16 +514,15 @@ same except for `driver=`, which ends in
 
 Validation has the same problem. A schema built **inside** the server that
 refuses a field is your defect: the client gets the 500 envelope, and the
-exception's `str()` prints `input_value='<the password>'`. The log keeps only
-`loc` and `type` — `input`, `ctx` and `msg` go, because all three can carry the
-value *(v1.10.0+)*:
+exception's `str()` prints `input_value='<the password>'`. The log keeps `loc`,
+`msg` and `type`; `input` and `ctx`, which carry the value, go *(v1.10.0+)*:
 
 ```text
-tempest_fastapi_sdk.api.redaction.RedactedError: pydantic_core._pydantic_core.ValidationError: 1 validation error for SignupSchema: password (string_too_long); input withheld from the log
+tempest_fastapi_sdk.api.redaction.RedactedError: pydantic_core._pydantic_core.ValidationError: SignupSchema: 1 validation error; password: String should have at most 5 characters [string_too_long]
 ```
 
 It covers pydantic's `ValidationError` and FastAPI's three, also in `__cause__`, `__context__`
-and `ExceptionGroup`. A 500 with neither logs as before: the function returns the same object.
+and `ExceptionGroup`, and when the exception above copied the text (`f"failed: {error}"`). A 500 with neither logs as before.
 
 The **handled** path had the same leak: turning the `IntegrityError` into a
 `409`, `BaseRepository` wrote a `warning` with the driver's text. It now writes `IntegrityError
@@ -560,8 +559,9 @@ register_exception_handlers(app, redact_exception=redact)
 !!! note "What the summary leaves out"
     The driver's exception (asyncpg's `UniqueViolationError`, and SQLAlchemy's
     adapter around it) leaves the chain, because its text is the same server
-    sentence. Its type stays in the summary, as `driver=...`. And `raise RuntimeError(str(error))`
-    copies the value into a text the SDK cannot recognize.
+    sentence. Its type stays in the summary, as `driver=...`. A message of your own validator
+    that repeats a value of the input becomes `message withheld: it repeats the input`. One that
+    shows only **a piece** of the value goes through: do not put the value in it.
 
 ## Personal data out of every line — `redact=True`
 
@@ -1158,12 +1158,12 @@ A deprecated endpoint that took a bearer-equivalent token as a path parameter
 reaches the middleware with the token in the URL — refusing the request in the
 handler does **not** un-log it.
 
-The credential-bearing URLs the **SDK itself** issues are hidden by default: the
+The credential-bearing URLs the **SDK itself** issues are hidden by default (only in what the SDK writes — uvicorn's access log prints the whole URL, see [uvicorn's log](websocket.md#uvicorns-log)): the
 token segment of `/activate/{token}`, `/password-reset/{token}`,
 `/email-change/{token}` and `/email-verify/{token}` (the e-mailed
 `AUTH_BACKEND_LINKS=True` link stays redeemable after a visit), the value of
 every `signature=` or `*token=` query parameter, such as a signed URL's
-`signature`, and *(v1.7.0+)* the OAuth callback's `code` and `state`. The line
+`signature`, *(v1.7.0+)* the OAuth callback's `code` and `state` and *(v1.10.0+)* the SSE stream's `ticket`, under whatever name `ticket_param=` or `query_param=` gives it. The line
 reads `GET /auth/password-reset/[REDACTED] 200`. This is `redact_request_url`,
 on by default (`redact_capability_urls=True`); turn it off only if every log
 reader may also redeem those links.
@@ -1173,7 +1173,7 @@ reader may also redeem those links.
 | `register_exception_handlers` (500, `AppException`, `HTTPException`, validation, a failing `on_server_error`) | the `extra=` `path` and the message, in `error.log` / `500.log` | not configurable |
 | `SlowRequestMiddleware`, `LatencyMiddleware`, `setup_tracing`, `init_sentry` | `SlowRequestSample.path`; the latency exemplar `path` (kept by `RedisLatencyStore`, copied by `LatencyRollup`); the span's `http.target`, `http.url` and `url.*` attributes; Sentry spans (`before_send_span`, 3.x) and transactions (`before_send_transaction`, 2.x), with the `before_send` policy | `redact_capability_urls=False`; for `init_sentry`, pass the hook in `**options` |
 
-Your own URL secrets go through `redact`, on path and query, **after** this:
+A query parameter of your own that carries a credential: call `register_credential_query_keys("invite_key")` (from `tempest_fastapi_sdk.core`) once, and it reads `[REDACTED]` in all of those places. A secret in the **path** goes through `redact`, **after** this:
 
 ```python
 # src/api/app.py
@@ -1241,7 +1241,7 @@ would start attributing requests to whatever address they picked. See
   first, so you can read them without shell access to the container.
 - A 5xx traceback does not carry the value the database or the validation
   refused: `redact_rejected_values` swaps it for constraint and columns, or for
-  `loc` and `type`, and `on_server_error` still receives the original exception.
+  `loc`, `msg` and `type`, and `on_server_error` still receives the original exception.
 - Every level takes `exc_info` (`bool` or `"auto"`); a structured field that
   collides with a `LogRecord` attribute is refused at the call, with
   `TypeError`.

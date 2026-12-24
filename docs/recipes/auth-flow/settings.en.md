@@ -130,7 +130,7 @@ Lifetime of the **single-use** tokens (activation / reset) — distinct from the
 
 | Env var | Type | Default | What it does |
 |---------|------|---------|--------------|
-| `AUTH_ACTIVATION_URL_TEMPLATE` | `str` | `http://localhost:3000/activate?token={token}` | Activation link that goes in the email (or in the `signup` body, when there is no email); `{token}` is substituted. Points at **whoever will open the link** — frontend, backend or app. Per-mode table right below. |
+| `AUTH_ACTIVATION_URL_TEMPLATE` | `str` | `http://localhost:3000/activate?token={token}` | Activation link that goes in the email (or in the `signup` body, with `AUTH_RETURN_TOKEN_IN_RESPONSE=true`); `{token}` is substituted. Points at **whoever will open the link** — frontend, backend or app. Per-mode table right below. |
 | `AUTH_PASSWORD_RESET_URL_TEMPLATE` | `str` | `http://localhost:3000/reset-password?token={token}` | Same, for reset. |
 | `AUTH_ACTIVATION_TEMPLATE` | `str` | `activation.html` | Jinja2 filename of the activation **email HTML**, resolved against `EmailUtils.template_dir`. |
 | `AUTH_PASSWORD_RESET_TEMPLATE` | `str` | `password_reset.html` | Same, for reset. |

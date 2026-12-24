@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import traceback
 from collections.abc import Callable
+from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI
@@ -30,6 +31,11 @@ from tempest_fastapi_sdk.api import (
     redact_database_errors,
     redact_rejected_values,
 )
+from tempest_fastapi_sdk.api._validation_text import (
+    MAX_DESCRIBED_ERRORS,
+    WITHHELD_VALIDATION_MESSAGE,
+    describe_validation_errors,
+)
 from tempest_fastapi_sdk.tasks import (
     DbDeadLetterSink,
     DeadLetter,
@@ -39,10 +45,12 @@ from tempest_fastapi_sdk.tasks import (
 SECRET: str = "hunter2-" + "horse"
 
 SUMMARY: str = (
-    "pydantic_core._pydantic_core.ValidationError: 2 validation errors for "
-    "SignupSchema: email (value_error), password (string_too_long); "
-    "input withheld from the log"
+    "pydantic_core._pydantic_core.ValidationError: SignupSchema: 2 validation "
+    "errors; email: message withheld: it repeats the input [value_error]; "
+    "password: String should have at most 5 characters [string_too_long]"
 )
+
+TEMPLATE: str = "string_too_short"
 
 
 class SignupSchema(BaseModel):
@@ -192,16 +200,38 @@ class TestRedactRejectedValues:
         assert redacted.__cause__ is None
         assert SECRET not in _formatted(redacted)
 
-    def test_what_was_being_handled_is_kept(self) -> None:
-        def nested() -> None:
-            try:
-                raise KeyError("tenant")
-            except KeyError:
-                raise ResponseValidationError([{"input": SECRET}])  # noqa: B904
+    @pytest.mark.parametrize("redact", [redact_rejected_values, redact_database_errors])
+    def test_a_wrapper_that_quotes_the_text_is_cleaned(
+        self, redact: Callable[[BaseException], BaseException]
+    ) -> None:
+        driver = ValueError(f"DETAIL: Key (cpf)=({SECRET}) already exists.")
+        refused = (
+            _caught(_build)
+            if redact is redact_rejected_values
+            else IntegrityError("INSERT", {}, driver)
+        )
 
-        text = _formatted(redact_rejected_values(_caught(nested)))
-        assert "KeyError: 'tenant'" in text
+        def wrap() -> None:
+            outer = RuntimeError(f"signup failed: {refused}")
+            outer.add_note(f"detail: {refused}")
+            raise outer from refused
+
+        error = _caught(wrap)
+        assert SECRET in str(error)
+        text = _formatted(redact(error))
         assert SECRET not in text
+        assert "RuntimeError: signup failed: " in text
+        assert "detail: " in text
+
+    def test_a_summary_that_fails_does_not_bring_the_text_back(self) -> None:
+        class BrokenError(RequestValidationError):
+            """Its ``errors()`` raises."""
+
+            def errors(self) -> list[object]:
+                raise LookupError(SECRET)
+
+        text = str(redact_rejected_values(BrokenError([{"input": SECRET}])))
+        assert text.endswith("text withheld: its summary raised LookupError")
 
     def test_the_link_above_keeps_its_notes(self) -> None:
         error = _caught(_as_cause)
@@ -216,7 +246,7 @@ class TestRedactRejectedValues:
             WebSocketRequestValidationError,
         ],
     )
-    def test_fastapi_errors_lose_input_ctx_and_msg(
+    def test_fastapi_errors_lose_input_and_ctx(
         self, kind: type[ValidationException]
     ) -> None:
         item = {
@@ -229,20 +259,20 @@ class TestRedactRejectedValues:
         error = kind([item], endpoint_ctx={"path": "POST /signup"})
         assert SECRET in str(error)
         assert str(redact_rejected_values(error)) == (
-            f"fastapi.exceptions.{kind.__name__}: 1 validation error in "
-            "POST /signup: body.items.0.email (value_error); "
-            "input withheld from the log"
+            f"fastapi.exceptions.{kind.__name__}: POST /signup: 1 validation "
+            "error; body.items.0.email: message withheld: it repeats the input "
+            "[value_error]"
         )
 
     def test_an_item_that_is_not_a_mapping_is_not_printed(self) -> None:
         text = str(redact_rejected_values(RequestValidationError([SECRET])))
-        assert text.endswith("1 validation error: unknown; input withheld from the log")
+        assert SECRET not in text
+        assert text.endswith("entry withheld: it is not a mapping [unknown]")
 
-    def test_an_error_of_the_whole_model_has_a_location(self) -> None:
-        error = _caught(lambda: _validate(SECRET))
-        assert "SignupSchema: __root__ (model_type)" in str(
-            redact_rejected_values(error)
-        )
+    def test_an_error_of_the_whole_model_has_no_location(self) -> None:
+        text = str(redact_rejected_values(_caught(lambda: _validate(SECRET))))
+        assert "1 validation error; Input should be a valid dictionary" in text
+        assert text.endswith("[model_type]")
 
     def test_the_database_half_is_still_there(self) -> None:
         driver = ValueError(f"DETAIL: Key (cpf)=({SECRET}) already exists.")
@@ -257,6 +287,70 @@ class TestRedactRejectedValues:
     def test_the_database_redactor_leaves_validation_alone(self) -> None:
         error = _caught(_build)
         assert redact_database_errors(error) is error
+
+
+class TestTheMessageRule:
+    """``msg`` stays unless it quotes a value of the input."""
+
+    @staticmethod
+    def _text(message: str, value: object, kind: str = "value_error") -> str:
+        """Summarize one entry whose message is ``message``.
+
+        Args:
+            message (str): The entry's ``msg``.
+            value (object): The entry's ``input``.
+            kind (str): The entry's ``type``.
+
+        Returns:
+            str: The summary.
+        """
+        return describe_validation_errors(
+            [{"type": kind, "loc": ("cpf",), "msg": message, "input": value}]
+        )
+
+    def test_a_message_that_does_not_quote_is_kept(self) -> None:
+        assert self._text("Value error, pick another", SECRET) == (
+            "1 validation error; cpf: Value error, pick another [value_error]"
+        )
+
+    @pytest.mark.parametrize(
+        ("message", "value"),
+        [
+            (f"{SECRET} is weak", SECRET),
+            (f"{SECRET.upper()} is weak", SECRET),
+            ("invalid CPF 12345678900", "123.456.789-00"),
+            ("invalid CPF 123.456.789-00", b"12345678900"),
+            (f"wrong pair a/{SECRET}", {"login": {"password": [SECRET]}}),
+            ("odd amount 4217", 4217),
+            ("no @@@ allowed", "@@@"),
+            (f"wrong {SECRET}", SimpleNamespace(password=SECRET)),
+        ],
+    )
+    def test_a_message_that_quotes_a_value_is_withheld(
+        self, message: str, value: object
+    ) -> None:
+        assert self._text(message, value) == (
+            f"1 validation error; cpf: {WITHHELD_VALIDATION_MESSAGE} [value_error]"
+        )
+
+    def test_a_custom_type_is_checked_and_a_template_is_not(self) -> None:
+        assert WITHHELD_VALIDATION_MESSAGE in self._text("8 is weak", "8", "weak")
+        text = self._text("String should have at least 8 characters", "8", TEMPLATE)
+        assert "at least 8 characters" in text
+
+    def test_a_piece_of_the_value_is_not_recognized(self) -> None:
+        """The documented limit: only a whole value counts as a quote."""
+        assert "ends in 8900" in self._text("ends in 8900", "12345678900")
+
+    def test_the_list_is_capped_and_stays_on_one_line(self) -> None:
+        total = MAX_DESCRIBED_ERRORS + 5
+        text = describe_validation_errors(
+            {"type": "missing", "loc": (n, "a\nERROR forged"), "msg": "Field required"}
+            for n in range(total)
+        )
+        assert text.startswith(f"{total} validation errors; 0.a ERROR forged: Field")
+        assert text.endswith("; and 5 more")
+        assert "\n" not in text
 
 
 def _validate(value: object) -> None:
@@ -304,7 +398,11 @@ def client() -> TestClient:
     [
         ("/schema", SUMMARY),
         ("/cause", SUMMARY),
-        ("/response", "in GET /response: response.password (string_too_long)"),
+        (
+            "/response",
+            "GET /response: 1 validation error; response.password: String "
+            "should have at most 5 characters [string_too_long]",
+        ),
     ],
 )
 def test_a_server_side_validation_error_is_a_redacted_500(
@@ -332,18 +430,18 @@ class TestOtherReaders:
         error = _as_exception(_caught(_build))
         alert = server_error_alert(Request(scope), error)
         text = alert.model_dump_json()
-        assert "password (string_too_long)" in text
+        assert "[string_too_long]" in text
         assert SECRET not in text
 
     def test_dead_letter_alert(self) -> None:
         error = _caught(_build)
         letter = DeadLetter("import_users", "1", error, retries=0)
         text = dead_letter_alert(letter).model_dump_json()
-        assert "password (string_too_long)" in text
+        assert "[string_too_long]" in text
         assert SECRET not in text
 
     def test_dead_letter_row(self) -> None:
         sink = DbDeadLetterSink(None, make_dead_letter_model())  # type: ignore[arg-type]
         text = sink._error_of(_caught(_build))
-        assert "password (string_too_long)" in text
+        assert "[string_too_long]" in text
         assert SECRET not in text

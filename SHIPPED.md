@@ -6540,10 +6540,15 @@ e `tests/sse/test_broker_revocation.py`.
 
 - `core/url_redaction.py`: `redact_request_url(value, *, replacement=REDACTED)`
   = `redact_capability_url` (token de `/activate|password-reset|email-change|email-verify/{token}`,
-  `signature=`, `*token=`) mais `OAUTH_CALLBACK_QUERY_PATTERN` (valores de
-  `code=` e `state=`, chaves em `OAUTH_CALLBACK_QUERY_KEYS`), reexportados em
-  `tempest_fastapi_sdk.core`. O padrão serve também como `extra_patterns` de
-  um `RedactionPolicy`.
+  `signature=`, `*token=`) mais os valores de `credential_query_keys()`:
+  `CREDENTIAL_QUERY_KEYS` (`code`, `state`, `ticket`, `token`) e os nomes que
+  `register_credential_query_keys` recebeu (#1244). Registram o próprio nome:
+  `make_sse_router` (`ticket_param`), `make_bearer_token_dependency`
+  (`query_param`), `make_websocket_router` e `make_hostbridge_router`
+  (`password`). `CREDENTIAL_QUERY_PATTERN` serve também como `extra_patterns`
+  de um `RedactionPolicy`. `OAUTH_CALLBACK_QUERY_KEYS`/`_PATTERN` são apelidos
+  depreciados na 1.10.0, removidos na 2.0.0. Guard:
+  `tests/test_query_credential_guard.py`.
 - Passam por ela: `AccessLogMiddleware`, os handlers do
   `register_exception_handlers` (e as linhas de falha do `on_server_error` e do
   `envelope_builder`), o exemplar do `LatencyMiddleware`,
@@ -6552,8 +6557,9 @@ e `tests/sse/test_broker_revocation.py`.
   `setup_tracing` têm `redact_capability_urls=True` (keyword-only) para
   desligar.
 - `init_sentry` instala o callback redator também em `before_send_span`
-  (3.x) / `before_send_transaction` (2.x) e o padrão dele inclui
-  `OAUTH_CALLBACK_QUERY_PATTERN`.
+  (3.x) / `before_send_transaction` (2.x) e o padrão dele lê
+  `credential_query_pattern()` a cada evento, então cobre nome registrado
+  depois do `init`.
 - O cookie de state do OAuth guarda um nonce; o `state` da URL é o SHA-256
   dele, então a URL do callback num log não remonta o cookie.
 - Testes: `tests/core/test_url_redaction.py`,
@@ -6692,10 +6698,13 @@ histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
 
 `redact_rejected_values` (`api/redaction.py`) é o `redact_exception` padrão dos
 handlers de 5xx, dos alertas e do `DbDeadLetterSink`: compõe o resumo do banco
-(`describe_database_error`) com o da validação (`loc` e `type` de cada item; sem
-`input`, `ctx` nem `msg`) numa só passada de `_rebuild`, em `__cause__`,
-`__context__` e `ExceptionGroup`. `ValidationError` gerado no servidor responde
-500 com o envelope padrão. A parte que serve a quem loga num `except`
+(`describe_database_error`) com o da validação (`loc`, `msg` e `type` de cada
+item, sem `input` nem `ctx`) numa só passada de `_rebuild`, em `__cause__`,
+`__context__`, `ExceptionGroup` e na exceção de cima que copiou o texto. O `msg`
+que repete um valor da entrada sai; o que mostra só um pedaço dele fica. A regra
+está em `api/_validation_text.py`, portada do `tempest-common`, que passa a ser
+a dona quando o piso alcançar a versão que a traz. `ValidationError` gerado no
+servidor responde 500 com o envelope padrão. A parte de quem loga num `except`
 (`describe_exception`, `safe_exc_info`, `LogUtils` aceitando exceção em
 `exc_info`) é do `tempest-common`. Testes:
 `tests/api/test_validation_redaction.py`. Receita: `docs/recipes/logging.md`.

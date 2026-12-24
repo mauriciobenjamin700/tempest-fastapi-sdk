@@ -60,6 +60,7 @@ auth_service = UserAuthService(
     token_model=UserTokenModel,
     auth_settings=AuthSettings(
         AUTH_ACTIVATION_URL_TEMPLATE="http://localhost:8000/activate/{token}",
+        AUTH_RETURN_TOKEN_IN_RESPONSE=True,
     ),
     jwt_settings=JWTSettings(
         JWT_SECRET=SecretStr("change-me-to-32-or-more-characters"),
@@ -116,12 +117,12 @@ async def home(user: UserModel = current_user) -> dict[str, str]:
     table that already exists. See
     [Migrations »](migrations.md#3-sync-the-schema-in-the-lifespan).
 
-Run it with `uv run uvicorn app:app` and open `http://localhost:8000/`. What happens, measured with `TestClient`:
+Run it with `ENV=development uv run uvicorn app:app` and open `http://localhost:8000/`. `AUTH_RETURN_TOKEN_IN_RESPONSE=True` shows the activation link on the page because this example sends no email; it is for development only. What happens, measured with `TestClient`:
 
 ```text
 GET  /                      → 303 /login?next=/
 GET  /signup                → 200 (the form)
-POST /signup                → 200 "Confira seu e-mail" (with email=None, the link shows on the page)
+POST /signup                → 200 "Confira seu e-mail" (with AUTH_RETURN_TOKEN_IN_RESPONSE, the link shows on the page)
 GET  /activate/{token}      → 303 /   + session cookie
 GET  /                      → 200 {"hello": "ana@example.com"}
 POST /logout                → 303 /login
