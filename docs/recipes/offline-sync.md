@@ -203,11 +203,17 @@ O que acontece em cada caso:
 | `DELETE` repetido | `204`, e nada muda |
 | Dois `PUT` ao mesmo tempo com o mesmo `id` novo | uma linha; vale o último |
 | O mesmo, de contas diferentes | uma linha, da primeira; a segunda recebe `404` |
+| Texto maior que a coluna ou com `NUL`, inteiro fora da faixa | `422`, com o campo e o limite |
 
-Os dois últimos casos são garantidos pelo banco: o push é um
+Os dois casos simultâneos são garantidos pelo banco: o push é um
 `INSERT … ON CONFLICT (id) DO UPDATE … WHERE user_id = :dono`. A segunda escrita
 espera a primeira terminar, no PostgreSQL e no SQLite
 (`tests/sync/test_concurrency.py`).
+
+!!! tip "O que o cliente faz com cada resposta"
+    `5xx` e queda de rede são para tentar de novo. `4xx` não: repetir o mesmo
+    registro dá na mesma resposta. Tire-o da fila de envio e mostre o erro, ou ele
+    trava os que vêm depois.
 
 !!! note "O `PUT` substitui"
     Um campo opcional que o cliente não mandou recebe o default do schema, não o

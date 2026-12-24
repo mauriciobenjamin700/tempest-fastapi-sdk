@@ -203,11 +203,17 @@ What happens in each case:
 | `DELETE` repeated | `204`, and nothing changes |
 | Two `PUT` at the same time with the same new `id` | one row; the last one wins |
 | The same, from different accounts | one row, of the first; the second gets `404` |
+| A text longer than the column or with a `NUL`, an integer out of range | `422`, with the field and the limit |
 
-The last two cases are guaranteed by the database: the push is an
+The two simultaneous cases are guaranteed by the database: the push is an
 `INSERT … ON CONFLICT (id) DO UPDATE … WHERE user_id = :owner`. The second write
 waits for the first to finish, on PostgreSQL and on SQLite
 (`tests/sync/test_concurrency.py`).
+
+!!! tip "What the client does with each answer"
+    `5xx` and a dropped network are for trying again. A `4xx` is not: the same
+    record gets the same answer. Take it out of the sending queue and show the
+    error, or it blocks the ones behind it.
 
 !!! note "The `PUT` replaces"
     An optional field the client did not send gets the schema's default, not the

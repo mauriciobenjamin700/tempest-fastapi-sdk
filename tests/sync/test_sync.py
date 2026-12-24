@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator
 from typing import Any
 from uuid import UUID, uuid4
@@ -115,12 +116,52 @@ class TestPush:
         assert (stored["name"], stored["notes"]) == ("a", "kept")
 
     async def test_another_constraint_is_a_conflict(
-        self, client: httpx.AsyncClient
+        self, client: httpx.AsyncClient, caplog: pytest.LogCaptureFixture
     ) -> None:
-        """Only the ``id`` is resolved by the upsert."""
-        await _push(client, ANA, uuid4(), name="same")
-        response = await _push(client, ANA, uuid4(), name="same")
+        """Only the ``id`` is resolved by the upsert, and no value is logged."""
+        await _push(client, ANA, uuid4(), name="123.456.789-00")
+        with caplog.at_level(logging.DEBUG, logger="tempest_fastapi_sdk"):
+            response = await _push(client, ANA, uuid4(), name="123.456.789-00")
         assert response.status_code == 409
+        assert "123.456.789-00" not in caplog.text + response.text
+
+
+class TestColumnLimits:
+    @pytest.mark.parametrize(
+        ("field", "value", "details"),
+        [
+            ("name", "n" * 41, {"max_length": 40}),
+            ("name", "a\x00b", {}),
+            ("weight", 2**31, {"minimum": -(2**31), "maximum": 2**31 - 1}),
+            ("weight", -(2**31) - 1, {"minimum": -(2**31), "maximum": 2**31 - 1}),
+            ("tags", {"a": ["b\x00"]}, {}),
+        ],
+    )
+    async def test_what_the_column_cannot_hold_is_a_422(
+        self,
+        client: httpx.AsyncClient,
+        field: str,
+        value: Any,
+        details: dict[str, int],
+    ) -> None:
+        """A ``500`` tells the device to try again, for ever."""
+        record_id = uuid4()
+
+        refused = await _push(client, ANA, record_id, **{"name": "Lote", field: value})
+
+        assert refused.status_code == 422
+        body = refused.json()
+        assert (body["code"], body["field"]) == ("VALIDATION_ERROR", field)
+        assert body.get("details", {}) == details
+        assert (await _push(client, ANA, record_id, name="n" * 40)).status_code == 200
+
+    async def test_the_limits_themselves_fit(self, client: httpx.AsyncClient) -> None:
+        """The check refuses nothing the column takes."""
+        for weight in (2**31 - 1, -(2**31), None):
+            pushed = await _push(
+                client, ANA, uuid4(), name=f"n{weight}", weight=weight, tags={"a": [1]}
+            )
+            assert pushed.status_code == 200
 
 
 class TestOwnership:

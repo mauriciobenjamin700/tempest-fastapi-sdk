@@ -8,7 +8,16 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import FastAPI, Header
-from sqlalchemy import BigInteger, ForeignKey, String, UniqueConstraint, Uuid
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+    Uuid,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -46,6 +55,10 @@ class BatchModel(BaseModel, SoftDeleteMixin):
     name: Mapped[str] = mapped_column(String(40), nullable=False)
     notes: Mapped[str] = mapped_column(String(40), nullable=False, default="")
     reviewed_by: Mapped[str] = mapped_column(String(40), nullable=False, default="-")
+    weight: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+    tags: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=True, default=None
+    )
 
 
 class IntNoteModel(BaseModel, SoftDeleteMixin):
@@ -64,6 +77,8 @@ class BatchUpsertSchema(BaseSchema):
     notes: str = ""
     farm_id: UUID | None = None
     reviewed_by: str = "client"
+    weight: int | None = None
+    tags: dict[str, Any] | None = None
 
 
 class BatchResponseSchema(BaseResponseSchema):
@@ -96,7 +111,7 @@ class BatchService(
     """The synced batches."""
 
     response_schema = BatchResponseSchema
-    writable_fields = ("name", "notes", "farm_id")
+    writable_fields = ("name", "notes", "farm_id", "weight", "tags")
     owner_column = "owner_id"
 
     async def _validate(

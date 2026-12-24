@@ -144,7 +144,10 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   changes nothing, which locks the stored row on PostgreSQL and takes
   SQLite's write lock before any read. Last write wins, a tombstone is
   revived, only `writable_fields` are copied, `_after_save` shares the
-  transaction, `_require_owned` checks a reference. `make_sync_router`
+  transaction, `_require_owned` checks a reference. A value its column
+  cannot hold (text length, `NUL`, integer range) is a `422` on every
+  database, so an offline queue does not retry it for ever.
+  `make_sync_router`
   mounts the four routes. Underneath, `bulk_upsert(conflict_where=)`. Not
   built: telling the account's other devices by Web Push (second step in
   the issue). Recipe: `docs/recipes/offline-sync.md`, which lost its

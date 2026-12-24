@@ -19,6 +19,7 @@ from tempest_fastapi_sdk.schemas.pagination import (
     SyncFilterSchema,
     SyncPaginationSchema,
 )
+from tempest_fastapi_sdk.sync.limits import refuse_unstorable
 
 SyncRepositoryT = TypeVar("SyncRepositoryT", bound=BaseRepository[Any, Any, Any])
 """Concrete repository of the synced table."""
@@ -131,15 +132,19 @@ class OwnedSyncService(
                 ``id`` belongs to another account, checked before the
                 payload; its conflict exception when another constraint of
                 the table refuses the row.
+            ValidationException: When a value does not fit its column: a text
+                too long or with a ``NUL``, an integer out of range.
         """
+        payload = data.model_dump()
+        values = {name: payload[name] for name in self.writable_fields}
         async with transaction(self.repository.session):
             await self._lock(user_id, record_id)
+            refuse_unstorable(self.repository.model, values)
             await self._validate(user_id, record_id, data)
-            payload = data.model_dump()
             rows: list[SyncModelT] = await self.repository.bulk_upsert(
                 [
                     {
-                        **{name: payload[name] for name in self.writable_fields},
+                        **values,
                         "id": record_id,
                         self.owner_column: user_id,
                     }
