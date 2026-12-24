@@ -302,3 +302,51 @@ async def seed(session: AsyncSession) -> int:
 ```
 
 When the callable returns an `int`, the CLI prints the count: `Seeded via src.db.seeds:seed (2 rows).`
+
+#### A catalog you can seed again — `seed_missing`
+
+The example above fails on its second run when `name` is unique. And a seed that
+upserts undoes what somebody edited in the panel. For a starting catalog
+(categories, plans, roles), insert only what is missing:
+
+```python
+from sqlalchemy.ext.asyncio import AsyncSession
+from tempest_fastapi_sdk.db import SeedReport, seed_missing
+
+from src.db.models import CategoryModel
+
+
+async def seed(session: AsyncSession) -> SeedReport:
+    """Create the missing categories; the existing ones stay as they are."""
+    return await seed_missing(
+        session,
+        CategoryModel,
+        rows=[{"name": "Books"}, {"name": "Games"}],
+        key="name",
+        case_insensitive=True,
+    )
+```
+
+The CLI prints the returned report. Running it twice:
+
+```text
+CategoryModel: 2 created, 0 already present
+  + Books, Games
+Seeded via src.db.seeds:seed.
+
+CategoryModel: 0 created, 2 already present
+Seeded via src.db.seeds:seed.
+```
+
+- **A row that already exists is not touched**, even when its other columns differ.
+- **`key`** takes one column name or several (`key=("kind", "region")`), and the
+  stored keys are read in a single query over the whole table: use it for a
+  catalog, not for a table with millions of rows.
+- **`case_insensitive=True`** compares text without case. Use it when the table's
+  unique index is on `lower(name)`: compared exactly, `Sertanejo` would try to go
+  in beside `SERTANEJO` and the index would take the whole seed down.
+- **It does not commit**: whoever opened the session decides, and `tempest db seed`
+  commits at the end.
+
+A seed that fills several tables returns a list of reports, and the CLI prints them
+all.

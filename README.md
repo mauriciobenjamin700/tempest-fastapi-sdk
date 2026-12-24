@@ -4292,7 +4292,7 @@ tempest db seed                                  # run src.db.seeds:seed in one 
 tempest db seed --seed src.db.fixtures:demo      # custom seed callable
 ```
 
-`tempest db seed` runs a project seed callable (default `src.db.seeds:seed`, sync or async, taking one `AsyncSession`) inside a managed session — commit on success, rollback on error.
+`tempest db seed` runs a project seed callable (default `src.db.seeds:seed`, sync or async, taking one `AsyncSession`) inside a managed session — commit on success, rollback on error. For a catalog that must survive a second run, the callable returns `await seed_missing(session, CategoryModel, rows=[...], key="name")` (`tempest_fastapi_sdk.db`): it inserts only the rows whose key is missing, never writes to an existing one, and the command prints the `SeedReport`.
 
 `tempest db squash` collapses an ever-growing migration history into one fresh root revision (drops the dev DB, regenerates from the models, re-applies; old revisions backed up under `versions/_squashed_<oldhead>/`). Reconcile production with `tempest db stamp head`.
 

@@ -16,6 +16,7 @@ from typer.testing import CliRunner
 
 from tempest_fastapi_sdk import BaseModel
 from tempest_fastapi_sdk.cli.main import app
+from tempest_fastapi_sdk.db import SeedReport, seed_missing
 
 runner = CliRunner()
 
@@ -40,10 +41,22 @@ def _sync_seed(session: AsyncSession) -> None:
     session.add(_SeedThingModel(name="sync"))
 
 
+async def _report_seed(session: AsyncSession) -> SeedReport:
+    """Additive seed: return the SDK's own report."""
+    return await seed_missing(session, _SeedThingModel, [{"name": "a"}], key="name")
+
+
+async def _reports_seed(session: AsyncSession) -> list[SeedReport]:
+    """One report per table."""
+    return [await _report_seed(session), await _report_seed(session)]
+
+
 # Expose the callables via an importable dotted module.
 _module = types.ModuleType("cli_seed_module")
 _module.seed = _seed  # type: ignore[attr-defined]
 _module.sync_seed = _sync_seed  # type: ignore[attr-defined]
+_module.report_seed = _report_seed  # type: ignore[attr-defined]
+_module.reports_seed = _reports_seed  # type: ignore[attr-defined]
 sys.modules["cli_seed_module"] = _module
 
 
@@ -91,6 +104,27 @@ class TestSeed:
         )
         assert result.exit_code == 0, result.stdout + result.stderr
         assert _count_rows(project_db) == 1
+
+    def test_a_returned_report_is_printed(self, project_db: str) -> None:
+        """The second run says the row was already there."""
+        command = ["db", "seed", "--seed", "cli_seed_module:report_seed"]
+
+        first = runner.invoke(app, command)
+        second = runner.invoke(app, command)
+
+        assert "_SeedThingModel: 1 created, 0 already present" in first.stdout
+        assert "  + a" in first.stdout
+        assert "_SeedThingModel: 0 created, 1 already present" in second.stdout
+        assert _count_rows(project_db) == 1
+
+    def test_every_report_of_a_list_is_printed(self, project_db: str) -> None:
+        """A seed that fills several tables returns one report each."""
+        result = runner.invoke(
+            app, ["db", "seed", "--seed", "cli_seed_module:reports_seed"]
+        )
+
+        assert result.exit_code == 0, result.stdout + result.stderr
+        assert result.stdout.count("_SeedThingModel:") == 2
 
 
 class TestSeedErrors:

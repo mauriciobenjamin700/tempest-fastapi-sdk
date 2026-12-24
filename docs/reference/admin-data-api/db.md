@@ -133,6 +133,8 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
 ::: tempest_fastapi_sdk.db.search.full_text_condition
 ::: tempest_fastapi_sdk.db.search.full_text_rank
 ::: tempest_fastapi_sdk.db.search.supports_full_text
+::: tempest_fastapi_sdk.db.seed.SeedReport
+::: tempest_fastapi_sdk.db.seed.seed_missing
 ::: tempest_fastapi_sdk.db.enums.TempestEnum
 ::: tempest_fastapi_sdk.db.enums.enum_column
 ::: tempest_fastapi_sdk.db.enums.enum_values
