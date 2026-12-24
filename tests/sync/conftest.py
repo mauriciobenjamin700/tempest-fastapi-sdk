@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 import pytest_asyncio
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk import AsyncDatabaseManager
 from tests._postgres import postgres_server
-from tests.sync._app import TABLES
+from tests.sync._app import TABLES, SyncTable
 
 
 @pytest.fixture(scope="session")
@@ -42,11 +42,11 @@ async def db(
     """
 
     def create(connection: Any) -> None:
-        BaseModel.metadata.drop_all(connection, tables=TABLES)
-        BaseModel.metadata.create_all(connection, tables=TABLES)
+        SyncTable.metadata.drop_all(connection, tables=TABLES)
+        SyncTable.metadata.create_all(connection, tables=TABLES)
 
     def drop(connection: Any) -> None:
-        BaseModel.metadata.drop_all(connection, tables=TABLES)
+        SyncTable.metadata.drop_all(connection, tables=TABLES)
 
     url = (
         f"sqlite+aiosqlite:///{tmp_path / 'sync.db'}"

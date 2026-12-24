@@ -13,6 +13,7 @@ from sqlalchemy import (
     BigInteger,
     ForeignKey,
     Integer,
+    MetaData,
     String,
     UniqueConstraint,
     Uuid,
@@ -34,7 +35,20 @@ from tempest_fastapi_sdk.exceptions import ConflictException
 from tempest_fastapi_sdk.sync import OwnedSyncService, make_sync_router
 
 
-class FarmModel(BaseModel, SoftDeleteMixin):
+class SyncTable(BaseModel):
+    """Keeps these tables out of the metadata every test shares.
+
+    A test of ``tempest db`` that runs in the same worker autogenerates a
+    migration from the shared metadata, and the ``JSONB`` variant below
+    renders there as a ``Text()`` nothing imports.
+    """
+
+    __abstract__ = True
+
+    metadata = MetaData(naming_convention=BaseModel.metadata.naming_convention)
+
+
+class FarmModel(SyncTable, SoftDeleteMixin):
     """What a batch may point at."""
 
     __tablename__ = "sync_farms"
@@ -42,7 +56,7 @@ class FarmModel(BaseModel, SoftDeleteMixin):
     owner_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
 
 
-class BatchModel(BaseModel, SoftDeleteMixin):
+class BatchModel(SyncTable, SoftDeleteMixin):
     """A synced record, with an owner column that is not ``user_id``."""
 
     __tablename__ = "sync_batches"
@@ -61,7 +75,7 @@ class BatchModel(BaseModel, SoftDeleteMixin):
     )
 
 
-class IntNoteModel(BaseModel, SoftDeleteMixin):
+class IntNoteModel(SyncTable, SoftDeleteMixin):
     """A synced record of a user keyed by an integer."""
 
     __tablename__ = "sync_int_notes"
