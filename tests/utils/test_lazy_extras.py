@@ -134,6 +134,7 @@ def test_metrics_utils_raises_clear_error_without_extra(hide_module: Any) -> Non
     """MetricsUtils methods raise ImportError with the [metrics] hint."""
     hide_module("psutil")
     _drop_module("tempest_fastapi_sdk")
+    _drop_module("tempest_common")
     pkg = importlib.import_module("tempest_fastapi_sdk.utils")
     with pytest.raises(ImportError, match=r"\[metrics\] extra"):
         pkg.MetricsUtils.cpu(interval=0)

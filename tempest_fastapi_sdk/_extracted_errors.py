@@ -75,6 +75,7 @@ entries also cover the raise sites that name a kind.
 
 EXTRACTED_ERRORS: Mapping[str, Mapping[str, str]] = {
     "tempest_agents": {},
+    "tempest_common.alerts": {},
     "tempest_common.authz": {},
     "tempest_common.eventsourcing": {
         "tempest_common.eventsourcing.errors:WrongExpectedVersionError": (

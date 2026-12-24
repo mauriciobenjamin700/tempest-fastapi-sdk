@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from tempest_common.metrics import system as metrics_module
 
 from tempest_fastapi_sdk.utils import (
     CPUMetrics,
@@ -16,7 +17,6 @@ from tempest_fastapi_sdk.utils import (
     MetricsUtils,
     SystemMetrics,
 )
-from tempest_fastapi_sdk.utils import metrics as metrics_module
 
 
 class TestCPU:

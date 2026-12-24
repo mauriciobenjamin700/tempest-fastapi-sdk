@@ -6950,3 +6950,16 @@ escopo: rastrear as rotas do próprio `make_auth_router` e `exclude=` no
 `tests/auth/test_cookie_logout_all_sessions.py`,
 `tests/auth/test_logout_ends_every_session_store.py`,
 `tests/auth/test_optional_current_user.py`, `tests/auth/test_track_activity.py`.
+
+## Métricas e alertas no `tempest-common`
+
+`metrics` (sinks, janelas de latência, `RedisLatencyStore`, `PrometheusSink`,
+`DependencyMetrics`, `PerformanceMetrics`, sondas), `core.timing`,
+`core.loop_lag`, `utils.metrics`, `core.alerting` e `alerts`
+(`notifier`, `channels`, `protocols`, `schemas`) são reexport do
+`tempest-common`. No SDK ficam o que precisa de FastAPI ou SQLAlchemy: os
+middlewares, as rotas, `db.pool_metrics`, `metrics.rollup` (que usa
+`summarize_steps` e `canonical_labels_hash` de lá), `alerts.builders`,
+`alerts.recipients` e `alerts.dead_letter`. Os registros do `AlertNotifier`, das
+sondas e do `MetricsUtils` saem com logger `tempest_common.*`. Guard:
+`tests/test_common_reexport_guard.py`.
