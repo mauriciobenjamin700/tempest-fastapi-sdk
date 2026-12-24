@@ -4,7 +4,7 @@ Since 1.3.1 (#1099) the AI core lives in ``tempest-agents``, whose raise
 sites build their exception with ``make_error``. Unregistered, that is a
 ``TempestError`` category (``TempestAgentsError`` is the same class since
 ``tempest-agents`` 0.1.1), which FastAPI turns into a ``500``. The SDK
-registers its own classes (``tempest_fastapi_sdk/_agents_errors.py``), so a
+registers its own classes (``tempest_fastapi_sdk/_extracted_errors.py``), so a
 service on 1.3.0 behaviour keeps the same status **without**
 ``register_exception_handlers``, because ``ValidationException`` and
 ``FileTooLargeException`` inherit from ``HTTPException``.
@@ -32,6 +32,7 @@ from tempest_agents.errors import (
 )
 
 from tempest_fastapi_sdk import AppException, register_exception_handlers
+from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
 from tempest_fastapi_sdk.exceptions import (
     ConflictException,
     FileTooLargeException,
@@ -200,9 +201,10 @@ def unregistered() -> Iterator[None]:
     """Remove every SDK registration for one test, then put it back.
 
     Since ``tempest-agents`` 0.1.1 the registry is ``tempest_common.errors``'s,
-    and the SDK registers there twice: the lazy factories by kind and the
-    classes by category (``register_error_class``). Both are emptied, so
-    the core falls back to the framework-free category.
+    and the SDK registers its classes there by category
+    (``register_error_class``). It is emptied, together with the factories by
+    kind a project may have registered, so the core falls back to the
+    framework-free category.
 
     Yields:
         None: Control to the test, with nothing registered.
@@ -226,7 +228,7 @@ def unregistered() -> Iterator[None]:
 def test_without_the_registration_the_route_answers_500() -> None:
     """The proof the registration is what keeps the ``422``.
 
-    With the factories removed, the core raises its own
+    With the registration removed, the core raises its own
     ``InvalidInputError``, which is no ``HTTPException``: the same route
     answers ``500``.
     """
@@ -237,20 +239,16 @@ def test_without_the_registration_the_route_answers_500() -> None:
     assert client.get("/long").status_code == 500
 
 
-def test_the_lazy_factory_alone_keeps_the_422() -> None:
-    """The factories are enough when the class registry is empty.
+@pytest.mark.usefixtures("unregistered")
+def test_the_lazy_registration_alone_keeps_the_422() -> None:
+    """The stand-ins are enough before anything imports the exceptions.
 
     ``import tempest_fastapi_sdk.genai`` cannot import the exceptions (it is
-    framework-free), so before anything imports them only the lazy
-    factories stand between the core and a ``500``.
+    framework-free), so until something imports them only the lazy
+    registration stands between the core and a ``500``.
     """
-    from tempest_common.errors import factories
+    register_extracted_errors("tempest_agents")
 
-    saved_classes = dict(factories._CLASS_FACTORIES)
-    factories._CLASS_FACTORIES.clear()
-    try:
-        error = make_error(ErrorKindEnum.INVALID_INPUT, "boom")
-    finally:
-        factories._CLASS_FACTORIES.update(saved_classes)
+    error = make_error(ErrorKindEnum.INVALID_INPUT, "boom")
 
     assert type(error) is ValidationException

@@ -9,6 +9,7 @@ Importing this package registers the SDK's user models with the
 :mod:`tempest_fastapi_sdk.authz._user_type`), without importing SQLAlchemy.
 """
 
+from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
 from tempest_fastapi_sdk.authz._user_type import register_sdk_user_type
 from tempest_fastapi_sdk.authz.dependencies import (
     make_permission_checker as make_permission_checker,
@@ -41,6 +42,7 @@ from tempest_fastapi_sdk.authz.requires import guard_metadata as guard_metadata
 from tempest_fastapi_sdk.authz.requires import guarded_user_param as guarded_user_param
 from tempest_fastapi_sdk.authz.requires import requires as requires
 
+register_extracted_errors("tempest_common.authz")
 register_sdk_user_type()
 
 __all__: list[str] = [
