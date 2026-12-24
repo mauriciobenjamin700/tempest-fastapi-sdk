@@ -33,6 +33,9 @@ mensagem`, e a mensagem diz o que mudar:
 | `ENUM001` | todo o código | classe pública que herda `BaseStrEnum` (direto ou via outra classe do projeto) e cujo nome não termina em `Enum` — a mensagem diz o nome esperado; renomear não pede migration, porque o `enum_type_name` tira um `Enum` final (#518) |
 | `RTR001` | `routers/` | chamada a uma classe `*Controller` ou `*Service` (nome com inicial maiúscula) em qualquer ponto do módulo — corpo de rota, função auxiliar, nível de módulo. A construção vai para um provider em `api/dependencies/controllers.py` e chega à rota por `Depends` |
 | `RTR002` | `routers/` | rota (`@<router>.get` / `post` / `put` / `patch` / `delete` / `head` / `options` / `trace` / `api_route`) cuja anotação de retorno ou `response_model=` cita um model ORM, em qualquer profundidade (`list[ProductModel]`, `Optional[ProductModel]`, união com `None`) |
+| `MIG001` | `alembic/versions/` | mais de um head — duas branches criaram migração sobre a mesma revisão |
+| `MIG002` | `alembic/versions/` | revisão que o `upgrade` não alcança (pai inexistente, id repetido, círculo) |
+| `MIG003` | `alembic/versions/` | `create_all` / `drop_all` dentro de uma migração. As três em [Migrações Alembic](../database/migrations.md#gate-sem-banco-o-grafo-de-revisoes) |
 
 Os três casos do #520, num projeto gerado pelo `tempest new`, saem assim
 no `tempest check` (trecho da saída real; exit code `1`):

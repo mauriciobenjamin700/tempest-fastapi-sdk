@@ -700,6 +700,9 @@ fails the gate. The suite runs the same checks too, in
 | `ENUM001` | error | a `BaseStrEnum` subclass not named `*Enum` |
 | `RTR001` | error | a `*Controller(...)` / `*Service(...)` built inside `routers/` |
 | `RTR002` | error | a route that returns an ORM model |
+| `MIG001` | error | an Alembic tree with more than one head |
+| `MIG002` | error | a revision `upgrade` cannot reach (missing parent, repeated id, circle) |
+| `MIG003` | error | `create_all` / `drop_all` inside a migration |
 | `LAY001` | warning | a second class or a module-level function in `controllers/`, `repositories/` or `models/` |
 | `LAY002` | warning | a module at the root of a layer, outside a context package |
 | `LAY003` | warning | a layer module named after its layer (`checkout_service.py`) |

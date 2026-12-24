@@ -224,6 +224,74 @@ print("Schema is in sync.")
     `server_default=sa.text("...")` na mão no `op.add_column` (ou
     backfille + `alter_column` para remover o default depois).
 
+## Gate sem banco — o grafo de revisões
+
+O `check()` acima compara schema e models, e para isso precisa de um banco
+migrado. Um defeito mais comum aparece antes: duas branches criam, cada uma, uma
+migração sobre a mesma revisão. O git junta as duas sem conflito, a árvore fica com
+dois heads, e o `upgrade head` só falha no deploy.
+
+O `tempest check` já acusa isso, no passo `lint-layers`. Ele lê os arquivos de
+revisão como texto: não abre conexão, não pede `DATABASE_URL` e não importa o
+projeto. Numa árvore com dois heads e uma baseline escrita com `create_all`:
+
+```bash
+tempest lint-layers --rule MIG001 --rule MIG002 --rule MIG003
+```
+
+```text
+alembic/versions:1: MIG001 2 heads: `b2d5` (20261210_b2d5_add_cart.py), `c3e6` (20261211_c3e6_add_coupon.py). `upgrade head` refuses to choose between them. Join them in a merge revision (`alembic merge -m "merge heads" b2d5 c3e6`), or, if one was not applied anywhere yet, point its `down_revision` at the other.
+alembic/versions/20261201_a1c4_baseline.py:6: MIG003 `create_all` creates the tables of today's models, not the ones of this revision, so on an empty database the revisions after it find a schema they did not expect (duplicate table). Write the operations out (`op.create_table(...)`).
+2 layer finding(s).
+```
+
+| Código | O que acusa |
+| --- | --- |
+| `MIG001` | mais de um head |
+| `MIG002` | revisão que o `upgrade` não alcança: `down_revision` aponta para uma revisão que nenhum arquivo define, dois arquivos têm o mesmo id, ou as revisões formam um círculo |
+| `MIG003` | `create_all` ou `drop_all` dentro de uma migração |
+
+Os três são erro. Se o seu projeto só roda `pytest`, chame a mesma checagem de um
+teste:
+
+```python
+# tests/unit/architecture/test_migrations.py
+from pathlib import Path
+
+from tempest_fastapi_sdk.testing import assert_migration_graph
+
+PROJECT_ROOT: Path = Path(__file__).resolve().parents[3]
+
+
+def test_the_migrations_form_one_history() -> None:
+    """Cenário: os arquivos de revisão do projeto. Esperado: um head só."""
+    assert_migration_graph(PROJECT_ROOT)
+```
+
+!!! warning "Rode também na branch de destino, depois do merge"
+    Cada PR, sozinho, tem um head só e passa. Os dois heads só existem depois que o
+    segundo entra na `main`. A checagem precisa rodar lá também — ou no PR já
+    atualizado com a `main` —, senão quem descobre é o deploy.
+
+Projeto sem `alembic.ini` nem `[tool.alembic]` não tem o que checar: o
+`lint-layers` não diz nada. O `assert_migration_graph` falha nesse caso, porque quem
+o chamou esperava encontrar migrações; passe `allow_missing=True` se a ausência é
+esperada. `versions/` ainda vazio passa nos dois.
+
+Uma baseline com `create_all` que já rodou em produção não se reescreve. Declare a
+exceção, com o motivo, em `tests/architecture_exceptions.py`:
+
+```python
+ARCHITECTURE_EXCEPTIONS: dict[str, str] = {
+    "MIG003 alembic/versions/20261201_a1c4_baseline.py": (
+        "já aplicada em produção; banco novo sai de um dump"
+    ),
+}
+```
+
+A chave do `MIG001` é o diretório (`"MIG001 alembic/versions"`), para o projeto que
+mantém duas árvores de propósito e sobe com `upgrade heads`.
+
 ## Migrar constraints compostas da convenção antiga
 
 Se o seu banco foi criado antes da correção de nomes compostos, cada
@@ -357,6 +425,7 @@ devolve `[]` sobre o banco renomeado, em `tests/db/test_naming_live.py`).
       Nome explícito vence a convenção, e a função passa a ignorá-la.
 
 **Recap:** `init` uma vez, `revision --autogenerate` por mudança, `upgrade`
-no startup, `check` no CI, `safe_upgrade` para proteger dados. Banco criado
+no startup, `check` no CI, `safe_upgrade` para proteger dados. As regras `MIG` do
+`tempest check` (ou `assert_migration_graph`) acusam dois heads sem banco. Banco criado
 antes da correção de nomes compostos: `legacy_constraint_renames` escreve os
 `RENAME`, e você cola numa revisão vazia.

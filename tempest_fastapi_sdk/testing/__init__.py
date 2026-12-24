@@ -67,6 +67,9 @@ from tempest_fastapi_sdk.testing.fakes.zap import (
 from tempest_fastapi_sdk.testing.fakes.zap import (
     sign_zap_webhook as sign_zap_webhook,
 )
+from tempest_fastapi_sdk.testing.migrations import (
+    assert_migration_graph as assert_migration_graph,
+)
 from tempest_fastapi_sdk.testing.privacy import (
     assert_subject_graph_valid as assert_subject_graph_valid,
 )
@@ -94,6 +97,7 @@ __all__: list[str] = [
     "admin_csrf_token",
     "admin_login",
     "admin_login_sync",
+    "assert_migration_graph",
     "assert_schema_metadata",
     "assert_subject_graph_valid",
     "create_test_engine",
