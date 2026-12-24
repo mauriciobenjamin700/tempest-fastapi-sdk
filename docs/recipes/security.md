@@ -737,11 +737,11 @@ A falha continua visível no log em vez de ser engolida.
 O único efeito de uma queda do store no caminho de escrita é que o ban não é
 gravado: o request ofensor é recusado do mesmo jeito.
 
-O mesmo vale quando o IP não resolve — sem peer de transporte (socket Unix) e
-sem `trusted_ip_header` presente, o resolvedor devolve `"unknown"` para todo
-cliente. A sonda é recusada com `403`, mas nenhum ban é gravado nem consultado
-para essa chave: banir `"unknown"` recusaria todo cliente sem IP resolvido por
-`ban_seconds`.
+Também não há ban quando a chave é de todos: o IP que não resolve (`"unknown"`, sem
+peer de transporte e sem `trusted_ip_header`) e, desde a 1.10.0, o IP que não é público
+(`172.18.0.1`), que atrás de um proxy costuma ser o do próprio proxy. A sonda leva `403`, e
+o log aponta a causa. Como conferir o proxy, os dois Nginx em sequência e
+`ban_private_ips=True`: [IP do visitante atrás de proxy](http/client-ip.md).
 
 !!! danger "O IP tem que vir de um header que só o edge escreve"
     Atrás de Nginx, `X-Forwarded-For` é **acrescentado** ao que o cliente

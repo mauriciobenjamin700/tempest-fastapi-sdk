@@ -104,10 +104,19 @@ class TestDeprecatedNames:
     def _uncached(self) -> Iterator[None]:
         """Drop the names a warned access caches in the two modules.
 
+        Before the test too: another test of the same worker may have read
+        the old name already, and then this one gets no warning.
+
         Yields:
             None: Control to the test.
         """
+        self._forget_old_names()
         yield
+        self._forget_old_names()
+
+    @staticmethod
+    def _forget_old_names() -> None:
+        """Remove the cached old names from the two modules."""
         for name in ("tempest_fastapi_sdk.core", CORE_URL_REDACTION):
             for old in ("OAUTH_CALLBACK_QUERY_KEYS", "OAUTH_CALLBACK_QUERY_PATTERN"):
                 vars(importlib.import_module(name)).pop(old, None)

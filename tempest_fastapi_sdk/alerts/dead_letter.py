@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from tempest_fastapi_sdk.alerts.builders import dead_letter_alert
 from tempest_fastapi_sdk.alerts.schemas import AlertSourceEnum
-from tempest_fastapi_sdk.api.redaction import redact_database_errors
+from tempest_fastapi_sdk.api.redaction import redact_rejected_values
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.alerts.notifier import AlertNotifier
@@ -52,7 +52,7 @@ class AlertingDeadLetterSink:
         inner: DeadLetterSink | None = None,
         policy: RedactionPolicy | None = None,
         redact_exception: Callable[[BaseException], BaseException] = (
-            redact_database_errors
+            redact_rejected_values
         ),
         include_message: bool = True,
     ) -> None:
@@ -71,7 +71,8 @@ class AlertingDeadLetterSink:
             policy (RedactionPolicy | None): Scrubs the message; ``None``
                 uses the SDK defaults.
             redact_exception (Callable[[BaseException], BaseException]):
-                Replaces a database error's text before it is read.
+                Replaces the text of a database or validation error
+                before it is read.
 
         Raises:
             ValueError: When ``source`` is not one of the two worker sources.

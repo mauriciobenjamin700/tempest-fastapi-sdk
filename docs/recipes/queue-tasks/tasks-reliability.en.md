@@ -229,7 +229,7 @@ By default, each `DbDeadLetterSink` row keeps:
 
 | Column | Content |
 | --- | --- |
-| `error` | The exception message after `redact_database_errors` (the Postgres `DETAIL`, with the row's values, goes) and the default `RedactionPolicy` (e-mail, `Bearer`, JWT, `token=`/`password=`…). |
+| `error` | The exception message after `redact_rejected_values` (the Postgres `DETAIL`, with the row's values, and the validation's `input_value` go) and the default `RedactionPolicy` (e-mail, `Bearer`, JWT, `token=`/`password=`…). |
 | `traceback` | The frames as `file:line in function`, innermost last — never a source line nor a local variable. Shown in the panel's detail view. |
 | `args` / `kwargs` | The whole call, so **requeue** can run it again. |
 | `requeueable` | `True` when `args`/`kwargs` are the whole call. |
