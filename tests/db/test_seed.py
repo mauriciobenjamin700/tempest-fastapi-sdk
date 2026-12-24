@@ -2,19 +2,31 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import Index, String, UniqueConstraint, func, select, text
+from sqlalchemy import (
+    DateTime,
+    Dialect,
+    Index,
+    String,
+    TypeDecorator,
+    UniqueConstraint,
+    func,
+    select,
+    text,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, validates
 
 from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
 from tempest_fastapi_sdk.core import BaseStrEnum
 from tempest_fastapi_sdk.db import (
     QueryCounter,
     SeedReport,
+    UtcDateTime,
     current_query_stats,
     seed_missing,
     track_queries,
@@ -49,6 +61,47 @@ class _PlanModel(BaseModel):
     kind: Mapped[_KindEnum] = mapped_column(nullable=False)
     region: Mapped[str] = mapped_column(String(10), nullable=False)
     price_cents: Mapped[int] = mapped_column(nullable=False, default=0)
+
+
+class _LowerCase(TypeDecorator[str]):
+    """Column type that rewrites the text on its way to the database."""
+
+    impl = String(50)
+    cache_ok = True
+
+    def process_bind_param(self, value: str | None, dialect: Dialect) -> str | None:
+        """Lower the text.
+
+        Args:
+            value (str | None): The value given.
+            dialect (Dialect): The dialect in use.
+
+        Returns:
+            str | None: The value stored.
+        """
+        return value.lower() if value is not None else None
+
+
+class _CouponModel(BaseModel):
+    """Catalog row whose key changes between the seed and the table."""
+
+    __tablename__ = "seed_coupon"
+
+    code: Mapped[str] = mapped_column(String(50), unique=True)
+    slug: Mapped[str] = mapped_column(_LowerCase(), unique=True)
+
+    @validates("code")
+    def _normalize(self, _key: str, value: str) -> str:
+        return value.strip().upper()
+
+
+class _FeedModel(BaseModel):
+    """Catalog row keyed by an instant, plain and with the SDK's type."""
+
+    __tablename__ = "seed_feed"
+
+    opens_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), unique=True)
+    closes_at: Mapped[datetime] = mapped_column(UtcDateTime(), unique=True)
 
 
 ROWS: list[dict[str, object]] = [{"name": "Sertanejo"}, {"name": "Forró"}]
@@ -177,6 +230,67 @@ class TestKeyComparison:
         )
 
         assert report.skipped == (str(fixed),)
+
+
+class TestKeyTheModelRewrites:
+    """What is compared is what gets stored, not what was given."""
+
+    @pytest.mark.parametrize("key", ["code", "slug"])
+    async def test_the_second_run_skips(self, session: AsyncSession, key: str) -> None:
+        """``@validates`` and a column type both rewrite the key."""
+        rows = [{"code": " welcome ", "slug": "Welcome"}]
+
+        first = await seed_missing(session, _CouponModel, rows, key=key)
+        await session.commit()
+        second = await seed_missing(session, _CouponModel, rows, key=key)
+
+        assert first.created == (rows[0][key],)
+        assert (second.created, second.skipped) == ((), (rows[0][key],))
+
+    async def test_two_spellings_of_the_same_key_in_the_rows(
+        self, session: AsyncSession
+    ) -> None:
+        """The model makes them one, so the second is skipped."""
+        report = await seed_missing(
+            session,
+            _CouponModel,
+            [{"code": "a", "slug": "one"}, {"code": "A ", "slug": "two"}],
+            key="code",
+        )
+
+        assert (report.created, report.skipped) == (("a",), ("A ",))
+
+    @pytest.mark.parametrize("key", ["opens_at", "closes_at"])
+    @pytest.mark.parametrize("offset", [0, -3])
+    async def test_an_aware_datetime(
+        self, session: AsyncSession, key: str, offset: int
+    ) -> None:
+        """SQLite stores no timezone, so the value comes back naive."""
+        moment = datetime(2026, 1, 1, 9, tzinfo=timezone(timedelta(hours=offset)))
+        rows = [{"opens_at": moment, "closes_at": moment}]
+
+        await seed_missing(session, _FeedModel, rows, key=key)
+        await session.commit()
+        report = await seed_missing(session, _FeedModel, rows, key=key)
+
+        assert (report.created, report.skipped) == ((), (str(moment),))
+
+    async def test_another_instant_is_another_row(self, session: AsyncSession) -> None:
+        """Reading the key as stored does not merge two different ones."""
+        first = datetime(2026, 1, 1, tzinfo=UTC)
+        second = datetime(2026, 1, 2, tzinfo=UTC)
+
+        report = await seed_missing(
+            session,
+            _FeedModel,
+            [
+                {"opens_at": first, "closes_at": first},
+                {"opens_at": second, "closes_at": second},
+            ],
+            key="opens_at",
+        )
+
+        assert len(report.created) == 2
 
 
 class TestSessionOwnership:

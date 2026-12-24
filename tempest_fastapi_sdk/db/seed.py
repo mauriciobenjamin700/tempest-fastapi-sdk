@@ -10,11 +10,11 @@ lists. ``tempest db seed`` prints the report the project's callable returns.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
-from sqlalchemy import inspect, select
+from sqlalchemy import CHAR, Dialect, inspect, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute, Mapper
 
@@ -101,6 +101,66 @@ def _comparable(value: object, *, case_insensitive: bool) -> object:
     return value
 
 
+def _as_sent(
+    column: InstrumentedAttribute[Any], dialect: Dialect
+) -> Callable[[object], object]:
+    """Build the conversion a value goes through on its way to the database.
+
+    Comparing both sides after it is what makes a value equal to itself once
+    stored: SQLite keeps no timezone, so an aware ``datetime`` comes back
+    naive, and a ``TypeDecorator`` may rewrite what it is given.
+
+    Args:
+        column (InstrumentedAttribute[Any]): A key column.
+        dialect (Dialect): The dialect the rows are written with.
+
+    Returns:
+        Callable[[object], object]: The column type's own bind conversion,
+        without the spaces PostgreSQL pads a ``CHAR(n)`` with.
+    """
+    convert = column.type.dialect_impl(dialect).bind_processor(dialect)
+    padded = isinstance(column.type, CHAR)
+
+    def sent(value: object) -> object:
+        bound: object = convert(value) if convert is not None else value
+        return bound.rstrip(" ") if padded and isinstance(bound, str) else bound
+
+    return sent
+
+
+def _spellings(
+    values: Iterable[object],
+    conversions: Sequence[Callable[[object], object]],
+    *,
+    case_insensitive: bool,
+) -> set[tuple[str, tuple[object, ...]]]:
+    """Return the two ways a key can match another one.
+
+    Args:
+        values (Iterable[object]): One value per key column.
+        conversions (Sequence[Callable[[object], object]]): :func:`_as_sent`
+            of each key column.
+        case_insensitive (bool): Whether text is compared without case.
+
+    Returns:
+        set[tuple[str, tuple[object, ...]]]: The key as the model holds it and
+        as the database is sent it. Two keys are the same when either agrees:
+        the second covers a value stored in another form, the first a column
+        type that never sends the same thing twice, such as an encrypted one.
+    """
+    given = [*values]
+    sent = [convert(value) for convert, value in zip(conversions, given, strict=True)]
+    return {
+        (
+            form,
+            tuple(
+                _comparable(value, case_insensitive=case_insensitive) for value in key
+            ),
+        )
+        for form, key in (("given", given), ("sent", sent))
+    }
+
+
 async def seed_missing(
     session: AsyncSession,
     model: type[object],
@@ -136,7 +196,9 @@ async def seed_missing(
         session (AsyncSession): The session to read and insert with.
         model (type[object]): The mapped class.
         rows (Iterable[Mapping[str, object]]): Column values per row, passed
-            to ``model(**row)`` for the ones inserted.
+            to ``model(**row)``. Every row is built, and only the missing ones
+            are added to the session: the key is read from the instance, so a
+            ``@validates`` that rewrites it is taken into account.
         key (str | Sequence[str]): The column, or the columns together, that
             tell whether a row is already there. A string aimed at a typed
             column is converted (``"pending"`` to the enum member, text to a
@@ -155,8 +217,12 @@ async def seed_missing(
         IntegrityError: When the database refuses a new row.
     """
     columns = _key_columns(model, key)
+    dialect = session.get_bind(cast("Mapper[object]", inspect(model))).dialect
+    conversions = [_as_sent(column, dialect) for column in columns]
+
     entries = [dict(row) for row in rows]
-    keys: list[tuple[object, ...]] = []
+    instances: list[object] = []
+    keys: list[set[tuple[str, tuple[object, ...]]]] = []
     for position, entry in enumerate(entries):
         missing = [column.key for column in columns if column.key not in entry]
         if missing:
@@ -164,31 +230,33 @@ async def seed_missing(
                 f"seed_missing: row {position} of {model.__name__} has no "
                 f"{', '.join(missing)}",
             )
+        instance = model(**entry)
+        instances.append(instance)
         keys.append(
-            tuple(
-                _comparable(
-                    coerce_to_column(column, entry[column.key]),
-                    case_insensitive=case_insensitive,
-                )
-                for column in columns
+            _spellings(
+                (
+                    coerce_to_column(column, getattr(instance, column.key))
+                    for column in columns
+                ),
+                conversions,
+                case_insensitive=case_insensitive,
             )
         )
 
     stored = await session.execute(select(*columns))
-    present = {
-        tuple(_comparable(value, case_insensitive=case_insensitive) for value in row)
-        for row in stored.all()
-    }
+    present: set[tuple[str, tuple[object, ...]]] = set()
+    for row in stored.all():
+        present |= _spellings(row, conversions, case_insensitive=case_insensitive)
 
     created: list[str] = []
     skipped: list[str] = []
-    for entry, identity in zip(entries, keys, strict=True):
+    for entry, instance, identity in zip(entries, instances, keys, strict=True):
         label = KEY_LABEL_SEPARATOR.join(str(entry[column.key]) for column in columns)
-        if identity in present:
+        if identity & present:
             skipped.append(label)
             continue
-        present.add(identity)
-        session.add(model(**entry))
+        present |= identity
+        session.add(instance)
         created.append(label)
     await session.flush()
     return SeedReport(

@@ -18,13 +18,14 @@ import shutil
 import subprocess
 import time
 from collections.abc import AsyncIterator, Iterator
+from datetime import datetime, timedelta, timezone
 from enum import Enum
 from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import CHAR, DateTime, ForeignKey, String, Table, text
 from sqlalchemy import Enum as SQLEnum
-from sqlalchemy import ForeignKey, String, Table, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -62,6 +63,8 @@ class _LiveShelfModel(BaseModel):
     name: Mapped[str] = mapped_column(String(50), nullable=False)
     state: Mapped[_LiveStateEnum] = mapped_column(nullable=False)
     channel: Mapped[_LiveChannelEnum] = mapped_column(SQLEnum(_LiveChannelEnum))
+    region: Mapped[str] = mapped_column(CHAR(5), default="br")
+    opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class _LiveBookModel(BaseModel):
@@ -333,3 +336,25 @@ async def test_seed_missing_with_a_native_enum_key(live_session: AsyncSession) -
 
     assert report.skipped == ("a / open",)
     assert report.created == ("a / closed",)
+
+
+@pytest.mark.parametrize("key", ["region", "opened_at"])
+async def test_seed_missing_with_a_key_the_server_rewrites(
+    live_session: AsyncSession, key: str
+) -> None:
+    """``CHAR(5)`` comes back padded, and an instant comes back in UTC."""
+    moment = datetime(2026, 1, 1, 9, tzinfo=timezone(timedelta(hours=-3)))
+    shelf: dict[str, object] = {
+        "name": "a",
+        "state": _LiveStateEnum.OPEN,
+        "channel": _LiveChannelEnum.WEB,
+        "region": "br",
+        "opened_at": moment,
+    }
+
+    await seed_missing(live_session, _LiveShelfModel, [shelf], key=key)
+    await live_session.commit()
+    live_session.expunge_all()
+    report = await seed_missing(live_session, _LiveShelfModel, [shelf], key=key)
+
+    assert (report.created, report.skipped) == ((), (str(shelf[key]),))
