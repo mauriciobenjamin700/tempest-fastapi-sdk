@@ -158,6 +158,10 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
 ::: tempest_fastapi_sdk.db.explain.ExplainDetailEnum
 ::: tempest_fastapi_sdk.db.device_token_model.BaseDeviceTokenModel
 ::: tempest_fastapi_sdk.db.device_token_model.make_device_token_model
+::: tempest_fastapi_sdk.db.user_id.user_id_column
+::: tempest_fastapi_sdk.db.user_id.UserId
+::: tempest_fastapi_sdk.db.user_id.UserIdType
+::: tempest_fastapi_sdk.db.user_id.UserIdT
 ::: tempest_fastapi_sdk.db.alembic_hooks.reorder_base_columns_first
 ::: tempest_fastapi_sdk.db.alembic_hooks.backfill_non_nullable_defaults
 ::: tempest_fastapi_sdk.db.alembic_hooks.compose_hooks

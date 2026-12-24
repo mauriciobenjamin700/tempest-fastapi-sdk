@@ -15,7 +15,8 @@ says "notify this user" and the SDK picks the transport per device:
   :class:`tempest_fastapi_sdk.auth.FirebaseAuth` loads;
 * :class:`DeviceService` — register, fan out, and prune the devices the
   provider disowned (HTTP 404/410 on the web, ``UnregisteredError`` on
-  FCM — one rule, two vocabularies);
+  FCM — one rule, two vocabularies), reporting per device the message id,
+  error code and status the provider answered;
 * :func:`make_push_router` — ``POST /register`` / ``POST /unregister``
   plus the VAPID public key.
 
@@ -33,6 +34,7 @@ from tempest_fastapi_sdk.push.dispatcher import (
 )
 from tempest_fastapi_sdk.push.dispatcher import PushDispatcher as PushDispatcher
 from tempest_fastapi_sdk.push.dispatcher import PushError as PushError
+from tempest_fastapi_sdk.push.dispatcher import PushErrorCodeEnum as PushErrorCodeEnum
 from tempest_fastapi_sdk.push.router import make_push_router as make_push_router
 from tempest_fastapi_sdk.push.schemas import (
     DeviceRegistrationSchema as DeviceRegistrationSchema,
@@ -58,6 +60,7 @@ __all__: list[str] = [
     "PushDeviceGoneError",
     "PushDispatcher",
     "PushError",
+    "PushErrorCodeEnum",
     "PushFanoutResult",
     "PushFanoutSummaryDict",
     "PushPayloadSchema",

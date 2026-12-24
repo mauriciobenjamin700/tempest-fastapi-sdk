@@ -227,6 +227,39 @@ vazio.
 - Política para o consumidor: `docs/deprecation.md` (+ `.en.md`); o que a
   1.0.0 removeu, em `docs/migration/1-0.md` (+ `.en.md`).
 
+## Código que sai do SDK continua levantando a exceção do SDK
+
+Pacote extraído (`tempest-common`, `tempest-agents`...) não importa FastAPI,
+então levanta por `tempest_common.errors.make_error` uma classe sem framework.
+Quem tem o SDK instalado continua recebendo a classe antiga, com o mesmo
+status e `code`, porque o SDK registra a sua por cima — **sem importar
+FastAPI** até alguém levantar (#1234, `tempest_fastapi_sdk/_extracted_errors.py`).
+Toda extração faz quatro passos:
+
+1. No pacote de destino, a classe do erro herda de uma categoria de
+   `tempest_common.errors` (`class PlaceGone(NotFoundError)`) e declara
+   `message` e `code` iguais aos da classe do SDK; o código levanta com
+   `raise make_error(PlaceGone, details={...})`, nunca com a classe direta.
+2. No SDK, a exceção antiga passa a herdar também dela
+   (`class PlaceGoneException(NotFoundException, PlaceGone)`) e o construtor
+   aceita `(message, /, *, code, details)`, além da forma que já tinha.
+3. Uma entrada em `EXTRACTED_ERRORS`: o pacote (ou subpacote, quando os erros
+   são só dele) e `"modulo:Erro"` → `"modulo:ExcecaoDoSDK"`.
+4. O módulo que reexporta chama `register_extracted_errors("<pacote>")` no
+   topo, ou o `__init__` do pacote dele chama, quando a árvore inteira é
+   reexport (`genai`, `agents`, `storage`, `authz`). Nunca importe
+   `tempest_fastapi_sdk.exceptions` só para registrar: isso carrega o FastAPI.
+
+Exceção em `tempest_fastapi_sdk/exceptions/` importa a classe do pacote no
+topo, então serve quando ele é dependência base. Se o pacote entra por extra, a
+classe do SDK mora fora de `exceptions/` (como `slides/exceptions.py`), ou a
+instalação base deixa de importar as exceções. Troca de categoria (status ou
+`code` diferente) não cabe aqui: passa por depreciação.
+
+Guard: `tests/test_extracted_errors_guard.py` acha sozinho o reexport de
+qualquer pacote `tempest_*` que levanta e não registra. A captura pela classe
+antiga, com status e `code`, é um teste da PR de cada extração.
+
 ## A raiz do pacote é só o núcleo
 
 Até a 0.389.0 todo símbolo público era re-exportado de `tempest_fastapi_sdk`

@@ -18,12 +18,7 @@ from tempest_common.storage.bucket_router import (
     BucketRoutedS3Client as CommonBucketRoutedS3Client,
 )
 
-from tempest_fastapi_sdk.exceptions._common_errors import (
-    register_common_error_classes,
-)
 from tempest_fastapi_sdk.storage.s3_client import AsyncS3Client
-
-register_common_error_classes()
 
 
 class BucketRoutedS3Client(CommonBucketRoutedS3Client, AsyncS3Client):

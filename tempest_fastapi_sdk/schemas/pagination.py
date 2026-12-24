@@ -8,8 +8,8 @@ monkeypatches a module global patches
 
 The common code raises ``OrderByNotAllowedError``/``InvalidInputError`` through
 ``tempest_common.errors.make_error``. This module registers the SDK
-exceptions on import (``register_common_error_classes``), so importing it
-alone keeps raising the SDK classes it raised before.
+exceptions on import (``register_extracted_errors``), so importing it alone
+raises the SDK classes without loading FastAPI until one is raised.
 """
 
 from tempest_common.schemas.pagination import (
@@ -43,11 +43,9 @@ from tempest_common.schemas.pagination import (
 from tempest_common.schemas.pagination import decode_cursor as decode_cursor
 from tempest_common.schemas.pagination import encode_cursor as encode_cursor
 
-from tempest_fastapi_sdk.exceptions._common_errors import (
-    register_common_error_classes,
-)
+from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
 
-register_common_error_classes()
+register_extracted_errors("tempest_common.schemas")
 
 __all__: list[str] = [
     "DEFAULT_MAX_CURSOR_LIMIT",

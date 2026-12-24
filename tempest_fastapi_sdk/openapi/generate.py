@@ -13,6 +13,7 @@ from tempest_fastapi_sdk.openapi.emit_schemas import emit_schemas
 from tempest_fastapi_sdk.openapi.loader import SpecError, load_spec
 from tempest_fastapi_sdk.openapi.naming import to_pascal, to_snake
 from tempest_fastapi_sdk.openapi.parse import parse_spec
+from tempest_fastapi_sdk.openapi.runtime import ClientRuntimeEnum
 from tempest_fastapi_sdk.openapi.source import check_generated_source, docstring_title
 
 _PACKAGE_DOCSTRING = '''"""{title} integration — generated from its OpenAPI spec.
@@ -138,6 +139,7 @@ def generate_integration(
     schemas_only: bool = False,
     force: bool = False,
     run_format: bool = True,
+    runtime: ClientRuntimeEnum = ClientRuntimeEnum.SDK,
 ) -> GenerationResult:
     """Generate an integration package from an OpenAPI specification.
 
@@ -158,6 +160,9 @@ def generate_integration(
             file is reported as skipped, never silently replaced.
         run_format (bool): Run ``ruff format`` + ``ruff check --fix`` over
             the result.
+        runtime (ClientRuntimeEnum): Package the generated modules import
+            their base classes and HTTP client from. The default is the
+            SDK; ``COMMON`` is for a package that must not depend on it.
 
     Returns:
         GenerationResult: Files written and skipped, counts, and the
@@ -188,18 +193,20 @@ def generate_integration(
     destination = out if out is not None else default_output_dir(target, package_name)
 
     files: dict[str, str] = {
-        "schemas.py": emit_schemas(spec, title=spec.client.title),
+        "schemas.py": emit_schemas(spec, title=spec.client.title, runtime=runtime),
     }
     if schemas_only:
         files["__init__.py"] = _SCHEMAS_ONLY_DOCSTRING.format(
             title=docstring_title(spec.client.title),
-            rerun="\n".join(rerun_hint(source, package_name, schemas_only=True)),
+            rerun="\n".join(
+                rerun_hint(source, package_name, schemas_only=True, runtime=runtime)
+            ),
         )
     else:
-        files["client.py"] = emit_client(spec.client)
+        files["client.py"] = emit_client(spec.client, runtime=runtime)
         files["__init__.py"] = _PACKAGE_DOCSTRING.format(
             title=docstring_title(spec.client.title),
-            rerun="\n".join(rerun_hint(source, package_name)),
+            rerun="\n".join(rerun_hint(source, package_name, runtime=runtime)),
             client_class=spec.client.class_name,
         )
 
