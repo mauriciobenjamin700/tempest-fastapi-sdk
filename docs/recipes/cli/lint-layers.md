@@ -275,9 +275,10 @@ tests/test_orders.py:12: TST005 (warning) patching `src.core.app.config` without
 
 !!! tip "Quando o `get` é seu, ou o `offset` não é página"
     O repository é reconhecido pelo **nome** (`repository`, `order_repository`,
-    `user_repo`). Um `get` do projeto que devolve `None` de propósito, ou um
-    `.offset(...)` que pega a mediana, entra no
-    [arquivo de exceções](#aviso-erro-e-excecao-declarada), com o motivo.
+    `user_repo`). Um `get` do projeto que devolve `None` de propósito, um
+    `.offset(...)` que pega a mediana, ou a página de uma lista ranqueada em
+    memória entra no [arquivo de exceções](#aviso-erro-e-excecao-declarada), com o
+    motivo.
 
 ## O que service e controller recebem (aviso)
 

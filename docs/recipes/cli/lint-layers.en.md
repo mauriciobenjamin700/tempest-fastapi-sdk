@@ -278,7 +278,8 @@ tests/test_orders.py:12: TST005 (warning) patching `src.core.app.config` without
 !!! tip "When the `get` is yours, or the `offset` is not a page"
     The repository is recognized by its **name** (`repository`,
     `order_repository`, `user_repo`). A `get` of the project that returns
-    `None` on purpose, or an `.offset(...)` that picks the median, goes into the
+    `None` on purpose, an `.offset(...)` that picks the median, or the page of a
+    list ranked in memory goes into the
     [exceptions file](#warning-error-and-declared-exception), with its reason.
 
 ## What services and controllers receive (warning)
