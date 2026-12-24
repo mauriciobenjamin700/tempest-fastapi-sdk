@@ -104,8 +104,9 @@ class UserRepository(BaseRepository[UserModel]):
 
 !!! tip "Mensagens de erro por repository"
     Os kwargs `not_found_message`, `create_conflict_message`,
-    `update_conflict_message`, `bulk_create_conflict_message` e
-    `bulk_update_conflict_message` customizam o texto das exceções. Sem
+    `update_conflict_message`, `bulk_create_conflict_message`,
+    `bulk_update_conflict_message` e `delete_conflict_message` customizam o
+    texto das exceções. Sem
     eles, o SDK gera mensagens a partir de `Model.__name__` — o nome da
     classe inteiro, sufixo incluído: `"UserModel not found"`,
     `"Conflict creating UserModel"`.
@@ -151,8 +152,10 @@ class UserRepository(BaseRepository[UserModel]):
 
     A resolução é do mais específico para o mais genérico —
     `create_conflict_exception` se informado, senão `conflict_exception`, senão
-    `ConflictException` — então um kwarg só (`conflict_exception=`) cobre todas
-    as escritas, ou cada escrita usa a sua:
+    `ConflictException` — então um kwarg só (`conflict_exception=`) cobre todo
+    insert e update, ou cada escrita usa a sua. O delete é a exceção: ele só
+    traduz com `delete_conflict_exception` (veja
+    [abaixo](#apagar-um-registro-ainda-referenciado)):
 
     | Kwarg | Cobre |
     | --- | --- |
@@ -160,7 +163,8 @@ class UserRepository(BaseRepository[UserModel]):
     | `update_conflict_exception` | `update`, `update_audited` |
     | `bulk_create_conflict_exception` | `add_all`, `bulk_create_values`, `bulk_upsert` |
     | `bulk_update_conflict_exception` | `update_many`, `bulk_update`, `update_returning` |
-    | `conflict_exception` | fallback de todas as quatro |
+    | `conflict_exception` | fallback das quatro acima |
+    | `delete_conflict_exception` | `delete`, `delete_many`, `delete_batch`, `delete_audited` — sem fallback |
 
     A classe é instanciada como `cls(message=...)`, o mesmo contrato que
     `not_found_exception` já tem — então ela precisa aceitar o keyword
@@ -168,6 +172,57 @@ class UserRepository(BaseRepository[UserModel]):
     atende aos dois. Todos os kwargs são opcionais: omitindo-os, o
     comportamento é o de antes (`ConflictException` genérico). Disponível a
     partir de 0.169.0.
+
+### Apagar um registro ainda referenciado
+
+Use `delete_conflict_exception` quando a tabela é apontada por uma foreign key
+`ON DELETE RESTRICT` (ou `NO ACTION`) e apagar uma linha em uso deve responder
+um 409 com o código do seu domínio, em vez de um `IntegrityError` cru:
+
+```python
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tempest_fastapi_sdk import BaseRepository, ConflictException
+
+from src.db.models import CategoryModel
+
+
+class CategoryInUseException(ConflictException):
+    """Raised when a category still has products."""
+
+    code: str = "CATEGORY_IN_USE"
+
+
+class CategoryRepository(BaseRepository[CategoryModel]):
+    """Data access for categories."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        """Initialize the repository.
+
+        Args:
+            session (AsyncSession): The async database session.
+        """
+        super().__init__(
+            session,
+            model=CategoryModel,
+            delete_conflict_exception=CategoryInUseException,
+        )
+```
+
+O `repository.delete(id)` de uma categoria com produtos agora levanta
+`CategoryInUseException`, e vale o mesmo para `delete_many`, `delete_batch`,
+`delete_audited` e para o `TenantScopedRepository`, que recebe o mesmo kwarg.
+Três detalhes:
+
+- **Só a foreign key vira conflito.** Outra violação (um `NOT NULL` ou `CHECK`
+  disparado por trigger, um insert pendente na sessão com chave inválida)
+  continua `IntegrityError`.
+- **Sem o kwarg, nada muda.** O `IntegrityError` sobe como sempre, mesmo com
+  `conflict_exception=` configurado, que não cobre os deletes.
+- **A transação é desfeita antes de a exceção subir**, e o rollback expira
+  todas as instâncias da sessão. Ler `category.name` depois do 409 falha com
+  `MissingGreenlet`: guarde o que precisar antes do delete, ou use
+  `await session.refresh(category)`.
 
 ## Qual constraint recusou — `parse_integrity_error`
 

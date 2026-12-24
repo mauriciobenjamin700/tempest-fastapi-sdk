@@ -104,8 +104,9 @@ class UserRepository(BaseRepository[UserModel]):
 
 !!! tip "Per-repository error messages"
     The kwargs `not_found_message`, `create_conflict_message`,
-    `update_conflict_message`, `bulk_create_conflict_message` and
-    `bulk_update_conflict_message` customize the exception text. Without
+    `update_conflict_message`, `bulk_create_conflict_message`,
+    `bulk_update_conflict_message` and `delete_conflict_message` customize
+    the exception text. Without
     them, the SDK generates messages from `Model.__name__` — the whole
     class name, suffix included: `"UserModel not found"`,
     `"Conflict creating UserModel"`.
@@ -151,8 +152,10 @@ class UserRepository(BaseRepository[UserModel]):
 
     Resolution runs most-specific-first — `create_conflict_exception` if given,
     else `conflict_exception`, else `ConflictException` — so a single kwarg
-    (`conflict_exception=`) covers every write, or each write can carry its
-    own:
+    (`conflict_exception=`) covers every insert and update, or each write can
+    carry its own. Deletes are the exception: they only translate with
+    `delete_conflict_exception` (see
+    [below](#deleting-a-row-that-is-still-referenced)):
 
     | Kwarg | Covers |
     | --- | --- |
@@ -160,7 +163,8 @@ class UserRepository(BaseRepository[UserModel]):
     | `update_conflict_exception` | `update`, `update_audited` |
     | `bulk_create_conflict_exception` | `add_all`, `bulk_create_values`, `bulk_upsert` |
     | `bulk_update_conflict_exception` | `update_many`, `bulk_update`, `update_returning` |
-    | `conflict_exception` | fallback for all four |
+    | `conflict_exception` | fallback for the four above |
+    | `delete_conflict_exception` | `delete`, `delete_many`, `delete_batch`, `delete_audited` — no fallback |
 
     The class is instantiated as `cls(message=...)`, the same contract
     `not_found_exception` already has, so it must accept a `message` keyword.
@@ -168,6 +172,58 @@ class UserRepository(BaseRepository[UserModel]):
     satisfies both. Every kwarg is optional: omit them and the behavior is
     exactly what it was (the generic `ConflictException`). Available from
     0.169.0.
+
+### Deleting a row that is still referenced
+
+Use `delete_conflict_exception` when an `ON DELETE RESTRICT` (or `NO ACTION`)
+foreign key points at the table and deleting a row in use should answer a 409
+with your domain's code instead of a raw `IntegrityError`:
+
+```python
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tempest_fastapi_sdk import BaseRepository, ConflictException
+
+from src.db.models import CategoryModel
+
+
+class CategoryInUseException(ConflictException):
+    """Raised when a category still has products."""
+
+    code: str = "CATEGORY_IN_USE"
+
+
+class CategoryRepository(BaseRepository[CategoryModel]):
+    """Data access for categories."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        """Initialize the repository.
+
+        Args:
+            session (AsyncSession): The async database session.
+        """
+        super().__init__(
+            session,
+            model=CategoryModel,
+            delete_conflict_exception=CategoryInUseException,
+        )
+```
+
+`repository.delete(id)` on a category with products now raises
+`CategoryInUseException`, and so do `delete_many`, `delete_batch`,
+`delete_audited` and the `TenantScopedRepository`, which takes the same kwarg.
+Three details:
+
+- **Only the foreign key becomes a conflict.** Any other violation (a
+  `NOT NULL` or `CHECK` fired by a trigger, a pending insert with a broken key)
+  is still an `IntegrityError`.
+- **Without the kwarg nothing changes.** The `IntegrityError` goes up as it
+  always did, even with `conflict_exception=` set, which does not cover
+  deletes.
+- **The transaction is rolled back before the exception is raised**, and the
+  rollback expires every instance of the session. Reading `category.name` after
+  the 409 fails with `MissingGreenlet`: keep what you need before the delete, or
+  use `await session.refresh(category)`.
 
 ## Which constraint refused — `parse_integrity_error`
 

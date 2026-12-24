@@ -386,6 +386,10 @@ class _RepositoryWrites(_RepositoryPagination[ModelType, ResponseT, PrimaryKeyT]
             RuntimeError: When no ``audit_model`` was configured.
             ValueError: When an origin value targets a column the audit
                 model does not have.
+            AppException: ``self.delete_conflict_exception``, when one was
+                configured and a foreign key still references the row.
+            IntegrityError: Any other integrity violation, and that one
+                too when no class was configured.
         """
         audit_model = self._require_snapshot_audit_model()
         try:
@@ -404,6 +408,10 @@ class _RepositoryWrites(_RepositoryPagination[ModelType, ResponseT, PrimaryKeyT]
             await self.session.delete(model)
             self.session.add(entry)
             await self._commit()
+        except IntegrityError as exc:
+            await self._rollback_after_failure()
+            self._raise_delete_conflict(exc, "delete_audited")
+            raise
         except Exception:
             await self._rollback_after_failure()
             raise

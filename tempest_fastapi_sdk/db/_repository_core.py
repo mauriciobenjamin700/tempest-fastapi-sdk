@@ -7,6 +7,7 @@ under the repository's file-size ceiling.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
 from datetime import date, datetime
@@ -25,6 +26,7 @@ from sqlalchemy import (
     select,
 )
 from sqlalchemy.engine.interfaces import IsolationLevel
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import (
     ColumnProperty,
@@ -50,6 +52,11 @@ from tempest_fastapi_sdk.db.expressions import (
     WhereClause,
     build_filter_condition,
 )
+from tempest_fastapi_sdk.db.integrity import (
+    IntegrityViolationEnum,
+    describe_database_error,
+    parse_integrity_error,
+)
 from tempest_fastapi_sdk.db.model import BaseModel
 from tempest_fastapi_sdk.db.search import (
     ColumnRef,
@@ -72,6 +79,12 @@ from tempest_fastapi_sdk.exceptions.validation import (
     ValidationException,
 )
 
+logger = logging.getLogger("tempest_fastapi_sdk.db.repository")
+"""The repository's logger, under the public module's name so filters keep matching."""
+
+_ROW_WRITES: tuple[str, ...] = ("INSERT", "UPDATE")
+"""Statements whose foreign-key violation is never a refused ``DELETE``."""
+
 
 class _RepositoryCore(Generic[ModelType, ResponseT, PrimaryKeyT]):
     """State every repository operation reads, and the helpers they share.
@@ -91,12 +104,14 @@ class _RepositoryCore(Generic[ModelType, ResponseT, PrimaryKeyT]):
     update_conflict_exception: type[AppException]
     bulk_create_conflict_exception: type[AppException]
     bulk_update_conflict_exception: type[AppException]
+    delete_conflict_exception: type[AppException] | None
     autocommit: bool
     _not_found_message: str
     _create_conflict_message: str
     _update_conflict_message: str
     _bulk_create_conflict_message: str
     _bulk_update_conflict_message: str
+    _delete_conflict_message: str
     _audit_model: type[BaseAuditLogModel] | None
     _orderable_columns: frozenset[str] | None
     _searchable_columns: frozenset[str] | None
@@ -858,6 +873,44 @@ class _RepositoryCore(Generic[ModelType, ResponseT, PrimaryKeyT]):
             ColumnElement[bool] | None: The predicate, or ``None``.
         """
         return None
+
+    def _raise_delete_conflict(self, error: IntegrityError, operation: str) -> None:
+        """Raise :attr:`delete_conflict_exception` for a row still referenced.
+
+        Called by every delete method after the rollback. Returns without
+        raising — so the caller re-raises the ``IntegrityError`` — when no
+        class was configured, when the violation is not a foreign key, and
+        when the statement the database refused is an ``INSERT`` or an
+        ``UPDATE``: the delete's flush also runs whatever the session had
+        pending (the audit row of :meth:`delete_audited` included), and a
+        broken key there says nothing about the row being deleted. SQLite
+        names neither table nor constraint for a foreign key, so the
+        statement is what tells the two apart on both dialects. A deferred
+        constraint fails at ``COMMIT``, which has no statement, and counts.
+
+        Args:
+            error (IntegrityError): What the database raised.
+            operation (str): Method name, for the log line.
+
+        Raises:
+            AppException: ``self.delete_conflict_exception`` instantiated
+                with ``self._delete_conflict_message``, chained to ``error``.
+        """
+        if self.delete_conflict_exception is None:
+            return
+        if parse_integrity_error(error).kind is not IntegrityViolationEnum.FOREIGN_KEY:
+            return
+        if (error.statement or "").lstrip().upper().startswith(_ROW_WRITES):
+            return
+        logger.warning(
+            "IntegrityError on %s.%s: %s",
+            self.model.__name__,
+            operation,
+            describe_database_error(error),
+        )
+        raise self.delete_conflict_exception(
+            message=self._delete_conflict_message,
+        ) from error
 
     def _raise_not_found(self) -> NoReturn:
         """Raise the configured not-found exception with the resolved message.

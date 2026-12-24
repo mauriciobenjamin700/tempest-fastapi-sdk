@@ -52,6 +52,7 @@ from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import CursorResult, delete, inspect, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstanceState, InstrumentedAttribute
 from sqlalchemy.sql.elements import ColumnElement
@@ -122,6 +123,8 @@ class TenantScopedRepository(
         update_conflict_message: str | None = None,
         bulk_create_conflict_message: str | None = None,
         bulk_update_conflict_message: str | None = None,
+        delete_conflict_exception: type[AppException] | None = None,
+        delete_conflict_message: str | None = None,
     ) -> None:
         """Initialize the tenant-scoped repository.
 
@@ -143,6 +146,10 @@ class TenantScopedRepository(
                 :class:`BaseRepository`.
             bulk_update_conflict_message (str | None): As in
                 :class:`BaseRepository`.
+            delete_conflict_exception (type[AppException] | None): As in
+                :class:`BaseRepository`.
+            delete_conflict_message (str | None): As in
+                :class:`BaseRepository`.
 
         Raises:
             TypeError: When ``model`` is not a mapped SQLAlchemy class,
@@ -159,6 +166,8 @@ class TenantScopedRepository(
             update_conflict_message=update_conflict_message,
             bulk_create_conflict_message=bulk_create_conflict_message,
             bulk_update_conflict_message=bulk_update_conflict_message,
+            delete_conflict_exception=delete_conflict_exception,
+            delete_conflict_message=delete_conflict_message,
         )
         if not isinstance(getattr(model, tenant_field, None), InstrumentedAttribute):
             raise AttributeError(
@@ -682,7 +691,11 @@ class TenantScopedRepository(
 
         Raises:
             AppException: ``self.not_found_exception`` when no row in
-                this tenant has that id.
+                this tenant has that id; ``self.delete_conflict_exception``,
+                when one was configured and a foreign key still references
+                the row.
+            IntegrityError: Any other integrity violation, and that one
+                too when no class was configured.
         """
         try:
             query = delete(self.model).where(
@@ -692,11 +705,15 @@ class TenantScopedRepository(
             result = cast(CursorResult[Any], await self.session.execute(query))
             if result.rowcount == 0:
                 self._raise_not_found()
-            await self.session.commit()
+            await self._commit()
         except AppException:
             raise
+        except IntegrityError as exc:
+            await self._rollback_after_failure()
+            self._raise_delete_conflict(exc, "delete")
+            raise
         except Exception:
-            await self.session.rollback()
+            await self._rollback_after_failure()
             raise
 
     async def delete_batch(self, ids: builtins.list[TenantPrimaryKeyT]) -> int:
@@ -708,6 +725,13 @@ class TenantScopedRepository(
         Returns:
             int: The number of rows deleted (rows from other tenants are
             never touched).
+
+        Raises:
+            AppException: ``self.delete_conflict_exception``, when one was
+                configured and a foreign key still references one of the
+                rows; no row is deleted.
+            IntegrityError: Any other integrity violation, and that one
+                too when no class was configured.
         """
         try:
             query = delete(self.model).where(
@@ -715,10 +739,14 @@ class TenantScopedRepository(
                 self.tenant_column == self.tenant_id,
             )
             result = cast(CursorResult[Any], await self.session.execute(query))
-            await self.session.commit()
+            await self._commit()
             return result.rowcount or 0
+        except IntegrityError as exc:
+            await self._rollback_after_failure()
+            self._raise_delete_conflict(exc, "delete_batch")
+            raise
         except Exception:
-            await self.session.rollback()
+            await self._rollback_after_failure()
             raise
 
 

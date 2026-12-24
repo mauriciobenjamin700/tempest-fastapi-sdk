@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`delete_conflict_exception` no `BaseRepository` e no `TenantScopedRepository`** (#1248). Com a classe configurada, `delete`, `delete_many`, `delete_batch` e `delete_audited` de uma linha ainda referenciada por foreign key (`RESTRICT`/`NO ACTION`) desfazem a transação e levantam o 409 do domínio, encadeado ao `IntegrityError`; `delete_conflict_message` troca o texto (`"Conflict deleting <Model>"`). Só violação de foreign key do próprio delete é traduzida: outra constraint, ou um insert pendente com chave inválida, continua `IntegrityError`. Sem o kwarg nada muda, inclusive com `conflict_exception=` configurado, que não cobre os deletes. O `tempest openapi-errors` passa a contar a classe nas rotas que chamam esses quatro métodos. Testes: `tests/db/test_repository_delete_conflict.py`. Receita: `docs/recipes/database/repository.md`, seção "Apagar um registro ainda referenciado".
+
+### Fixed
+
+- **`delete` e `delete_batch` do `TenantScopedRepository` commitavam dentro de um bloco `transaction()`** (#1248). Os dois chamavam `session.commit()` direto, então o bloco que falhasse depois do delete não desfazia nada: a linha já tinha sido apagada. Agora seguem os outros métodos e deixam o commit e o rollback para o bloco (`tests/db/test_repository_delete_conflict.py`, `TestTenantDeleteJoinsTheTransaction`).
+
 ## [1.9.0] — 2026-12-23
 
 ### Added
