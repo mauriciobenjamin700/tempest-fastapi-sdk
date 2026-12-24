@@ -20,6 +20,9 @@ Layers, all sharing the same schemas:
   :class:`GeocodingBackend` in front of a pluggable
   :class:`GeocodeCacheStore` — :class:`InMemoryGeocodeCacheStore` for
   tests and dev, :class:`RedisGeocodeCacheStore` for a shared Redis.
+* **Retries**: :class:`RetryingGeocoder` wraps any
+  :class:`GeocodingBackend` and asks again after a transport error or a
+  transient status, honouring ``Retry-After``.
 * **Live position**: :class:`LivePositionStore` keeps the latest
   :class:`LivePositionSchema` per channel in Redis (throttle, least
   movement, TTL, :meth:`LivePositionStore.clear`) and delivers accepted
@@ -139,10 +142,14 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.geo.estimate import estimate_travel as estimate_travel
     from tempest_fastapi_sdk.geo.geocoding import (
+        DEFAULT_MAX_RETRY_AFTER_SECONDS as DEFAULT_MAX_RETRY_AFTER_SECONDS,
+    )
+    from tempest_fastapi_sdk.geo.geocoding import (
         DEFAULT_NOMINATIM_BASE_URL as DEFAULT_NOMINATIM_BASE_URL,
     )
     from tempest_fastapi_sdk.geo.geocoding import GeocodingBackend as GeocodingBackend
     from tempest_fastapi_sdk.geo.geocoding import NominatimBackend as NominatimBackend
+    from tempest_fastapi_sdk.geo.geocoding import RetryingGeocoder as RetryingGeocoder
     from tempest_fastapi_sdk.geo.geometry import bounding_box as bounding_box
     from tempest_fastapi_sdk.geo.geometry import destination_point as destination_point
     from tempest_fastapi_sdk.geo.geometry import initial_bearing as initial_bearing
@@ -467,6 +474,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "DEFAULT_LIVE_POSITION_KEY_PREFIX": "tempest_fastapi_sdk.geo.live",
     "DEFAULT_LIVE_POSITION_MIN_DISTANCE_M": "tempest_fastapi_sdk.geo.live",
     "DEFAULT_LIVE_POSITION_TTL_SECONDS": "tempest_fastapi_sdk.geo.live",
+    "DEFAULT_MAX_RETRY_AFTER_SECONDS": "tempest_fastapi_sdk.geo.geocoding",
     "DEFAULT_MODE_DURATION_FACTORS": "tempest_fastapi_sdk.geo.estimate",
     "DEFAULT_MODE_PROFILES": "tempest_fastapi_sdk.geo.routing",
     "DEFAULT_NOMINATIM_BASE_URL": "tempest_fastapi_sdk.geo.geocoding",
@@ -545,6 +553,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "QualityTrackPoint": "tempest_fastapi_sdk.geo.match_quality",
     "RedisGeocodeCacheStore": "tempest_fastapi_sdk.geo.cache",
     "RedisTrafficSnapshotStore": "tempest_fastapi_sdk.geo.traffic",
+    "RetryingGeocoder": "tempest_fastapi_sdk.geo.geocoding",
     "RoadCandidate": "tempest_fastapi_sdk.geo.road_graph",
     "RoadCandidateSchema": "tempest_fastapi_sdk.geo.road_inference",
     "RoadEdge": "tempest_fastapi_sdk.geo.road_graph",
@@ -679,6 +688,7 @@ __all__: list[str] = [
     "DEFAULT_LIVE_POSITION_KEY_PREFIX",
     "DEFAULT_LIVE_POSITION_MIN_DISTANCE_M",
     "DEFAULT_LIVE_POSITION_TTL_SECONDS",
+    "DEFAULT_MAX_RETRY_AFTER_SECONDS",
     "DEFAULT_MODE_DURATION_FACTORS",
     "DEFAULT_MODE_PROFILES",
     "DEFAULT_NOMINATIM_BASE_URL",
@@ -757,6 +767,7 @@ __all__: list[str] = [
     "QualityTrackPoint",
     "RedisGeocodeCacheStore",
     "RedisTrafficSnapshotStore",
+    "RetryingGeocoder",
     "RoadCandidate",
     "RoadCandidateSchema",
     "RoadEdge",

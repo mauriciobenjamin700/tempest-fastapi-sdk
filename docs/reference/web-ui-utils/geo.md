@@ -26,6 +26,7 @@ Geolocalização sem API paga: distância, rotas, geometria e geocoding.
 ::: tempest_fastapi_sdk.geo.routing.DEFAULT_MODE_PROFILES
 ::: tempest_fastapi_sdk.geo.routing.DEFAULT_OSRM_MAX_POINTS
 ::: tempest_fastapi_sdk.geo.geocoding.DEFAULT_NOMINATIM_BASE_URL
+::: tempest_fastapi_sdk.geo.geocoding.DEFAULT_MAX_RETRY_AFTER_SECONDS
 ::: tempest_fastapi_sdk.geo.cache.DEFAULT_GEOCODE_CACHE_PRECISION
 ::: tempest_fastapi_sdk.geo.cache.DEFAULT_GEOCODE_CACHE_TTL_SECONDS
 ::: tempest_fastapi_sdk.geo.cache.DEFAULT_GEOCODE_CACHE_KEY_PREFIX

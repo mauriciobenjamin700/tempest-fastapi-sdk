@@ -1060,42 +1060,42 @@ None
   em `WARNING` (com traceback) e a cadeia segue para o próximo passo; o
   pior desfecho é o centroide do estado.
 - **Retry é do geocoder que você injeta.** A função só vê a falha depois que
-  as suas tentativas acabaram, então embrulhe o `geocode`:
+  as tentativas dele acabaram. Embrulhe o backend com `RetryingGeocoder`:
 
 ```python
 import httpx
-from tempest_fastapi_sdk.utils import RetryPolicy, async_retry
-from tempest_fastapi_sdk.geo import (
-    Coordinate,
-    GeocodeResult,
-    GeocodingBackend,
-    NominatimBackend,
-)
 
+from tempest_fastapi_sdk.geo import NominatimBackend, RetryingGeocoder
+from tempest_fastapi_sdk.utils import RetryPolicy
 
-class RetryingGeocoder:
-    """Geocoder que retenta erro de transporte antes de desistir."""
-
-    def __init__(self, inner: GeocodingBackend) -> None:
-        self._inner = inner
-
-    @async_retry(RetryPolicy(max_attempts=3), (httpx.HTTPError,))
-    async def geocode(self, query: str) -> GeocodeResult | None:
-        """Forward to the wrapped backend, retrying transport errors."""
-        return await self._inner.geocode(query)
-
-    async def reverse(self, coordinate: Coordinate) -> GeocodeResult | None:
-        """Forward reverse geocoding unchanged."""
-        return await self._inner.reverse(coordinate)
-
-
-geocoder = RetryingGeocoder(
+geocoder: RetryingGeocoder = RetryingGeocoder(
     NominatimBackend(
         http_client=httpx.AsyncClient(timeout=10.0),
         user_agent="meu-servico/1.0 (ops@example.com)",
     ),
+    policy=RetryPolicy(max_attempts=3),
 )
 ```
+
+O `RetryingGeocoder` serve para qualquer `GeocodingBackend`, em `geocode` e em
+`reverse`:
+
+| O que aconteceu | O que ele faz |
+| --- | --- |
+| Erro de transporte (conexão recusada, timeout) | tenta de novo |
+| Status `429`, `500`, `502`, `503` ou `504` | tenta de novo, esperando o `Retry-After` quando ele é maior que o backoff |
+| `Retry-After` acima de `max_retry_after_seconds` (60 s por padrão) | para e levanta o erro |
+| Outro `4xx` | levanta o erro na primeira tentativa |
+| `None` (endereço não encontrado) | devolve `None`, sem repetir |
+
+A lista de status vem de `RetryPolicy(retry_statuses=...)`. Acabaram as
+tentativas, sobe o último erro do backend, sem mudança.
+
+!!! warning "Se você copiou a classe que esta página ensinava"
+    Até a 1.9.0, esta receita mandava escrever um `RetryingGeocoder` com
+    `@async_retry(..., (httpx.HTTPError,))`. Com o `NominatimBackend` ele nunca
+    repetia: o backend levanta `RuntimeError` a partir do erro do httpx, e o
+    decorator só olha o tipo da exceção. Troque a classe pelo import acima.
 
 !!! warning "Nominatim público fora do caminho da request"
     A instância pública limita em ~1 req/s e exige `User-Agent` próprio.
