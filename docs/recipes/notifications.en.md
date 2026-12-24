@@ -490,7 +490,8 @@ flight is lost (`drain()` on shutdown covers a normal deploy). When the service
 already has a broker, change only the dispatch. The `notify` calls stay the same.
 
 First, the queue. It needs a **retry**: without one, a database that is down for a
-second costs the notification. The example uses RabbitMQ:
+second costs the notification. The example uses RabbitMQ, in
+`src/queue/topology.py`:
 
 ```python
 from tempest_fastapi_sdk.queue import (
@@ -564,7 +565,10 @@ The API publishes, the worker consumes:
 
 If the inbox write fails, `process` raises, the message waits 30 seconds in the
 retry queue and comes back. After five attempts it goes to the
-[dead letter](queue-tasks/events-reliability.md), from where it can be sent again.
+[dead letter](queue-tasks/events-reliability.md), from where it can be sent again. It
+keeps the whole message, with the text meant for the person. If that is sensitive
+data in your service, pass `store_arguments=False` to `DbDeadLetterSink`: only the
+error stays, and sending again is no longer possible.
 
 !!! warning "Subscribe to `TOPOLOGY`, not to the queue's name"
     With `@broker.on("notifications")` a message that fails is rejected without

@@ -490,7 +490,8 @@ o serviço já tem um broker, troque só o despacho. As chamadas de `notify` nã
 mudam.
 
 Primeiro, a fila. Ela precisa de **nova tentativa**: sem isso, o banco fora do ar
-por um segundo custa a notificação. O exemplo é com RabbitMQ:
+por um segundo custa a notificação. O exemplo é com RabbitMQ, em
+`src/queue/topology.py`:
 
 ```python
 from tempest_fastapi_sdk.queue import (
@@ -564,7 +565,10 @@ A API publica, o worker consome:
 
 Se a gravação na caixa falhar, `process` levanta, a mensagem espera 30 segundos
 na fila de retry e volta. Depois de cinco tentativas ela vai para a
-[dead letter](queue-tasks/events-reliability.md), onde dá para reenviar.
+[dead letter](queue-tasks/events-reliability.md), onde dá para reenviar. Ela
+guarda a mensagem inteira, com o texto que ia para a pessoa. Se isso é dado
+sensível no seu serviço, passe `store_arguments=False` ao `DbDeadLetterSink`: fica
+só o erro, e o reenvio deixa de ser possível.
 
 !!! warning "Assine a `TOPOLOGY`, não o nome da fila"
     Com `@broker.on("notifications")` a mensagem que falha é rejeitada sem voltar
