@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`InvalidStatusTransitionException`** (#1243), em `tempest_fastapi_sdk.exceptions.status`: o `StatusTransitions` do `tempest-common` levanta esta exceção, que responde `409` com `current`, `target` e `allowed` em `details`, com mensagem em PT-BR e EN-US.
 - **`spawn_background` e `run_periodically`**, em `tempest_fastapi_sdk.core`: a primeira dispara uma corrotina, guarda a referência da task e loga a falha com o rótulo; a segunda repete um trabalho enquanto o lifespan está aberto, sem sobrepor rodadas, e para antes do recurso em que foi aberta. Cada processo roda a sua cópia, e nada sobrevive a um restart. Definidas no `tempest-common`. Testes: `tests/core/test_background.py`. Receita: `docs/recipes/background-tasks.md`.
 - **`StatusTransitions`**, em `tempest_fastapi_sdk.core`: tabela das mudanças de status permitidas, tirada de um enum, com `ensure`, `allows`, `allowed_from` e `is_terminal`. A recusa é `InvalidStatusTransitionException` (`409`, `INVALID_STATUS_TRANSITION`, mensagem em PT-BR e EN-US), ou a exceção do projeto em `exception=`. Testes: `tests/core/test_status.py`. Receita: `docs/recipes/status-transitions.md`.
+- **`RetryingGeocoder` e `DEFAULT_MAX_RETRY_AFTER_SECONDS`** (#1208), em `tempest_fastapi_sdk.geo`, reexportados do `tempest-geo`. O `RetryingGeocoder(backend, policy=RetryPolicy(...))` embrulha qualquer `GeocodingBackend` e tenta de novo, em `geocode` e `reverse`, depois de erro de transporte ou de `429`, `500`, `502`, `503` e `504`, respeitando o `Retry-After`. Outro `4xx` sobe na primeira tentativa e "não encontrado" não é repetido. Teste: `tests/geo/test_retrying_geocoder.py`.
 
 ### Changed
 
@@ -67,6 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `MetricsUtils`: de `tempest_fastapi_sdk.utils.metrics` para `tempest_common.metrics.system`.
 
   `tempest.metrics`, `tempest.timing` e `tempest.loop_lag` não mudam. Os nomes novos estão fixados em `tests/test_common_reexport_guard.py`.
+- **`MCPToolset`, `RedisFactStore`, `VoiceMatch`, `pack_embedding` e `unpack_embedding` vêm do `tempest-agents`** (#1243). Os imports do SDK continuam servindo os mesmos nomes, com a mesma assinatura, e o extra `[fastmcp]` passa a instalar `tempest-agents[mcp]`. Duas mensagens mudam: sem o extra, o `ImportError` do `MCPToolset` manda instalar `tempest-agents[mcp]` (o de `mount_mcp`, `add_agent_tools` e `add_fastapi_routes` continua citando `tempest-fastapi-sdk[fastmcp]`), e a falha inesperada de uma ferramenta publicada por `add_agent_tools` sai no logger `tempest_agents.mcp.adapter`, não mais em `tempest_fastapi_sdk.mcp._agent_tool`. Testes: `tests/test_agents_reexport_guard.py`, `tests/mcp/test_client.py`.
 
 ### Fixed
 
@@ -78,6 +80,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`delete` e `delete_batch` do `TenantScopedRepository` commitavam dentro de um bloco `transaction()`** (#1248). Os dois chamavam `session.commit()` direto, então o bloco que falhasse depois do delete não desfazia nada: a linha já tinha sido apagada. Agora seguem os outros métodos e deixam o commit e o rollback para o bloco (`tests/db/test_repository_delete_conflict.py`, `TestTenantDeleteJoinsTheTransaction`).
 - **`parse_integrity_error` devolvia `unknown` para um delete barrado por `ON DELETE RESTRICT` no PostgreSQL 18** (#1248). O servidor passou a responder `23001` com a frase `violates RESTRICT setting of foreign key constraint`; as duas formas agora são `foreign_key`, com constraint, tabela e coluna. Testes: `tests/db/test_integrity.py` e, contra o 16 e o 18, `tests/db/test_integrity_live.py`.
 - **`DatabaseBackup.backup()` interrompido deixava um dump truncado com nome de dump pronto** (#1225). Um destino novo é escrito em `<nome>.partial` e renomeado no fim; destino que já existe continua sendo escrito no lugar. A cópia SQLite que falha no meio também apaga o parcial, como o dump do PostgreSQL já fazia. Testes: `tests/db/test_backup_retention.py`, `TestNameOnlyWhenComplete`.
+- **A receita de geocoding ensinava uma nova tentativa que nunca acontecia** (#1208). A classe escrita à mão repetia só `httpx.HTTPError`, e o `NominatimBackend` levanta `RuntimeError`: a primeira falha ia direto para o centroide do estado. A receita agora importa o `RetryingGeocoder`; quem copiou a classe deve trocá-la pelo import. Teste: `tests/geo/test_retrying_geocoder.py`.
+- **A receita de MCP dizia que, com dois nomes iguais, vence a última ferramenta da lista.** O `Agent` recusa duas ferramentas diferentes com o mesmo nome, com `ValueError`, em qualquer ordem. Teste: `tests/mcp/test_client.py` (`TestToolNameCollision`).
 
 ### Security
 

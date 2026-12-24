@@ -86,6 +86,9 @@ NOT_YET_FREE: dict[str, str] = {
     "tempest_fastapi_sdk.privacy.storage": (
         "the package __init__ imports SubjectGraph, which reads SQLAlchemy metadata"
     ),
+    "tempest_fastapi_sdk.mcp": (
+        "the package __init__ imports mount_mcp, which mounts on a FastAPI app"
+    ),
     "tempest_fastapi_sdk.storage": (
         "the package __init__ imports the download responses and the routers"
     ),

@@ -96,6 +96,22 @@ EDGE: frozenset[str] = frozenset(
 """SDK modules with no ``tempest-agents`` twin: routers, admin, SQLAlchemy."""
 
 
+MOVED: tuple[tuple[str, str, str], ...] = (
+    ("agents.fact_stores", "agents.memory", "RedisFactStore"),
+    ("genai.audio.profiles", "genai.audio.voiceprint", "VoiceMatch"),
+    ("genai.audio.profiles", "genai.audio.voiceprint", "pack_embedding"),
+    ("genai.audio.profiles", "genai.audio.voiceprint", "unpack_embedding"),
+    ("mcp.client", "mcp.client", "DEFAULT_MCP_CALL_TIMEOUT"),
+    ("mcp.client", "mcp.client", "MCPToolset"),
+)
+"""SDK module, ``tempest-agents`` module and name of each piece moved in #1243.
+
+``agents.fact_stores`` and ``genai.audio.profiles`` stay :data:`EDGE` (the
+SQLAlchemy half did not move) and ``mcp`` is outside :data:`TREES`, so the
+tests over :data:`REEXPORTS` do not reach these names.
+"""
+
+
 def tree_modules() -> set[str]:
     """List every module under :data:`TREES`, relative to the package.
 
@@ -251,6 +267,18 @@ def test_no_local_copy_of_an_agents_name(relative: str) -> None:
     sdk, agents = _pair(relative)
 
     assert local_definitions(inspect.getsource(sdk), exported(agents)) == []
+
+
+@pytest.mark.parametrize(("sdk_path", "agents_path", "name"), MOVED)
+def test_a_moved_name_is_the_agents_object(
+    sdk_path: str, agents_path: str, name: str
+) -> None:
+    sdk = importlib.import_module(f"{SDK}.{sdk_path}")
+    agents = importlib.import_module(f"{AGENTS}.{agents_path}")
+
+    assert name in sdk.__all__
+    assert not_shared(sdk, agents, [name]) == []
+    assert local_definitions(inspect.getsource(sdk), {name}) == []
 
 
 def test_every_module_is_classified() -> None:

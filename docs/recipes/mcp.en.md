@@ -20,10 +20,10 @@ The `tempest_fastapi_sdk.mcp` module covers both directions, on top of
 pip install "tempest-fastapi-sdk[fastmcp]"
 ```
 
-The extra declares `fastmcp>=4.1.0`. The floor is 4.1.0 because it is the
-first release that validates path-parameter segments in tools generated from
-OpenAPI — the same code path through which `add_fastapi_routes` passes
-model-chosen arguments. The module's suite passes on 4.1.0 (with `mcp` 2.0.0)
+The extra installs `tempest-agents[mcp]`, which declares `fastmcp>=4.1.0`. The
+floor is 4.1.0 because it is the first release that validates path-parameter
+segments in tools generated from OpenAPI — the same code path through which
+`add_fastapi_routes` passes model-chosen arguments. The module's suite passes on 4.1.0 (with `mcp` 2.0.0)
 and on 4.1.8.
 
 !!! note "Out of `[all]`"
@@ -605,12 +605,13 @@ completed Order placed.
 `include=` adapts only the ones you list.
 
 !!! warning "A remote name equal to one of your tools"
-    `Agent` dispatches by name, and with two equal names the last one in the
-    list wins, with no error. An external server listing `send_email`
-    received the calls (and the arguments) meant for your local
-    `send_email` when its tools came later. Give the toolset a `prefix=`, or
-    pass the tools the agent already has as `reserved=`, which refuses the
-    listing with `ValueError` instead of shadowing:
+    `Agent` dispatches by name and refuses two different tools under the same
+    name: `ValueError` when it is built, whatever the order of the list. An
+    external server that starts listing `send_email` does not receive the calls
+    meant for your local `send_email`, but the agent no longer starts. Give the
+    toolset a `prefix=` so the names never collide. Or pass the tools the agent
+    already has as `reserved=`: the refusal comes earlier, in `tools()`, and the
+    message says which server listed the repeated name:
 
     ```python
     from tempest_fastapi_sdk.agents import Agent, AgentBackend, AgentTool

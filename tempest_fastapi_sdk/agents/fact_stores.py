@@ -17,20 +17,21 @@ Both implement the same four-method
 for another is a constructor change.
 
 The SQLAlchemy pieces import with no extra (the ORM is a base dependency);
-Redis needs ``[cache]``.
+Redis needs ``[cache]``. :class:`RedisFactStore` comes from
+:mod:`tempest_agents.agents.memory` since #1243; this module keeps serving it,
+the very same class.
 """
 
 from __future__ import annotations
 
-import json
 import time
 from typing import TYPE_CHECKING, Any
-from urllib.parse import quote
 
 from sqlalchemy import Float, String, Text, delete, select
 from sqlalchemy.orm import Mapped, mapped_column
 
 from tempest_fastapi_sdk.agents.memory import Fact
+from tempest_fastapi_sdk.agents.memory import RedisFactStore as RedisFactStore
 from tempest_fastapi_sdk.db.model import BaseModel
 
 if TYPE_CHECKING:
@@ -233,149 +234,6 @@ class DbFactStore:
                 .order_by(self.model.key),
             )
             return [row.to_fact() for row in result.scalars().all()]
-
-
-class RedisFactStore:
-    """A :class:`~tempest_fastapi_sdk.agents.FactStore` backed by Redis.
-
-    One hash per subject, so listing a subject's facts is a single
-    ``HGETALL`` and every operation is O(1) — the access pattern facts
-    actually have.
-
-    Example:
-
-        >>> store = RedisFactStore(redis, prefix="agent:facts")
-        >>> agent = Agent(generator, tools=fact_tools(store, subject=user_id))
-
-    Attributes:
-        prefix (str): Key prefix for the hashes.
-    """
-
-    def __init__(self, redis: Any, *, prefix: str = "agent:facts") -> None:
-        """Configure the store.
-
-        Args:
-            redis (Any): A ``redis.asyncio.Redis`` client.
-            prefix (str): Key prefix; the hash for a subject is
-                ``"{prefix}:{subject}"``.
-        """
-        self._redis = redis
-        self.prefix = prefix
-
-    def _key(self, subject: str | None) -> str:
-        """Return the hash key for ``subject``.
-
-        Args:
-            subject (str | None): Whose facts.
-
-        The mapping is one-to-one. ``None`` (the shared namespace) keeps the
-        ``"{prefix}:_"`` bucket it always had, and an ordinary subject keeps
-        ``"{prefix}:{subject}"`` — so data written by earlier versions stays
-        where it was. The two subjects that used to land in that same
-        ``"_"`` bucket — ``""`` and the literal ``"_"`` — are moved to an
-        escaped segment ``"~:s:<percent-encoded>"`` instead, and so is any
-        subject that itself starts with ``~:s:``, which is what keeps the
-        escaped segments from ever equalling an ordinary one.
-
-        Args:
-            subject (str | None): Whose facts.
-
-        Returns:
-            str: The Redis key.
-        """
-        if subject is None:
-            return f"{self.prefix}:_"
-        if subject in ("", "_") or subject.startswith("~:s:"):
-            return f"{self.prefix}:~:s:{quote(subject, safe='')}"
-        return f"{self.prefix}:{subject}"
-
-    @staticmethod
-    def _decode(raw: Any) -> str:
-        """Return ``raw`` as text, whatever the client's decode setting.
-
-        Args:
-            raw (Any): A value from Redis.
-
-        Returns:
-            str: The decoded text.
-        """
-        return raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)
-
-    async def get(self, key: str, *, subject: str | None = None) -> Fact | None:
-        """Return one fact, or ``None``.
-
-        Args:
-            key (str): The fact's key.
-            subject (str | None): Whose fact.
-
-        Returns:
-            Fact | None: The stored fact.
-        """
-        raw = await self._redis.hget(self._key(subject), key)
-        if raw is None:
-            return None
-        payload = json.loads(self._decode(raw))
-        return Fact(
-            key=key,
-            value=payload["value"],
-            subject=subject,
-            updated_at=payload.get("updated_at", 0.0),
-        )
-
-    async def put(self, key: str, value: str, *, subject: str | None = None) -> Fact:
-        """Write one fact, replacing any previous value.
-
-        Args:
-            key (str): The fact's key.
-            value (str): What to believe.
-            subject (str | None): Whose fact.
-
-        Returns:
-            Fact: The stored fact.
-        """
-        now = time.time()
-        await self._redis.hset(
-            self._key(subject),
-            key,
-            json.dumps({"value": value, "updated_at": now}),
-        )
-        return Fact(key=key, value=value, subject=subject, updated_at=now)
-
-    async def forget(self, key: str, *, subject: str | None = None) -> bool:
-        """Delete one fact.
-
-        Args:
-            key (str): The fact's key.
-            subject (str | None): Whose fact.
-
-        Returns:
-            bool: Whether the field existed.
-        """
-        removed = await self._redis.hdel(self._key(subject), key)
-        return bool(removed)
-
-    async def all(self, *, subject: str | None = None) -> list[Fact]:
-        """Return every fact for ``subject``, sorted by key.
-
-        Args:
-            subject (str | None): Whose facts.
-
-        Returns:
-            list[Fact]: The facts; empty when there are none.
-        """
-        raw = await self._redis.hgetall(self._key(subject))
-        facts: list[Fact] = []
-        for field, blob in (raw or {}).items():
-            payload = json.loads(self._decode(blob))
-            facts.append(
-                Fact(
-                    key=self._decode(field),
-                    value=payload["value"],
-                    subject=subject,
-                    updated_at=payload.get("updated_at", 0.0),
-                ),
-            )
-        return sorted(facts, key=lambda fact: fact.key)
 
 
 __all__: list[str] = [

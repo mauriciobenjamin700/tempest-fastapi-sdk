@@ -1298,7 +1298,8 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   JSON as `content` measured 12/34 on `qwen2.5-coder:14b`, the model repeated
   the call). Measured 2026-11-27, 34 tasks, t0: `qwen2.5-coder:14b` 7/34 ->
   29/34; `gpt-oss:20b` 32/34 -> 32/34. Recipe: `docs/recipes/agents.md`.
-- **MCP, both directions (v0.355.0, extra `[fastmcp]` = `fastmcp>=4.1.0`,
+- **MCP, both directions (v0.355.0, extra `[fastmcp]` = `tempest-agents[mcp]`
+  since #1243, which declares `fastmcp>=4.1.0`,
   out of `[all]`)** — `tempest_fastapi_sdk.mcp`, submodule import, imports
   without the extra. **Serve:** the consumer builds the `FastMCP` and
   decorates it (FastMCP derives tool/resource/prompt schemas from type
@@ -6998,7 +6999,6 @@ Ficam no SDK: o router de share, os apelidos depreciados
 `utils/regex.py` ganha CNPJ alfanumérico, placa, máscara e `validate_pix_key`.
 Guards: `tests/test_common_reexport_guard.py` (mesmo objeto, sem cópia) e
 `tests/test_common_error_registry_guard.py` (status e código).
-=======
 
 ## Métricas e alertas no `tempest-common`
 
@@ -7022,4 +7022,21 @@ padrão é `InvalidStatusTransitionException` (`409`), registrada em
 `EXTRACTED_ERRORS`. Testes: `tests/core/test_background.py` e
 `tests/core/test_status.py`. Receitas: `docs/recipes/background-tasks.md` e
 `docs/recipes/status-transitions.md`.
->>>>>>> ref/shim-metrics-alerts
+=======
+
+## Cliente MCP, `RedisFactStore`, impressão vocal e `RetryingGeocoder` (#1243, #1208)
+
+O `tempest-agents` passou a trazer o cliente MCP (`tempest_agents.mcp`, extra
+`[mcp]`), o `RedisFactStore` (`tempest_agents.agents.memory`) e `VoiceMatch`,
+`pack_embedding` e `unpack_embedding` (`tempest_agents.genai.audio.voiceprint`).
+No SDK, `mcp/client.py` virou reexport; `agents/fact_stores.py` e
+`genai/audio/profiles.py` reexportam esses nomes e mantêm a parte SQLAlchemy
+(`BaseFactModel`, `make_fact_model`, `DbFactStore`, `VoiceProfileService`). O
+módulo privado `mcp/_agent_tool.py` saiu: o `add_agent_tools` usa o
+`AgentToolAdapter` do `tempest_agents.mcp`. Servir MCP (`mcp/server.py`) continua
+no SDK, porque monta em FastAPI. `geo` reexporta `RetryingGeocoder` e
+`DEFAULT_MAX_RETRY_AFTER_SECONDS` do `tempest-geo`. Guards:
+`tests/test_agents_reexport_guard.py` (`MOVED`) e
+`tests/test_geo_reexport_guard.py`. Testes: `tests/mcp/test_client.py`,
+`tests/geo/test_retrying_geocoder.py`.
+>>>>>>> ref/shim-agents-geo

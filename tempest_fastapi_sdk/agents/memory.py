@@ -50,6 +50,9 @@ from tempest_agents.agents.memory import (
     InMemoryFactStore as InMemoryFactStore,
 )
 from tempest_agents.agents.memory import (
+    RedisFactStore as RedisFactStore,
+)
+from tempest_agents.agents.memory import (
     SupportsMemorySearch as SupportsMemorySearch,
 )
 from tempest_agents.agents.memory import (
@@ -72,6 +75,7 @@ __all__: list[str] = [
     "Fact",
     "FactStore",
     "InMemoryFactStore",
+    "RedisFactStore",
     "SupportsMemorySearch",
     "fact_tools",
     "facts_prompt",

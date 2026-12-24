@@ -34,7 +34,16 @@ from tempest_agents.genai.audio.voiceprint import (
     VoiceEmbedder as VoiceEmbedder,
 )
 from tempest_agents.genai.audio.voiceprint import (
+    VoiceMatch as VoiceMatch,
+)
+from tempest_agents.genai.audio.voiceprint import (
     cosine_similarity as cosine_similarity,
+)
+from tempest_agents.genai.audio.voiceprint import (
+    pack_embedding as pack_embedding,
+)
+from tempest_agents.genai.audio.voiceprint import (
+    unpack_embedding as unpack_embedding,
 )
 
 __all__: list[str] = [
@@ -42,5 +51,8 @@ __all__: list[str] = [
     "EMBEDDING_DIMENSIONS",
     "MIN_ENROLLMENT_SECONDS",
     "VoiceEmbedder",
+    "VoiceMatch",
     "cosine_similarity",
+    "pack_embedding",
+    "unpack_embedding",
 ]

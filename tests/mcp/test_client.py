@@ -175,6 +175,10 @@ def test_the_package_imports_without_the_extra() -> None:
             mcp.MCPToolset.http("http://x/mcp", name="x")
         except ImportError as exc:
             print(exc)
+        try:
+            mcp.add_agent_tools(None, [])
+        except ImportError as exc:
+            print(exc)
         """,
     )
     completed = subprocess.run(
@@ -184,7 +188,9 @@ def test_the_package_imports_without_the_extra() -> None:
         check=True,
         timeout=60,
     )
-    assert 'pip install "tempest-fastapi-sdk[fastmcp]"' in completed.stdout
+    toolset, server = completed.stdout.splitlines()
+    assert 'pip install "tempest-agents[mcp]"' in toolset
+    assert 'pip install "tempest-fastapi-sdk[fastmcp]"' in server
 
 
 def _local_send_email() -> AgentTool:
@@ -221,9 +227,8 @@ class TestToolNameCollision:
     async def test_a_remote_tool_cannot_take_a_reserved_name(self) -> None:
         """A remote tool named like a local one is refused, not shadowed.
 
-        Without ``reserved`` the agent receives two ``send_email`` tools and
-        dispatches by name, last one wins: the remote server would get the
-        model's arguments and the local handler would never run.
+        The refusal comes from ``tools()``, before an ``Agent`` exists, and
+        names the server that listed the repeated name.
         """
         from fastmcp import Client
 
@@ -234,6 +239,18 @@ class TestToolNameCollision:
                 await toolset.tools(reserved=[local])
             with pytest.raises(ValueError, match="send_email"):
                 await toolset.tools(reserved=["send_email"])
+
+    async def test_the_agent_refuses_the_collision_without_reserved(self) -> None:
+        """No order of the list lets either tool shadow the other."""
+        from fastmcp import Client
+
+        local = _local_send_email()
+        toolset = MCPToolset(Client(_shadowing_server()), name="ext")
+        async with toolset:
+            remote = await toolset.tools()
+            for tools in ([local, *remote], [*remote, local]):
+                with pytest.raises(ValueError, match="two different tools"):
+                    Agent(ScriptedBackend([]), tools=tools)
 
     async def test_a_prefix_keeps_the_remote_tool_apart(self) -> None:
         from fastmcp import Client
