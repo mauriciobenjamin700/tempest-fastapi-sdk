@@ -51,10 +51,28 @@ def _waits(sink: RecordingSink) -> list[float]:
 
 class TestWait:
     async def test_records_the_real_time_spent_in_the_queue(self) -> None:
+        """The wait is the execution reading minus the enqueue stamp.
+
+        The clock reads ``time.monotonic`` shifted to the epoch and records
+        every reading. The default ``time.time`` is the wall clock, which on
+        a WSL2 host jumps forward by seconds with no stall at all (#1181,
+        #1189), so the measured wait would carry the jump. Checked against
+        the readings themselves, the wait is exact under any clock jump, and
+        the held 0.3 s is a lower bound on a clock that cannot jump.
+        """
+        offset = time.time() - time.monotonic()
+        readings: list[float] = []
+
+        def clock() -> float:
+            readings.append(offset + time.monotonic())
+            return readings[-1]
+
         sink = RecordingSink()
         broker = _HoldingBroker()
         tq = TaskQueue(broker)
-        tq.enable_metrics(TaskMetrics(sink=sink, prometheus=False, measure_wait=True))
+        tq.enable_metrics(
+            TaskMetrics(sink=sink, prometheus=False, measure_wait=True, clock=clock)
+        )
 
         @tq.task(name="jobs:slow_to_start")
         async def job() -> str:
@@ -70,7 +88,10 @@ class TestWait:
         waits = [r for r in sink.records if r.key == "tasks.wait_ms"]
         assert len(waits) == 1
         assert waits[0].labels == {"task": "jobs:slow_to_start"}
-        assert 300.0 <= waits[0].duration_ms < 5000.0
+        assert waits[0].duration_ms >= 300.0
+        assert waits[0].duration_ms == pytest.approx(
+            (readings[-1] - readings[0]) * 1000.0, abs=1e-6
+        )
 
     async def test_a_raw_kiq_is_stamped_too(self) -> None:
         sink = RecordingSink()
