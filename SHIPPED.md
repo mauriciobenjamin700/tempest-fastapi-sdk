@@ -6540,10 +6540,15 @@ e `tests/sse/test_broker_revocation.py`.
 
 - `core/url_redaction.py`: `redact_request_url(value, *, replacement=REDACTED)`
   = `redact_capability_url` (token de `/activate|password-reset|email-change|email-verify/{token}`,
-  `signature=`, `*token=`) mais `OAUTH_CALLBACK_QUERY_PATTERN` (valores de
-  `code=` e `state=`, chaves em `OAUTH_CALLBACK_QUERY_KEYS`), reexportados em
-  `tempest_fastapi_sdk.core`. O padrão serve também como `extra_patterns` de
-  um `RedactionPolicy`.
+  `signature=`, `*token=`) mais os valores de `credential_query_keys()`:
+  `CREDENTIAL_QUERY_KEYS` (`code`, `state`, `ticket`, `token`) e os nomes que
+  `register_credential_query_keys` recebeu (#1244). Registram o próprio nome:
+  `make_sse_router` (`ticket_param`), `make_bearer_token_dependency`
+  (`query_param`), `make_websocket_router` e `make_hostbridge_router`
+  (`password`). `CREDENTIAL_QUERY_PATTERN` serve também como `extra_patterns`
+  de um `RedactionPolicy`. `OAUTH_CALLBACK_QUERY_KEYS`/`_PATTERN` são apelidos
+  depreciados na 1.10.0, removidos na 2.0.0. Guard:
+  `tests/test_query_credential_guard.py`.
 - Passam por ela: `AccessLogMiddleware`, os handlers do
   `register_exception_handlers` (e as linhas de falha do `on_server_error` e do
   `envelope_builder`), o exemplar do `LatencyMiddleware`,
@@ -6552,8 +6557,9 @@ e `tests/sse/test_broker_revocation.py`.
   `setup_tracing` têm `redact_capability_urls=True` (keyword-only) para
   desligar.
 - `init_sentry` instala o callback redator também em `before_send_span`
-  (3.x) / `before_send_transaction` (2.x) e o padrão dele inclui
-  `OAUTH_CALLBACK_QUERY_PATTERN`.
+  (3.x) / `before_send_transaction` (2.x) e o padrão dele lê
+  `credential_query_pattern()` a cada evento, então cobre nome registrado
+  depois do `init`.
 - O cookie de state do OAuth guarda um nonce; o `state` da URL é o SHA-256
   dele, então a URL do callback num log não remonta o cookie.
 - Testes: `tests/core/test_url_redaction.py`,

@@ -28,6 +28,7 @@ from tempest_fastapi_sdk.core import (
     SENTRY_COMPONENT_TAG,
     RedactionPolicy,
     init_sentry,
+    register_credential_query_keys,
 )
 from tempest_fastapi_sdk.settings import BaseAppSettings, SentrySettings
 
@@ -99,6 +100,26 @@ class TestOptions:
         before_send = recorded_init[0]["before_send"]
         event: dict[str, object] = {"query": "code=LIVECODE&state=LIVESTATE"}
         assert before_send(event, {}) == {"query": "code=[Filtered]&state=[Filtered]"}
+
+    def test_name_registered_after_init_is_hidden(
+        self,
+        recorded_init: list[dict[str, Any]],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """``init_sentry`` runs before the routers register their names."""
+        monkeypatch.setattr(
+            "tempest_fastapi_sdk.core.url_redaction._registered_keys", set()
+        )
+        init_sentry(_Settings(_env_file=None, SENTRY_DSN=DSN), component="api")
+        before_send = recorded_init[0]["before_send"]
+        query = "ticket=LIVETICKET&bilhete=LIVEBILHETE"
+        assert before_send({"query": query}, {}) == {
+            "query": "ticket=[Filtered]&bilhete=LIVEBILHETE"
+        }
+        register_credential_query_keys("bilhete")
+        assert before_send({"query": query}, {}) == {
+            "query": "ticket=[Filtered]&bilhete=[Filtered]"
+        }
 
     def test_policy_reaches_the_tracing_hook(
         self, recorded_init: list[dict[str, Any]]

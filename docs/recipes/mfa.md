@@ -873,7 +873,7 @@ corpo do cadastro, não ser escrito pelo hook.
     para ela.
 
 !!! warning "No modo dev, o corpo diferencia"
-    Com `AUTH_RETURN_TOKEN_IN_RESPONSE=true` (ou sem `EmailUtils`) o
+    Com `AUTH_RETURN_TOKEN_IN_RESPONSE=true` o
     cadastro comum devolve o `activation_url` no corpo, e o recusado devolve
     `null` — o mesmo que o `POST /auth/activation/request` já faz nesse
     modo. A resposta idêntica vale quando o link vai por e-mail.

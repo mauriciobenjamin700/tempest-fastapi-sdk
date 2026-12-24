@@ -66,6 +66,7 @@ async def _reset_app(**options: object) -> AsyncIterator[tuple[FastAPI, str]]:
         auth_settings=AuthSettings(
             AUTH_AUTO_ACTIVATE=True,
             AUTH_BACKEND_LINKS=True,
+            AUTH_RETURN_TOKEN_IN_RESPONSE=True,
             AUTH_DEFAULT_LOCALE="en-US",
         ),
         jwt_settings=JWTSettings(JWT_SECRET="x" * 32),

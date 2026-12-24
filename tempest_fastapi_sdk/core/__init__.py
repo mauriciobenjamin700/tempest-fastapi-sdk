@@ -1,5 +1,7 @@
 """Core cross-cutting primitives: logging, context, configuration."""
 
+from typing import TYPE_CHECKING
+
 from tempest_fastapi_sdk.core.alerting import (
     DEFAULT_ALERT_MAX_PER_WINDOW as DEFAULT_ALERT_MAX_PER_WINDOW,
 )
@@ -30,6 +32,7 @@ from tempest_fastapi_sdk.core.context import (
 from tempest_fastapi_sdk.core.deprecation import (
     TempestDeprecationWarning as TempestDeprecationWarning,
 )
+from tempest_fastapi_sdk.core.deprecation import deprecated_module_getattr
 from tempest_fastapi_sdk.core.docs_locale import (
     DEFAULT_DOCS_LOCALE as DEFAULT_DOCS_LOCALE,
 )
@@ -194,20 +197,41 @@ from tempest_fastapi_sdk.core.typed import (
     typed as typed,
 )
 from tempest_fastapi_sdk.core.url_redaction import (
-    OAUTH_CALLBACK_QUERY_KEYS as OAUTH_CALLBACK_QUERY_KEYS,
+    CREDENTIAL_QUERY_KEYS as CREDENTIAL_QUERY_KEYS,
 )
 from tempest_fastapi_sdk.core.url_redaction import (
-    OAUTH_CALLBACK_QUERY_PATTERN as OAUTH_CALLBACK_QUERY_PATTERN,
+    CREDENTIAL_QUERY_PATTERN as CREDENTIAL_QUERY_PATTERN,
+)
+from tempest_fastapi_sdk.core.url_redaction import (
+    credential_query_keys as credential_query_keys,
+)
+from tempest_fastapi_sdk.core.url_redaction import (
+    credential_query_pattern as credential_query_pattern,
 )
 from tempest_fastapi_sdk.core.url_redaction import (
     redact_request_url as redact_request_url,
 )
+from tempest_fastapi_sdk.core.url_redaction import (
+    register_credential_query_keys as register_credential_query_keys,
+)
+
+if TYPE_CHECKING:
+    from tempest_fastapi_sdk.core.url_redaction import (
+        OAUTH_CALLBACK_QUERY_KEYS as OAUTH_CALLBACK_QUERY_KEYS,
+    )
+    from tempest_fastapi_sdk.core.url_redaction import (
+        OAUTH_CALLBACK_QUERY_PATTERN as OAUTH_CALLBACK_QUERY_PATTERN,
+    )
+else:
+    __getattr__ = deprecated_module_getattr(__name__, globals())
 
 __all__: list[str] = [
     "BEARER_PATTERN",
     "CAPABILITY_PATH_PATTERN",
     "CAPABILITY_PATH_SEGMENTS",
     "CAPABILITY_QUERY_PATTERN",
+    "CREDENTIAL_QUERY_KEYS",
+    "CREDENTIAL_QUERY_PATTERN",
     "DEFAULT_ALERT_MAX_PER_WINDOW",
     "DEFAULT_ALERT_SUBJECT_PREFIX",
     "DEFAULT_ALERT_WINDOW_SECONDS",
@@ -223,8 +247,6 @@ __all__: list[str] = [
     "HTTP_500_MARKER",
     "JWT_PATTERN",
     "LOG_ROTATE_WHEN_CHOICES",
-    "OAUTH_CALLBACK_QUERY_KEYS",
-    "OAUTH_CALLBACK_QUERY_PATTERN",
     "REDACTED",
     "SECRET_KEY_PATTERN",
     "SENTRY_COMPONENT_TAG",
@@ -252,6 +274,8 @@ __all__: list[str] = [
     "clear_request_id",
     "configure_logging",
     "configure_root_once",
+    "credential_query_keys",
+    "credential_query_pattern",
     "get_layer_timings",
     "get_request_id",
     "init_sentry",
@@ -263,6 +287,7 @@ __all__: list[str] = [
     "record_layer_timing",
     "redact_capability_url",
     "redact_request_url",
+    "register_credential_query_keys",
     "reinitialize_logging",
     "request_id_ctx",
     "require_annotations",

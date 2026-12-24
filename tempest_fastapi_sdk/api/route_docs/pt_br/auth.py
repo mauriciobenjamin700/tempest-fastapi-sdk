@@ -96,10 +96,10 @@ AUTH_ROUTES: dict[str, RouteDoc] = {
             "uso único (válido por ``AUTH_PASSWORD_RESET_TTL_SECONDS``). "
             "Com ``EmailUtils`` configurado o link é **enviado por "
             "e-mail** (no idioma de ``AUTH_DEFAULT_LOCALE``) e "
-            "``reset_url`` fica ``null`` no corpo; sem e-mail configurado "
-            "— ou com ``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` — o "
-            "``reset_url`` pronto para uso volta no corpo, para você "
-            "conduzir o fluxo sem SMTP."
+            "``reset_url`` fica ``null`` no corpo; só em desenvolvimento, "
+            "com ``AUTH_RETURN_TOKEN_IN_RESPONSE=True``, o ``reset_url`` "
+            "pronto para uso volta no corpo, para você conduzir o fluxo "
+            "sem SMTP."
         ),
     ),
     "auth.password_reset_confirm": RouteDoc(
@@ -197,9 +197,9 @@ AUTH_ROUTES: dict[str, RouteDoc] = {
             "``AUTH_EMAIL_CHANGE_TTL_SECONDS``); o e-mail da conta só muda "
             "depois que esse link é confirmado via "
             "``POST /auth/email-change/confirm``. Com "
-            "``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` ou sem o extra "
-            "``[email]``, o ``confirm_url`` pronto para uso volta no corpo "
-            "em vez de ir por e-mail. Um e-mail de confirmação que o "
+            "``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` (desenvolvimento), o "
+            "``confirm_url`` pronto para uso volta no corpo em vez de ir "
+            "por e-mail. Um e-mail de confirmação que o "
             "servidor SMTP não aceita responde **503** "
             "``EMAIL_UNAVAILABLE`` e não grava token."
         ),
@@ -311,8 +311,8 @@ AUTH_ROUTES: dict[str, RouteDoc] = {
             "(``activation_required=true``). Com ``EmailUtils`` "
             "configurado o link de ativação é **enviado por e-mail** (no "
             "idioma de ``AUTH_DEFAULT_LOCALE``) e ``activation_url`` é "
-            "``null``; sem e-mail configurado — ou com "
-            "``AUTH_RETURN_TOKEN_IN_RESPONSE=True`` — o ``activation_url`` "
+            "``null``; só em desenvolvimento, com "
+            "``AUTH_RETURN_TOKEN_IN_RESPONSE=True``, o ``activation_url`` "
             "pronto para uso volta no corpo, para você concluir a ativação "
             "sem SMTP.\n\n"
             "**Falha de SMTP.** Quando o e-mail de ativação não pode ser "

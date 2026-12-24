@@ -547,8 +547,9 @@ class TestMfa:
 
 
 class TestSignup:
-    async def test_signup_activation_and_session(self, harness: Harness) -> None:
+    async def test_signup_activation_and_session(self, tmp_path: Path) -> None:
         """The issue's acceptance path: form, e-mail link, logged in."""
+        harness = await _build(tmp_path, AUTH_RETURN_TOKEN_IN_RESPONSE=True)
         async with _client(harness.app) as client:
             done = await _form(
                 client, "/signup", email="new@example.com", password=PASSWORD
@@ -663,8 +664,9 @@ class TestSignup:
         assert _session_cookie(response) is None
 
     async def test_activating_an_mfa_account_asks_for_the_code(
-        self, harness: Harness
+        self, tmp_path: Path
     ) -> None:
+        harness = await _build(tmp_path, AUTH_RETURN_TOKEN_IN_RESPONSE=True)
         secret = await _enroll(harness, "mfa@example.com")
         async with harness.factory() as session:
             user = (
