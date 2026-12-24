@@ -192,6 +192,7 @@ plugins:
                   - "9. Detect slow queries": recipes/database/slow-queries.md
                   - "Adopt an existing schema": recipes/database/existing-schema.md
                   - "Pool metrics": recipes/database/pool-metrics.md
+              - Discount coupons: recipes/coupons.md
               - Downloads: recipes/downloads.md
               - Enum columns (safe on both databases): recipes/enum-columns.md
               - Errors in OpenAPI (Swagger): recipes/openapi-errors.md
@@ -396,6 +397,7 @@ plugins:
                   - "Index": reference/integrations-payments.md
                   - "alerts": reference/integrations-payments/alerts.md
                   - "app_errors": reference/integrations-payments/app-errors.md
+                  - "coupons": reference/integrations-payments/coupons.md
                   - "integrations.messaging.zap": reference/integrations-payments/integrations-messaging-zap.md
                   - "integrations.messaging.zap.inbox": reference/integrations-payments/integrations-messaging-zap-inbox.md
                   - "integrations.messaging.zap.router": reference/integrations-payments/integrations-messaging-zap-router.md
@@ -763,6 +765,7 @@ nav:
       - "Console SQL no admin": recipes/admin-sql-console.md
       - "Controle do host (arquivos, comandos, energia)": recipes/hostbridge.md
       - "CSS tipado (StyleSheet e tokens)": recipes/ui-css.md
+      - Cupom de desconto: recipes/coupons.md
       - Dependências de lifespan: recipes/lifespan-dependencies.md
       - "Deploy seguro (migrations + shutdown)": recipes/deploy-safety.md
       - Downloads: recipes/downloads.md
@@ -970,6 +973,7 @@ nav:
           - "Índice": reference/integrations-payments.md
           - "alerts": reference/integrations-payments/alerts.md
           - "app_errors": reference/integrations-payments/app-errors.md
+          - "coupons": reference/integrations-payments/coupons.md
           - "integrations.messaging.zap": reference/integrations-payments/integrations-messaging-zap.md
           - "integrations.messaging.zap.inbox": reference/integrations-payments/integrations-messaging-zap-inbox.md
           - "integrations.messaging.zap.router": reference/integrations-payments/integrations-messaging-zap-router.md

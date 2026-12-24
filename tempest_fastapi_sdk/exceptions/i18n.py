@@ -111,6 +111,8 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "PIX_REFUND_REFERENCE_CONFLICT": (
             "Esta referência de estorno já foi usada com outro valor"
         ),
+        "COUPON_REJECTED": "Este cupom não pode ser usado nesta compra",
+        "COUPON_REFERENCE_CONFLICT": "Esta compra já tem um cupom aplicado",
         "WALLET_INSUFFICIENT_BALANCE": "Saldo insuficiente na carteira",
         "WALLET_PAYOUT_REJECTED": "O provedor recusou a transferência",
         "WALLET_PAYOUT_UNCERTAIN": (
@@ -325,6 +327,8 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "PIX_REFUND_REFERENCE_CONFLICT": (
             "The refund reference was already used for another amount"
         ),
+        "COUPON_REJECTED": "This coupon cannot be used on this purchase",
+        "COUPON_REFERENCE_CONFLICT": "This purchase already has a coupon applied",
         "WALLET_INSUFFICIENT_BALANCE": "Insufficient wallet balance",
         "WALLET_PAYOUT_REJECTED": "The provider rejected the transfer",
         "WALLET_PAYOUT_UNCERTAIN": (
