@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Iterable
-from typing import Any, Generic, TypeVar, cast
+from collections.abc import Iterable, Mapping
+from typing import TYPE_CHECKING, Any, Generic, TypeVar, cast
 
 from tempest_fastapi_sdk.db.device_token_model import BaseDeviceTokenModel
 from tempest_fastapi_sdk.db.repository import BaseRepository
@@ -36,6 +36,11 @@ from tempest_fastapi_sdk.push.transports.webpush import WebPushTransport
 from tempest_fastapi_sdk.utils.datetime import utcnow
 from tempest_fastapi_sdk.webpush.service import _refuse_undeliverable_endpoint
 
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+    from tempest_fastapi_sdk.push.delivery_log import PushDeliveryLog
+
 logger = logging.getLogger(__name__)
 
 DeviceModelT = TypeVar("DeviceModelT", bound=BaseDeviceTokenModel)
@@ -58,12 +63,15 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
             device table.
         transports (tuple[PushDispatcher, ...]): The configured transports,
             in the order they were given.
+        delivery_log (PushDeliveryLog | None): Keeps what each fan-out did.
     """
 
     def __init__(
         self,
         repository: BaseRepository[DeviceModelT],
         transports: Iterable[PushDispatcher],
+        *,
+        delivery_log: PushDeliveryLog | None = None,
     ) -> None:
         """Initialize the service.
 
@@ -73,9 +81,14 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
             transports (Iterable[PushDispatcher]): Transports to route by
                 platform. When two transports claim the same platform, the
                 first one wins.
+            delivery_log (PushDeliveryLog | None): Where :meth:`notify_user`
+                records its result, such as a
+                :class:`~tempest_fastapi_sdk.notifications.NotificationDeliveryLog`.
+                ``None`` records nothing.
         """
         self.repository: BaseRepository[DeviceModelT] = repository
         self.transports: tuple[PushDispatcher, ...] = tuple(transports)
+        self.delivery_log: PushDeliveryLog | None = delivery_log
         self._by_platform: dict[str, PushDispatcher] = {}
         for transport in self.transports:
             for platform in transport.platforms:
@@ -227,6 +240,9 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
         *,
         exclude_tokens: Iterable[str] = (),
         platforms: Iterable[PushPlatformEnum | str] = (),
+        kind: str | None = None,
+        source: Mapping[str, JsonValue] | None = None,
+        log_deliveries: bool = True,
     ) -> PushFanoutResult:
         """Deliver ``payload`` to every device the user registered.
 
@@ -235,6 +251,10 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
         devices took the notification, which were deleted, and which merely
         failed. Devices the provider disowned are removed from the store
         before returning, so dead rows never accumulate.
+
+        With a ``delivery_log``, the result is recorded after the sends. A
+        log that fails is reported in the application log and changes
+        nothing else: the notifications already went out.
 
         Args:
             user_id (UserIdT): The recipient.
@@ -246,10 +266,44 @@ class DeviceService(Generic[DeviceModelT, UserIdT]):
             platforms (Iterable[PushPlatformEnum | str]): When non-empty,
                 restrict the fan-out to these platforms (a web-only
                 announcement, for instance). Empty means every platform.
+            kind (str | None): The flow this push belongs to, for the log.
+            source (Mapping[str, JsonValue] | None): What triggered it, for
+                the log.
+            log_deliveries (bool): ``False`` when the caller records the
+                returned result itself.
 
         Returns:
             PushFanoutResult: One entry per targeted device, plus the
             devices no configured transport could reach.
+        """
+        result = await self._fan_out(user_id, payload, exclude_tokens, platforms)
+        if self.delivery_log is not None and log_deliveries:
+            try:
+                await self.delivery_log.record_push(
+                    user_id, result, kind=kind, source=source
+                )
+            except Exception:
+                logger.exception("Push deliveries of a fan-out were not recorded")
+        return result
+
+    async def _fan_out(
+        self,
+        user_id: UserIdT,
+        payload: PushPayloadSchema,
+        exclude_tokens: Iterable[str],
+        platforms: Iterable[PushPlatformEnum | str],
+    ) -> PushFanoutResult:
+        """Send to every targeted device and prune the disowned ones.
+
+        Args:
+            user_id (UserIdT): The recipient.
+            payload (PushPayloadSchema): The notification to deliver.
+            exclude_tokens (Iterable[str]): Devices to skip entirely.
+            platforms (Iterable[PushPlatformEnum | str]): Platforms to
+                restrict to; empty means every one.
+
+        Returns:
+            PushFanoutResult: What happened to each device.
         """
         rows = await self.list_for_user(user_id)
         excluded = set(exclude_tokens)

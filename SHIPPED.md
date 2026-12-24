@@ -137,6 +137,23 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `PushResult` carries `message_id`, `error_code` (provider's word or
   `PushErrorCodeEnum`) and `status_code`; `PushDispatcher.send` returns
   `str | None`. Recipe: `docs/recipes/push.md`.
+- **Notification center** — `tempest_fastapi_sdk.notifications` (#1212,
+  #1193). `UserNotifier.notify` never raises unless `strict=True`; the
+  `NotificationProcessor` commits the inbox row first and then delivers on
+  each `NotificationChannel` independently (SSE, push, e-mail shipped).
+  Dispatch is in-process by default (`InProcessNotificationDispatcher`,
+  `drain()` on shutdown) or over any broker
+  (`BrokerNotificationDispatcher` + the `NotificationPublisher` protocol,
+  which `MessageBroker` satisfies). `NotificationTexts` renders an event in
+  the reader's language and refuses a missing placeholder at the sender; an
+  event without text is a signal, SSE only. `NotificationDeliveryLog` is the
+  single log of every channel, push included: `DeviceService(delivery_log=)`
+  feeds it without the rest of the center. It writes in its own session,
+  never raises and never stores a token; retention is `purge_older_than`.
+  A redelivered job writes the inbox once and only completes the channels
+  the log has no row for. Not built: an e-mail template (plain text only)
+  and a preferences table (the project answers `NotificationPreferences`).
+  Recipe: `docs/recipes/notifications.md`.
 - **Per-user tables keyed by UUID or int** — `user_id_column` /
   `UserIdType` / `UserIdT` in `tempest_fastapi_sdk.db` (module
   `db/user_id.py`): the one helper behind every `make_*_model` that takes

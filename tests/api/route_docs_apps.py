@@ -69,6 +69,7 @@ from tempest_fastapi_sdk.integrations.subscriptions.revenuecat import (
     make_revenuecat_webhook_router,
 )
 from tempest_fastapi_sdk.modelops import make_prediction_router
+from tempest_fastapi_sdk.notifications import make_notifications_router
 from tempest_fastapi_sdk.pdf import PdfRenderer, make_pdf_router
 from tempest_fastapi_sdk.push import make_push_router
 from tempest_fastapi_sdk.reviews import make_reviews_router
@@ -259,6 +260,12 @@ ROUTER_BUILDERS: dict[str, Callable[[dict[str, Any]], APIRouter]] = {
         _anything,
         tokens=_anything,
         current_user=_current_user,
+        **kw,
+    ),
+    "notifications": lambda kw: make_notifications_router(
+        inbox_factory=_anything,
+        session_factory=_session_factory,
+        current_user_id=_current_user,
         **kw,
     ),
     "push": lambda kw: make_push_router(
