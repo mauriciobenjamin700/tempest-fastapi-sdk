@@ -1298,7 +1298,8 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   JSON as `content` measured 12/34 on `qwen2.5-coder:14b`, the model repeated
   the call). Measured 2026-11-27, 34 tasks, t0: `qwen2.5-coder:14b` 7/34 ->
   29/34; `gpt-oss:20b` 32/34 -> 32/34. Recipe: `docs/recipes/agents.md`.
-- **MCP, both directions (v0.355.0, extra `[fastmcp]` = `fastmcp>=4.1.0`,
+- **MCP, both directions (v0.355.0, extra `[fastmcp]` = `tempest-agents[mcp]`
+  since #1243, which declares `fastmcp>=4.1.0`,
   out of `[all]`)** — `tempest_fastapi_sdk.mcp`, submodule import, imports
   without the extra. **Serve:** the consumer builds the `FastMCP` and
   decorates it (FastMCP derives tool/resource/prompt schemas from type
@@ -6950,3 +6951,19 @@ escopo: rastrear as rotas do próprio `make_auth_router` e `exclude=` no
 `tests/auth/test_cookie_logout_all_sessions.py`,
 `tests/auth/test_logout_ends_every_session_store.py`,
 `tests/auth/test_optional_current_user.py`, `tests/auth/test_track_activity.py`.
+
+## Cliente MCP, `RedisFactStore`, impressão vocal e `RetryingGeocoder` (#1243, #1208)
+
+O `tempest-agents` passou a trazer o cliente MCP (`tempest_agents.mcp`, extra
+`[mcp]`), o `RedisFactStore` (`tempest_agents.agents.memory`) e `VoiceMatch`,
+`pack_embedding` e `unpack_embedding` (`tempest_agents.genai.audio.voiceprint`).
+No SDK, `mcp/client.py` virou reexport; `agents/fact_stores.py` e
+`genai/audio/profiles.py` reexportam esses nomes e mantêm a parte SQLAlchemy
+(`BaseFactModel`, `make_fact_model`, `DbFactStore`, `VoiceProfileService`). O
+módulo privado `mcp/_agent_tool.py` saiu: o `add_agent_tools` usa o
+`AgentToolAdapter` do `tempest_agents.mcp`. Servir MCP (`mcp/server.py`) continua
+no SDK, porque monta em FastAPI. `geo` reexporta `RetryingGeocoder` e
+`DEFAULT_MAX_RETRY_AFTER_SECONDS` do `tempest-geo`. Guards:
+`tests/test_agents_reexport_guard.py` (`MOVED`) e
+`tests/test_geo_reexport_guard.py`. Testes: `tests/mcp/test_client.py`,
+`tests/geo/test_retrying_geocoder.py`.
