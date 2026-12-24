@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING, cast
 from uuid import UUID, uuid4
 
 from sqlalchemy import delete, select, update
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.exc import InvalidRequestError
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from tempest_fastapi_sdk.auth._service_core import revoke_user_refresh_tokens
 from tempest_fastapi_sdk.auth._service_mail import AuthMailFlows
@@ -427,10 +428,7 @@ class AuthSessionFlows(AuthMailFlows):
         Args:
             session (AsyncSession): Active SQLAlchemy session. The
                 update is flushed (the caller owns the commit), except when
-                a revoker fails. Do not wrap the call in ``async with
-                session.begin()``: SQLAlchemy accepts no statement there
-                after the rollback, so a failing revoker would leave the
-                refresh tokens alive.
+                a revoker fails.
             refresh_token (str): The refresh token to revoke.
             all_sessions (bool): When ``True``, end every session of the
                 user, not just this family. Defaults to ``False``.
@@ -459,9 +457,10 @@ class AuthSessionFlows(AuthMailFlows):
         try:
             await self._run_session_revokers(user_id)
         except Exception:
-            await session.rollback()
-            await revoke_user_refresh_tokens(session, model, user_id=user_id)
-            await session.commit()
+            await self._commit_after_rollback(
+                session,
+                lambda own: revoke_user_refresh_tokens(own, model, user_id=user_id),
+            )
             raise
         await revoke_user_refresh_tokens(session, model, user_id=user_id)
 
@@ -761,16 +760,44 @@ class AuthSessionFlows(AuthMailFlows):
         3. Only then the ``UPDATE``, and a ``commit`` that outlives the
            unwind.
 
-        The revocation deliberately reuses the caller's session rather than
-        opening its own. A second session would need a second connection,
-        and on SQLite the caller's open read transaction blocks that
-        connection's commit — a lock error in place of a revocation, in the
-        one configuration every service uses for tests.
+        The caller's session is reused when it can be: see
+        :meth:`_commit_after_rollback`.
         """
         family_id = record.family_id
+        await self._commit_after_rollback(
+            session, lambda own: self._revoke_family(own, family_id)
+        )
+
+    async def _commit_after_rollback(
+        self,
+        session: AsyncSession,
+        revoke: Callable[[AsyncSession], Awaitable[object]],
+    ) -> None:
+        """Drop what the caller staged, then revoke and commit.
+
+        The caller's session is tried first: on SQLite a second connection
+        cannot commit while another holds a transaction open. Inside
+        ``async with session.begin()`` that session accepts no statement
+        after a rollback, and refusing there would leave the stolen token's
+        family alive. By then the rollback has released the caller's
+        transaction, so a session of its own can write.
+
+        Args:
+            session (AsyncSession): The caller's session.
+            revoke (Callable[[AsyncSession], Awaitable[object]]): The writes,
+                given the session to run them on.
+        """
         await session.rollback()
-        await self._revoke_family(session, family_id)
-        await session.commit()
+        try:
+            await revoke(session)
+            await session.commit()
+        except InvalidRequestError:
+            bind = getattr(session, "bind", None) or AsyncEngine(
+                session.get_bind(self.refresh_token_model).engine
+            )
+            async with AsyncSession(bind) as own:
+                await revoke(own)
+                await own.commit()
 
     async def _revoke_family(
         self,
