@@ -64,24 +64,6 @@ from tempest_fastapi_sdk.integrations.payment.openpix.money import (
     reais_to_cents as reais_to_cents,
 )
 from tempest_fastapi_sdk.integrations.payment.openpix.money import to_cents as to_cents
-from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
-    OPENPIX_WEBHOOK_PUBLIC_KEY as OPENPIX_WEBHOOK_PUBLIC_KEY,
-)
-from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
-    OPENPIX_WEBHOOK_SIGNATURE_HEADER as OPENPIX_WEBHOOK_SIGNATURE_HEADER,
-)
-from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
-    OpenPixWebhookEvent as OpenPixWebhookEvent,
-)
-from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
-    decode_public_key as decode_public_key,
-)
-from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
-    make_openpix_webhook_dependency as make_openpix_webhook_dependency,
-)
-from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
-    webhook_verifier as webhook_verifier,
-)
 
 if TYPE_CHECKING:  # pragma: no cover - import-time cost is the point
     from tempest_fastapi_sdk.integrations.payment.openpix.client import (
@@ -91,6 +73,24 @@ if TYPE_CHECKING:  # pragma: no cover - import-time cost is the point
         OpenPixClient as OpenPixClient,
     )
     from tempest_fastapi_sdk.integrations.payment.openpix.schemas import *  # noqa: F403
+    from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
+        OPENPIX_WEBHOOK_PUBLIC_KEY as OPENPIX_WEBHOOK_PUBLIC_KEY,
+    )
+    from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
+        OPENPIX_WEBHOOK_SIGNATURE_HEADER as OPENPIX_WEBHOOK_SIGNATURE_HEADER,
+    )
+    from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
+        OpenPixWebhookEvent as OpenPixWebhookEvent,
+    )
+    from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
+        decode_public_key as decode_public_key,
+    )
+    from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
+        make_openpix_webhook_dependency as make_openpix_webhook_dependency,
+    )
+    from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
+        webhook_verifier as webhook_verifier,
+    )
 
 _HAND_WRITTEN: tuple[str, ...] = (
     "OPENPIX_WEBHOOK_PUBLIC_KEY",
@@ -106,6 +106,19 @@ _HAND_WRITTEN: tuple[str, ...] = (
     "webhook_verifier",
 )
 """Names this package defines itself, always eagerly available."""
+
+
+_LAZY_WEBHOOK_NAMES: frozenset[str] = frozenset(
+    {
+        "OPENPIX_WEBHOOK_PUBLIC_KEY",
+        "OPENPIX_WEBHOOK_SIGNATURE_HEADER",
+        "OpenPixWebhookEvent",
+        "decode_public_key",
+        "make_openpix_webhook_dependency",
+        "webhook_verifier",
+    }
+)
+"""Webhook names resolved lazily so importing this package avoids FastAPI."""
 
 
 _GENERATED_MODULES: tuple[str, ...] = ("schemas", "client")
@@ -156,10 +169,15 @@ def __getattr__(name: str) -> Any:
     """
     from importlib import import_module
 
-    if name in _GENERATED_MODULES:
+    if name in _GENERATED_MODULES or name == "webhooks":
         module = import_module(f"{__name__}.{name}")
         globals()[name] = module
         return module
+
+    if name in _LAZY_WEBHOOK_NAMES:
+        value = getattr(import_module(f"{__name__}.webhooks"), name)
+        globals()[name] = value
+        return value
 
     module_name = _generated_names().get(name)
     if module_name is None:
