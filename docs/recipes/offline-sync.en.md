@@ -211,9 +211,10 @@ waits for the first to finish, on PostgreSQL and on SQLite
 (`tests/sync/test_concurrency.py`).
 
 !!! tip "What the client does with each answer"
-    `5xx` and a dropped network are for trying again. A `4xx` is not: the same
-    record gets the same answer. Take it out of the sending queue and show the
-    error, or it blocks the ones behind it.
+    `5xx` and a dropped network are for trying again. So are `401`, `408` and `429`:
+    refresh the token or honour `Retry-After` first. The other `4xx`, such as `404`
+    and `422`, always get the same answer: take the record out of the queue and show
+    the error, or it blocks the ones behind it.
 
 !!! note "The `PUT` replaces"
     An optional field the client did not send gets the schema's default, not the

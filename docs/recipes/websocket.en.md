@@ -133,11 +133,11 @@ When both are present, **subprotocol wins**.
 
 ### uvicorn's log
 
-What the **SDK** writes about the request hides the value: the handshake span reads `/ws?token=[REDACTED]`. uvicorn's own log does not go through the SDK and prints the whole URL. Measured on uvicorn 0.52.4, with `AccessLogMiddleware` on (`tests/websockets/test_router_live.py`, `test_uvicorn_logs_the_token_the_sdk_hides`):
+What the **SDK** writes about the request hides the value: the handshake span reads `/ws?token=[REDACTED]`. uvicorn's own log does not go through the SDK and prints the whole URL. Measured on uvicorn 0.52.4 (`tests/websockets/test_router_live.py`, `test_uvicorn_logs_the_token_the_sdk_hides`):
 
 ```text
-INFO:     127.0.0.1:45004 - "GET /sse/stream?ticket=SEGREDO HTTP/1.1" 401 Unauthorized
-INFO:     127.0.0.1:45008 - "WebSocket /ws?token=WSSEGREDO" [accepted]
+INFO:     127.0.0.1:45004 - "GET /sse/stream?ticket=HTTPSECRET HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45008 - "WebSocket /ws?token=WSSECRET" [accepted]
 ```
 
 The first line goes away with `access_log=False`, and `AccessLogMiddleware` already records the same request without the credential:

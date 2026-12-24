@@ -194,8 +194,8 @@ With cookie delivery the body is optional and carries only `all_sessions`; the r
 
 The endpoint is **idempotent**: an unknown or already-revoked token still returns `204` and never leaks whether the token existed.
 
-!!! note "Absent in stateless mode"
-    Without `refresh_token_model` the `/auth/logout` route is **not mounted** — a stateless JWT cannot be revoked, so the endpoint would make no sense.
+!!! note "Without `refresh_token_model`"
+    With `bearer` delivery the `/auth/logout` route is **not mounted**: a stateless JWT cannot be revoked. With cookie delivery it is still there, to clear the cookies and, with `all_sessions`, end the sessions registered on the service.
 
 ### Sessions that are not refresh tokens
 

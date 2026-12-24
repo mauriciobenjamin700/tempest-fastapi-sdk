@@ -492,7 +492,7 @@ they log, by default. With the same error, the last line of the traceback
 becomes:
 
 ```text
-tempest_fastapi_sdk.api.redaction.RedactedError: sqlalchemy.exc.IntegrityError: unique violation; constraint=p_cpf_key; table=p; columns=cpf; driver=sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.IntegrityError; database message withheld from the log
+tempest_common.redaction.exceptions.RedactedError: sqlalchemy.exc.IntegrityError: unique violation; constraint=p_cpf_key; table=p; columns=cpf; driver=sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.IntegrityError; database message withheld from the log
 ```
 
 Both outputs above were captured from a real Postgres 16, with the SDK's
@@ -518,7 +518,7 @@ exception's `str()` prints `input_value='<the password>'`. The log keeps `loc`,
 `msg` and `type`; `input` and `ctx`, which carry the value, go *(v1.10.0+)*:
 
 ```text
-tempest_fastapi_sdk.api.redaction.RedactedError: pydantic_core._pydantic_core.ValidationError: SignupSchema: 1 validation error; password: String should have at most 5 characters [string_too_long]
+tempest_common.redaction.exceptions.RedactedError: pydantic_core._pydantic_core.ValidationError: SignupSchema: 1 validation error; password: String should have at most 5 characters [string_too_long]
 ```
 
 It covers pydantic's `ValidationError` and FastAPI's three, also in `__cause__`, `__context__`
@@ -677,7 +677,7 @@ policy on through `logging_kwargs()`.
 ## `exc_info` on every level, and the name `LogRecord` will not give up
 
 `debug`, `info`, `warning`, `error` and `critical` all take `exc_info` as a
-named parameter — a `bool` or `"auto"`:
+named parameter — a `bool`, `"auto"` or the exception itself:
 
 ```python
 from tempest_fastapi_sdk.utils import LogUtils

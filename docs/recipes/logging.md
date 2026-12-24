@@ -487,7 +487,7 @@ Por isso os três handlers de 5xx aplicam `redact_rejected_values` antes de
 logar, por default. Com o mesmo erro, a última linha do traceback vira:
 
 ```text
-tempest_fastapi_sdk.api.redaction.RedactedError: sqlalchemy.exc.IntegrityError: unique violation; constraint=p_cpf_key; table=p; columns=cpf; driver=sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.IntegrityError; database message withheld from the log
+tempest_common.redaction.exceptions.RedactedError: sqlalchemy.exc.IntegrityError: unique violation; constraint=p_cpf_key; table=p; columns=cpf; driver=sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.IntegrityError; database message withheld from the log
 ```
 
 As duas saídas acima foram capturadas de um Postgres 16 real, com o
@@ -513,7 +513,7 @@ exceção imprime `input_value='<a senha>'`. O log fica com `loc`, `msg` e
 `type`; `input` e `ctx`, que carregam o valor, saem *(v1.10.0+)*:
 
 ```text
-tempest_fastapi_sdk.api.redaction.RedactedError: pydantic_core._pydantic_core.ValidationError: SignupSchema: 1 validation error; password: String should have at most 5 characters [string_too_long]
+tempest_common.redaction.exceptions.RedactedError: pydantic_core._pydantic_core.ValidationError: SignupSchema: 1 validation error; password: String should have at most 5 characters [string_too_long]
 ```
 
 Vale para o `ValidationError` do pydantic e os três do FastAPI, também em
@@ -675,7 +675,7 @@ pelo `logging_kwargs()`.
 ## `exc_info` em todos os níveis, e o nome que o `LogRecord` não cede
 
 `debug`, `info`, `warning`, `error` e `critical` aceitam `exc_info` como
-parâmetro nomeado — `bool` ou `"auto"`:
+parâmetro nomeado — `bool`, `"auto"` ou a própria exceção:
 
 ```python
 from tempest_fastapi_sdk.utils import LogUtils

@@ -109,7 +109,7 @@ from tempest_fastapi_sdk.testing import schema_example_findings
 
 
 def test_every_example_is_a_valid_value() -> None:
-    """Every example of ``src.schemas`` is accepted by its own field."""
+    """Cenário: the examples of ``src.schemas``. Esperado: the field accepts all."""
     findings = schema_example_findings(src.schemas)
     assert [finding.render() for finding in findings] == []
 ```

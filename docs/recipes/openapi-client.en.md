@@ -375,10 +375,10 @@ flag, and the package lists `tempest-common` in its own dependencies
 (`tempest-fastapi-sdk` stays in the dev group, to run the generator). From
 Python it is `generate_integration(..., runtime=ClientRuntimeEnum.COMMON)`.
 
-!!! warning "A form-encoded write needs a `tempest-common` after 0.6.0"
+!!! warning "A form-encoded write needs `tempest-common>=0.7.0`"
     `form_encode` only enters the client when the specification has an
-    `application/x-www-form-urlencoded` operation, and `tempest-common` 0.6.0
-    does not have it yet: on that version importing the generated client fails
+    `application/x-www-form-urlencoded` operation, and it reached
+    `tempest-common` in 0.7.0. On 0.6.0, importing the generated client fails
     with `ImportError`.
 
 ### A specification behind authentication

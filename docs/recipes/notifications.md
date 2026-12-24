@@ -581,7 +581,8 @@ nasce em quem envia. Nos canais, depende do registro de entrega:
 
 - **com ele**, um worker reserva a notificação enquanto entrega. Outro com a mesma
   mensagem espera, e no fim só completa os canais que faltaram;
-- **sem ele**, a segunda passada não envia nada.
+- **sem ele**, a segunda passada não envia nada. Um sinal, que não é gravado, sai
+  de novo.
 
 A reserva expira, então um worker que morre no meio não trava a próxima
 tentativa. Por isso cada canal tem um tempo máximo por notificação, 60 segundos

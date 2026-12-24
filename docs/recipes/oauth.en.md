@@ -885,9 +885,9 @@ A failure in the `code` exchange or in userinfo raises **`OAuthError`** — an
 `AppException` with `code="OAUTH_ERROR"` and status **502** (the problem is at
 the provider, not the client), carrying the provider's response body in
 `details`. A `2xx` that is not the expected document (not a JSON object, no
-`access_token`, `sub`/`id` missing or `null`) raises it too, never with the
-body. With `register_exception_handlers` mounted it already comes out in the
-canonical `{detail, code, details}` envelope.
+`access_token`, `sub`/`id` missing or `null`) raises it too: there `details` has
+the provider and, for the exchange, its `error`, never the body. With
+`register_exception_handlers` it comes out as `{detail, code, details}`.
 
 What the callback answers, by cause:
 

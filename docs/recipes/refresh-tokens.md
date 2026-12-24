@@ -193,8 +193,8 @@ Na entrega por cookie o corpo é opcional e leva só o `all_sessions`; o refresh
 
 O endpoint é **idempotente**: token desconhecido ou já revogado ainda retorna `204` e nunca vaza se o token existia.
 
-!!! note "Ausente no modo stateless"
-    Sem `refresh_token_model` o `/auth/logout` **não é montado** — um JWT stateless não pode ser revogado, então o endpoint não faria sentido.
+!!! note "Sem `refresh_token_model`"
+    Na entrega `bearer` o `/auth/logout` **não é montado**: um JWT stateless não pode ser revogado. Na entrega por cookie ele continua lá, para limpar os cookies e, com `all_sessions`, encerrar as sessões registradas no serviço.
 
 ### Sessões que não são refresh token
 

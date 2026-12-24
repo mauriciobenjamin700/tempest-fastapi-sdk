@@ -264,7 +264,7 @@ PROJECT_ROOT: Path = Path(__file__).resolve().parents[3]
 
 
 def test_the_migrations_form_one_history() -> None:
-    """The project's revision files end in a single head."""
+    """Cenário: the project's revision files. Esperado: a single head."""
     assert_migration_graph(PROJECT_ROOT)
 ```
 

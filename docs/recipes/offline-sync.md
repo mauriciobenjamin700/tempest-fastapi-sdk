@@ -211,9 +211,10 @@ espera a primeira terminar, no PostgreSQL e no SQLite
 (`tests/sync/test_concurrency.py`).
 
 !!! tip "O que o cliente faz com cada resposta"
-    `5xx` e queda de rede são para tentar de novo. `4xx` não: repetir o mesmo
-    registro dá na mesma resposta. Tire-o da fila de envio e mostre o erro, ou ele
-    trava os que vêm depois.
+    `5xx` e queda de rede são para tentar de novo. `401`, `408` e `429` também:
+    renove o token ou respeite o `Retry-After` antes. Os outros `4xx`, como `404` e
+    `422`, dão sempre a mesma resposta: tire o registro da fila e mostre o erro, ou
+    ele trava os que vêm depois.
 
 !!! note "O `PUT` substitui"
     Um campo opcional que o cliente não mandou recebe o default do schema, não o

@@ -252,8 +252,8 @@ Toda extração faz quatro passos:
 
 Exceção em `tempest_fastapi_sdk/exceptions/` importa a classe do pacote no
 topo, então serve quando ele é dependência base. Se o pacote entra por extra, a
-classe do SDK mora fora de `exceptions/` (como `slides/exceptions.py`), ou a
-instalação base deixa de importar as exceções. Troca de categoria (status ou
+classe do SDK mora fora de `exceptions/`, ou a instalação base deixa de importar
+as exceções. Troca de categoria (status ou
 `code` diferente) não cabe aqui: passa por depreciação.
 
 Guard: `tests/test_extracted_errors_guard.py` acha sozinho o reexport de

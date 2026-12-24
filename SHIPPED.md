@@ -6257,7 +6257,8 @@ métodos herdados com `inherited_members`.
   `ObjectStorageClient`, `ObjectUploadStorage`, `copy_storage` e
   `StoredPathLayout`; `FakeObjectStorageClient` cumpre o protocolo.
 - Falta: `UploadUtils`, `DownloadUtils` e `FileStoreUtils` aceitarem qualquer
-  `ObjectStorageClient` (#1245) e o CLI `tempest storage` (#1213, #1247).
+  `ObjectStorageClient` (#1245), o `UploadStore` (#1213) e um comando do
+  `tempest storage` sobre o `copy_storage` (#1247).
 
 ## Logging, redação, validadores BR, TOTP e moeda vêm do `tempest-common` (v1.3.2, #1104)
 
@@ -6900,9 +6901,8 @@ continuam precisando do framework (dependency, router, tabela), listados em
 
 `tempest_fastapi_sdk/_extracted_errors.py` generaliza o antigo
 `_agents_errors.py`: `EXTRACTED_ERRORS` diz, por pacote extraído
-(`tempest_agents`, `tempest_common.security`, `.schemas`, `.storage`, `.pdf`,
-`.spreadsheet`, `.eventsourcing`, `.authz`), qual classe do SDK substitui cada
-erro sem framework, e `register_extracted_errors("<pacote>")` registra no
+(`tempest_agents` e subpacotes do `tempest_common`), qual classe do SDK
+substitui cada erro sem framework, e `register_extracted_errors("<pacote>")` registra no
 `tempest_common.errors` sem importar FastAPI: a classe só é importada quando o
 `make_error` a constrói. `exceptions/_common_errors.py` lê a mesma tabela. O
 passo a passo de cada extração está no `CLAUDE.md` da raiz. Ficou de fora:

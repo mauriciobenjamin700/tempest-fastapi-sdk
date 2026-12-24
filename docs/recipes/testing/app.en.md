@@ -397,13 +397,19 @@ ROOT: Path = Path(__file__).resolve().parents[3]
 
 
 def test_every_route_in_the_docs_exists() -> None:
-    """Every ``METHOD /path`` of the README and ``docs/`` is served by the app."""
+    """Cenário: every ``METHOD /path`` of the README and ``docs/``.
+
+    Esperado: the app serves them all.
+    """
     files = [ROOT / "README.md", *ROOT.glob("docs/**/*.md")]
     assert_documented_routes(create_app(), files, allow=["GET /admin/*"])
 
 
 def test_every_handler_has_a_doc() -> None:
-    """Every handler of ``src.api.routers`` has its ``EndpointDoc``, and none is left."""
+    """Cenário: the handlers of ``src.api.routers``.
+
+    Esperado: each one has its ``EndpointDoc``, and none is left over.
+    """
     assert_endpoint_docs(routers, docs)
 ```
 

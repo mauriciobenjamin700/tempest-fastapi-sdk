@@ -581,7 +581,8 @@ is born at the sender. On the channels, it depends on the delivery log:
 
 - **with it**, a worker claims the notification while it delivers. Another one with
   the same message waits, and then only completes the channels that were missing;
-- **without it**, the second run sends nothing.
+- **without it**, the second run sends nothing. A signal, which is not stored, goes
+  out again.
 
 The claim expires, so a worker that dies half-way does not block the next attempt.
 That is why each channel has a maximum time per notification, 60 seconds by
