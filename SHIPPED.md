@@ -6711,6 +6711,21 @@ histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
 `tests/api/test_latency_router.py` (`TestDiscoveredDependencies`). Receitas:
 `docs/recipes/admin/observability.md`, `docs/recipes/latency-store.md`.
 
+## Valor recusado pela validação fora do log de 5xx (#1207 parte do SDK, #1222)
+
+`redact_rejected_values` (`api/redaction.py`) é o `redact_exception` padrão dos
+handlers de 5xx, dos alertas e do `DbDeadLetterSink`: compõe o resumo do banco
+(`describe_database_error`) com o da validação (`loc`, `msg` e `type` de cada
+item, sem `input` nem `ctx`) numa só passada de `_rebuild`, em `__cause__`,
+`__context__`, `ExceptionGroup` e na exceção de cima que copiou o texto. O `msg`
+que repete um valor da entrada sai; o que mostra só um pedaço dele fica. A regra
+está em `api/_validation_text.py`, portada do `tempest-common`, que passa a ser
+a dona quando o piso alcançar a versão que a traz. `ValidationError` gerado no
+servidor responde 500 com o envelope padrão. A parte de quem loga num `except`
+(`describe_exception`, `safe_exc_info`, `LogUtils` aceitando exceção em
+`exc_info`) é do `tempest-common`. Testes:
+`tests/api/test_validation_redaction.py`. Receita: `docs/recipes/logging.md`.
+
 ## Clientes de `integrations` sem framework no import (#1233)
 
 Importar um cliente, um adapter ou o contrato de `integrations` não carrega
