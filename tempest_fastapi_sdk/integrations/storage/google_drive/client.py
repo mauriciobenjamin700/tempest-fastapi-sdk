@@ -47,7 +47,6 @@ from urllib.parse import quote
 
 import httpx
 
-from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
 from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
     DEFAULT_MAX_RETRIES as DEFAULT_MAX_RETRIES,
 )
@@ -305,6 +304,10 @@ class GoogleDriveClient:
                 )
             except httpx.TransportError as exc:
                 if attempt >= self.max_retries:
+                    from tempest_fastapi_sdk.exceptions.integration import (
+                        GoogleDriveException,
+                    )
+
                     raise GoogleDriveException(
                         upstream_status=None,
                         reason="transport_error",
@@ -771,6 +774,10 @@ class GoogleDriveClient:
             if isinstance(outcome, GoogleDriveFile):
                 return outcome
             if outcome < offset:
+                from tempest_fastapi_sdk.exceptions.integration import (
+                    GoogleDriveException,
+                )
+
                 raise GoogleDriveException(
                     upstream_status=RESUME_INCOMPLETE,
                     reason="upload_range_regressed",
@@ -784,6 +791,10 @@ class GoogleDriveClient:
             if outcome == offset:
                 stalled += 1
                 if stalled > self.max_retries:
+                    from tempest_fastapi_sdk.exceptions.integration import (
+                        GoogleDriveException,
+                    )
+
                     raise GoogleDriveException(
                         upstream_status=RESUME_INCOMPLETE,
                         reason="upload_stalled",
@@ -845,6 +856,8 @@ class GoogleDriveClient:
             raise _error_from_response(response)
         location: str | None = response.headers.get("Location")
         if not location:
+            from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+
             raise GoogleDriveException(
                 upstream_status=response.status_code,
                 reason="no_upload_session",
@@ -893,6 +906,10 @@ class GoogleDriveClient:
                 )
             except httpx.TransportError as exc:
                 if attempt >= self.max_retries:
+                    from tempest_fastapi_sdk.exceptions.integration import (
+                        GoogleDriveException,
+                    )
+
                     raise GoogleDriveException(
                         upstream_status=None,
                         reason="transport_error",

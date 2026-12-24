@@ -35,7 +35,6 @@ from pydantic import JsonValue
 from tempest_geo.places import PlaceSchema
 from tempest_geo.schemas import Coordinate
 
-from tempest_fastapi_sdk.exceptions.integration import GmapsScraperJobError
 from tempest_fastapi_sdk.integrations.places.gmaps_scraper.parser import (
     parse_gmaps_csv,
 )
@@ -405,11 +404,15 @@ class GmapsScraperClient:
         create_response.raise_for_status()
         created_body: JsonValue = create_response.json()
         if not isinstance(created_body, Mapping):
+            from tempest_fastapi_sdk.exceptions.integration import GmapsScraperJobError
+
             raise GmapsScraperJobError(
                 message="gmaps-scraper returned a non-object response on job creation"
             )
         raw_job_id: JsonValue = created_body.get("id")
         if not isinstance(raw_job_id, str):
+            from tempest_fastapi_sdk.exceptions.integration import GmapsScraperJobError
+
             raise GmapsScraperJobError(
                 message="gmaps-scraper job creation response is missing string 'id'"
             )
@@ -425,6 +428,10 @@ class GmapsScraperClient:
                 status_response.raise_for_status()
                 status_body: JsonValue = status_response.json()
                 if not isinstance(status_body, Mapping):
+                    from tempest_fastapi_sdk.exceptions.integration import (
+                        GmapsScraperJobError,
+                    )
+
                     raise GmapsScraperJobError(
                         job_id=job_id,
                         message="gmaps-scraper returned a non-object job status",
@@ -451,6 +458,10 @@ class GmapsScraperClient:
                         if reason is not None
                         else f"gmaps-scraper job {job_id!r} failed"
                     )
+                    from tempest_fastapi_sdk.exceptions.integration import (
+                        GmapsScraperJobError,
+                    )
+
                     raise GmapsScraperJobError(
                         job_id=job_id,
                         status="failed",
@@ -459,6 +470,10 @@ class GmapsScraperClient:
                     )
                 remaining: float = deadline - time.monotonic()
                 if remaining <= 0.0:
+                    from tempest_fastapi_sdk.exceptions.integration import (
+                        GmapsScraperJobError,
+                    )
+
                     raise GmapsScraperJobError(
                         job_id=job_id,
                         status=status or "timeout",

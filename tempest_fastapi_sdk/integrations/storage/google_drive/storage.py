@@ -32,16 +32,6 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from tempest_fastapi_sdk.exceptions.integration import (
-    GoogleDriveException,
-    GoogleDriveFolderNotFoundException,
-)
-from tempest_fastapi_sdk.exceptions.storage import PresignedUrlUnsupportedException
-from tempest_fastapi_sdk.exceptions.upload import (
-    FileTooLargeException,
-    InvalidFileTypeException,
-)
-from tempest_fastapi_sdk.exceptions.validation import ValidationException
 from tempest_fastapi_sdk.integrations.storage.google_drive.auth import (
     DRIVE_SCOPE,
     GOOGLE_TOKEN_URI,
@@ -60,6 +50,7 @@ from tempest_fastapi_sdk.integrations.storage.google_drive.client import (
 from tempest_fastapi_sdk.utils.storage_backends import ContentValidator, UploadResult
 
 if TYPE_CHECKING:
+    from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
     from tempest_fastapi_sdk.settings.google_drive import GoogleDriveSettings
 
 TEMPEST_KEY_PROPERTY: str = "tempest_key"
@@ -340,6 +331,10 @@ class GoogleDriveUploadStorage:
             GoogleDriveException: The error to raise.
         """
         if exc.upstream_status == 404 and exc.reason != UPLOAD_SESSION_NOT_FOUND_REASON:
+            from tempest_fastapi_sdk.exceptions.integration import (
+                GoogleDriveFolderNotFoundException,
+            )
+
             return GoogleDriveFolderNotFoundException(
                 self.folder_id, principal_email=self.client.principal_email
             )
@@ -359,6 +354,8 @@ class GoogleDriveUploadStorage:
             GoogleDriveFolderNotFoundException: When Drive answers ``404``.
             GoogleDriveException: On any other error answer.
         """
+        from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+
         try:
             return await self.client.list_files(
                 self._query(key), drive_id=self.drive_id
@@ -394,6 +391,10 @@ class GoogleDriveUploadStorage:
         for name, value in properties.items():
             used = len(name.encode()) + len(value.encode())
             if used > APP_PROPERTY_MAX_BYTES:
+                from tempest_fastapi_sdk.exceptions.validation import (
+                    ValidationException,
+                )
+
                 raise ValidationException(
                     message=(
                         f"Google Drive property {name!r} takes {used} bytes "
@@ -509,15 +510,25 @@ class GoogleDriveUploadStorage:
                 if first:
                     first = False
                     if validator is not None and not validator(chunk):
+                        from tempest_fastapi_sdk.exceptions.upload import (
+                            InvalidFileTypeException,
+                        )
+
                         raise InvalidFileTypeException(
                             details={"reason": "validator rejected first chunk"},
                         )
                 sent += len(chunk)
                 if max_size_bytes is not None and sent > max_size_bytes:
+                    from tempest_fastapi_sdk.exceptions.upload import (
+                        FileTooLargeException,
+                    )
+
                     raise FileTooLargeException(
                         details={"max_size_bytes": max_size_bytes},
                     )
                 yield chunk
+
+        from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
 
         existing = await self.find(key)
         name = key.rstrip("/").rsplit("/", 1)[-1] or key
@@ -625,6 +636,10 @@ class GoogleDriveUploadStorage:
             PresignedUrlUnsupportedException: Always (``501``).
         """
         del key, expires
+        from tempest_fastapi_sdk.exceptions.storage import (
+            PresignedUrlUnsupportedException,
+        )
+
         raise PresignedUrlUnsupportedException(
             GOOGLE_DRIVE_BACKEND,
             message=(

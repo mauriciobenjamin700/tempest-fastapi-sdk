@@ -9,11 +9,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 import httpx
 
 from tempest_fastapi_sdk.core.redaction import RedactionPolicy
-from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+
+if TYPE_CHECKING:
+    from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
 
 DRIVE_API_BASE_URL: str = "https://www.googleapis.com/drive/v3"
 """Base URL of the Drive API v3 metadata endpoints."""
@@ -119,6 +122,8 @@ class GoogleDriveFile:
         """
         file_id = resource.get("id")
         if not isinstance(file_id, str) or not file_id:
+            from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+
             raise GoogleDriveException(
                 upstream_status=None,
                 reason="malformed_response",
@@ -175,6 +180,8 @@ def _error_from_response(response: httpx.Response) -> GoogleDriveException:
         if reason is None:
             status = error.get("status")
             reason = status if isinstance(status, str) else None
+    from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+
     summary = f"Google Drive answered {response.status_code} {reason or 'error'}"
     return GoogleDriveException(
         upstream_status=response.status_code,
@@ -261,6 +268,8 @@ def _session_not_found(response: httpx.Response) -> GoogleDriveException:
     Returns:
         GoogleDriveException: Reason :data:`UPLOAD_SESSION_NOT_FOUND_REASON`.
     """
+    from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+
     return GoogleDriveException(
         upstream_status=response.status_code,
         reason=UPLOAD_SESSION_NOT_FOUND_REASON,
@@ -292,6 +301,8 @@ def _committed_bytes(response: httpx.Response) -> int:
     try:
         return int(last) + 1
     except ValueError:
+        from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+
         raise GoogleDriveException(
             upstream_status=response.status_code,
             reason="malformed_range",
