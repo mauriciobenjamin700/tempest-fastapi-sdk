@@ -4,7 +4,7 @@ What goes in is decided here, and so is what stays out. Never in an
 alert: request headers, query string, body, client address, ``user_id``,
 device identifier, a task's arguments, a message's body, source lines and
 frame locals. The exception message is
-passed through :func:`~tempest_fastapi_sdk.api.redact_database_errors` and a
+passed through :func:`~tempest_fastapi_sdk.api.redact_rejected_values` and a
 :class:`~tempest_fastapi_sdk.core.redaction.RedactionPolicy`. The default
 policy is a :class:`~tempest_fastapi_sdk.core.BrazilianRedactionPolicy`, so
 CPF, CNPJ and phone numbers are hidden too, and ``include_message=False``
@@ -20,7 +20,7 @@ from enum import Enum
 from typing import TYPE_CHECKING, Final
 
 from tempest_fastapi_sdk.alerts.schemas import AlertSchema, AlertSourceEnum
-from tempest_fastapi_sdk.api.redaction import redact_database_errors
+from tempest_fastapi_sdk.api.redaction import redact_rejected_values
 from tempest_fastapi_sdk.api.routing import route_template
 from tempest_fastapi_sdk.core.br_redaction import BrazilianRedactionPolicy
 from tempest_fastapi_sdk.core.context import get_request_id
@@ -153,7 +153,7 @@ def server_error_alert(
     *,
     policy: RedactionPolicy | None = None,
     redact_exception: Callable[[BaseException], BaseException] = (
-        redact_database_errors
+        redact_rejected_values
     ),
     include_message: bool = True,
 ) -> AlertSchema:
@@ -170,8 +170,9 @@ def server_error_alert(
             :class:`~tempest_fastapi_sdk.core.BrazilianRedactionPolicy`
             (e-mail, bearer, JWT, ``key=value`` secrets, CPF, CNPJ, phone).
         redact_exception (Callable[[BaseException], BaseException]):
-            Replaces a database error's text before it is read. Defaults to
-            :func:`~tempest_fastapi_sdk.api.redact_database_errors`.
+            Replaces the text of a database or validation error before
+            it is read. Defaults to
+            :func:`~tempest_fastapi_sdk.api.redact_rejected_values`.
         include_message (bool): ``False`` leaves the exception message out
             of the alert, which then says to read it in the log.
 
@@ -213,7 +214,7 @@ def make_server_error_alert(
     statuses: Collection[int] | None = None,
     policy: RedactionPolicy | None = None,
     redact_exception: Callable[[BaseException], BaseException] = (
-        redact_database_errors
+        redact_rejected_values
     ),
     include_message: bool = True,
 ) -> ServerErrorCallback:
@@ -231,7 +232,8 @@ def make_server_error_alert(
             (default) alerts on every ``5xx`` the handlers report.
         policy (RedactionPolicy | None): Scrubs the message.
         redact_exception (Callable[[BaseException], BaseException]):
-            Replaces a database error's text before it is read.
+            Replaces the text of a database or validation error before
+            it is read.
         include_message (bool): ``False`` leaves the exception message out
             of the alert, which then says to read it in the log.
 
@@ -314,7 +316,7 @@ def dead_letter_alert(
     source: AlertSourceEnum = AlertSourceEnum.TASK_FAILURE,
     policy: RedactionPolicy | None = None,
     redact_exception: Callable[[BaseException], BaseException] = (
-        redact_database_errors
+        redact_rejected_values
     ),
     include_message: bool = True,
 ) -> AlertSchema:
@@ -342,8 +344,9 @@ def dead_letter_alert(
             :class:`~tempest_fastapi_sdk.core.BrazilianRedactionPolicy`
             (e-mail, bearer, JWT, ``key=value`` secrets, CPF, CNPJ, phone).
         redact_exception (Callable[[BaseException], BaseException]):
-            Replaces a database error's text before it is read. Defaults to
-            :func:`~tempest_fastapi_sdk.api.redact_database_errors`.
+            Replaces the text of a database or validation error before
+            it is read. Defaults to
+            :func:`~tempest_fastapi_sdk.api.redact_rejected_values`.
         include_message (bool): ``False`` leaves the exception message out
             of the alert, which then says to read it in the log.
 

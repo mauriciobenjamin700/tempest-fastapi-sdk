@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`redact_rejected_values`** (#1207, #1222), em `tempest_fastapi_sdk.api`: o que `redact_database_errors` faz, mais os erros de validação. `pydantic.ValidationError` e os três do FastAPI (`RequestValidationError`, `ResponseValidationError`, `WebSocketRequestValidationError`) viram um `RedactedError` com `loc` e `type` de cada item, no topo, em `__cause__`, em `__context__` ou num `ExceptionGroup`. `input`, `ctx` e `msg` saem, porque um validador que levanta `ValueError(f"... {valor}")` põe o valor no `msg`. Os frames ficam, e exceção comum volta intacta.
+
+### Changed
+
+- **O `redact_exception` padrão passa a ser `redact_rejected_values`** (#1207) em `register_exception_handlers`, `make_app_exception_handler`, `make_http_exception_handler`, `make_unhandled_exception_handler`, nos alertas (`server_error_alert`, `make_server_error_alert`, `dead_letter_alert`, `AlertingDeadLetterSink`) e no `DbDeadLetterSink`. Muda o texto que esses lugares gravam para um erro de validação; o erro de banco sai igual. Para o texto de antes, passe `redact_exception=redact_database_errors`. `redact_database_errors` continua só com o banco. As notas (`add_note`) de um elo comum da cadeia passam a ser mantidas quando ela é reescrita.
+
+### Security
+
+- **O traceback de um 5xx gravava o valor recusado pela validação** (#1207, #1222). Um schema montado no servidor com uma senha inválida escrevia `input_value='<a senha>'` em `error.log`, `500.log` e `GET /logs`, e o `ResponseValidationError` imprimia o `input` do campo da resposta. A resposta não muda: `ValidationError` gerado no servidor já respondia 500 com o envelope padrão e log em `ERROR`, e agora há teste que fixa isso (`tests/api/test_validation_redaction.py`).
+
 ## [1.9.0] — 2026-12-23
 
 ### Added

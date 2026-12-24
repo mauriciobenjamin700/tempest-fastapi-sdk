@@ -383,7 +383,7 @@ request falha.
 Nem headers, nem query string, nem corpo do request, nem IP, nem `user_id`,
 nem `device_id`, nem argumento de task, nem corpo de mensagem da fila, nem
 linha de código, nem variável local do traceback. A
-mensagem da exceção passa por `redact_database_errors` e pela
+mensagem da exceção passa por `redact_rejected_values` e pela
 [`BrazilianRedactionPolicy`](#cpf-cnpj-e-telefone) (e-mail,
 `Bearer`, JWT, `token=`/`password=`…, CPF, CNPJ e telefone), e a rota é o
 template, não o caminho com o id.
