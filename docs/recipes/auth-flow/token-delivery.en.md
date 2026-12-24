@@ -70,7 +70,17 @@ await fetch("/auth/refresh", { method: "POST", credentials: "include" });
 
 // logout: clears the cookies (and revokes the refresh family if a refresh_token_model is wired)
 await fetch("/auth/logout", { method: "POST", credentials: "include" });
+
+// log out of every device: revokes all the refresh tokens of the account
+await fetch("/auth/logout", {
+  method: "POST",
+  credentials: "include",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ all_sessions: true }),
+});
 ```
+
+The logout body is optional: without it only the current session ends. `all_sessions` needs the `refresh_token_model` ([Refresh tokens](../refresh-tokens.md)) — a stateless refresh JWT has no database row to revoke, and in that mode logout only clears the cookies of this browser. The refresh cookie is what identifies the account: without it the answer is still `204` and nothing is revoked. On the other devices the access token already issued stays valid until it expires; their next `/auth/refresh` answers `401`.
 
 The `current_user` dependency (see [Getting the `current_user`](current-user.md)) now **reads the access token from the cookie** automatically whenever delivery involves cookies — the `Authorization` header still wins if present.
 

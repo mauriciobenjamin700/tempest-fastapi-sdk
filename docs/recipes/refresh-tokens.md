@@ -189,6 +189,8 @@ async def logout(refresh_token: str) -> None:
 - `all_sessions=False` (default) — revoga só a **família** do token (aquele login).
 - `all_sessions=True` — revoga **todos** os refresh tokens do usuário (deslogar de todo lugar).
 
+Na entrega por cookie o corpo é opcional e leva só o `all_sessions`; o refresh token vem do cookie `HttpOnly`. Veja [Entrega de token](auth-flow/token-delivery.md).
+
 O endpoint é **idempotente**: token desconhecido ou já revogado ainda retorna `204` e nunca vaza se o token existia.
 
 !!! note "Ausente no modo stateless"

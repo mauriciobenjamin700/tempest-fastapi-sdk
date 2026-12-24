@@ -39,6 +39,9 @@ from tempest_fastapi_sdk.auth._schemas_account import (
 )
 from tempest_fastapi_sdk.auth._schemas_account import AuthUserSchema as AuthUserSchema
 from tempest_fastapi_sdk.auth._schemas_account import (
+    CookieLogoutSchema as CookieLogoutSchema,
+)
+from tempest_fastapi_sdk.auth._schemas_account import (
     LoginResponseSchema as LoginResponseSchema,
 )
 from tempest_fastapi_sdk.auth._schemas_account import LoginSchema as LoginSchema
@@ -132,6 +135,7 @@ __all__: list[str] = [
     "ActivationToken",
     "ActivationWithheld",
     "AuthUserSchema",
+    "CookieLogoutSchema",
     "EmailChangeConfirmSchema",
     "EmailChangeRequestSchema",
     "EmailChangeResponseSchema",

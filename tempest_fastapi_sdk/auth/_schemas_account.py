@@ -411,6 +411,30 @@ class LogoutSchema(BaseSchema):
     )
 
 
+class CookieLogoutSchema(BaseSchema):
+    """Optional request body for the cookie-mode logout.
+
+    The refresh token rides in its ``HttpOnly`` cookie, which JavaScript
+    cannot read, so the body carries only how far the logout reaches.
+    Sending no body ends the current session alone.
+
+    Attributes:
+        all_sessions (bool): When ``True``, revoke **every** active refresh
+            token of the account the cookie belongs to (log out
+            everywhere). Defaults to ``False``.
+    """
+
+    all_sessions: bool = Field(
+        default=False,
+        title="Revoke every session",
+        description=(
+            "When ``True``, revoke every active refresh token of the "
+            "user (log out everywhere), not just this session."
+        ),
+        examples=[False, True],
+    )
+
+
 class PasswordResetRequestSchema(BaseSchema):
     """Request body for ``POST /auth/password-reset/request``.
 

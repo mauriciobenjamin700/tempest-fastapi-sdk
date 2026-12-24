@@ -97,6 +97,7 @@ O fluxo de autenticação embutido: cadastro, ativação, login, reset de senha,
 ::: tempest_fastapi_sdk.auth.router.SignupHook
 ::: tempest_fastapi_sdk.auth.flows.AuthFlowEnum
 ::: tempest_fastapi_sdk.auth.schemas.AuthUserSchema
+::: tempest_fastapi_sdk.auth.schemas.CookieLogoutSchema
 ::: tempest_fastapi_sdk.auth.schemas.EmailChangeConfirmSchema
 ::: tempest_fastapi_sdk.auth.schemas.EmailChangeRequestSchema
 ::: tempest_fastapi_sdk.auth.schemas.EmailChangeResponseSchema

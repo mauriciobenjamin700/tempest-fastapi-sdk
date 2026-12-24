@@ -144,6 +144,7 @@ from tempest_fastapi_sdk.auth.schemas import (
     ActivationWithheld as ActivationWithheld,
 )
 from tempest_fastapi_sdk.auth.schemas import AuthUserSchema as AuthUserSchema
+from tempest_fastapi_sdk.auth.schemas import CookieLogoutSchema as CookieLogoutSchema
 from tempest_fastapi_sdk.auth.schemas import (
     EmailChangeConfirmSchema as EmailChangeConfirmSchema,
 )
@@ -271,6 +272,7 @@ __all__: list[str] = [
     "AuthExceptions",
     "AuthFlowEnum",
     "AuthUserSchema",
+    "CookieLogoutSchema",
     "EmailChangeConfirmSchema",
     "EmailChangeRequestSchema",
     "EmailChangeResponseSchema",

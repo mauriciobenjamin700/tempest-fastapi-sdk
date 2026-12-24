@@ -376,8 +376,15 @@ AUTH_ROUTES: dict[str, RouteDoc] = {
             "Apaga os dois cookies de autenticação. Quando o serviço é "
             "configurado com um ``refresh_token_model`` e há um cookie de "
             "refresh, a **família** de rotação dele também é revogada, "
-            "para a sessão morrer no servidor. Sempre responde **204**, "
-            "mesmo sem cookie nenhum (idempotente)."
+            "para a sessão morrer no servidor.\n\n"
+            'O corpo é opcional. Com ``{"all_sessions": true}``, **todos** '
+            "os refresh tokens ativos da conta dona do cookie são "
+            "revogados (sair de todos os dispositivos); um access token já "
+            "emitido vale até expirar. Sem corpo, só a sessão atual "
+            "termina.\n\n"
+            "Sempre responde **204**, mesmo sem cookie nenhum "
+            "(idempotente): sem o cookie de refresh não há conta "
+            "identificada, e nada é revogado."
         ),
     ),
     "auth.mfa_enroll": RouteDoc(

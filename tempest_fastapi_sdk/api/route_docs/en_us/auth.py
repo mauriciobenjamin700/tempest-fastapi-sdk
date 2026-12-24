@@ -378,8 +378,15 @@ AUTH_ROUTES: dict[str, RouteDoc] = {
             "Delete both auth cookies. When the service is wired with "
             "a ``refresh_token_model`` and a refresh cookie is "
             "present, its rotation **family** is revoked too so the "
-            "session dies server-side. Always returns **204**, even "
-            "when no cookie was set (idempotent)."
+            "session dies server-side.\n\n"
+            'The body is optional. With ``{"all_sessions": true}``, '
+            "**every** active refresh token of the account the cookie "
+            "belongs to is revoked (log out everywhere); an access token "
+            "already issued stays valid until it expires. Without a body "
+            "only the current session ends.\n\n"
+            "Always returns **204**, even when no cookie was set "
+            "(idempotent): without the refresh cookie no account is "
+            "identified, and nothing is revoked."
         ),
     ),
     "auth.mfa_enroll": RouteDoc(
