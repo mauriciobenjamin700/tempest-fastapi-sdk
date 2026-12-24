@@ -354,6 +354,9 @@ from tempest_fastapi_sdk.api.redaction import (
 from tempest_fastapi_sdk.api.redaction import (
     redact_database_errors as redact_database_errors,
 )
+from tempest_fastapi_sdk.api.redaction import (
+    redact_rejected_values as redact_rejected_values,
+)
 from tempest_fastapi_sdk.api.routers import (
     DEFAULT_LATENCY_BUCKETS as DEFAULT_LATENCY_BUCKETS,
 )
@@ -629,6 +632,7 @@ __all__: list[str] = [
     "raises",
     "read_log_entries",
     "redact_database_errors",
+    "redact_rejected_values",
     "register_exception_handlers",
     "render_entries_json",
     "render_entries_markdown",

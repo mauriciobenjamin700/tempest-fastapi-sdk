@@ -1,7 +1,11 @@
 """Server-Sent Events helpers built on top of Starlette streaming."""
 
+from tempest_fastapi_sdk.sse.admin_router import (
+    make_sse_admin_router as make_sse_admin_router,
+)
 from tempest_fastapi_sdk.sse.broker import BROADCAST_CHANNEL as BROADCAST_CHANNEL
 from tempest_fastapi_sdk.sse.broker import SSEBroker as SSEBroker
+from tempest_fastapi_sdk.sse.catalog import SSEEventCatalog as SSEEventCatalog
 from tempest_fastapi_sdk.sse.event_stream import (
     EventStream as EventStream,
 )
@@ -42,8 +46,10 @@ __all__: list[str] = [
     "OverflowPolicy",
     "SSEBroker",
     "SSEData",
+    "SSEEventCatalog",
     "SSETicketResponseSchema",
     "ServerSentEvent",
+    "make_sse_admin_router",
     "make_sse_router",
     "sse_response",
 ]

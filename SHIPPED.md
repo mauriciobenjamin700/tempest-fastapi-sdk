@@ -6756,6 +6756,21 @@ arquivos com `ast` e as pastas pela configuração do Alembic (`alembic.ini`,
 `tests/cli/test_layer_lint_migrations.py`. Receita:
 `docs/recipes/database/migrations.md`.
 
+## Valor recusado pela validação fora do log de 5xx (#1207 parte do SDK, #1222)
+
+`redact_rejected_values` (`api/redaction.py`) é o `redact_exception` padrão dos
+handlers de 5xx, dos alertas e do `DbDeadLetterSink`: compõe o resumo do banco
+(`describe_database_error`) com o da validação (`loc`, `msg` e `type` de cada
+item, sem `input` nem `ctx`) numa só passada de `_rebuild`, em `__cause__`,
+`__context__`, `ExceptionGroup` e na exceção de cima que copiou o texto. O `msg`
+que repete um valor da entrada sai; o que mostra só um pedaço dele fica. A regra
+está em `api/_validation_text.py`, portada do `tempest-common`, que passa a ser
+a dona quando o piso alcançar a versão que a traz. `ValidationError` gerado no
+servidor responde 500 com o envelope padrão. A parte de quem loga num `except`
+(`describe_exception`, `safe_exc_info`, `LogUtils` aceitando exceção em
+`exc_info`) é do `tempest-common`. Testes:
+`tests/api/test_validation_redaction.py`. Receita: `docs/recipes/logging.md`.
+
 ## Clientes de `integrations` sem framework no import (#1233)
 
 Importar um cliente, um adapter ou o contrato de `integrations` não carrega
@@ -6799,3 +6814,26 @@ passo a passo de cada extração está no `CLAUDE.md` da raiz. Ficou de fora:
 
 Receitas: `docs/recipes/http/body-cache.md`, `docs/recipes/http/rate-limit.md`
 e `docs/service-standard.md`.
+
+## Honeypot não bane IP que não é público (#1255)
+
+`HoneypotBanMiddleware(ban_private_ips=False)` recusa a sonda de um IP de
+`SHARED_NETWORKS` (`api/middlewares/_shared_ip.py`: privado, loopback, link-local
+e `100.64/10`, IPv4 mapeado incluído) sem gravar nem consultar ban, e loga um
+`ERROR` por IP e por processo, com teto (`OnceKeys`). A lista é escrita em vez de
+lida de `ipaddress.is_global`, que também recusa as faixas de documentação e de
+benchmark. O rate limit (`RateLimitMiddleware`, `make_rate_limit_dependency`,
+`key_by_*`) só avisa, por `rate_limit_client_ip`. O alvo da sonda sai escapado e
+mascarado por `loggable_target`. Testes: `tests/api/test_honeypot_private_ip.py`,
+`tests/api/test_rate_limit_private_ip.py`. Receita:
+`docs/recipes/http/client-ip.md`, medida com dois `nginx:alpine` em sequência.
+## Catálogo de eventos SSE e rotas admin de envio (#1249)
+
+`sse/catalog.py`: `SSEEventCatalog` (mapa evento → schema, genérico no tipo da
+chave) com `publish`, `broadcast`, `union()` (união discriminada gerada, usada
+como corpo) e `asyncapi()` (documento AsyncAPI 3.0 com
+`x-tempest-perspective: server`, o primeiro que o SDK **escreve**: o pacote
+`asyncapi/` só lê, para gerar cliente de WebSocket). `sse/admin_router.py`:
+`make_sse_admin_router`, com `admin_dependency` obrigatório e `user_id` `UserId`
+(`UUID` ou `int`). Testes:
+`tests/sse/test_catalog.py`. Receita: `docs/recipes/sse-events.md`.

@@ -40,7 +40,7 @@ from tempest_fastapi_sdk.api.error_locale import (
 )
 from tempest_fastapi_sdk.api.redaction import (
     ExceptionRedactor,
-    redact_database_errors,
+    redact_rejected_values,
 )
 from tempest_fastapi_sdk.core.context import get_request_id
 from tempest_fastapi_sdk.core.logging import HTTP_500_MARKER
@@ -61,7 +61,7 @@ def make_http_exception_handler(
     default_locale: str = DEFAULT_LOCALE,
     locale_resolver: LocaleResolver | None = None,
     envelope_client_errors: bool = False,
-    redact_exception: ExceptionRedactor | None = redact_database_errors,
+    redact_exception: ExceptionRedactor | None = redact_rejected_values,
     envelope_builder: ErrorEnvelopeBuilder | None = None,
 ) -> HTTPExceptionHandler:
     """Build the handler for raw :class:`starlette.exceptions.HTTPException`.
@@ -137,11 +137,12 @@ def make_http_exception_handler(
         redact_exception (ExceptionRedactor | None): Maps the caught
             exception to the one the 5xx log record carries in
             ``exc_info``. Defaults to
-            :func:`~tempest_fastapi_sdk.api.redact_database_errors`, which
-            replaces a ``sqlalchemy.exc.DBAPIError`` anywhere in the chain
-            with a summary: the Postgres ``DETAIL`` line quotes the value
-            the client sent, and ``hide_parameters=True`` does not remove
-            it. ``None`` logs the exception as raised. The response and
+            :func:`~tempest_fastapi_sdk.api.redact_rejected_values`, which
+            replaces a ``sqlalchemy.exc.DBAPIError`` or a validation error
+            anywhere in the chain with a summary: the Postgres ``DETAIL``
+            line quotes the value the client sent, which
+            ``hide_parameters=True`` does not remove, and pydantic prints
+            ``input_value``. ``None`` logs the exception as raised. The response and
             ``on_server_error`` always receive the original.
         envelope_builder (ErrorEnvelopeBuilder | None): Builds the response
             body from an :class:`~tempest_fastapi_sdk.api.ErrorEnvelopeContext`

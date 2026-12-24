@@ -389,7 +389,7 @@ when every request fails.
 No headers, no query string, no request body, no IP, no `user_id`, no
 `device_id`, no task argument, no queue message body, no source line, no
 traceback local. The exception message goes
-through `redact_database_errors` and
+through `redact_rejected_values` and
 [`BrazilianRedactionPolicy`](#cpf-cnpj-and-phone) (e-mail,
 `Bearer`, JWT, `token=`/`password=`…, CPF, CNPJ and phone), and the route is
 the template, not the path with the id.
