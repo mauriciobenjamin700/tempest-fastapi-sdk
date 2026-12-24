@@ -426,6 +426,9 @@ Issues = "https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues"
 [project.scripts]
 tempest = "tempest_fastapi_sdk.cli.entrypoint:main"
 
+[tool.uv.sources]
+tempest-common = { git = "https://github.com/mauriciobenjamin700/tempest-common", branch = "main" }
+
 [build-system]
 # Unbounded, every build resolved the newest hatchling at that moment, so the
 # backend that produced a release was whatever PyPI served that day (#436).
