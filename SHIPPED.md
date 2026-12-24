@@ -6696,6 +6696,10 @@ histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
 - `RateLimitMiddleware(only_paths=, only_methods=, name=)` (#1232): escopo por
   path (igualdade) e método, com `name` obrigatório prefixando a chave.
   Testes: `tests/api/test_rate_limit_scope.py`.
+- `PrivateResponseMiddleware` + `mark_private_response`
+  (`api/middlewares/private_response.py`, #1223): `Cache-Control: private` e
+  `Vary` em todo status da rota marcada. Testes:
+  `tests/api/test_private_response.py`.
 
 Receitas: `docs/recipes/http/body-cache.md`, `docs/recipes/http/rate-limit.md`
 e `docs/service-standard.md`.

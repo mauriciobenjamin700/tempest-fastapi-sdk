@@ -16,6 +16,7 @@ Here you assemble a service's entire HTTP surface from the primitives `tempest_f
 - **`RateLimitMiddleware`** — sliding window, key by IP/user/tenant, memory or Redis store.
 - **`make_rate_limit_dependency`** — the same limit on one route, with a key that can read the body (`key_by_body_field`).
 - **`BodySizeLimitMiddleware`** — hard cap on the request body, general and per route (`overrides`), answering 413 before any parsing.
+- **`PrivateResponseMiddleware`** — `Cache-Control: private` and `Vary` on every status of a route marked with `mark_private_response`.
 - **`SlowRequestMiddleware`** — calls a callback with a `SlowRequestSample` (route, status, duration, layers, queries, attributes) for every request over a limit.
 - **`WebhookSignatureVerifier` / `RSAWebhookSignatureVerifier`** — validate signed webhooks (HMAC or RSA).
 - **`build_pagination_link_header`** — GitHub-style RFC 8288 `Link` header.
@@ -35,7 +36,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [App bootstrap and the error envelope](http/bootstrap.md) | Use to create the app with `create_app`, get liveness/readiness, put every 4xx and the 422 in the error envelope, notify failures and localize messages. |
 | [JWT bearer, current user and role dependencies](http/jwt.md) | Use to guard routes by token, role and permission, with the `JWTUtils` built in `create_app`. |
 | [Rate limiting (middleware and per route)](http/rate-limit.md) | Use to limit requests by IP, user, tenant or plan, with state in Redis, token bucket, `RateLimit-*` headers and a limit on a single route. |
-| [Body size limit and HTTP cache (ETag / 304)](http/body-cache.md) | Use to refuse a large body with 413 before parsing, answer 304 with ETag without mixing authenticated requests and keep the `no-store` of a gated route that returns its own `Response`. |
+| [Body size limit and HTTP cache (ETag / 304)](http/body-cache.md) | Use to refuse a large body with 413 before parsing, answer 304 with ETag without mixing authenticated requests, put `private`/`Vary` on a response that depends on the reader and keep the `no-store` of a gated route that returns its own `Response`. |
 | [Slow requests (per-request callback)](http/slow-requests.md) | Use to keep every request that crossed a duration limit, with route, status, per-layer time, queries and application attributes, through `SlowRequestMiddleware`. |
 | [Webhooks: verify and send](http/webhooks.md) | Use to validate incoming signed webhooks (HMAC or RSA) and deliver outgoing webhooks with `WebhookSender`. |
 | [Pagination links, tool-spec, server and settings](http/extras.md) | Use to emit the pagination `Link` header, expose `/tool-spec`, start uvicorn with `run_server` and compose settings from mixins. |

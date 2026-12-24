@@ -196,6 +196,9 @@ from tempest_fastapi_sdk.api.middlewares import (
     PlanRateLimitPolicy as PlanRateLimitPolicy,
 )
 from tempest_fastapi_sdk.api.middlewares import (
+    PrivateResponseMiddleware as PrivateResponseMiddleware,
+)
+from tempest_fastapi_sdk.api.middlewares import (
     PublicSchemeMiddleware as PublicSchemeMiddleware,
 )
 from tempest_fastapi_sdk.api.middlewares import (
@@ -287,6 +290,9 @@ from tempest_fastapi_sdk.api.middlewares import (
 )
 from tempest_fastapi_sdk.api.middlewares import (
     make_csrf_token_dependency as make_csrf_token_dependency,
+)
+from tempest_fastapi_sdk.api.middlewares import (
+    mark_private_response as mark_private_response,
 )
 from tempest_fastapi_sdk.api.middlewares import (
     plan_by_header as plan_by_header,
@@ -533,6 +539,7 @@ __all__: list[str] = [
     "OIDCProvider",
     "OIDCTokenVerifier",
     "PlanRateLimitPolicy",
+    "PrivateResponseMiddleware",
     "PrometheusMiddleware",
     "PublicSchemeMiddleware",
     "QuotaResult",
@@ -610,6 +617,7 @@ __all__: list[str] = [
     "make_tool_spec_router",
     "make_unhandled_exception_handler",
     "make_validation_exception_handler",
+    "mark_private_response",
     "plan_by_header",
     "plan_by_jwt_claim",
     "principal_attributes",
