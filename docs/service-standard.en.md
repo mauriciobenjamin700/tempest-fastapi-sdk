@@ -527,6 +527,29 @@ same name of `APIRouter.get`/`post`/`put`/`patch`/`delete`, so mypy checks
 the spread: an unknown key or a wrongly typed value is a type error
 (`tests/api/test_endpoint_doc.py` runs mypy over both cases).
 
+A router built by an SDK factory has no decorator of yours to spread into. Pass
+the same texts by handler name, right after the factory *(v1.10.0+)*:
+
+```python
+# src/api/routers/health.py
+from fastapi import APIRouter
+
+from tempest_fastapi_sdk.api import EndpointDoc, apply_endpoint_docs, make_health_router
+
+LIVENESS: EndpointDoc = {
+    "summary": "Check that the process is up",
+    "description": "Answers 200 while the process is serving. Public.",
+}
+
+router: APIRouter = make_health_router()
+apply_endpoint_docs(router, {"liveness": LIVENESS})
+```
+
+A handler left out of the map keeps the SDK's text. A name that does not exist
+raises `KeyError` with the list of the ones that do, and nothing is changed: that
+is how you find out about a handler renamed in the SDK
+(`tests/api/test_apply_endpoint_docs.py`).
+
 !!! tip "A project with `src/api/docs/base.py`"
     A service generated before `EndpointDoc` shipped in the SDK has a local
     copy of the type in `src/api/docs/base.py`. It stays valid — `RTR006`

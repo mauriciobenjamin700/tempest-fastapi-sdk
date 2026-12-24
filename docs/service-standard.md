@@ -522,6 +522,29 @@ então o mypy confere o espalhamento: chave desconhecida ou valor de tipo
 errado é erro de tipo (`tests/api/test_endpoint_doc.py` roda o mypy sobre
 os dois casos).
 
+Router montado por uma factory do SDK não tem decorator seu para receber o
+espalhamento. Passe os mesmos textos por nome de handler, logo depois da factory
+*(v1.10.0+)*:
+
+```python
+# src/api/routers/health.py
+from fastapi import APIRouter
+
+from tempest_fastapi_sdk.api import EndpointDoc, apply_endpoint_docs, make_health_router
+
+LIVENESS: EndpointDoc = {
+    "summary": "Verificar se o processo está de pé",
+    "description": "Responde 200 enquanto o processo atende. Público.",
+}
+
+router: APIRouter = make_health_router()
+apply_endpoint_docs(router, {"liveness": LIVENESS})
+```
+
+Handler que não está no mapa mantém o texto do SDK. Nome que não existe levanta
+`KeyError` com a lista dos que existem, e nada é alterado: é assim que você
+descobre um handler renomeado no SDK (`tests/api/test_apply_endpoint_docs.py`).
+
 !!! tip "Projeto com `src/api/docs/base.py`"
     Serviço gerado antes do `EndpointDoc` sair no SDK tem uma cópia local do
     tipo em `src/api/docs/base.py`. Ela continua válida — a `RTR006` olha o

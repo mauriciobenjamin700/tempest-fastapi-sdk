@@ -15,12 +15,6 @@ from tempest_common.storage._errors import (
     translate_storage_error as translate_storage_error,
 )
 
-from tempest_fastapi_sdk.exceptions._common_errors import (
-    register_common_error_classes,
-)
-
-register_common_error_classes()
-
 __all__: list[str] = [
     "S3_NOT_FOUND_CODES",
     "S3_UNAVAILABLE_CODES",

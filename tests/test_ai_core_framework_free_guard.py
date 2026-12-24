@@ -12,7 +12,7 @@ that way but this guard.
 Each module of the three trees is in exactly one list:
 
 * :data:`CORE_MODULES` — imports in a fresh interpreter whose ``meta_path``
-  refuses :data:`BLOCKED`. Checked in one subprocess.
+  refuses :data:`~tests._framework_blocker.BLOCKED`. Checked in one subprocess.
 * :data:`NOT_YET_FREE` — core, but still blocked, with the reason. Each
   entry must still fail: one that imports clean is stale and fails, so it
   moves to :data:`CORE_MODULES`.
@@ -27,8 +27,8 @@ Since 1.3.1 the core modules of ``genai`` and ``agents`` re-export
 (``tests/test_no_framework_import_guard.py`` there), and
 ``tests/test_agents_reexport_guard.py`` checks the re-exports here. This
 guard stays because what it measures is still SDK code: the lazy package
-``__init__`` files, the error-factory registration they run
-(``tempest_fastapi_sdk/_agents_errors.py``, whose factories import the SDK
+``__init__`` files, the error registration they run
+(``tempest_fastapi_sdk/_extracted_errors.py``, which imports the SDK
 exceptions only when the core raises), the ``chat`` tree and the edge
 classification. A module-level FastAPI import in any of those breaks
 ``import tempest_fastapi_sdk.genai`` without FastAPI even though
@@ -44,23 +44,19 @@ the core with the frameworks installed and checks none got loaded.
 from __future__ import annotations
 
 import importlib
-import json
-import subprocess
-import sys
-import textwrap
 import warnings
 from pathlib import Path
 
 import pytest
 
-ROOT: Path = Path(__file__).resolve().parent.parent
-"""Repository root."""
+from tests._framework_blocker import (
+    blocked_imports,
+    loaded_frameworks,
+    tree_modules,
+)
 
 TREES: tuple[str, ...] = ("genai", "agents", "chat")
 """Subpackages of ``tempest_fastapi_sdk`` the guard classifies."""
-
-BLOCKED: tuple[str, ...] = ("fastapi", "starlette", "sqlalchemy", "alembic")
-"""Top-level packages the core must import without."""
 
 CORE_MODULES: tuple[str, ...] = (
     "tempest_fastapi_sdk.genai",
@@ -164,7 +160,7 @@ CORE_MODULES: tuple[str, ...] = (
     "tempest_fastapi_sdk.chat.constants",
     "tempest_fastapi_sdk.chat.schemas",
 )
-"""Core modules that import with :data:`BLOCKED` refused."""
+"""Core modules that import with :data:`~tests._framework_blocker.BLOCKED` refused."""
 
 _EXCEPTIONS_BLOCKER: str = (
     "imports the SDK exceptions at module level, and AppException inherits "
@@ -202,57 +198,6 @@ EDGE_MODULES: dict[str, str] = {
 }
 """HTTP and persistence edge that stays in the SDK → what it is."""
 
-PROBE: str = textwrap.dedent(
-    """
-    import importlib, json, sys
-
-    class _Blocker:
-        def find_spec(self, name, path=None, target=None):
-            if name.split(".")[0] in BLOCKED:
-                raise ImportError(f"blocked: {name}")
-            return None
-
-    BLOCKED = set(json.loads(sys.argv[1]))
-    sys.meta_path.insert(0, _Blocker())
-    errors = {}
-    for module in json.loads(sys.argv[2]):
-        try:
-            importlib.import_module(module)
-        except Exception as exc:
-            errors[module] = f"{type(exc).__name__}: {exc}"
-    print(json.dumps(errors))
-    """
-)
-"""Imports each module with :data:`BLOCKED` refused; prints module → error."""
-
-
-def _blocked_imports(
-    modules: list[str], extra_path: Path | None = None
-) -> dict[str, str]:
-    """Import ``modules`` in a fresh interpreter that refuses :data:`BLOCKED`.
-
-    Args:
-        modules (list[str]): Dotted module names, imported in order.
-        extra_path (Path | None): A directory prepended to ``sys.path``, for
-            the fixture packages of :class:`TestGuardFires`.
-
-    Returns:
-        dict[str, str]: Module → the error its import raised, for the
-        modules that failed; empty when all imported.
-    """
-    code = PROBE
-    if extra_path is not None:
-        code = f"import sys\nsys.path.insert(0, {str(extra_path)!r})\n" + code
-    completed = subprocess.run(
-        [sys.executable, "-c", code, json.dumps(BLOCKED), json.dumps(modules)],
-        capture_output=True,
-        text=True,
-        check=True,
-        cwd=ROOT,
-    )
-    errors: dict[str, str] = json.loads(completed.stdout)
-    return errors
-
 
 def _tree_modules() -> set[str]:
     """List every module under :data:`TREES`.
@@ -260,21 +205,14 @@ def _tree_modules() -> set[str]:
     Returns:
         set[str]: Dotted names, packages included.
     """
-    found: set[str] = set()
-    for tree in TREES:
-        for path in (ROOT / "tempest_fastapi_sdk" / tree).rglob("*.py"):
-            parts = list(path.relative_to(ROOT).with_suffix("").parts)
-            if parts[-1] == "__init__":
-                parts.pop()
-            found.add(".".join(parts))
-    return found
+    return set().union(*(tree_modules(tree) for tree in TREES))
 
 
 def _stale(errors: dict[str, str], pending: dict[str, str]) -> list[str]:
     """Return the :data:`NOT_YET_FREE`-style entries that now import clean.
 
     Args:
-        errors (dict[str, str]): What :func:`_blocked_imports` reported.
+        errors (dict[str, str]): What :func:`blocked_imports` reported.
         pending (dict[str, str]): Module → reason it is still blocked.
 
     Returns:
@@ -287,28 +225,15 @@ class TestCore:
     """Measured in a subprocess: nothing imported before, the blocker first."""
 
     def test_core_modules_import_without_the_frameworks(self) -> None:
-        assert _blocked_imports(list(CORE_MODULES)) == {}
+        assert blocked_imports(list(CORE_MODULES)) == {}
 
     def test_every_not_yet_free_entry_is_still_blocked(self) -> None:
-        errors = _blocked_imports(list(NOT_YET_FREE))
+        errors = blocked_imports(list(NOT_YET_FREE))
         assert _stale(errors, NOT_YET_FREE) == []
 
     def test_the_frameworks_stay_unloaded(self) -> None:
         """No core module loads a blocked package behind a ``try``."""
-        code = (
-            "import importlib, sys\n"
-            f"for m in {list(CORE_MODULES)!r}:\n"
-            "    importlib.import_module(m)\n"
-            f"print(','.join(b for b in {BLOCKED!r} if b in sys.modules))\n"
-        )
-        completed = subprocess.run(
-            [sys.executable, "-c", code],
-            capture_output=True,
-            text=True,
-            check=True,
-            cwd=ROOT,
-        )
-        assert completed.stdout.strip() == ""
+        assert loaded_frameworks(list(CORE_MODULES)) == []
 
 
 class TestClassification:
@@ -334,7 +259,7 @@ class TestGuardFires:
         (package / "store.py").write_text(
             "from sqlalchemy import select\n", encoding="utf-8"
         )
-        errors = _blocked_imports(["fixture_core.store"], tmp_path)
+        errors = blocked_imports(["fixture_core.store"], tmp_path)
         assert "blocked: sqlalchemy" in errors["fixture_core.store"]
 
     def test_the_eager_genai_init_of_1_3_0_is_caught(self, tmp_path: Path) -> None:
@@ -347,12 +272,12 @@ class TestGuardFires:
             encoding="utf-8",
         )
         (package / "catalog.py").write_text("", encoding="utf-8")
-        errors = _blocked_imports(["fixture_genai.catalog"], tmp_path)
+        errors = blocked_imports(["fixture_genai.catalog"], tmp_path)
         assert "blocked: sqlalchemy" in errors["fixture_genai.catalog"]
 
     def test_a_stale_not_yet_free_entry_is_caught(self) -> None:
         pending = {"tempest_fastapi_sdk.genai.catalog": "was blocked once"}
-        errors = _blocked_imports(list(pending))
+        errors = blocked_imports(list(pending))
         assert _stale(errors, pending) == ["tempest_fastapi_sdk.genai.catalog"]
 
     def test_an_unlisted_module_is_caught(self) -> None:
@@ -399,5 +324,5 @@ def test_every_exported_name_is_the_object_its_submodule_defines(
 @pytest.mark.parametrize("module", sorted(EDGE_MODULES))
 def test_edge_modules_are_really_the_edge(module: str) -> None:
     """An edge module that imports clean belongs in :data:`CORE_MODULES`."""
-    errors = _blocked_imports([module])
+    errors = blocked_imports([module])
     assert module in errors

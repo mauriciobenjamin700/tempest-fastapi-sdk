@@ -262,6 +262,10 @@ from tempest_fastapi_sdk.db.transaction import (
 from tempest_fastapi_sdk.db.upsert import DialectInsert as DialectInsert
 from tempest_fastapi_sdk.db.upsert import SessionOrBind as SessionOrBind
 from tempest_fastapi_sdk.db.upsert import dialect_insert as dialect_insert
+from tempest_fastapi_sdk.db.user_id import UserId as UserId
+from tempest_fastapi_sdk.db.user_id import UserIdT as UserIdT
+from tempest_fastapi_sdk.db.user_id import UserIdType as UserIdType
+from tempest_fastapi_sdk.db.user_id import user_id_column as user_id_column
 from tempest_fastapi_sdk.db.user_model import BaseUserModel as BaseUserModel
 from tempest_fastapi_sdk.db.user_oauth_account_model import (
     BaseUserOAuthAccountModel as BaseUserOAuthAccountModel,
@@ -435,6 +439,9 @@ __all__: list[str] = [
     "UUIDPrimaryKeyMixin",
     "UnsupportedBackupBackendError",
     "UpsertSet",
+    "UserId",
+    "UserIdT",
+    "UserIdType",
     "UserTokenPurposeEnum",
     "UtcDateTime",
     "WebhookEventStatusEnum",
@@ -497,4 +504,5 @@ __all__: list[str] = [
     "transaction",
     "transaction_depth",
     "type_bound_check_include_object",
+    "user_id_column",
 ]

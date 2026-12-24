@@ -329,7 +329,7 @@ class TestCheckGeneratedSource:
         monkeypatch.setattr(
             generate_module,
             "emit_client",
-            lambda client: '"""Doc."""\n"a" + "b"\n',
+            lambda client, *, runtime: '"""Doc."""\n"a" + "b"\n',
         )
         out = tmp_path / "gen" / "petstore"
         with pytest.raises(SpecError):
