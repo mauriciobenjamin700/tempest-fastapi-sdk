@@ -133,8 +133,7 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
         predicate matched the new account — answers exactly like a pending
         signup whose link was emailed (``activation_required=true``,
         ``activation_url=null``), so the response does not tell a refused
-        account apart. In the surfacing modes
-        (``AUTH_RETURN_TOKEN_IN_RESPONSE``, or no ``EmailUtils``) the
+        account apart. With ``AUTH_RETURN_TOKEN_IN_RESPONSE`` on, the
         normal body carries the link and this one carries ``null``, like
         ``/activation/request`` already does.
 
@@ -197,10 +196,7 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
         return_url = (
             activation.url
             if not isinstance(activation, ActivationWithheld)
-            and (
-                service.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE
-                or service.email is None
-            )
+            and service.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE
             else None
         )
         return SignupResponseSchema(

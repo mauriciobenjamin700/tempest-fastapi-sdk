@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 import typer
 
@@ -163,6 +163,15 @@ def openapi_client_cmd(
             "generated files.",
         ),
     ] = False,
+    runtime: Annotated[
+        Literal["sdk", "common"],
+        typer.Option(
+            "--runtime",
+            help="Package the generated code imports its base classes and HTTP "
+            "client from: `sdk` (tempest-fastapi-sdk) or `common` "
+            "(tempest-common, for a package that must not depend on the SDK).",
+        ),
+    ] = "sdk",
 ) -> None:
     """Generate Pydantic schemas + a typed HTTP client from an OpenAPI spec.
 
@@ -178,6 +187,7 @@ def openapi_client_cmd(
     """
     from tempest_fastapi_sdk.openapi.generate import generate_integration
     from tempest_fastapi_sdk.openapi.loader import SpecError, parse_header_options
+    from tempest_fastapi_sdk.openapi.runtime import ClientRuntimeEnum
 
     try:
         parsed_headers = parse_header_options(list(headers or []))
@@ -190,6 +200,7 @@ def openapi_client_cmd(
             schemas_only=schemas_only,
             force=force,
             run_format=not no_format,
+            runtime=ClientRuntimeEnum(runtime),
         )
     except SpecError as exc:
         typer.secho(f"error: {exc}", fg="red", err=True)
@@ -258,6 +269,15 @@ def asyncapi_client_cmd(
             "generated files.",
         ),
     ] = False,
+    runtime: Annotated[
+        Literal["sdk", "common"],
+        typer.Option(
+            "--runtime",
+            help="Package the generated code imports its base classes and HTTP "
+            "client from: `sdk` (tempest-fastapi-sdk) or `common` "
+            "(tempest-common, for a package that must not depend on the SDK).",
+        ),
+    ] = "sdk",
 ) -> None:
     """Generate a typed WebSocket client from an AsyncAPI 3 document.
 
@@ -279,6 +299,7 @@ def asyncapi_client_cmd(
     """
     from tempest_fastapi_sdk.asyncapi.generate import generate_stream
     from tempest_fastapi_sdk.openapi.loader import SpecError, parse_header_options
+    from tempest_fastapi_sdk.openapi.runtime import ClientRuntimeEnum
 
     try:
         result = generate_stream(
@@ -287,6 +308,7 @@ def asyncapi_client_cmd(
             name=name,
             headers=parse_header_options(list(headers or [])),
             run_format=not no_format,
+            runtime=ClientRuntimeEnum(runtime),
         )
     except SpecError as exc:
         typer.secho(f"error: {exc}", fg="red", err=True)

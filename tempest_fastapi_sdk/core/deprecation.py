@@ -100,10 +100,28 @@ class Deprecation:
         )
 
 
-DEPRECATIONS: Final[tuple[Deprecation, ...]] = ()
+DEPRECATIONS: Final[tuple[Deprecation, ...]] = tuple(
+    Deprecation(
+        module=module,
+        old=old,
+        new=new,
+        since="1.10.0",
+        removed_in="2.0.0",
+    )
+    for module in (
+        "tempest_fastapi_sdk.core",
+        "tempest_fastapi_sdk.core.url_redaction",
+    )
+    for old, new in (
+        ("OAUTH_CALLBACK_QUERY_KEYS", "CREDENTIAL_QUERY_KEYS"),
+        ("OAUTH_CALLBACK_QUERY_PATTERN", "CREDENTIAL_QUERY_PATTERN"),
+    )
+)
 """Every deprecated public name the SDK still ships.
 
-Empty since 1.0.0. A major release breaks without a warning period: 1.0.0
+1.10.0 renamed the two ``OAUTH_CALLBACK_QUERY_*`` constants when the list
+grew past the OAuth callback (#1244); each has one entry per module it is
+imported from. A major release breaks without a warning period: 1.0.0
 removed every name the 0.x line deprecated (the 0.309.0 renames, the
 pre-0.76 aliases registered in 0.390.0, the root names outside the core
 deprecated in 0.392.0) together with its entry, and renamed the

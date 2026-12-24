@@ -17,6 +17,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from tempest_fastapi_sdk.openapi.ir import FieldIR, SchemaIR, SpecIR
+from tempest_fastapi_sdk.openapi.runtime import RUNTIME_MODULES, ClientRuntimeEnum
 from tempest_fastapi_sdk.openapi.source import (
     MAX_LINE as _MAX_LINE,
 )
@@ -553,11 +554,13 @@ def _enum_lines(schema: SchemaIR) -> list[str]:
     return lines
 
 
-def _collect_imports(spec: SpecIR) -> list[str]:
+def _collect_imports(spec: SpecIR, runtime: ClientRuntimeEnum) -> list[str]:
     """Determine the import block the generated module needs.
 
     Args:
         spec (SpecIR): The parsed specification.
+        runtime (ClientRuntimeEnum): Package the module imports the base
+            schema and the base enums from.
 
     Returns:
         list[str]: Source lines for the import block, alphabetically
@@ -609,9 +612,9 @@ def _collect_imports(spec: SpecIR) -> list[str]:
     if pydantic_names:
         third_party["pydantic"] = pydantic_names
     if sdk_names:
-        third_party["tempest_fastapi_sdk"] = sdk_names
+        third_party[RUNTIME_MODULES[runtime].schemas] = sdk_names
     if enum_names:
-        third_party["tempest_fastapi_sdk.core"] = enum_names
+        third_party[RUNTIME_MODULES[runtime].enums] = enum_names
 
     return _import_block(stdlib, third_party)
 
@@ -664,13 +667,20 @@ def _uses(rendered: str, name: str) -> bool:
     return re.search(rf"\b{re.escape(name)}\b", rendered) is not None
 
 
-def emit_schemas(spec: SpecIR, *, title: str) -> str:
+def emit_schemas(
+    spec: SpecIR,
+    *,
+    title: str,
+    runtime: ClientRuntimeEnum = ClientRuntimeEnum.SDK,
+) -> str:
     """Render the generated ``schemas.py`` module.
 
     Args:
         spec (SpecIR): The parsed specification.
         title (str): The integration's human name, used in the module
             docstring.
+        runtime (ClientRuntimeEnum): Package the module imports
+            ``BaseSchema``, ``BaseStrEnum`` and ``BaseIntEnum`` from.
 
     Returns:
         str: The complete module source, ending in a newline.
@@ -688,7 +698,7 @@ def emit_schemas(spec: SpecIR, *, title: str) -> str:
         '"""',
         "",
     ]
-    lines = [*header, *_collect_imports(spec)]
+    lines = [*header, *_collect_imports(spec, runtime)]
 
     for schema in spec.schemas:
         if schema.kind == "alias":

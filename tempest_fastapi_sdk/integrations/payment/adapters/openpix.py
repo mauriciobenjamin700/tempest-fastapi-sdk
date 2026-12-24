@@ -14,11 +14,6 @@ from typing import Any, Final
 
 import httpx
 
-from tempest_fastapi_sdk.exceptions.payment import (
-    PixRefundExceedsBalanceException,
-    PixRefundReferenceConflictException,
-)
-from tempest_fastapi_sdk.exceptions.wallet import PayoutRejectedException
 from tempest_fastapi_sdk.integrations.payment.adapters._openpix_mapping import (
     _as_optional_str,
     _paid_short,
@@ -46,10 +41,12 @@ from tempest_fastapi_sdk.integrations.payment.openpix import (
     CustomerPayload,
     OpenPixClient,
     OpenPixEventEnum,
-    OpenPixWebhookEvent,
     PaymentCreatePayloadPixKeyDestinationAliasType,
     PaymentCreatePayloadPixKeyType,
     to_cents,
+)
+from tempest_fastapi_sdk.integrations.payment.openpix._webhook_event import (
+    OpenPixWebhookEvent,
 )
 from tempest_fastapi_sdk.utils.http_client import HTTPClient
 
@@ -381,6 +378,10 @@ class OpenPixPixProvider:
         refundable = total - self._counted_cents(refunds)
         amount = refundable if amount_cents is None else amount_cents
         if amount <= 0 or amount > refundable:
+            from tempest_fastapi_sdk.exceptions.payment import (
+                PixRefundExceedsBalanceException,
+            )
+
             raise PixRefundExceedsBalanceException(
                 charge_id,
                 requested_cents=amount_cents,
@@ -507,6 +508,10 @@ class OpenPixPixProvider:
             if amount_cents is not None and to_cents(refund.get("value") or 0) != (
                 amount_cents
             ):
+                from tempest_fastapi_sdk.exceptions.payment import (
+                    PixRefundReferenceConflictException,
+                )
+
                 raise PixRefundReferenceConflictException(
                     charge_id, refund_reference=refund_reference
                 )
@@ -895,6 +900,10 @@ class OpenPixPayoutProvider:
             response = await self._client.create_payment(body=body)
         except httpx.HTTPStatusError as exc:
             if _payout_refused(exc.response):
+                from tempest_fastapi_sdk.exceptions.wallet import (
+                    PayoutRejectedException,
+                )
+
                 raise PayoutRejectedException(
                     f"OpenPix refused the payout ({exc.response.status_code})",
                 ) from exc
@@ -905,6 +914,10 @@ class OpenPixPayoutProvider:
             else None
         )
         if raw_status in PAYOUT_REJECTED_STATUSES:
+            from tempest_fastapi_sdk.exceptions.wallet import (
+                PayoutRejectedException,
+            )
+
             raise PayoutRejectedException(f"OpenPix answered {raw_status}")
         return PayoutResult(
             correlation_id=request.correlation_id,

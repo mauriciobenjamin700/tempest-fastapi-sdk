@@ -7,10 +7,12 @@ monkeypatches a module global patches
 ``tempest_common.authz.requires``, the module whose code reads it.
 
 The common code raises ``ForbiddenError`` through
-``tempest_common.errors.make_error``. This module registers the SDK
-exceptions on import (``register_common_error_classes``), so importing it
-alone keeps raising the SDK classes it raised before. It also
-registers ``AppException`` as a denial type of ``@requires``.
+``tempest_common.errors.make_error``. The package ``__init__``, which runs
+first, registers the SDK exceptions (``register_extracted_errors``), so
+importing this module alone raises the SDK classes.
+``AppException`` becomes a denial type of ``@requires`` when
+:mod:`tempest_fastapi_sdk.exceptions` is imported, which a guard that raises
+it has already done.
 """
 
 from tempest_common.authz.requires import USER_PARAM_NAMES as USER_PARAM_NAMES
@@ -23,12 +25,6 @@ from tempest_common.authz.requires import declared_guards as declared_guards
 from tempest_common.authz.requires import guard_metadata as guard_metadata
 from tempest_common.authz.requires import guarded_user_param as guarded_user_param
 from tempest_common.authz.requires import requires as requires
-
-from tempest_fastapi_sdk.exceptions._common_errors import (
-    register_common_error_classes,
-)
-
-register_common_error_classes()
 
 __all__: list[str] = [
     "USER_PARAM_NAMES",
