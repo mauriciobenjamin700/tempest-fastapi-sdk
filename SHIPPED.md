@@ -6687,3 +6687,20 @@ de observabilidade mora em `admin/_observability_texts.py`. Fora do escopo:
 histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
 `tests/api/test_latency_router.py` (`TestDiscoveredDependencies`). Receitas:
 `docs/recipes/admin/observability.md`, `docs/recipes/latency-store.md`.
+
+## Lint: exemplo de lista, camada contornada e resposta de erro (#1197, #1209, #1220)
+
+`testing/schemas.py`: exemplo solto em campo de lista é achado do
+`assert_schema_metadata`/`tempest lint-schemas` (com a forma certa em
+`expected_examples`), e `schema_example_findings` (`SCH001`, aviso) valida cada
+exemplo contra o tipo e os limites do campo. `cli/_layer_lint_usage.py`:
+`LAY004`, `REPO003`, `REPO004`; `_layer_lint_tests.py`: `TST005`;
+`_layer_lint_security.py`: `SEC001` a `SEC003` — todas aviso, todas com
+exceção declarada. `testing/api_docs.py`: `assert_documented_routes` e
+`assert_endpoint_docs`. Fora do escopo: o `SEC002`/`SEC003` não lê o `__init__`
+da exceção levantada (uma que só loga o `detail` é exceção declarada), e a
+`REPO003` reconhece o repository pelo nome da variável. Testes:
+`tests/testing/test_schema_examples.py`, `tests/testing/test_api_docs.py`,
+`tests/cli/test_layer_lint_usage.py`, `tests/cli/test_layer_lint_security.py`.
+Receitas: `docs/recipes/cli/lint-schemas.md`, `docs/recipes/cli/lint-layers.md`,
+`docs/recipes/testing/app.md`.

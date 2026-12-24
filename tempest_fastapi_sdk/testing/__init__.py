@@ -19,6 +19,12 @@ from tempest_fastapi_sdk.testing.admin import admin_login as admin_login
 from tempest_fastapi_sdk.testing.admin import (
     admin_login_sync as admin_login_sync,
 )
+from tempest_fastapi_sdk.testing.api_docs import (
+    assert_documented_routes as assert_documented_routes,
+)
+from tempest_fastapi_sdk.testing.api_docs import (
+    assert_endpoint_docs as assert_endpoint_docs,
+)
 from tempest_fastapi_sdk.testing.database import (
     create_test_engine as create_test_engine,
 )
@@ -101,6 +107,8 @@ __all__: list[str] = [
     "admin_csrf_token",
     "admin_login",
     "admin_login_sync",
+    "assert_documented_routes",
+    "assert_endpoint_docs",
     "assert_schema_metadata",
     "assert_subject_graph_valid",
     "create_test_engine",
