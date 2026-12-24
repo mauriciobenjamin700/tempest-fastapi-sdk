@@ -21,7 +21,9 @@ all three. A field whose type holds another schema (``AddressSchema``,
 ``examples`` is a list of **whole values**, so a field that holds a list
 needs a list of lists: ``examples=[["a", "b"]]``. ``examples=["a", "b"]``
 documents a string where the payload takes an array, and a client that copies
-it gets a 422. That shape is reported with the missing metadata.
+it gets a 422. That shape is reported with the missing metadata, unless the
+field takes the loose value: ``Json[list[int]]``, or a validator that splits a
+text before the type reads it.
 
 :func:`schema_example_findings` goes further and validates every example
 against its field's type. It is a separate check, reported as a warning by
@@ -47,8 +49,9 @@ from types import ModuleType
 from typing import Annotated, Any, TypeVar
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
-from pydantic.errors import PydanticUserError
+from pydantic.errors import PydanticUndefinedAnnotation, PydanticUserError
 from pydantic.fields import FieldInfo
+from pydantic_core import PydanticSerializationError, SchemaError, to_json
 from starlette.datastructures import UploadFile
 
 LEAF_METADATA: tuple[str, ...] = ("title", "description", "examples")
@@ -244,16 +247,109 @@ def _alternatives(annotation: Any) -> Iterator[Any]:
         yield annotation
 
 
-def _expected_examples(info: FieldInfo) -> str | None:
+def _rewritten(schema: type[BaseModel], name: str) -> bool:
+    """Tell whether the class changes a field's value before its type reads it.
+
+    Args:
+        schema (type[BaseModel]): The exported schema.
+        name (str): The field name.
+
+    Returns:
+        bool: True with a ``@field_validator`` of the field that is not
+        ``after``, or a ``@model_validator`` that is not, since it receives
+        the whole payload.
+    """
+    decorators = schema.__pydantic_decorators__
+    return any(
+        decorator.info.mode != "after"
+        and {name, "*"}.intersection(decorator.info.fields)
+        for decorator in decorators.field_validators.values()
+    ) or any(
+        decorator.info.mode != "after"
+        for decorator in decorators.model_validators.values()
+    )
+
+
+def _adapter(schema: type[BaseModel], info: FieldInfo) -> TypeAdapter[Any] | None:
+    """Build what validates a field on its own, as its model does.
+
+    Args:
+        schema (type[BaseModel]): The schema, whose config applies: the
+            engine that reads ``pattern``, ``strict``, how a text is stripped.
+        info (FieldInfo): The field.
+
+    Returns:
+        TypeAdapter[Any] | None: The adapter, or ``None`` when Pydantic cannot
+        build one for the type alone.
+    """
+    annotation: Any = (
+        Annotated[info.annotation, *info.metadata] if info.metadata else info.annotation
+    )
+    try:
+        return TypeAdapter(annotation, config=schema.model_config)
+    except (PydanticUserError, PydanticUndefinedAnnotation, SchemaError) as exc:
+        if getattr(exc, "code", None) != "type-adapter-config-unused":
+            return None
+    try:
+        return TypeAdapter(annotation)
+    except (PydanticUserError, PydanticUndefinedAnnotation, SchemaError):
+        return None
+
+
+def _refusal(adapter: TypeAdapter[Any], example: object) -> str | None:
+    """Validate one example, as the JSON a client sends.
+
+    In Python, ``strict=True`` refuses the text of a date that it accepts in
+    JSON. An example JSON refuses is still tried as the Python object it is.
+
+    Args:
+        adapter (TypeAdapter[Any]): What :func:`_adapter` built.
+        example (object): The example.
+
+    Returns:
+        str | None: Why the field refuses it. ``None`` when it does not, and
+        when a validator raised something that is not a refusal
+        (``AttributeError``), which says nothing about the example.
+    """
+    refusals: list[ValidationError] = []
+    try:
+        document = to_json(example)
+    except PydanticSerializationError:
+        document = None
+    try:
+        if document is not None:
+            try:
+                adapter.validate_json(document)
+                return None
+            except ValidationError as exc:
+                refusals.append(exc)
+        adapter.validate_python(example)
+    except ValidationError as exc:
+        refusals.append(exc)
+    except Exception:
+        return None
+    else:
+        return None
+    first = refusals[0].errors()[0]
+    where = ".".join(str(part) for part in first["loc"])
+    return f"{where}: {first['msg']}" if where else first["msg"]
+
+
+def _expected_examples(
+    schema: type[BaseModel], name: str, info: FieldInfo
+) -> str | None:
     """Give the right ``examples`` for a list field that documents items.
 
     Args:
+        schema (type[BaseModel]): The exported schema.
+        name (str): The field name.
         info (FieldInfo): The field.
 
     Returns:
         str | None: ``examples=[...]`` with the loose items gathered in one
-        list, or ``None`` when the field may hold something other than a list
-        or every example already is one (or an accepted ``None``).
+        list, or ``None`` when the field may hold something other than a list,
+        when every example already is one (or an accepted ``None``), and when
+        the field takes the loose value as it is.
     """
     members = [*_alternatives(info.annotation)]
     values = [member for member in members if member is not types.NoneType]
@@ -272,7 +368,10 @@ def _expected_examples(info: FieldInfo) -> str | None:
         if not isinstance(example, (list, tuple, set, frozenset))
         and not (example is None and types.NoneType in members)
     ]
-    if not loose:
+    if not loose or _rewritten(schema, name):
+        return None
+    adapter = _adapter(schema, info)
+    if adapter is None or any(_refusal(adapter, item) is None for item in loose):
         return None
     kept = [example for example in examples if example not in loose]
     return f"examples={[loose, *kept]!r}"
@@ -301,10 +400,10 @@ def _example_errors(
     """Validate a field's examples against its type and constraints.
 
     Left out, because the example is right and the bare type cannot tell: a
-    field with its own ``@field_validator`` running before (or instead of) the
-    type; an uploaded file, which JSON has no value for; and a field a generic
-    base declares as a type variable, whose example was written before
-    ``Page[OrderSchema]`` gave it a type.
+    field the class rewrites first (:func:`_rewritten`); an uploaded file,
+    which JSON has no value for; and a field a generic base declares as a type
+    variable, whose example was written before ``Page[OrderSchema]`` gave it a
+    type.
 
     Args:
         owner (type[BaseModel]): The class that declares the field.
@@ -315,34 +414,21 @@ def _example_errors(
     Yields:
         tuple[object, str]: The example and what the validation said.
     """
-    rewritten = any(
-        decorator.info.mode != "after"
-        and {name, "*"}.intersection(decorator.info.fields)
-        for decorator in schema.__pydantic_decorators__.field_validators.values()
-    )
     declared = owner.model_fields.get(name, info).annotation
     if (
-        rewritten
-        or not info.examples
+        not info.examples
+        or _rewritten(schema, name)
         or _mentions(declared, UploadFile)
         or _mentions(declared, TypeVar)
     ):
         return
-    try:
-        adapter: TypeAdapter[Any] = TypeAdapter(
-            Annotated[info.annotation, *info.metadata]
-            if info.metadata
-            else info.annotation
-        )
-    except PydanticUserError:
+    adapter = _adapter(schema, info)
+    if adapter is None:
         return
     for example in info.examples:
-        try:
-            adapter.validate_python(example)
-        except ValidationError as exc:
-            first = exc.errors()[0]
-            where = ".".join(str(part) for part in first["loc"])
-            yield example, f"{where}: {first['msg']}" if where else first["msg"]
+        error = _refusal(adapter, example)
+        if error is not None:
+            yield example, error
 
 
 def schema_example_findings(module: ModuleType) -> list[SchemaExampleFinding]:
@@ -366,7 +452,7 @@ def schema_example_findings(module: ModuleType) -> list[SchemaExampleFinding]:
     findings: dict[tuple[str, str, str], SchemaExampleFinding] = {}
     for schema in _exported_schemas(module):
         for name, info in schema.model_fields.items():
-            if _expected_examples(info) is not None:
+            if _expected_examples(schema, name, info) is not None:
                 continue
             owner = _declaring_class(schema, name)
             path = f"{owner.__module__}.{owner.__qualname__}"
@@ -394,7 +480,7 @@ def schema_metadata_findings(module: ModuleType) -> list[SchemaMetadataFinding]:
     for schema in _exported_schemas(module):
         for name, info in schema.model_fields.items():
             missing = _missing_metadata(info)
-            expected = _expected_examples(info)
+            expected = _expected_examples(schema, name, info)
             if not missing and expected is None:
                 continue
             owner = _declaring_class(schema, name)
