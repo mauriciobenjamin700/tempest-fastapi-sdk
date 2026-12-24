@@ -40,6 +40,11 @@ Three files come out, as with the OpenAPI generator:
 It needs the `[websocket]` extra, which the SDK already uses on the server
 side — no new dependency enters because of this.
 
+For a package that must not depend on the SDK, `--runtime common` makes
+`schemas.py` import `BaseSchema` and the base enums from `tempest-common`.
+`stream.py` is the same either way: it only uses `websockets` and the schemas.
+More in [A client for a package that does not depend on the SDK](openapi-client.md#a-client-for-a-package-that-does-not-depend-on-the-sdk).
+
 The document's prose (`info.title`, the channel `description`) goes through
 the same escaping as the OpenAPI generator before it lands in a docstring,
 and all three modules go through the same `ast.parse` check before being

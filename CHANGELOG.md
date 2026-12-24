@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`--runtime common`: cliente gerado sobre o `tempest-common`, sem o SDK** (#1235). `tempest openapi-client` e `tempest asyncapi-client` ganham `--runtime sdk|common`, e `generate_integration`, `generate_stream`, `emit_client` e `emit_schemas` ganham `runtime=` (`ClientRuntimeEnum`, em `tempest_fastapi_sdk.openapi`). Com `common`, `HTTPClient` e `form_encode` vêm de `tempest_common.http`, `BaseSchema` de `tempest_common.schemas` e os enums base de `tempest_common.enums`; o resto do módulo é igual linha a linha nas specs vendorizadas de zap, Mercado Pago, OpenPix e zap WebSocket (`tests/openapi/test_runtime_target.py`). O padrão `sdk` não muda a saída. Operação form-encoded com `common` pede um `tempest-common` posterior ao 0.6.0, que ainda não tem `form_encode`.
+
 ### Security
 
 - **`UserAuthService` sem `EmailUtils` não devolve mais o link na resposta** (#1253). Com `ENV=development` ou `test` e `email=None` (o default do construtor), `POST /auth/password-reset/request` devolvia um `reset_url` válido para a conta de qualquer pessoa, sem autenticação e sem `AUTH_RETURN_TOKEN_IN_RESPONSE`; a mesma condição valia para ativação, cadastro (rota e página de `make_auth_pages_router`), troca, verificação e recuperação de e-mail. Agora só a flag põe o link na resposta. Sem ela e sem mailer, a rota responde como se o e-mail tivesse saído e o logger `tempest_fastapi_sdk.auth.service` registra um `WARNING` com o fluxo, sem token, link nem endereço. `request_password_reset`, `request_activation`, `request_email_change`, `request_email_verification` e `request_email_recovery` devolvem `None` nesse caso; `UserAuthService.signup` continua devolvendo o `ActivationToken` ao código que o chama. Fora de `development`/`test` (sem `ENV` inclusive) nada muda: esses fluxos já respondiam `503 INTEGRATION_DISABLED`, e `ENV=production` continua recusando subir com a flag. Testes: `tests/auth/test_missing_mailer_hides_link.py`.

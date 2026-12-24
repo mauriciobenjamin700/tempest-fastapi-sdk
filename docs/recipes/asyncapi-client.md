@@ -40,6 +40,11 @@ Saem três arquivos, como no gerador de OpenAPI:
 Requer o extra `[websocket]`, que o SDK já usa no lado servidor — nenhuma
 dependência nova entra por causa disto.
 
+Para um pacote que não pode depender do SDK, `--runtime common` faz o
+`schemas.py` importar `BaseSchema` e os enums base do `tempest-common`. O
+`stream.py` é o mesmo nos dois casos: ele só usa `websockets` e os schemas. Mais
+em [Cliente para um pacote que não depende do SDK](openapi-client.md#cliente-para-um-pacote-que-nao-depende-do-sdk).
+
 A prosa do documento (`info.title`, a `description` do canal) passa pelo mesmo
 escape do gerador de OpenAPI antes de entrar numa docstring, e os três módulos
 passam pela mesma checagem de `ast.parse` antes de serem gravados: se algum
