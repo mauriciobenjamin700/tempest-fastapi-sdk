@@ -6798,16 +6798,16 @@ wheels = [
 
 [[package]]
 name = "tempest-agents"
-version = "0.3.0"
+version = "0.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
     { name = "tempest-common" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/16/1c/91f1688faca12a6328e3b933c9cc2bc9bab9e8afadb24b67867dbecc94f6/tempest_agents-0.3.0.tar.gz", hash = "sha256:56f96e01158f40c85dfbddb1a862cdbb89ec9d9f8c4281b4a54f6ad8ce1d4563", size = 1069820, upload-time = "2026-12-22T21:26:28.324Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/00/f0/8ec97af7d6f73a721b380346180fd6f612789c5f3c257d9d514da8adcf35/tempest_agents-0.5.0.tar.gz", hash = "sha256:114d0ac51ec83ef265e28faf85df966d90399f9157cace5528820e97e84f3eae", size = 1215070, upload-time = "2026-12-24T01:27:02.725Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/bc/42/1dd993b4c39aa99d543afaea04ba13a2bd3e6879868f3d4115156d6868fe/tempest_agents-0.3.0-py3-none-any.whl", hash = "sha256:d074f21f8b5b9cc45313b40a48f14b8ccc05973e9867d66c99ba4a8d59115b2f", size = 433953, upload-time = "2026-12-22T21:26:26.296Z" },
+    { url = "https://files.pythonhosted.org/packages/29/1f/10eb0537f160629f5dd9aad5420665616ddce1928810b74eaad94121e2d7/tempest_agents-0.5.0-py3-none-any.whl", hash = "sha256:de0b5ed44e30146c165a6e14eb3c3fb94374d40731f32d32819c5a4081b84c50", size = 494931, upload-time = "2026-12-24T01:26:51.592Z" },
 ]
 
 [package.optional-dependencies]
