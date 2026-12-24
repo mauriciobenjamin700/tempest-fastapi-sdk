@@ -370,6 +370,7 @@ plugins:
                   - "services, controllers": reference/admin-data-api/services-controllers.md
                   - "sessions": reference/admin-data-api/sessions.md
                   - "settings": reference/admin-data-api/settings.md
+                  - "sync": reference/admin-data-api/sync.md
               - "AI and computer vision":
                   - "Index": reference/ai-vision.md
                   - "agents": reference/ai-vision/agents.md
@@ -940,6 +941,7 @@ nav:
           - "services, controllers": reference/admin-data-api/services-controllers.md
           - "sessions": reference/admin-data-api/sessions.md
           - "settings": reference/admin-data-api/settings.md
+          - "sync": reference/admin-data-api/sync.md
       - "Documentos e arquivos":
           - "Índice": reference/documents-files.md
           - "artifacts": reference/documents-files/artifacts.md

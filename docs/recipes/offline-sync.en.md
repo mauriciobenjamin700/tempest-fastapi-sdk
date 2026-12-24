@@ -1,5 +1,5 @@
 ---
-description: "Use to sync offline-first mobile apps or PWAs by delta, deletions included; covers `BaseRepository.changes_since`, idempotent push, pull, the endpoint and the watermark protocol."
+description: "Use to sync offline-first mobile apps or PWAs by delta, deletions included; covers `OwnedSyncService` (idempotent push with an owner), `make_sync_router`, pull and the watermark protocol."
 ---
 
 # Offline-first sync (delta)
@@ -9,8 +9,9 @@ when the connection returns. The backend only has to answer one question —
 *"what changed since the last time we talked?"* — and that includes **deleted
 records**, otherwise they stay orphaned on the device forever.
 
-This recipe wires that bidirectional flow (push + pull) with
-`BaseRepository.changes_since`, with no per-project cursor logic to rewrite.
+This recipe wires that bidirectional flow (push + pull) with `OwnedSyncService`
+and `make_sync_router`. You declare the table and the fields; the SDK takes care
+of retries, ownership and deletion.
 
 ## The problem
 
@@ -22,137 +23,332 @@ the instant of the last successful sync. On the next sync it wants to:
 2. **Pull** — receive everything that changed on the server since the
    watermark, including deletions, to mirror locally.
 
-## The model
+## The whole example
 
-Use the client-generated `id` as the primary key (idempotency for free) and mix
-in `SoftDeleteMixin` so deletions become **tombstones** instead of vanishing
-from the query.
+Copy this into `main.py`:
 
 ```python
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, String
+from fastapi import FastAPI, Header
+from sqlalchemy import Index, String
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
-from tempest_fastapi_sdk import BaseModel
-from tempest_fastapi_sdk.db import SoftDeleteMixin
+
+from tempest_fastapi_sdk import (
+    AsyncDatabaseManager,
+    BaseModel,
+    BaseRepository,
+    BaseResponseSchema,
+    BaseSchema,
+    register_exception_handlers,
+)
+from tempest_fastapi_sdk.db import BaseUserModel, SoftDeleteMixin, user_id_column
+from tempest_fastapi_sdk.sync import OwnedSyncService, make_sync_router
+
+
+class UserModel(BaseUserModel):
+    __tablename__ = "users"
 
 
 class AnalysisModel(BaseModel, SoftDeleteMixin):
-    """A syncable analysis, with the id coming from the device."""
-
     __tablename__ = "analyses"
-
-    user_id: Mapped[UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
+    __table_args__ = (
+        Index("ix_analyses_user_id_updated_at", "user_id", "updated_at"),
     )
-    animal_id: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+
+    user_id: Mapped[UUID] = user_id_column("users", index=False)
+    animal: Mapped[str] = mapped_column(String(120), nullable=False)
     notes: Mapped[str] = mapped_column(String(2000), nullable=False, default="")
-```
 
-`BaseModel` already ships `id`, `created_at`, `updated_at` and `is_active`;
-`SoftDeleteMixin` adds `deleted_at` + `is_deleted` + `mark_deleted()`.
 
-## The repository
+class AnalysisUpsertSchema(BaseSchema):
+    animal: str
+    notes: str = ""
 
-`changes_since` is the only new method you need. Create a thin repository to map
-row → schema:
 
-```python
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from tempest_fastapi_sdk import BaseRepository
-
-from src.db.models import AnalysisModel
+class AnalysisResponseSchema(BaseResponseSchema):
+    animal: str
+    notes: str
+    deleted_at: datetime | None
 
 
 class AnalysisRepository(BaseRepository[AnalysisModel]):
-    """Data access for syncable analyses."""
-
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(session, model=AnalysisModel)
+
+
+class AnalysisService(
+    OwnedSyncService[
+        AnalysisRepository,
+        AnalysisModel,
+        AnalysisUpsertSchema,
+        AnalysisResponseSchema,
+    ]
+):
+    response_schema = AnalysisResponseSchema
+    writable_fields = ("animal", "notes")
+
+
+db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///./app.db")
+
+
+def build_analyses(session: AsyncSession) -> AnalysisService:
+    return AnalysisService(AnalysisRepository(session))
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    await db.connect()
+    async with db.engine.begin() as connection:
+        await connection.run_sync(BaseModel.metadata.create_all)
+    yield
+    await db.disconnect()
+
+
+async def get_session() -> AsyncIterator[AsyncSession]:
+    async with db.get_session_context() as session:
+        yield session
+
+
+async def current_user_id(x_user_id: UUID = Header()) -> UUID:
+    return x_user_id
+
+
+app = FastAPI(lifespan=lifespan)
+register_exception_handlers(app)
+app.include_router(
+    make_sync_router(
+        service_factory=build_analyses,
+        session_factory=get_session,
+        current_user_id=current_user_id,
+        upsert_schema=AnalysisUpsertSchema,
+        response_schema=AnalysisResponseSchema,
+        prefix="/api/analyses",
+    )
+)
+
+
+@app.post("/demo/users")
+async def create_user(email: str) -> dict[str, UUID]:
+    async with db.get_session_context() as session:
+        user = UserModel(email=email, hashed_password="demo")
+        session.add(user)
+        await session.flush()
+        user_id: UUID = user.id
+    return {"id": user_id}
 ```
 
-## Idempotent push
+What each part does:
 
-The `id` belongs to the client, so "upsert by id" never duplicates on retry:
+- **`SoftDeleteMixin`** brings `deleted_at`. Deleting marks the row instead of
+  removing it, and the pull delivers that mark (the **tombstone**) to the other
+  devices. Without the mixin, the service is not even built.
+- **`writable_fields`** are the only fields copied from the payload. A `user_id`
+  or an `is_active` sent by the client never reaches the database.
+- **`deleted_at` in the response** is how the client recognizes a tombstone.
+- **`owner_column`** is `"user_id"` by default. If your column is called
+  `owner_id`, declare `owner_column = "owner_id"` on the class.
+
+!!! tip "Integer keys"
+    If your user's `id` is an integer, pass `int` as the fifth argument:
+    `OwnedSyncService[Repo, Model, Upsert, Response, int]`.
+
+## The push
+
+Run it, create a user and send a record with an `id` generated by the client:
+
+```bash
+uv run uvicorn main:app
+
+curl -X POST "localhost:8000/demo/users?email=ana@example.com"
+# {"id":"2f1b..."}
+
+curl -X PUT localhost:8000/api/analyses/0b7c1a52-6f0e-4a55-9a43-1a2f4f0f6f11 \
+  -H "X-User-Id: 2f1b..." -H "Content-Type: application/json" \
+  -d '{"animal": "Mimosa"}'
+```
+
+```json
+{
+  "id": "0b7c1a52-6f0e-4a55-9a43-1a2f4f0f6f11",
+  "is_active": true,
+  "created_at": "2026-12-24T15:00:51.697083Z",
+  "updated_at": "2026-12-24T15:00:51.697088Z",
+  "animal": "Mimosa",
+  "notes": "",
+  "deleted_at": null
+}
+```
+
+Repeat the same `PUT` as many times as you like: it is still one row.
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/analyses/changes` | what changed since `since` |
+| `PUT /api/analyses/{record_id}` | creates or replaces |
+| `GET /api/analyses/{record_id}` | reads a live record |
+| `DELETE /api/analyses/{record_id}` | leaves a tombstone |
+
+What happens in each case:
+
+| Situation | Answer |
+| --- | --- |
+| The same record sent again | `200`, with no duplicate |
+| `PUT` on a deleted record | `200`, and it comes back |
+| An `id` of another account, on any route | `404`, the same as an `id` that does not exist |
+| `DELETE` repeated | `204`, and nothing changes |
+| Two `PUT` at the same time with the same new `id` | one row; the last one wins |
+| The same, from different accounts | one row, of the first; the second gets `404` |
+
+The last two cases are guaranteed by the database: the push is an
+`INSERT … ON CONFLICT (id) DO UPDATE … WHERE user_id = :owner`. The second write
+waits for the first to finish, on PostgreSQL and on SQLite
+(`tests/sync/test_concurrency.py`).
+
+!!! note "The `PUT` replaces"
+    An optional field the client did not send gets the schema's default, not the
+    old value. Always send the whole record. When you add a field, remember that
+    an outdated app will not send it.
+
+## Rules and side effects
+
+The schema does not know whether the herd in the payload belongs to the same
+account. Neither does the database: the foreign key only proves the row exists.
+There are two hooks for that:
 
 ```python
 from uuid import UUID
 
-from src.db.models import AnalysisModel
+from tempest_fastapi_sdk.sync import OwnedSyncService
+
+from src.db.models import AnalysisModel, HerdModel, OutboxModel
 from src.db.repositories import AnalysisRepository
+from src.schemas import AnalysisResponseSchema, AnalysisUpsertSchema
 
 
-async def upsert_analysis(
-    repo: AnalysisRepository,
-    *,
-    user_id: UUID,
-    analysis_id: UUID,
-    animal_id: str,
-    notes: str,
-) -> AnalysisModel:
-    """Create or update an analysis, idempotent by client id.
+class AnalysisService(
+    OwnedSyncService[
+        AnalysisRepository,
+        AnalysisModel,
+        AnalysisUpsertSchema,
+        AnalysisResponseSchema,
+    ]
+):
+    response_schema = AnalysisResponseSchema
+    writable_fields = ("animal", "notes", "herd_id")
 
-    Args:
-        repo (AnalysisRepository): The analyses repository.
-        user_id (UUID): The record owner.
-        analysis_id (UUID): The device-generated id (primary key).
-        animal_id (str): The animal identifier (ear tag / herd id).
-        notes (str): Free-text observations.
+    async def _validate(
+        self, user_id: UUID, record_id: UUID, data: AnalysisUpsertSchema
+    ) -> None:
+        await self._require_owned(user_id, HerdModel, data.herd_id, field="herd_id")
 
-    Returns:
-        AnalysisModel: The persisted row.
-    """
-    existing = await repo.get_or_none({"id": analysis_id, "user_id": user_id})
-    if existing is not None:
-        existing.animal_id = animal_id
-        existing.notes = notes
-        return await repo.update(existing)
-    return await repo.add(
-        AnalysisModel(
-            id=analysis_id,
-            user_id=user_id,
-            animal_id=animal_id,
-            notes=notes,
+    async def _after_save(
+        self, user_id: UUID, record: AnalysisModel, data: AnalysisUpsertSchema
+    ) -> None:
+        self.repository.session.add(
+            OutboxModel(topic="analysis.saved", payload={"id": str(record.id)})
         )
-    )
 ```
 
-## Pull (the delta)
+**`_validate`** runs after the ownership check and before the write.
+`_require_owned` refuses a herd that belongs to another account, was deleted or
+does not exist with the same `404`, saying which field is wrong:
 
-`changes_since(since)` returns only what changed after the watermark, ascending
-by `updated_at`, cursor-paginated, **including tombstones**:
+```json
+{
+  "detail": "Resource not found",
+  "code": "NOT_FOUND",
+  "details": {},
+  "field": "herd_id"
+}
+```
+
+**`_after_save`** runs in the record's transaction. If it fails, the record is not
+saved either. That is why the example writes an event to the
+[outbox](outbox.md) instead of calling another service in there.
+
+!!! warning "Repository signals do not fire on push"
+    The push is a single statement that does not go through SQLAlchemy's unit of
+    work. `POST_SAVE` and the others do not run; use `_after_save`.
+
+## The migration
+
+`tempest db revision -m "analyses"` generates this from your model:
+
+```python
+import sqlalchemy as sa
+from alembic import op
+
+from tempest_fastapi_sdk.db import UtcDateTime
+
+
+def upgrade() -> None:
+    """Create the synced table."""
+    op.create_table(
+        "analyses",
+        sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("is_active", sa.Boolean(), nullable=False),
+        sa.Column(
+            "created_at",
+            UtcDateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
+        sa.Column(
+            "updated_at",
+            UtcDateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
+        sa.Column("deleted_at", UtcDateTime(timezone=True), nullable=True),
+        sa.Column("user_id", sa.Uuid(), nullable=False),
+        sa.Column("animal", sa.String(length=120), nullable=False),
+        sa.Column("notes", sa.String(length=2000), nullable=False),
+        sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("id", name="pk_analyses"),
+    )
+    op.create_index(
+        "ix_analyses_user_id_updated_at", "analyses", ["user_id", "updated_at"]
+    )
+
+
+def downgrade() -> None:
+    """Drop the table."""
+    op.drop_table("analyses")
+```
+
+The index on owner and `updated_at` is the one the pull uses.
+
+## The pull underneath
+
+`GET /changes` calls `BaseRepository.changes_since`, which returns only what
+changed after the watermark, in ascending `updated_at` order, paginated by cursor,
+**with the tombstones**. You can use it directly when the table has no owner or
+the scope is another one:
 
 ```python
 from datetime import datetime
 from uuid import UUID
 
+from tempest_fastapi_sdk.db import ChangesPageDict
+
+from src.db.models import AnalysisModel
 from src.db.repositories import AnalysisRepository
 
 
 async def pull_changes(
-    repo: AnalysisRepository,
+    repository: AnalysisRepository,
     *,
     user_id: UUID,
     since: datetime | None,
     cursor: str | None = None,
-) -> dict[str, object]:
-    """Return the analyses that changed since the client watermark.
-
-    Args:
-        repo (AnalysisRepository): The analyses repository.
-        user_id (UUID): The owner scope — never sync without it.
-        since (datetime | None): Last sync watermark. None does a full
-            sync (first time).
-        cursor (str | None): Cursor from the previous page; None takes
-            the first page.
-
-    Returns:
-        dict[str, object]: The cursor envelope plus `server_time`.
-    """
-    return await repo.changes_since(
+) -> ChangesPageDict[AnalysisModel]:
+    """Return what changed since the client's watermark."""
+    return await repository.changes_since(
         since,
         filters={"user_id": user_id},
         cursor=cursor,
@@ -160,64 +356,10 @@ async def pull_changes(
     )
 ```
 
-!!! danger "Always pass the owner scope"
-    `changes_since` does **not** scope by user on its own. Always pass
-    `filters={"user_id": user_id}` (or the tenant scope), otherwise a client
-    pulls the whole world's delta.
-
-## The endpoint
-
-`SyncFilterSchema` and `SyncPaginationSchema` match the arguments and return of
-`changes_since` exactly:
-
-```python
-from typing import Annotated
-from uuid import UUID
-
-from fastapi import APIRouter, Depends, Query
-
-from tempest_fastapi_sdk.schemas import SyncFilterSchema, SyncPaginationSchema
-
-from src.api.dependencies.auth import get_current_user_id
-from src.api.dependencies.repositories import get_analysis_repository
-from src.db.repositories import AnalysisRepository
-from src.schemas import AnalysisResponseSchema
-
-
-router = APIRouter(prefix="/api/analyses", tags=["sync"])
-
-
-@router.get("/changes")
-async def get_changes(
-    filters: Annotated[SyncFilterSchema, Query()],
-    repo: AnalysisRepository = Depends(get_analysis_repository),
-    user_id: UUID = Depends(get_current_user_id),
-) -> SyncPaginationSchema[AnalysisResponseSchema]:
-    """Pull endpoint: the delta since the client watermark."""
-    page = await repo.changes_since(
-        filters.since,
-        filters={"user_id": user_id},
-        cursor=filters.cursor,
-        limit=filters.limit,
-        include_deleted=filters.include_deleted,
-    )
-    return SyncPaginationSchema[AnalysisResponseSchema](
-        items=[AnalysisResponseSchema.model_validate(r) for r in page["items"]],
-        next_cursor=page["next_cursor"],
-        has_more=page["has_more"],
-        limit=page["limit"],
-        server_time=page["server_time"],
-    )
-```
-
-!!! note "Glue you provide"
-    `get_analysis_repository`, `get_current_user_id` and
-    `AnalysisResponseSchema` come from your project, not the SDK: a dependency
-    that yields the `AnalysisRepository` already bound to the request session, a
-    current-user resolver (for example on top of `current_user_dependency`) that
-    returns the owner's `UUID`, and the analysis response schema (a
-    `BaseResponseSchema` with the model's fields). Wire them however you like —
-    the recipe only relies on their contract.
+!!! danger "On its own, it does not filter by owner"
+    `OwnedSyncService` already passes the owner. When you call `changes_since` by
+    hand, always pass `filters={"user_id": user_id}` (or the tenant scope),
+    otherwise a client pulls the whole world's delta.
 
 ## The watermark protocol
 
@@ -323,10 +465,16 @@ asked for.
 
 ## Recap
 
-- Use the **client id as the PK** → push becomes an idempotent upsert.
-- Mix in **`SoftDeleteMixin`** → deletions become tombstones the pull delivers.
-- **`changes_since(since, filters={"user_id": ...})`** is the whole pull: delta
-  by `updated_at`, stable order, cursor and tombstones.
-- Persist the response's **`server_time`** as the next `since` — not the device
+- Use the **client id as the PK**: the push becomes an idempotent upsert.
+- Mix in **`SoftDeleteMixin`**: deletions become tombstones the pull delivers.
+- **`OwnedSyncService`** writes only the `writable_fields`, answers `404` for what
+  belongs to another account and brings back what was deleted.
+- **`make_sync_router`** mounts the four routes; call it once per resource.
+- Rules go in **`_validate`**, effects in the same transaction in
+  **`_after_save`**.
+- Persist the response's **`server_time`** as the next `since`, not the device
   clock.
-- Under the hood, the **`__gt/gte/lt/lte/ne`** operators work on any `filters`.
+- Underneath, the **`__gt/gte/lt/lte/ne`** operators work in any `filters`.
+
+Full reference at
+[`tempest_fastapi_sdk.sync`](../../../reference/admin-data-api/sync/).

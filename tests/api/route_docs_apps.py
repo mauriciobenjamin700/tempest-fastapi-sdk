@@ -17,7 +17,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, FastAPI
 
-from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk import BaseModel, BaseSchema
 from tempest_fastapi_sdk.agents import InMemoryAgentRunSink, make_agent_router
 from tempest_fastapi_sdk.api import (
     make_health_router,
@@ -76,6 +76,7 @@ from tempest_fastapi_sdk.sessions import make_session_router
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
 from tempest_fastapi_sdk.sse import make_sse_router
 from tempest_fastapi_sdk.ssr import make_htmx_router, make_web_app_router
+from tempest_fastapi_sdk.sync import make_sync_router
 from tempest_fastapi_sdk.utils import AttemptThrottle, InMemoryThrottleBackend
 from tempest_fastapi_sdk.vision import make_vision_router
 from tempest_fastapi_sdk.wallet import make_wallet_router
@@ -259,6 +260,15 @@ ROUTER_BUILDERS: dict[str, Callable[[dict[str, Any]], APIRouter]] = {
         _anything,
         tokens=_anything,
         current_user=_current_user,
+        **kw,
+    ),
+    "sync": lambda kw: make_sync_router(
+        service_factory=_anything,
+        session_factory=_session_factory,
+        current_user_id=_current_user,
+        upsert_schema=BaseSchema,
+        response_schema=BaseSchema,
+        prefix="/api/items",
         **kw,
     ),
     "push": lambda kw: make_push_router(

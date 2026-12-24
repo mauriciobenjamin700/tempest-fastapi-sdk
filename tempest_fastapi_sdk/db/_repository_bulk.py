@@ -18,7 +18,9 @@ from typing import (
 )
 
 from sqlalchemy import (
+    ColumnElement,
     CursorResult,
+    and_,
     insert,
     select,
     update,
@@ -326,6 +328,7 @@ class _RepositoryBulk(_RepositoryWrites[ModelType, ResponseT, PrimaryKeyT]):
         update_columns: List[str] | None = None,
         on_conflict: Literal["update", "nothing"] = "update",
         set_: UpsertSet | None = None,
+        conflict_where: ColumnElement[bool] | None = None,
         commit: bool = True,
         returning: Literal["rows"],
     ) -> List[ModelType]: ...
@@ -339,6 +342,7 @@ class _RepositoryBulk(_RepositoryWrites[ModelType, ResponseT, PrimaryKeyT]):
         update_columns: List[str] | None = None,
         on_conflict: Literal["update", "nothing"] = "update",
         set_: UpsertSet | None = None,
+        conflict_where: ColumnElement[bool] | None = None,
         commit: bool = True,
         returning: Literal["ids"],
     ) -> List[PrimaryKeyT]: ...
@@ -352,6 +356,7 @@ class _RepositoryBulk(_RepositoryWrites[ModelType, ResponseT, PrimaryKeyT]):
         update_columns: List[str] | None = None,
         on_conflict: Literal["update", "nothing"] = "update",
         set_: UpsertSet | None = None,
+        conflict_where: ColumnElement[bool] | None = None,
         commit: bool = True,
         returning: Literal["count"],
     ) -> int: ...
@@ -365,6 +370,7 @@ class _RepositoryBulk(_RepositoryWrites[ModelType, ResponseT, PrimaryKeyT]):
         update_columns: List[str] | None = None,
         on_conflict: Literal["update", "nothing"] = "update",
         set_: UpsertSet | None = None,
+        conflict_where: ColumnElement[bool] | None = None,
         commit: bool = True,
         returning: None = None,
         returning_ids: Literal[False] = False,
@@ -379,6 +385,7 @@ class _RepositoryBulk(_RepositoryWrites[ModelType, ResponseT, PrimaryKeyT]):
         update_columns: List[str] | None = None,
         on_conflict: Literal["update", "nothing"] = "update",
         set_: UpsertSet | None = None,
+        conflict_where: ColumnElement[bool] | None = None,
         commit: bool = True,
         returning: None = None,
         returning_ids: Literal[True],
@@ -392,6 +399,7 @@ class _RepositoryBulk(_RepositoryWrites[ModelType, ResponseT, PrimaryKeyT]):
         update_columns: List[str] | None = None,
         on_conflict: Literal["update", "nothing"] = "update",
         set_: UpsertSet | None = None,
+        conflict_where: ColumnElement[bool] | None = None,
         commit: bool = True,
         returning: Literal["ids", "rows", "count"] | None = None,
         returning_ids: bool = False,
@@ -448,6 +456,13 @@ class _RepositoryBulk(_RepositoryWrites[ModelType, ResponseT, PrimaryKeyT]):
                 mapping, for expressions over the incoming row
                 (``lambda excluded: {"uses": Model.uses + excluded.uses}``).
                 Mutually exclusive with ``update_columns``.
+            conflict_where (ColumnElement[bool] | None): Condition the
+                existing row must meet to be updated, rendered as the
+                ``WHERE`` of ``DO UPDATE`` (``Model.owner_id == user_id``).
+                A conflicting row that fails it is left untouched and is
+                missing from ``returning="ids"`` and ``"rows"``. A scoped
+                repository adds its own condition on top. Only with
+                ``on_conflict="update"``.
             commit (bool): ``True`` (the default) ends the call the way
                 every write method does. ``False`` only flushes, as a
                 repository built with ``autocommit=False`` would, so the
@@ -495,7 +510,8 @@ class _RepositoryBulk(_RepositoryWrites[ModelType, ResponseT, PrimaryKeyT]):
                 would be ignored is almost always a mistaken call); or
                 when ``"update"`` resolves to no column to update — use
                 ``"nothing"`` for that; when ``set_`` is combined with
-                ``update_columns`` or with ``"nothing"``; or when
+                ``update_columns`` or with ``"nothing"``; when
+                ``conflict_where`` is given with ``"nothing"``; or when
                 ``returning`` is combined with ``returning_ids=True``.
         """
         if not rows:
@@ -514,6 +530,10 @@ class _RepositoryBulk(_RepositoryWrites[ModelType, ResponseT, PrimaryKeyT]):
             raise ValueError(
                 "bulk_upsert: set_ replaces update_columns and only applies to "
                 "on_conflict='update'; pass one of them.",
+            )
+        if conflict_where is not None and on_conflict == "nothing":
+            raise ValueError(
+                "bulk_upsert: conflict_where only applies to on_conflict='update'.",
             )
         if returning is not None and returning_ids:
             raise ValueError(
@@ -552,10 +572,15 @@ class _RepositoryBulk(_RepositoryWrites[ModelType, ResponseT, PrimaryKeyT]):
                 update_set = {
                     col: getattr(stmt.excluded, col) for col in update_columns
                 }
+            conditions = [
+                condition
+                for condition in (self._upsert_conflict_where(), conflict_where)
+                if condition is not None
+            ]
             stmt = stmt.on_conflict_do_update(
                 index_elements=conflict_columns,
                 set_=update_set,
-                where=self._upsert_conflict_where(),
+                where=and_(*conditions) if conditions else None,
             )
         use_returning = mode == "ids" or on_conflict == "nothing"
         if mode == "rows":
