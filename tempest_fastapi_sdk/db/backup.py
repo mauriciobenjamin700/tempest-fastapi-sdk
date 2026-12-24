@@ -14,13 +14,20 @@ The async driver suffix (``+asyncpg`` / ``+aiosqlite``) is stripped
 before any tool runs. The Postgres password is passed via the
 ``PGPASSWORD`` environment variable rather than on the command line so
 it never shows up in ``ps`` output.
+
+:meth:`DatabaseBackup.backup_dir` archives a folder beside the dumps (local
+uploads, usually) and :meth:`DatabaseBackup.prune` deletes what is past its
+retention, both by the ``<stem>_<YYYYmmdd-HHMMSS>.<ext>`` name.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
+import tarfile
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy.engine import make_url
@@ -38,6 +45,16 @@ A dump is a full copy of the database — password hashes, TOTP seeds,
 refresh-token hashes — so it gets the same owner-only treatment the CLI
 gives ``.env``, whatever the process umask is.
 """
+
+BACKUP_DIRECTORY: str = "backups"
+"""Directory a backup without an explicit output goes to."""
+
+BACKUP_STAMP_FORMAT: str = "%Y%m%d-%H%M%S"
+"""UTC timestamp in every default backup name, and what :meth:`prune` reads."""
+
+_STAMPED_NAME: re.Pattern[str] = re.compile(
+    r"(?P<stem>.+)_(?P<stamp>\d{8}-\d{6})\.(?P<ext>dump|sql|sqlite|tar\.gz)"
+)
 
 
 def _open_backup_file(dest: Path) -> None:
@@ -266,6 +283,15 @@ class DatabaseBackup:
             env["PGPASSWORD"] = parsed.password
         return args, env
 
+    def _stem(self) -> str:
+        """Return the database's part of a default backup name.
+
+        Returns:
+            str: The SQLite file's stem, or the PostgreSQL database name.
+        """
+        database = make_url(self.url).database or "database"
+        return Path(database).stem if self.backend == "sqlite" else database
+
     def _default_output(self, plain: bool) -> Path:
         """Compute the default ``backups/<db>_<timestamp>.<ext>`` path.
 
@@ -277,15 +303,11 @@ class DatabaseBackup:
             Path: The default output path. The parent directory is the
             caller's responsibility to create.
         """
-        parsed = make_url(self.url)
+        ext = "sql" if plain else "dump"
         if self.backend == "sqlite":
-            stem = Path(parsed.database or "database").stem
             ext = "sqlite"
-        else:
-            stem = parsed.database or "database"
-            ext = "sql" if plain else "dump"
-        stamp = utcnow().strftime("%Y%m%d-%H%M%S")
-        return Path("backups") / f"{stem}_{stamp}.{ext}"
+        stamp = utcnow().strftime(BACKUP_STAMP_FORMAT)
+        return Path(BACKUP_DIRECTORY) / f"{self._stem()}_{stamp}.{ext}"
 
     def backup(self, output: Path | None = None, *, plain: bool | None = None) -> Path:
         """Dump the database to ``output`` and return the written path.
@@ -347,6 +369,129 @@ class DatabaseBackup:
                 f"backup is not supported for backend {self.backend!r}."
             )
         return dest
+
+    def backup_dir(self, path: Path, output: Path | None = None) -> Path:
+        """Archive a folder as ``.tar.gz`` and return the written path.
+
+        For files the database only points at, such as local uploads. The
+        folder goes in whole, under its own name, so ``tar -xzf`` recreates
+        it; a symlink inside it is stored as a symlink, and a ``path`` that
+        is itself one is followed.
+
+        Args:
+            path (Path): The folder to archive.
+            output (Path | None): Destination file. When ``None``, it is
+                ``backups/<db>.<folder>_<timestamp>.tar.gz``: the database's
+                name goes first so that :meth:`prune` recognizes its own
+                archives in a directory several services share.
+
+        Returns:
+            Path: The path the archive was written to, created owner-only
+            like a dump.
+
+        Raises:
+            NotADirectoryError: When ``path`` is not a folder.
+            ValueError: When the archive would be written inside the folder
+                it archives, so that each run would pack the previous ones.
+            OSError: When a file cannot be read, or shrinks or disappears
+                while being archived. The partial archive is removed.
+        """
+        if not path.is_dir():
+            raise NotADirectoryError(f"not a folder: {path}")
+        name = Path(os.path.abspath(path)).name
+        stamp = utcnow().strftime(BACKUP_STAMP_FORMAT)
+        dest = output or (
+            Path(BACKUP_DIRECTORY) / f"{self._stem()}.{name}_{stamp}.tar.gz"
+        )
+        source = path.resolve()
+        if dest.resolve().is_relative_to(source):
+            raise ValueError(f"{dest} is inside {path}, the folder being archived")
+        _open_backup_file(dest)
+        try:
+            with tarfile.open(dest, "w:gz") as archive:
+                archive.add(source, arcname=name)
+        except BaseException:
+            dest.unlink(missing_ok=True)
+            raise
+        return dest
+
+    def prune(
+        self, retention_days: int, *, directory: Path | None = None
+    ) -> list[Path]:
+        """Delete this database's backups older than ``retention_days``.
+
+        Only names this class writes by default are considered: dumps
+        (``<db>_<timestamp>.dump`` / ``.sql`` / ``.sqlite``) and
+        :meth:`backup_dir` archives (``<db>.<folder>_<timestamp>.tar.gz``).
+        Another database's files, and anything named by hand, are never
+        touched. The age comes from the timestamp in the name, so a copy that
+        reset the file's modification time does not make an old dump young.
+
+        The most recent backup of each kind (the dumps, and each archived
+        folder) always stays, however old: a job that stopped running weeks
+        ago must not end with its last good copy deleted.
+
+        Args:
+            retention_days (int): Age, in days, up to which backups stay.
+                ``0`` keeps only the most recent of each kind.
+            directory (Path | None): Where the backups are. ``None`` is
+                ``backups/``; a directory that does not exist has nothing to
+                prune. Subdirectories are not searched.
+
+        Returns:
+            list[Path]: The files deleted, oldest first.
+
+        Raises:
+            ValueError: When ``retention_days`` is negative.
+        """
+        if retention_days < 0:
+            raise ValueError("retention_days must be >= 0")
+        folder = directory if directory is not None else Path(BACKUP_DIRECTORY)
+        if not folder.is_dir():
+            return []
+        kinds: dict[str, list[tuple[datetime, Path]]] = {}
+        for file in folder.iterdir():
+            owned = self._own_backup(file)
+            if owned is not None:
+                stem, taken_at = owned
+                kinds.setdefault(stem, []).append((taken_at, file))
+        cutoff = utcnow() - timedelta(days=retention_days)
+        expired = sorted(
+            backup
+            for backups in kinds.values()
+            for backup in sorted(backups)[:-1]
+            if backup[0] < cutoff
+        )
+        for _, file in expired:
+            file.unlink(missing_ok=True)
+        return [file for _, file in expired]
+
+    def _own_backup(self, file: Path) -> tuple[str, datetime] | None:
+        """Read the stem and the time of one of this database's backups.
+
+        Args:
+            file (Path): A file in the backup directory.
+
+        Returns:
+            tuple[str, datetime] | None: The stem and the UTC time in the
+            name, or ``None`` when it is not a file this class would have
+            written by default for this database.
+        """
+        match = _STAMPED_NAME.fullmatch(file.name)
+        if match is None or not file.is_file():
+            return None
+        stem = match["stem"]
+        if match["ext"] == "tar.gz":
+            owned = stem.startswith(f"{self._stem()}.")
+        else:
+            owned = stem == self._stem()
+        if not owned:
+            return None
+        try:
+            taken_at = datetime.strptime(match["stamp"], BACKUP_STAMP_FORMAT)
+        except ValueError:
+            return None
+        return stem, taken_at.replace(tzinfo=UTC)
 
     def restore(self, source: Path, *, clean: bool = True) -> None:
         """Restore the database from ``source``.

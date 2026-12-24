@@ -163,6 +163,49 @@ arquivo entrando pelo stdin do `pg_restore`/`psql`. Sem ele, nada muda.
     Os dois são levantados **antes** de criar `backups/`, então uma falha nunca
     deixa um diretório vazio pra alguém confundir com backup feito.
 
+### O job noturno: pasta de uploads e retenção
+
+O dump guarda o banco, não os arquivos para os quais ele aponta. `backup_dir`
+empacota uma pasta em `.tar.gz` ao lado dos dumps, e `prune` apaga o que passou
+da retenção:
+
+```python
+# scripts/nightly_backup.py
+from pathlib import Path
+
+from tempest_fastapi_sdk.db import DatabaseBackup
+
+from src.core.settings import settings
+
+backup: DatabaseBackup = DatabaseBackup(settings.DATABASE_URL)
+print(f"dump: {backup.backup()}")
+print(f"uploads: {backup.backup_dir(Path('var/uploads'))}")
+for removed in backup.prune(retention_days=14):
+    print(f"removed: {removed}")
+```
+
+```text
+dump: backups/app_20261224-141003.sqlite
+uploads: backups/app.uploads_20261224-141003.tar.gz
+removed: backups/app.uploads_20260101-030000.tar.gz
+removed: backups/app_20260101-030000.sqlite
+```
+
+`prune` só olha para os nomes que esta classe escreve sozinha: os dumps do
+próprio banco (`<db>_<data>`) e os arquivos do `backup_dir`
+(`<db>.<pasta>_<data>.tar.gz`). Dump de outro banco na mesma pasta e arquivo que
+você nomeou à mão ficam onde estão. A idade sai da data **do nome**, em UTC, então
+copiar os backups para outro disco não os rejuvenesce.
+
+O mais recente de cada tipo fica sempre, por mais velho que seja: se o job parou
+de rodar há um mês, a última cópia boa continua lá.
+
+O `.tar.gz` também nasce `0600`, e `tar -xzf` recria a pasta pelo nome dela. Se um
+arquivo some no meio da leitura, `backup_dir` levanta `OSError` e apaga o arquivo
+parcial; rode de novo ou pause a escrita na pasta. Gravar o arquivo dentro da
+própria pasta é recusado com `ValueError`, senão cada execução empacotaria as
+anteriores.
+
 !!! info "Métodos síncronos, de propósito"
     `pg_dump` é processo, cópia de arquivo é I/O de disco — nada disso ganha com
     `async`. Chame de um comando de CLI ou script de deploy; se precisar de
@@ -280,6 +323,8 @@ uvicorn.
 - `DatabaseBackup(url).backup()` / `.restore(path)` — dump e restauração por
   dialeto (Postgres via `pg_dump`/`pg_restore`, SQLite por cópia), a partir da
   mesma `DATABASE_URL` do serviço.
+- `.backup_dir(pasta)` empacota uploads locais e `.prune(retention_days)` apaga os
+  backups velhos deste banco, mantendo sempre o mais recente de cada tipo.
 - `GracefulShutdownMiddleware` responde `503` durante a drenagem e
   `wait_drained()` espera as requests em voo. Sob o uvicorn, dispare a
   drenagem **antes** do `SIGTERM` (`install_signal_handlers((signal.SIGUSR1,))`
