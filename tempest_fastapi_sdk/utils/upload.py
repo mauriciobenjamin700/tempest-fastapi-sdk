@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 if TYPE_CHECKING:
-    from tempest_fastapi_sdk.storage.s3_client import AsyncS3Client
+    from tempest_fastapi_sdk.storage import ObjectStorageClient
     from tempest_fastapi_sdk.utils.storage_backends import UploadStorage
 
 try:
@@ -59,7 +59,7 @@ from tempest_fastapi_sdk.exceptions.upload import (
 
 
 class UploadUtils:
-    """Persist uploaded files to local disk with opt-in validation.
+    """Persist uploads to disk or to an object store, with opt-in validation.
 
     Validation is incremental: extension and MIME type are checked
     against the configured whitelists before reading any bytes; the
@@ -73,7 +73,7 @@ class UploadUtils:
 
     Attributes:
         upload_dir (Path | None): Local base directory when constructed
-            with a path; ``None`` in S3 mode.
+            with a path; ``None`` with a storage client.
         max_size_bytes (int | None): Reject uploads larger than this.
             ``None`` disables the size check; a constructor value of
             ``0`` is stored as ``None``.
@@ -101,7 +101,7 @@ class UploadUtils:
 
     def __init__(
         self,
-        source: str | Path | AsyncS3Client | None = None,
+        source: str | Path | ObjectStorageClient | None = None,
         *,
         backend: UploadStorage | None = None,
         max_size_bytes: int | None = None,
@@ -111,15 +111,17 @@ class UploadUtils:
         require_known_signature: bool = True,
         chunk_size: int = 1024 * 1024,
     ) -> None:
-        """Initialize with a local directory, an S3 client, or a backend.
+        """Initialize with a local directory, a storage client, or a backend.
 
         Args:
-            source (str | Path | AsyncS3Client | None): Where uploads
+            source (str | Path | ObjectStorageClient | None): Where uploads
                 are persisted. A directory path stores files on local disk
-                (created if missing); an ``AsyncS3Client`` stores them
-                in its bucket. The backend is fixed here, so callers never
-                pass it per :meth:`save`. May be ``None`` only when a
-                ready-made ``backend`` is supplied.
+                (created if missing); an ``AsyncS3Client``, a
+                ``LocalObjectStorageClient`` or any other
+                :class:`~tempest_fastapi_sdk.storage.ObjectStorageClient`
+                stores them in its default bucket. The backend is fixed
+                here, so callers never pass it per :meth:`save`. May be
+                ``None`` only when a ready-made ``backend`` is supplied.
             backend (UploadStorage | None): A pre-built storage backend to
                 use directly, bypassing the ``source``-based selection.
                 Lets a facade such as
@@ -168,10 +170,8 @@ class UploadUtils:
             ImportError: When the local backend is selected but the
                 ``[upload]`` extra is not installed.
         """
-        from tempest_fastapi_sdk.utils.storage_backends import (
-            LocalUploadStorage,
-            S3UploadStorage,
-        )
+        from tempest_fastapi_sdk.utils._upload_backend import upload_backend_for
+        from tempest_fastapi_sdk.utils.storage_backends import LocalUploadStorage
 
         if backend is not None:
             self.upload_dir: Path | None = (
@@ -188,7 +188,7 @@ class UploadUtils:
             self._storage = LocalUploadStorage(source)
         elif source is not None:
             self.upload_dir = None
-            self._storage = S3UploadStorage(source)
+            self._storage = upload_backend_for(source)
         else:
             raise ValueError("UploadUtils requires either `source` or `backend`.")
         self.max_size_bytes: int | None = max_size_bytes or None
@@ -316,7 +316,7 @@ class UploadUtils:
     ) -> Path:
         """Validate and persist ``file`` to the configured backend.
 
-        The backend (local disk or S3) is the one chosen at
+        The backend is the one chosen at
         construction — the validation pipeline (extension / MIME / size /
         magic bytes / ``content_validator``) is identical for either.
 
@@ -324,7 +324,7 @@ class UploadUtils:
             file (UploadFile): The FastAPI upload.
             subdir (str): Optional sub-directory / key prefix
                 (e.g. ``"avatars"``). Created on demand for local; used as
-                a key prefix for S3.
+                a key prefix with a storage client.
             filename (str | None): Explicit final filename (e.g.
                 ``f"{user_id}.jpg"``) for deterministic, addressable
                 names. Reduced to its basename and guarded against path
@@ -484,14 +484,16 @@ class UploadUtils:
 
         For the local backend the key resolves under the base directory
         (path-traversal attempts raise ``InvalidFileTypeException``); for
-        S3 it is the object key.
+        a storage client it is the object key.
 
         Args:
             key (Path | str): The storage key returned by :meth:`save`.
 
         Returns:
             bool: ``True`` if the object existed and was deleted,
-            ``False`` when it was already missing.
+            ``False`` when it was already missing. With an
+            ``AsyncS3Client`` it is always ``True``: S3 answers both cases
+            the same way.
 
         Raises:
             InvalidFileTypeException: Local backend, when ``key`` resolves
