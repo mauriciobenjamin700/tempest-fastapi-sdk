@@ -27,6 +27,7 @@ Uma página por módulo; cada uma renderiza a API pública dele a partir das doc
 | [`core`](admin-data-api/core.md) | Primitivas transversais: tipagem estrita, logging, observabilidade por camada (`@timed`, `@instrument_layer`), redação de dados sensíveis e locale da documentação. |
 | [`db`](admin-data-api/db.md) | A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de model, migrations e hooks do Alembic. |
 | [`exceptions`](admin-data-api/exceptions.md) | A hierarquia `AppException`, as exceções por domínio e os handlers que as viram resposta HTTP. |
+| [`invitations`](admin-data-api/invitations.md) | Convite de usuário: tabela com status calculado, token de uso único, aceite na transação do serviço, cancelamento e reenvio. |
 | [`metrics`](admin-data-api/metrics.md) | Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, `FanOutSink`, `RecordingSink`, `DependencyMetrics`, o `RedisLatencyStore` com seus resumos de latência e o `ProductMetrics`. |
 | [`schemas`](admin-data-api/schemas.md) | Os schemas Pydantic base: `BaseSchema`, paginação, envelope de resposta e filtros. |
 | [`services, controllers`](admin-data-api/services-controllers.md) | As classes base da camada de serviço e de controller, e o mixin de serviço com arquivo armazenado. |

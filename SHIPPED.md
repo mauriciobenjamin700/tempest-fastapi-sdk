@@ -7226,3 +7226,22 @@ publicação repetida no LinkedIn quando a resposta se perde. Guards:
 `tests/test_extracted_errors_guard.py`. Testes:
 `tests/integrations/test_package_corrections.py` e
 `tests/exceptions/test_integration_errors_extracted.py`.
+
+## Convite de usuário (#1281)
+
+`tempest_fastapi_sdk.invitations`: `BaseInvitationModel` /
+`make_invitation_model`, `InvitationService` (`create`, `preview`, `accept`,
+`cancel`, `reissue`), `IssuedInvitation` e `ProvisionInvitation`. O banco guarda
+só o SHA-256 do token (`hash_opaque_token`, o mesmo do `BaseUserTokenModel`).
+`status` é uma `hybrid_property`: não há coluna nem job para marcar vencidos, e
+`repository.paginate(filters={"status": "expired"})` filtra em SQL. O `accept`
+reivindica a linha com um `UPDATE` condicional e roda o `provision` do projeto no
+mesmo savepoint, então a falha dele devolve o convite a pendente mesmo quando quem
+chamou captura a exceção e segue. `cancel` e `reissue` usam o mesmo `UPDATE`.
+
+`tests/invitations/test_concurrency.py` disputa o mesmo link com doze sessões em
+PostgreSQL e em SQLite, com um controle ingênuo que provisiona duas vezes;
+`tests/invitations/test_recipe.py` roda a aplicação e a migração da receita. Fora:
+router pronto (a receita traz um), envio do e-mail e unicidade de pendente por
+e-mail, que um índice único não expressa porque convite vencido continuaria
+ocupando a vaga. Receita: `docs/recipes/invitations.md`.

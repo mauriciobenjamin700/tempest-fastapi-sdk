@@ -350,6 +350,7 @@ plugins:
               - UI layer (pages and components): recipes/ui.md
               - Unified file store: recipes/file-store.md
               - Uploads (backends): recipes/uploads.md
+              - User invitations: recipes/invitations.md
               - Utilities: recipes/utilities.md
               - Validated fields (ready-made types): recipes/fields.md
               - Versioned artifacts (models): recipes/artifact-registry.md
@@ -375,6 +376,7 @@ plugins:
                   - "core": reference/admin-data-api/core.md
                   - "db": reference/admin-data-api/db.md
                   - "exceptions": reference/admin-data-api/exceptions.md
+                  - "invitations": reference/admin-data-api/invitations.md
                   - "metrics": reference/admin-data-api/metrics.md
                   - "schemas": reference/admin-data-api/schemas.md
                   - "services, controllers": reference/admin-data-api/services-controllers.md
@@ -785,6 +787,7 @@ nav:
       - "Compartilhar com prévia (Open Graph)": recipes/share-preview.md
       - "Console SQL no admin": recipes/admin-sql-console.md
       - "Controle do host (arquivos, comandos, energia)": recipes/hostbridge.md
+      - Convite de usuário: recipes/invitations.md
       - "CSS tipado (StyleSheet e tokens)": recipes/ui-css.md
       - Cupom de desconto: recipes/coupons.md
       - Dependências de lifespan: recipes/lifespan-dependencies.md
@@ -965,6 +968,7 @@ nav:
           - "core": reference/admin-data-api/core.md
           - "db": reference/admin-data-api/db.md
           - "exceptions": reference/admin-data-api/exceptions.md
+          - "invitations": reference/admin-data-api/invitations.md
           - "metrics": reference/admin-data-api/metrics.md
           - "schemas": reference/admin-data-api/schemas.md
           - "services, controllers": reference/admin-data-api/services-controllers.md
