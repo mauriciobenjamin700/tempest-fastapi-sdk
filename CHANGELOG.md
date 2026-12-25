@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`tempest_fastapi_sdk.flags` pode ser o primeiro import do processo.** Até a 1.10.0, `from tempest_fastapi_sdk.flags import FeatureFlags` antes de qualquer outro import do SDK levantava `ImportError` (import circular com `tempest_fastapi_sdk.api`). Os 806 módulos restantes, até dois níveis abaixo da raiz, já importavam sozinhos. Guard: `tests/test_first_import_guard.py`.
 - **A falha do heartbeat de WebSocket aparece no log** (#1227). `heartbeat`, que o `make_websocket_router` e o router WebSocket de salas usam, dispara a task do ping com `spawn_background`: uma exceção nela sai em `ERROR` no logger `tempest_common.lifecycle`, com `websocket heartbeat` no campo `background_task` e o traceback. Antes a conexão ficava sem heartbeat e nada aparecia no log. A task que expira a vaga de quem caiu, em `rooms/registry.py`, ainda usa `asyncio.create_task`. Testes: `tests/websockets/test_heartbeat.py`. Receita: `docs/recipes/websocket.md`, seção "Heartbeat sem o router".
 
 ## [1.10.0] — 2026-12-24
