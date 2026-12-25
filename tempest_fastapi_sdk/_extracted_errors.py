@@ -232,16 +232,16 @@ EXTRACTED_ERRORS: Mapping[str, Mapping[str, str]] = {
             "tempest_fastapi_sdk.exceptions.integration:GooglePlacesException"
         ),
         "tempest_integrations.errors:LinkedInApiError": (
-            "tempest_fastapi_sdk.exceptions.integration:LinkedInApiException"
+            "tempest_fastapi_sdk.exceptions.linkedin:LinkedInApiException"
         ),
         "tempest_integrations.errors:LinkedInForbiddenError": (
-            "tempest_fastapi_sdk.exceptions.integration:LinkedInForbiddenException"
+            "tempest_fastapi_sdk.exceptions.linkedin:LinkedInForbiddenException"
         ),
         "tempest_integrations.errors:LinkedInRateLimitError": (
-            "tempest_fastapi_sdk.exceptions.integration:LinkedInRateLimitException"
+            "tempest_fastapi_sdk.exceptions.linkedin:LinkedInRateLimitException"
         ),
         "tempest_integrations.errors:LinkedInUnauthorizedError": (
-            "tempest_fastapi_sdk.exceptions.integration:LinkedInUnauthorizedException"
+            "tempest_fastapi_sdk.exceptions.linkedin:LinkedInUnauthorizedException"
         ),
         "tempest_integrations.errors:PayoutRejectedError": (
             "tempest_fastapi_sdk.exceptions.wallet:PayoutRejectedException"

@@ -1,7 +1,14 @@
-"""Generated client for zap-api WebSocket.
+"""Typed WebSocket client of the zap-api gateway, re-exported.
 
-Do not edit by hand — rerun the generator to refresh.
+The client and the frames come from
+:mod:`tempest_integrations.messaging.zap_ws` (``tempest-integrations``).
+
+``websockets`` is imported first so a service without the ``[websocket]`` extra
+keeps getting ``ModuleNotFoundError``: the package turns it into a plain
+``ImportError``, which ``except ModuleNotFoundError`` does not catch.
 """
+
+import websockets.asyncio.client
 
 from .schemas import AckFrame as AckFrame
 from .schemas import AckFrameEvent as AckFrameEvent

@@ -127,7 +127,6 @@ _SQLA_MAPPED: str = (
     "mapped_column de enum genérico; o tipo do Mapped é fixado pela "
     "anotação do consumidor no model"
 )
-_STRIPE: str = "resposta crua da API Stripe (JSON livre), por endpoint arbitrário"
 _UPSTREAM_ALEMBIC: str = (
     "override de alembic MigrateOperation.to_diff_tuple, que declara ->"
     " tuple[Any, ...] upstream (alembic 1.19.1)"
@@ -321,10 +320,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
         "tempest_fastapi_sdk/integrations/payment/adapters/mercado_pago_simulator.py::"
         "add_simulation_routes.get_simulated_order"
     ): _ROUTE_HANDLER,
-    (
-        "tempest_fastapi_sdk/integrations/payment/stripe/client.py::"
-        "StripeClient.request"
-    ): _STRIPE,
     "tempest_fastapi_sdk/modelops/compact.py::read_compact": _MODELOPS,
     "tempest_fastapi_sdk/modelops/compact.py::predict_compact": _MODELOPS,
     (
@@ -362,10 +357,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
         "tempest_fastapi_sdk/testing/fakes/genai.py::"
         "FakeToolStreamingBackend.chat_with_tools"
     ): _PROTOCOL_BACKEND,
-    (
-        "tempest_fastapi_sdk/testing/fakes/mercado_pago/orders_api.py::"
-        "FakeMercadoPagoOrdersAPI.order"
-    ): _SIMULATION,
     (
         "tempest_fastapi_sdk/utils/_settings_discovery.py::settings_instances"
     ): _CLI_CONFIG,

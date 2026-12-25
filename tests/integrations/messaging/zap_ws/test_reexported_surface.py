@@ -6,6 +6,8 @@ checks them against the gateway's AsyncAPI document.
 
 from __future__ import annotations
 
+import subprocess
+import sys
 from pathlib import Path
 
 REPO_ROOT: Path = Path(__file__).resolve().parents[4]
@@ -51,3 +53,19 @@ class TestTheSurfaceIsReachable:
         assert zap_ws.SubscribeFrame not in inbound
         assert zap_ws.AckFrame in inbound
         assert zap_ws.AckFrame not in outbound
+
+
+def test_without_websockets_the_import_raises_module_not_found() -> None:
+    """``except ModuleNotFoundError`` keeps working without the extra."""
+    code = (
+        "import sys\n"
+        "sys.modules['websockets'] = None\n"
+        "try:\n"
+        "    import tempest_fastapi_sdk.integrations.messaging.zap_ws\n"
+        "except ImportError as error:\n"
+        "    print(type(error).__name__)\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True
+    )
+    assert result.stdout.strip() == "ModuleNotFoundError"

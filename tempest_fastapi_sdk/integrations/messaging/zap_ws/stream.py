@@ -2,12 +2,9 @@
 
 Re-exported from :mod:`tempest_integrations.messaging.zap_ws.stream`
 (``tempest-integrations``). Every name below is the object defined there, not a
-copy. ``websockets`` is imported first so a service without the ``[websocket]``
-extra keeps getting ``ModuleNotFoundError``: the package turns it into a plain
-``ImportError``, which ``except ModuleNotFoundError`` does not catch.
+copy.
 """
 
-import websockets.asyncio.client  # noqa: F401
 from tempest_integrations.messaging.zap_ws.stream import DEFAULT_URL as DEFAULT_URL
 from tempest_integrations.messaging.zap_ws.stream import ZapStream as ZapStream
 from tempest_integrations.messaging.zap_ws.stream import (
