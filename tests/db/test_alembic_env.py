@@ -75,20 +75,126 @@ POSTGRES_IMAGE: str = "postgres:16-alpine"
 POSTGRES_CONTAINER: str = "tempest-alembic-env-live"
 POSTGRES_PORT: int = 55463
 
-ALEMBIC_TIMEOUT_SECONDS: float = 120.0
-"""How long one ``alembic`` subprocess may run before the test fails.
+ALEMBIC_STALL_SECONDS: float = 120.0
+"""How long one ``alembic`` call may go without any progress.
 
-One call takes about 0.66 s on an idle host and stayed under about 10 s
-per call at load 160 (48 ``round_trip`` cases of
-``test_enum_migration_lifecycle.py``, eight calls each, ``-n 24`` beside
-72 busy-loop processes; #1181). Raising it buys little: the item's own
-``timeout = 300`` ends the whole session with ``os._exit`` (``thread``
-method), so a call that outlives this budget is better reported here,
-with the child's stacks, than by the session dying.
+Progress is CPU time used or a page read back from disk, by the call or by
+the hooks it started. The same 120 s used to be a limit on wall clock, which
+cannot tell a stuck call from a slow one. In #1189, 3150 calls beside a load
+of 71 never got stuck (the slowest took 18 s). Short of memory they crawl:
+with four round trips inside ``MemoryHigh=130M``, each call was still running
+after 40 s with about 3.5 s of CPU and more than 50 000 major page faults,
+waiting for the post-write hook, a second interpreter with the whole SDK
+loaded. Without ``/proc`` this is still a limit on wall clock.
+"""
+
+ALEMBIC_CPU_SECONDS: float = 60.0
+"""How much CPU one ``alembic`` call may use, against an endless loop.
+
+A call uses 1 to 2 s, and 3.5 s in the reproduction above.
 """
 
 ALEMBIC_ABORT_GRACE_SECONDS: float = 30.0
 """How long the aborted child gets to write its stacks and exit."""
+
+ALEMBIC_ITEM_SECONDS: float = 900.0
+"""Wall-clock limit of a whole test that makes several ``alembic`` calls.
+
+A backstop, not the check: :func:`_run_watched` is what finds a stuck or
+spinning call. The suite's 300 s ends the worker with ``os._exit``, so eight
+slow calls in a row showed up as ``worker crashed`` with no reason given
+(four out of four round trips, in the reproduction of #1189 with 120 MB).
+"""
+
+pytestmark = pytest.mark.timeout(ALEMBIC_ITEM_SECONDS)
+
+
+def _group_usage(group: int) -> tuple[float, int]:
+    """Add up what a process group has used, from ``/proc``.
+
+    Args:
+        group (int): The process group id.
+
+    Returns:
+        tuple[float, int]: CPU seconds and major page faults, the children
+        already reaped included. Always ``(0.0, 0)`` without ``/proc``, which
+        turns the stall limit into a plain wall-clock one.
+    """
+    ticks = 0
+    faults = 0
+    for stat in Path("/proc").glob("[0-9]*/stat"):
+        try:
+            fields = stat.read_text(encoding="utf-8").rpartition(")")[2].split()
+        except OSError:
+            continue
+        if int(fields[2]) == group:
+            faults += int(fields[9]) + int(fields[10])
+            ticks += sum(int(value) for value in fields[11:15])
+    return ticks / os.sysconf("SC_CLK_TCK"), faults
+
+
+def _run_watched(
+    command: list[str],
+    *,
+    cwd: Path,
+    env: dict[str, str],
+    stall_seconds: float = ALEMBIC_STALL_SECONDS,
+    cpu_seconds: float = ALEMBIC_CPU_SECONDS,
+) -> subprocess.CompletedProcess[str]:
+    """Run a command to the end, unless it gets stuck or spins.
+
+    The child runs in its own session. When it goes ``stall_seconds`` without
+    progress, or uses more than ``cpu_seconds`` of CPU, the whole group gets
+    ``SIGABRT`` and the test fails; a Python child started with
+    ``-X faulthandler`` then writes the stack of every thread. There is no
+    limit on wall clock here; :data:`ALEMBIC_ITEM_SECONDS` is that limit.
+
+    Args:
+        command (list[str]): The command and its arguments.
+        cwd (Path): The working directory.
+        env (dict[str, str]): The environment.
+        stall_seconds (float): How long without progress means stuck.
+        cpu_seconds (float): How much CPU means spinning.
+
+    Returns:
+        subprocess.CompletedProcess[str]: The finished process.
+    """
+    started = time.monotonic()
+    child = subprocess.Popen(
+        command,
+        cwd=cwd,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        start_new_session=True,
+    )
+    usage = (0.0, 0)
+    progressed = started
+    while True:
+        try:
+            stdout, stderr = child.communicate(timeout=min(15.0, stall_seconds / 4))
+        except subprocess.TimeoutExpired:
+            now = time.monotonic()
+            current = _group_usage(child.pid)
+            if current != usage:
+                usage, progressed = current, now
+            if now - progressed < stall_seconds and usage[0] <= cpu_seconds:
+                continue
+            break
+        return subprocess.CompletedProcess(command, child.returncode, stdout, stderr)
+    os.killpg(child.pid, signal.SIGABRT)
+    try:
+        stdout, stderr = child.communicate(timeout=ALEMBIC_ABORT_GRACE_SECONDS)
+    except subprocess.TimeoutExpired:
+        os.killpg(child.pid, signal.SIGKILL)
+        stdout, stderr = child.communicate()
+    pytest.fail(
+        f"{' '.join(command)} did not finish: {now - started:.1f} s running, "
+        f"{now - progressed:.1f} s without progress, {usage[0]:.1f} s of CPU, "
+        f"{usage[1]} major page faults. The child's stacks (faulthandler on "
+        f"SIGABRT) follow.\n{stdout}\n{stderr}"
+    )
 
 
 def _scaffold(root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -121,11 +227,8 @@ def _alembic(
 ) -> subprocess.CompletedProcess[str]:
     """Run the bare Alembic CLI from the project root.
 
-    A call that outlives :data:`ALEMBIC_TIMEOUT_SECONDS` fails the test
-    with the stacks of every thread in the child: it runs with
-    ``-X faulthandler`` in its own session, and the whole group (the
-    ``ruff`` post-write hook included) gets ``SIGABRT``, so the report
-    says whether the call was stuck or only slow (#1181).
+    A stuck call fails the test with its stacks; a slow one is waited for.
+    See :func:`_run_watched`.
 
     ``-P`` keeps ``python -m`` from putting the working directory on
     ``sys.path``, which the ``alembic`` console script never does, and
@@ -151,31 +254,7 @@ def _alembic(
         env["DATABASE_URL"] = database_url
     env["PATH"] = f"{Path(sys.executable).parent}{os.pathsep}{env.get('PATH', '')}"
     command = [sys.executable, "-X", "faulthandler", "-P", "-m", "alembic", *args]
-    started = time.monotonic()
-    child = subprocess.Popen(
-        command,
-        cwd=root,
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        start_new_session=True,
-    )
-    try:
-        stdout, stderr = child.communicate(timeout=ALEMBIC_TIMEOUT_SECONDS)
-    except subprocess.TimeoutExpired:
-        os.killpg(child.pid, signal.SIGABRT)
-        try:
-            stdout, stderr = child.communicate(timeout=ALEMBIC_ABORT_GRACE_SECONDS)
-        except subprocess.TimeoutExpired:
-            os.killpg(child.pid, signal.SIGKILL)
-            stdout, stderr = child.communicate()
-        pytest.fail(
-            f"alembic {' '.join(args)} still running after "
-            f"{time.monotonic() - started:.1f} s; the child's stacks "
-            f"(faulthandler on SIGABRT) follow.\n{stdout}\n{stderr}"
-        )
-    return subprocess.CompletedProcess(command, child.returncode, stdout, stderr)
+    return _run_watched(command, cwd=root, env=env)
 
 
 def _ok(process: subprocess.CompletedProcess[str]) -> None:
@@ -678,3 +757,50 @@ class TestTypeBoundCheckIncludeObject:
         )
         assert include(business, "ck_alpha_rule", "check_constraint", True, None)
         assert include(other_column, "ck_alpha_x", "check_constraint", True, None)
+
+
+class TestRunWatched:
+    """The watchdog tells a stuck child from a slow one (#1189)."""
+
+    @staticmethod
+    def _run(code: str, tmp_path: Path, **limits: float) -> str:
+        """Run Python code under the watchdog.
+
+        Args:
+            code (str): The code of the child.
+            tmp_path (Path): Its working directory.
+            **limits (float): ``stall_seconds`` and ``cpu_seconds``.
+
+        Returns:
+            str: What it wrote to stdout.
+        """
+        command = [sys.executable, "-X", "faulthandler", "-c", code]
+        return _run_watched(
+            command, cwd=tmp_path, env=dict(os.environ), **limits
+        ).stdout
+
+    @pytest.mark.skipif(not Path("/proc/self/stat").exists(), reason="needs /proc")
+    def test_a_slow_child_outlives_the_stall_limit(self, tmp_path: Path) -> None:
+        """It runs for longer than the limit, using a little CPU all along."""
+        code = (
+            "import time\n"
+            "end = time.monotonic() + 6\n"
+            "while time.monotonic() < end:\n"
+            "    sum(range(400_000))\n"
+            "    time.sleep(0.05)\n"
+            "print('done')"
+        )
+        started = time.monotonic()
+        assert self._run(code, tmp_path, stall_seconds=3.0) == "done\n"
+        assert time.monotonic() - started > 3.0
+
+    def test_a_stuck_child_fails_with_its_stack(self, tmp_path: Path) -> None:
+        code = "import threading\ndef wedged():\n    threading.Event().wait()\nwedged()"
+        with pytest.raises(pytest.fail.Exception, match="in wedged"):
+            self._run(code, tmp_path, stall_seconds=3.0)
+
+    @pytest.mark.skipif(not Path("/proc/self/stat").exists(), reason="needs /proc")
+    def test_a_spinning_child_fails_on_cpu(self, tmp_path: Path) -> None:
+        code = "def spinning():\n    while True: pass\nspinning()"
+        with pytest.raises(pytest.fail.Exception, match="in spinning"):
+            self._run(code, tmp_path, stall_seconds=4.0, cpu_seconds=1.0)

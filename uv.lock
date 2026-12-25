@@ -7464,9 +7464,9 @@ requires-dist = [
     { name = "tempest-geo", marker = "extra == 'all'", specifier = ">=0.3.0" },
     { name = "tempest-geo", marker = "extra == 'geo'", specifier = ">=0.3.0" },
     { name = "tempest-hostbridge", specifier = ">=0.1.0" },
-    { name = "tempest-integrations", specifier = ">=0.1.1" },
-    { name = "tempest-integrations", extras = ["google-drive"], marker = "extra == 'google-drive'", specifier = ">=0.1.1" },
-    { name = "tempest-integrations", extras = ["zap-ws"], marker = "extra == 'websocket'", specifier = ">=0.1.1" },
+    { name = "tempest-integrations", specifier = ">=0.2.0" },
+    { name = "tempest-integrations", extras = ["google-drive"], marker = "extra == 'google-drive'", specifier = ">=0.2.0" },
+    { name = "tempest-integrations", extras = ["zap-ws"], marker = "extra == 'websocket'", specifier = ">=0.2.0" },
     { name = "tempest-modelops", specifier = ">=0.1.0" },
     { name = "tempest-modelops", extras = ["compose"], marker = "extra == 'modelops-compose'", specifier = ">=0.1.0" },
     { name = "tempest-modelops", extras = ["modelops"], marker = "extra == 'modelops'", specifier = ">=0.1.0" },
@@ -7586,16 +7586,16 @@ wheels = [
 
 [[package]]
 name = "tempest-integrations"
-version = "0.1.1"
+version = "0.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
     { name = "pydantic", extra = ["email"] },
     { name = "tempest-common" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/af/4b/16fd3ecff95f71ee93e8bc2bc64314eb049e1d19aee50afd0ec540ebb8c3/tempest_integrations-0.1.1.tar.gz", hash = "sha256:ea18681db915419e61cdbba3b1b3b1fa7d1f913213d572ab2f36fe5714ca8460", size = 982850, upload-time = "2026-12-25T12:37:00.407Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d9/d5/b45a13cfc001d90c46242a19133c0eca4d2b7d521b923ffab466d73feb1e/tempest_integrations-0.2.0.tar.gz", hash = "sha256:613ed8db8b0b2ddc4b196e58b3f0811867699907878b3ed940c3e637ad2d9a4e", size = 1001788, upload-time = "2026-12-25T13:15:34.534Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/92/3d/ad8230331d1d492d17d1e4b5b5ed8b5f4a8c148156eba3d66becf1a3f80e/tempest_integrations-0.1.1-py3-none-any.whl", hash = "sha256:0e140ddafcba670613b154b089523f6421605596936373ad55d565ca1280da12", size = 412916, upload-time = "2026-12-25T12:36:58.272Z" },
+    { url = "https://files.pythonhosted.org/packages/ad/3d/b4eda072086097dbfca1af71235ffaa1091d1f350f7f08bd6a52e8aa131d/tempest_integrations-0.2.0-py3-none-any.whl", hash = "sha256:39991959c603027a67f32cab9f45130e5ae22d42fe69283a2bab49c4bfe85a08", size = 422199, upload-time = "2026-12-25T13:14:20.834Z" },
 ]
 
 [package.optional-dependencies]

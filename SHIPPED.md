@@ -7207,7 +7207,7 @@ SQLite de arquivo, entre processos e, com `docker`, em PostgreSQL),
 Os clientes, schemas, adapters e verificadores de webhook de OpenPix, Mercado
 Pago, Stripe, zap-api (HTTP e WebSocket), RevenueCat, Google Places, gosom,
 Apify, LinkedIn e Google Drive, e os dublês deles em `testing/fakes`, são
-reexport do `tempest-integrations` 0.1.1, dependência base. Os caminhos de
+reexport do `tempest-integrations`, dependência base (piso `>=0.2.0`). Os caminhos de
 import são os mesmos e as exceções continuam as do SDK
 (`EXTRACTED_ERRORS["tempest_integrations"]`). No SDK ficam as dependências de
 webhook, os routers do Mercado Pago, do zap e do RevenueCat, o simulador do
@@ -7278,3 +7278,15 @@ Os módulos de `ui/` (`components`, `css.rules`, `css.tokens`, `forms`, `layout`
 `tempestweb`. A borda lê três nomes privados do pacote (`_VERSION_PARAM`,
 `_ui_overrides`, `_upload_annotation`), fixados em `PRIVATE_IMPORTS`. Guard:
 `tests/test_ui_reexport_guard.py`. Testes: `tests/ui` e `tests/ssr`.
+
+## Fallback de Pix e estado atual da assinatura (#1205, #1194)
+
+`PixProviderRouter(fallbacks=, fallback_on_uncertain=False)` e
+`subscription_state`/`SubscriptionState` são do `tempest-integrations` 0.2.0,
+reexportados pelos caminhos de sempre. O router só tenta outro provedor quando a
+falha prova que não há cobrança; na ambígua ele para e levanta
+`PixCreateUncertainException`. O SDK acrescenta as seis `PixCreate*Exception` em
+`exceptions/payment.py`, registradas em `EXTRACTED_ERRORS`, com status, `code` e
+tradução. Fora: teste contra a API real dos provedores. Testes:
+`tests/integrations/payment/test_routing_fallbacks.py` e
+`tests/integrations/subscriptions/revenuecat/test_state.py`.

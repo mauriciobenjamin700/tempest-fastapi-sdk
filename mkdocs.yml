@@ -275,6 +275,7 @@ plugins:
               - "OpenPix (subscriptions and plans)": recipes/openpix-subscriptions.md
               - PDFs: recipes/pdf.md
               - Permission guards (@requires): recipes/permission-guards.md
+              - "Pix fallback (another provider when one fails)": recipes/pix-fallback.md
               - "Pix protocol (one contract, many providers)": recipes/pix-protocol.md
               - "Pix refunds (idempotent)": recipes/pix-refund.md
               - "Places and POIs (Overpass and Google Places)": recipes/places.md
@@ -810,6 +811,7 @@ nav:
           - "Fullstack web (SSR, WASM, server)": fullstack-web.md
       - "Exportação e exclusão de titular (LGPD)": recipes/subject-data.md
       - "Fakes (sem provedor real)": recipes/fakes.md
+      - "Fallback de Pix (outro provedor quando um falha)": recipes/pix-fallback.md
       - Feature flags: recipes/feature-flags.md
       - Fila e Tarefas:
           - "Índice": recipes/queue-tasks.md

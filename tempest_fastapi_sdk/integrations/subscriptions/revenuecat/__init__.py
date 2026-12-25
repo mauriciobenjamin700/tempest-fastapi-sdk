@@ -13,7 +13,7 @@
         )
     )
 
-Five pieces, each written from RevenueCat's own documentation (the URL is in
+Six pieces, each written from RevenueCat's own documentation (the URL is in
 every module docstring; nothing here was measured against a live account):
 
 - **Webhook authentication** — the ``Authorization`` value configured in the
@@ -29,6 +29,8 @@ every module docstring; nothing here was measured against a live account):
   one instead of raising.
 - **RevenueCatClient** — ``GET /v1/subscribers/{app_user_id}`` for
   reconciliation.
+- **subscription_state** — that answer and an instant in, one
+  :class:`SubscriptionState` out: active or not, until when, renewing or not.
 
 What a state means for your product — which plan, how long a grace period
 lasts, what a refund takes away — stays in your service.
@@ -87,10 +89,16 @@ from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.snapshot import (
     SubscriptionSnapshot as SubscriptionSnapshot,
 )
 from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.snapshot import (
+    SubscriptionState as SubscriptionState,
+)
+from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.snapshot import (
     SubscriptionStatusEnum as SubscriptionStatusEnum,
 )
 from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.snapshot import (
     normalize as normalize,
+)
+from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.snapshot import (
+    subscription_state as subscription_state,
 )
 
 if TYPE_CHECKING:
@@ -197,6 +205,7 @@ __all__: list[str] = [
     "RevenueCatWebhookDelivery",
     "SecretSource",
     "SubscriptionSnapshot",
+    "SubscriptionState",
     "SubscriptionStatusEnum",
     "make_revenuecat_webhook_dependency",
     "make_revenuecat_webhook_router",
@@ -205,6 +214,7 @@ __all__: list[str] = [
     "parse_webhook",
     "revenuecat_http_client",
     "sign_payload",
+    "subscription_state",
     "verify_authorization",
     "verify_signature",
 ]
