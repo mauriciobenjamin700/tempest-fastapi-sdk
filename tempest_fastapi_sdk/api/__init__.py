@@ -353,10 +353,25 @@ from tempest_fastapi_sdk.api.redaction import (
     RedactedError as RedactedError,
 )
 from tempest_fastapi_sdk.api.redaction import (
+    describe_exception as describe_exception,
+)
+from tempest_fastapi_sdk.api.redaction import (
+    describe_validation_error as describe_validation_error,
+)
+from tempest_fastapi_sdk.api.redaction import (
+    describe_validation_errors as describe_validation_errors,
+)
+from tempest_fastapi_sdk.api.redaction import (
     redact_database_errors as redact_database_errors,
 )
 from tempest_fastapi_sdk.api.redaction import (
     redact_rejected_values as redact_rejected_values,
+)
+from tempest_fastapi_sdk.api.redaction import (
+    register_exception_describer as register_exception_describer,
+)
+from tempest_fastapi_sdk.api.redaction import (
+    safe_exc_info as safe_exc_info,
 )
 from tempest_fastapi_sdk.api.routers import (
     DEFAULT_LATENCY_BUCKETS as DEFAULT_LATENCY_BUCKETS,
@@ -591,7 +606,10 @@ __all__: list[str] = [
     "clear_cookie",
     "clear_log_files",
     "declared_raises",
+    "describe_exception",
     "describe_validation_envelope",
+    "describe_validation_error",
+    "describe_validation_errors",
     "drop_orphan_enum_schemas",
     "edge_queue_ms",
     "effective_route",
@@ -636,6 +654,7 @@ __all__: list[str] = [
     "read_log_entries",
     "redact_database_errors",
     "redact_rejected_values",
+    "register_exception_describer",
     "register_exception_handlers",
     "render_entries_json",
     "render_entries_markdown",
@@ -643,6 +662,7 @@ __all__: list[str] = [
     "rotated_log_files",
     "route_template",
     "run_server",
+    "safe_exc_info",
     "set_cookie",
     "setup_tracing",
 ]

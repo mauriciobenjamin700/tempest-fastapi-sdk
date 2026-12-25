@@ -138,7 +138,15 @@ REEXPORTS: dict[str, str] = {
 PARTIAL_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
     "tempest_fastapi_sdk.api.redaction": (
         "tempest_common.redaction",
-        ("ExceptionRedactor", "RedactedError"),
+        (
+            "ExceptionRedactor",
+            "RedactedError",
+            "describe_exception",
+            "describe_validation_error",
+            "describe_validation_errors",
+            "register_exception_describer",
+            "safe_exc_info",
+        ),
     ),
     "tempest_fastapi_sdk.db.integrity": (
         "tempest_common.redaction",

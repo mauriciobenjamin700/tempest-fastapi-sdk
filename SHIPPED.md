@@ -7095,3 +7095,12 @@ cards do admin recebem a série como ela vem: `MetricSeries(series.points)` e
 em `tests/metrics/test_product.py`. Um intervalo que começa antes da retenção lê
 `0` nos dias apagados; só o intervalo mais longo que ela é recusado. Receita:
 `docs/recipes/metrics.md`.
+
+## Exceção no log sem o valor recusado, no `except` da aplicação (#1207)
+
+`api/redaction.py` reexporta do `tempest-common` o `describe_exception` (texto),
+o `safe_exc_info` (traceback, aceito pelo `exc_info=` do `LogUtils`), o
+`register_exception_describer` e os dois `describe_validation_error(s)`. Saem de
+`api`, não de `core`: é esse módulo que registra os erros do FastAPI e do
+SQLAlchemy. Testes: `tests/api/test_describe_exception.py`. Receita:
+`docs/recipes/logging.md`.
