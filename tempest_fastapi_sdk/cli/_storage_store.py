@@ -26,7 +26,7 @@ STORE_BACKENDS: tuple[str, ...] = ("s3", "local")
 """The backend names a command line accepts."""
 
 
-def client_kwargs() -> dict[str, Any]:
+def _client_kwargs() -> dict[str, Any]:
     """Read the object-store kwargs off the project's settings.
 
     Returns:
@@ -60,7 +60,7 @@ def client_kwargs() -> dict[str, Any]:
     return kwargs
 
 
-def local_kwargs() -> dict[str, Any]:
+def _local_kwargs() -> dict[str, Any]:
     """Read the local-store kwargs off the project's settings.
 
     Returns:
@@ -201,7 +201,7 @@ def resolve_store(spec: str) -> StoreRef:
             err=True,
         )
         raise typer.Exit(2)
-    kwargs = client_kwargs() if backend == "s3" else local_kwargs()
+    kwargs = _client_kwargs() if backend == "s3" else _local_kwargs()
     return StoreRef(
         backend=backend,
         bucket=bucket or kwargs["default_bucket"],
@@ -246,9 +246,9 @@ def run_storage[ResultT](operation: Callable[[], Awaitable[ResultT]]) -> ResultT
 __all__: list[str] = [
     "STORE_BACKENDS",
     "StoreRef",
-    "client_kwargs",
+    "_client_kwargs",
+    "_local_kwargs",
     "error_reason",
-    "local_kwargs",
     "resolve_store",
     "run_storage",
 ]

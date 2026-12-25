@@ -27,9 +27,9 @@ from typing import TYPE_CHECKING, Any
 import typer
 
 from tempest_fastapi_sdk.cli._storage_store import (
-    client_kwargs,
+    _client_kwargs,
+    _local_kwargs,
     error_reason,
-    local_kwargs,
 )
 from tempest_fastapi_sdk.cli._storage_transfer import (
     storage_audit,
@@ -72,7 +72,7 @@ def _run(operation: Callable[[Any], Awaitable[Any]]) -> Any:
             the chained ``S3Error`` is printed, since the envelope message
             alone hides the code on purpose.
     """
-    kwargs = client_kwargs()
+    kwargs = _client_kwargs()
 
     async def _call() -> Any:
         from tempest_fastapi_sdk.storage import (
@@ -117,7 +117,7 @@ def _rewrite_local(bucket: str, prefix: str, *, rotate: bool) -> dict[str, int]:
             empty or the ``[storage-encryption]`` extra is missing;
             code 1 when an object fails, carrying the error.
     """
-    kwargs = local_kwargs()
+    kwargs = _local_kwargs()
     if not kwargs.get("encryption_keys"):
         typer.echo(
             "error: STORAGE_LOCAL_ENCRYPTION_KEYS is empty — there is no key "
@@ -200,7 +200,7 @@ def storage_check(bucket: str = _BUCKET_OPTION) -> None:
         typer.Exit: Exit code 1 when the store answers but the bucket is
             absent, so the command is usable as a startup gate.
     """
-    kwargs = client_kwargs()
+    kwargs = _client_kwargs()
     target = bucket or kwargs["default_bucket"]
 
     async def _probe(client: Any) -> tuple[bool, list[str]]:
@@ -307,7 +307,7 @@ def storage_presign(
     """
     from datetime import timedelta
 
-    kwargs = client_kwargs()
+    kwargs = _client_kwargs()
     url: str = _run(
         lambda client: client.presigned_get_url(
             key,
