@@ -174,6 +174,9 @@ probe: QueueBacklogProbe = QueueBacklogProbe(tq, sink=sink, interval_s=15)
 !!! tip "The queue growing over the last 30 minutes"
     The gauge keeps only the size right now. To see the curve, use a `RedisLatencyStore(redis, gauge_history_s=1800)` as the sink: every flush also keeps the reading with its time, and `await store.gauge_history("queue.backlog", labels={"queue": "taskiq"})` returns the samples oldest first. See [Short history of a gauge](../latency-store.md#short-history-of-a-gauge).
 
+!!! tip "Hourly mean and peak of the queue, over months"
+    With `QueueBacklogProbe(tq, sink=store, history=True)`, each reading also goes to `sink.record()`, as in the [resource probes](../metrics.md). `LatencyRollup` then keeps the mean and the maximum of each window in the database. In the histogram the value is the reading, not milliseconds: `queue.backlog` counts messages and `queue.oldest_age_s` counts seconds.
+
 !!! warning "Both sides need the `enable_metrics` call"
     The stamp is written by the sender. If the API enqueues without the worker's `enable_metrics(TaskMetrics(measure_wait=True))`, the message arrives unstamped and the worker records no wait for it. Make the call in the module the API, the worker and the scheduler all import.
 

@@ -6783,8 +6783,8 @@ da máquina), `ProcessResourceProbe` (CPU e RSS de um PID, rótulo `pid`) e
 `QueueBacklogProbe`, todas com `history=True` opcional que também chama
 `sink.record()` para o `LatencyRollup` guardar média e máximo.
 `MetricsUtils.process()` devolve `ProcessMetrics`. `psutil` continua vindo do
-extra `[metrics]`; nenhuma dependência nova. A `QueueBacklogProbe` não ganhou
-`history`; o histórico curto do backlog veio pelo store (#1183). Testes: `tests/metrics/test_probes.py`. Receita:
+extra `[metrics]`; nenhuma dependência nova. A `QueueBacklogProbe` tem o
+mesmo `history=True`; o histórico curto do backlog vem pelo store (#1183). Testes: `tests/metrics/test_probes.py`. Receita:
 `docs/recipes/metrics.md` (#3).
 
 ## Histórico curto de gauge no `RedisLatencyStore` (#1183)
