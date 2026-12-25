@@ -9,7 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`PixProviderRouter(fallbacks=...)`** (#1205), em `tempest_fastapi_sdk.integrations.payment`, reexportado do `tempest-integrations`: quando o provedor escolhido falha **sem ter criado a cobrança** (recusa ou pedido que não saiu), o router tenta o próximo da lista. Na falha ambígua (timeout, conexão cortada, `5xx`) **não há nova tentativa** em outro provedor: sai `PixCreateUncertainException`, e quem chama repete no mesmo provedor com a mesma `reference`. `fallback_on_uncertain=True` muda isso e preenche `PixCharge.maybe_open_at`. Sem `fallbacks`, sobe a mesma exceção de antes. Testes: `tests/integrations/payment/test_routing_fallbacks.py`. Receita: `docs/recipes/pix-fallback.md`.
+- **Exceções da criação de Pix** (#1205), em `tempest_fastapi_sdk.exceptions`: `PixCreateException` (`502`) e as subclasses `PixCreateRejectedException` (`502`), `PixCreateUnavailableException` (`503`), `PixCreateUncertainException` (`502`), `PixCreateInvalidException` (`422`) e `PixCreateExhaustedException` (`503`). Cada uma tem `code` próprio (`PIX_CREATE_*`) e texto em PT-BR e EN no catálogo, e `failures` guarda a falha de cada provedor tentado.
 - **`subscription_state` e `SubscriptionState`** (#1194), em `tempest_fastapi_sdk.integrations.subscriptions.revenuecat`, reexportados do `tempest-integrations`: leem a resposta de `RevenueCatClient.get_subscriber` e dizem o que o cliente tem agora (ativo ou não, até quando, se renova, trial, carência, reembolso e sandbox). Serve para reconciliar a assinatura cujo webhook se perdeu. Testes: `tests/integrations/subscriptions/revenuecat/test_state.py`. Receita: `docs/recipes/revenuecat.md`, seção "O estado de agora".
+- `FakePixProvider.fail_after_next_create(error)`: cria a cobrança e perde a resposta, para testar a falha ambígua.
 
 ### Changed
 

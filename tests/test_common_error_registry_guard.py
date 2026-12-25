@@ -123,6 +123,12 @@ from tempest_fastapi_sdk.exceptions.oauth import (
     OAuthProviderUnavailableException,
 )
 from tempest_fastapi_sdk.exceptions.payment import (
+    PixCreateException,
+    PixCreateExhaustedException,
+    PixCreateInvalidException,
+    PixCreateRejectedException,
+    PixCreateUnavailableException,
+    PixCreateUncertainException,
     PixRefundExceedsBalanceException,
     PixRefundReferenceConflictException,
 )
@@ -245,6 +251,12 @@ PINNED_SPECIFIC: dict[type[HTTPException], tuple[int, str, type[HTTPException]]]
     LinkedInRateLimitException: (503, "LINKEDIN_RATE_LIMITED", LinkedInApiException),
     LinkedInUnauthorizedException: (502, "LINKEDIN_UNAUTHORIZED", LinkedInApiException),
     PayoutRejectedException: (502, "WALLET_PAYOUT_REJECTED", AppException),
+    PixCreateException: (502, "PIX_CREATE_FAILED", AppException),
+    PixCreateExhaustedException: (503, "PIX_CREATE_EXHAUSTED", PixCreateException),
+    PixCreateInvalidException: (422, "PIX_CREATE_INVALID", PixCreateException),
+    PixCreateRejectedException: (502, "PIX_CREATE_REJECTED", PixCreateException),
+    PixCreateUnavailableException: (503, "PIX_CREATE_UNAVAILABLE", PixCreateException),
+    PixCreateUncertainException: (502, "PIX_CREATE_UNCERTAIN", PixCreateException),
     PixRefundExceedsBalanceException: (409, "PIX_REFUND_EXCEEDS_BALANCE", AppException),
     PixRefundReferenceConflictException: (
         409,

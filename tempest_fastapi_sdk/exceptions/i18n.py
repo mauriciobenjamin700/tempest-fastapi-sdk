@@ -108,6 +108,14 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "EVENTSOURCING_WRONG_EXPECTED_VERSION": (
             "O registro foi alterado por outra operação; recarregue e tente de novo"
         ),
+        "PIX_CREATE_FAILED": "Não foi possível criar a cobrança Pix",
+        "PIX_CREATE_INVALID": "O provedor recusou os dados da cobrança Pix",
+        "PIX_CREATE_REJECTED": "O provedor recusou criar a cobrança Pix",
+        "PIX_CREATE_UNAVAILABLE": "O provedor de Pix está fora do ar",
+        "PIX_CREATE_UNCERTAIN": (
+            "Não foi possível confirmar a cobrança Pix; ela pode ter sido criada"
+        ),
+        "PIX_CREATE_EXHAUSTED": "Nenhum provedor de Pix conseguiu criar a cobrança",
         "PIX_REFUND_EXCEEDS_BALANCE": ("O estorno passa do que resta da cobrança"),
         "PIX_REFUND_REFERENCE_CONFLICT": (
             "Esta referência de estorno já foi usada com outro valor"
@@ -329,6 +337,14 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "EVENTSOURCING_WRONG_EXPECTED_VERSION": (
             "The record was changed by another operation; reload and try again"
         ),
+        "PIX_CREATE_FAILED": "The Pix charge could not be created",
+        "PIX_CREATE_INVALID": "The provider refused the data of the Pix charge",
+        "PIX_CREATE_REJECTED": "The provider refused to create the Pix charge",
+        "PIX_CREATE_UNAVAILABLE": "The Pix provider could not be reached",
+        "PIX_CREATE_UNCERTAIN": (
+            "The Pix charge could not be confirmed; it may have been created"
+        ),
+        "PIX_CREATE_EXHAUSTED": "No Pix provider could create the charge",
         "PIX_REFUND_EXCEEDS_BALANCE": "The refund exceeds what is left of the charge",
         "PIX_REFUND_REFERENCE_CONFLICT": (
             "The refund reference was already used for another amount"

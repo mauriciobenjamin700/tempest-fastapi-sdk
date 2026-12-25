@@ -7227,6 +7227,14 @@ publicação repetida no LinkedIn quando a resposta se perde. Guards:
 `tests/integrations/test_package_corrections.py` e
 `tests/exceptions/test_integration_errors_extracted.py`.
 
-## Estado atual da assinatura no RevenueCat (#1194)
+## Fallback de Pix e estado atual da assinatura (#1205, #1194)
 
-`subscription_state`/`SubscriptionState` são do `tempest-integrations` 0.2.0.
+`PixProviderRouter(fallbacks=, fallback_on_uncertain=False)` e
+`subscription_state`/`SubscriptionState` são do `tempest-integrations` 0.2.0,
+reexportados pelos caminhos de sempre. O router só tenta outro provedor quando a
+falha prova que não há cobrança; na ambígua ele para e levanta
+`PixCreateUncertainException`. O SDK acrescenta as seis `PixCreate*Exception` em
+`exceptions/payment.py`, registradas em `EXTRACTED_ERRORS`, com status, `code` e
+tradução. Fora: teste contra a API real dos provedores. Testes:
+`tests/integrations/payment/test_routing_fallbacks.py` e
+`tests/integrations/subscriptions/revenuecat/test_state.py`.
