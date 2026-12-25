@@ -7042,3 +7042,15 @@ no SDK, porque monta em FastAPI. `geo` reexporta `RetryingGeocoder` e
 `tests/test_agents_reexport_guard.py` (`MOVED`) e
 `tests/test_geo_reexport_guard.py`. Testes: `tests/mcp/test_client.py`,
 `tests/geo/test_retrying_geocoder.py`.
+
+## O núcleo de `modelops` vem do `tempest-modelops` (#1238)
+
+O núcleo sem framework virou o pacote `tempest-modelops` 0.1.0, dependência
+base do SDK. Os módulos de `tempest_fastapi_sdk/modelops/` são reexports, menos
+`router.py` (`make_prediction_router`, `RegistryModelSource` e os schemas dele),
+e o `tempest model` importa do pacote. Os privados `_quantize_export` e
+`_quantize_specs` saíram: só o `quantize` os lia. `compose` continua
+preguiçoso, e `fuse_detect_classify` continua no `__all__` do SDK, embora o
+pacote o deixe fora do dele. Os quatro extras `[modelops*]` apontam para os do
+pacote; `[prometheus]` e `[all]` declaram as bibliotecas direto. Guard:
+`tests/test_modelops_reexport_guard.py`. Testes: `tests/modelops/`.

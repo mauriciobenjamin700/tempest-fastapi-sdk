@@ -93,7 +93,6 @@ _JWT_CLAIMS: str = (
 )
 _MISC_JSON: str = "estrutura JSON montada para resposta/log, valores heterogêneos"
 _MODEL_DICT: str = "colunas do model do consumidor, desconhecidas estaticamente"
-_MODELOPS: str = "metadados e predições de modelo arbitrário (sklearn/ONNX)"
 _OTEL: str = "contexto/carrier do OpenTelemetry, tipo opaco da lib opcional"
 _PROTOCOL_BACKEND: str = (
     "contrato de ToolCallingBackend implementado pelo consumidor; "
@@ -138,10 +137,6 @@ _UPSTREAM_FASTSTREAM: str = (
 )
 _UPSTREAM_OPENAPI: str = (
     "substitui app.openapi, que o FastAPI declara -> dict[str, Any] (fastapi 0.165.0)"
-)
-_UPSTREAM_ORT: str = (
-    "override de onnxruntime CalibrationDataReader.get_next, que "
-    "declara -> dict upstream (onnxruntime 1.29.0)"
 )
 _UPSTREAM_RESPONSES: str = (
     "valor do parâmetro responses= do FastAPI, declarado dict[int | "
@@ -325,12 +320,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
         "tempest_fastapi_sdk/integrations/payment/stripe/client.py::"
         "StripeClient.request"
     ): _STRIPE,
-    "tempest_fastapi_sdk/modelops/compact.py::read_compact": _MODELOPS,
-    "tempest_fastapi_sdk/modelops/compact.py::predict_compact": _MODELOPS,
-    (
-        "tempest_fastapi_sdk/modelops/quantize.py::"
-        "_make_calibration_reader._ListCalibrationReader.get_next"
-    ): _UPSTREAM_ORT,
     "tempest_fastapi_sdk/privacy/graph.py::SubjectGraph.export": _MODEL_DICT,
     (
         "tempest_fastapi_sdk/queue/manager.py::AsyncQueueManager.lifespan"

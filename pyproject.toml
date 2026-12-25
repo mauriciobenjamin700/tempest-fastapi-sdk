@@ -41,6 +41,7 @@ dependencies = [
     "tempest-agents>=0.6.1",
     "tempest-common>=0.7.1",
     "tempest-geo>=0.3.0",
+    "tempest-modelops>=0.1.0",
 ]
 
 [project.optional-dependencies]
@@ -280,20 +281,19 @@ genai-image = [
 genai-sound = [
     "tempest-agents[sound]>=0.6.1",
 ]
+# The [modelops*] extras pass through to the tempest-modelops extra of the same
+# role, where the code that needs each library lives.
 modelops = [
-    "psutil>=7.2.2",
-    "nvidia-ml-py>=13.610.43",
-    "numpy>=2.4.6",
+    "tempest-modelops[modelops]>=0.1.0",
 ]
 modelops-compose = [
-    "ort-vision-sdk[compose]>=0.12.0",
+    "tempest-modelops[compose]>=0.1.0",
 ]
 modelops-onnx = [
-    "onnx>=1.22.0",
-    "onnxruntime>=1.29.0",
+    "tempest-modelops[onnx]>=0.1.0",
 ]
 modelops-sklearn = [
-    "skl2onnx>=1.20.0",
+    "tempest-modelops[sklearn]>=0.1.0",
 ]
 # The framework-free geolocation core (`tempest_fastapi_sdk.geo` re-exports
 # it). Already in the base, because `tempest_fastapi_sdk.testing` imports the

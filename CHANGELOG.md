@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **O núcleo de `tempest_fastapi_sdk.modelops` vem do `tempest-modelops`** (#1238), dependência base nova (`>=0.1.0`). Nenhum import muda: cada nome público é o mesmo objeto nos dois pacotes, e os extras `[modelops]`, `[modelops-onnx]`, `[modelops-sklearn]` e `[modelops-compose]` mantêm o nome e instalam os do pacote. O router de predição e o `tempest model` ficam no SDK. Guard: `tests/test_modelops_reexport_guard.py`.
+- **`[modelops-sklearn]` pede `skl2onnx>=1.21.0` e `packaging`** (antes, `skl2onnx>=1.20.0`).
+- **A verificação do export compara com as suas linhas antes de virarem `float32`.** `verify_sklearn_onnx`, `edge_bundle` e `edge_pipeline` podem recusar um modelo que passava, em especial `HistGradientBoosting` treinado em `float64` sobre valores grandes, como timestamp: o grafo respondia outra classe em parte das linhas. O que fazer: <https://mauriciobenjamin700.github.io/tempest-modelops/recipes/sklearn/>.
+- **`load_edge_package` confere mais o manifesto.** Levanta `ValueError` para arquivo fora da pasta do pacote e para `schema_version` maior que a suportada, e emite `UserWarning` quando falta o `sha256` do modelo ou o `baseline.json` citado. Com `filterwarnings = ["error"]`, o aviso vira exceção.
+- **`edge_pipeline` recusa `name` com separador de caminho** (`ValueError`). O pacote saía com um manifesto que não encontrava o modelo.
+- **`EdgeManifest.sdk_version` grava a versão do `tempest-modelops`** (hoje `0.1.0`), não a do SDK. O nome do campo e o `schema_version` não mudam, e pacotes gravados pela 1.10.0 continuam carregando.
+- **`TensorSpec.dtype` do `analyze_onnx` é `"tensor(float)"`**, como o `analyze_ort` já dizia, e não o número do protobuf (`"1"`). Quem compara com `"1"` precisa trocar.
+- **A mensagem de dependência ausente nomeia o extra do pacote**: `pip install tempest-modelops[onnx]` em vez de `tempest-fastapi-sdk[modelops-onnx]`. Os dois comandos instalam as mesmas bibliotecas.
+- **`optimize_hf_onnx` confere o torch antes dos argumentos**: sem torch, levanta `ImportError` com o comando de instalação mesmo quando a pasta não existe.
+- Teste seu que troca um global de módulo (`monkeypatch.setattr("tempest_fastapi_sdk.modelops.energy...")`) passa a apontar para `tempest_modelops.<módulo>`, onde o código roda.
+
+### Added
+
+- `edge_pipeline(source=)` grava a origem do estimador no manifesto, e `PredictionMonitor.reset(model_version=)` troca a versão dos relatórios. Sem eles, nada muda.
+
+### Fixed
+
+- `edge_pipeline` publica o pacote inteiro ou nada: uma recusa deixa o pacote anterior como estava. Antes o modelo recusado ficava ao lado do manifesto antigo.
+- `edge_pipeline(dtype=TensorDtypeEnum.FLOAT64)` funciona; terminava em `Unexpected input data type`.
+- Regressor de alvo alto, como preço, não é mais recusado por diferença de arredondamento: a `tolerance` é relativa ao valor esperado quando ele passa de 1.
+- `export_torch_to_onnx`, `optimize_onnx_graph` e as medições de tamanho contam os pesos que o ONNX guarda em outro arquivo, e `analyze_ort` lê `.ort` vindo de scikit-learn. Lista completa no [CHANGELOG do `tempest-modelops`](https://github.com/mauriciobenjamin700/tempest-modelops/blob/main/CHANGELOG.md).
+
 ## [1.10.0] — 2026-12-24
 
 ### Added

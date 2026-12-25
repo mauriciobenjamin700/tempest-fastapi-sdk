@@ -460,14 +460,25 @@ class TestLabelKeysAreCanonical:
 
 class TestNumpyExtra:
     def test_numpy_ships_with_the_modelops_extra(self) -> None:
-        """The monitor needs numpy, and [modelops] did not declare it."""
+        """The monitor needs numpy, and [modelops] did not declare it.
+
+        The extra passes through to the ``tempest-modelops`` extra of the same
+        name, so the declaration is read from that package's metadata.
+        """
         import tomllib
+        from importlib.metadata import requires
 
         pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
         extras = tomllib.loads(pyproject.read_text())["project"][
             "optional-dependencies"
         ]
-        assert any(dep.startswith("numpy") for dep in extras["modelops"])
+        assert any(
+            dep.startswith("tempest-modelops[modelops]") for dep in extras["modelops"]
+        )
+        assert any(
+            dep.startswith("numpy") and 'extra == "modelops"' in dep.replace("'", '"')
+            for dep in requires("tempest-modelops") or []
+        )
 
     def test_a_missing_numpy_names_the_extra(
         self,

@@ -449,8 +449,7 @@ class TestRefusals:
     ) -> None:
         """The gate that makes the format trustworthy at all."""
         from sklearn.linear_model import LogisticRegression
-
-        from tempest_fastapi_sdk.modelops import compact as module
+        from tempest_modelops import compact as module
 
         features, target = multiclass
         model = LogisticRegression(max_iter=600).fit(features, target)

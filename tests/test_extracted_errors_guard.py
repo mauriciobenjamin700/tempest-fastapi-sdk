@@ -83,6 +83,9 @@ NOT_YET_FREE: dict[str, str] = {
     "tempest_fastapi_sdk.authz": (
         "the package __init__ imports the FastAPI permission checker"
     ),
+    "tempest_fastapi_sdk.modelops.router": (
+        "the module is the FastAPI prediction router itself"
+    ),
     "tempest_fastapi_sdk.privacy.storage": (
         "the package __init__ imports SubjectGraph, which reads SQLAlchemy metadata"
     ),
