@@ -111,6 +111,18 @@ class TestAnyFrameIsProofOfLife:
 
         assert live.last_seen > 0.0
 
+    async def test_json_nested_past_the_parser_is_application_data(self) -> None:
+        """``json.loads`` raises ``RecursionError`` on it, not ``ValueError``."""
+        live = Liveness(interval_seconds=1, timeout_seconds=2, last_seen=0.0)
+        deep = "[" * 60_000
+        socket = _RecordingSocket([_text_frame(deep)])
+        _install_frame_guard(socket, live=live, max_message_bytes=None)  # type: ignore[arg-type]
+
+        message = await socket.receive()
+
+        assert message["text"] == deep
+        assert live.last_seen > 0.0
+
     async def test_touch_proves_life_out_of_band(self) -> None:
         """For liveness the socket itself cannot observe."""
         live = Liveness(interval_seconds=1, timeout_seconds=2, last_seen=0.0)

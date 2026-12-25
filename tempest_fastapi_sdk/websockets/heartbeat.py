@@ -132,12 +132,13 @@ def _is_pong(message: MutableMapping[str, Any]) -> bool:
 
     Returns:
         bool: True for a JSON text frame whose ``type`` is ``"pong"``.
-        Anything unparseable is application data, not a heartbeat.
+        Anything unparseable, or nested past what the parser takes, is
+        application data, not a heartbeat.
     """
     text = message.get("text")
     if not text:
         return False
-    with contextlib.suppress(ValueError, TypeError):
+    with contextlib.suppress(ValueError, TypeError, RecursionError):
         payload = json.loads(text)
         return isinstance(payload, dict) and payload.get("type") == "pong"
     return False

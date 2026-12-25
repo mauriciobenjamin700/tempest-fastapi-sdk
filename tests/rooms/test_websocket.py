@@ -283,3 +283,14 @@ class TestControlLimit:
             codes = [_until(ws, "error")["code"] for _ in range(3)]
 
             assert codes == ["bad_request", "bad_request", "rate_limited"]
+
+    def test_a_deeply_nested_frame_does_not_close_the_connection(self) -> None:
+        app = FastAPI()
+        roomy = SETTINGS.model_copy(update={"WS_MAX_MESSAGE_BYTES": 100_000})
+        app.include_router(make_game_room_router(RoomRegistry(), settings=roomy))
+        with TestClient(app) as client, client.websocket_connect("/rooms/ws") as ws:
+            ws.receive_json()
+            ws.send_text("[" * 60_000)
+            assert _until(ws, "error")["code"] == "bad_request"
+            ws.send_json({"type": "echo", "t": 1})
+            assert _until(ws, "echo")["t"] == 1

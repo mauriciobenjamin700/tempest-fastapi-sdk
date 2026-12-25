@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **WebSocket fechava com JSON muito aninhado**: um frame com 60 000 níveis derrubava a conexão, porque a leitura do `pong` em `heartbeat` não tratava `RecursionError`. Agora ele chega ao handler como qualquer outro texto; nas salas, responde `bad_request`. Testes: `tests/websockets/test_heartbeat.py` e `tests/rooms/test_websocket.py`.
 - **Documentação do `hostbridge`**: escrever ou apagar em `/files` num agente `--read-only` responde `405`, não `404`; e o comando que passa do tempo é morto, mas um processo que ele deixou em segundo plano continua vivo.
 
 ## [1.10.0] — 2026-12-24
