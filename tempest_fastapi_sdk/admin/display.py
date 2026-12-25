@@ -20,6 +20,7 @@ from typing import Literal
 from uuid import UUID
 
 from tempest_fastapi_sdk.admin.i18n import DEFAULT_ADMIN_LOCALE, admin_text
+from tempest_fastapi_sdk.db.enum_list import TrackedEnumList
 
 CellKind = Literal["none", "bool", "datetime", "uuid", "enum", "number", "text"]
 """What a cell is, so the template picks the styling."""
@@ -141,6 +142,13 @@ def cell_view(value: object, locale: str = DEFAULT_ADMIN_LOCALE) -> CellView:
         )
     if isinstance(value, Enum):
         return CellView(kind="enum", text=humanize_field(str(value.name)))
+    if isinstance(value, TrackedEnumList):
+        if not value:
+            return CellView(kind="none", text="—")
+        return CellView(
+            kind="text",
+            text=", ".join(humanize_field(str(member.name)) for member in value),
+        )
     if isinstance(value, datetime):
         return CellView(
             kind="datetime",

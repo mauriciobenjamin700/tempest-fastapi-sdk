@@ -24,6 +24,11 @@ from sqlalchemy import inspect as sa_inspect
 
 from tempest_fastapi_sdk.admin.display import humanize_field
 from tempest_fastapi_sdk.admin.i18n import DEFAULT_ADMIN_LOCALE, admin_text
+from tempest_fastapi_sdk.db.enum_list import (
+    EnumList,
+    TrackedEnumList,
+    UnknownEnumValueError,
+)
 from tempest_fastapi_sdk.utils.password import PasswordUtils, check_password_policy
 
 _DEFAULT_PASSWORD_COLUMN: str = "hashed_password"
@@ -138,11 +143,13 @@ def _widget_for(
     Notes:
         Two checks are order-sensitive. ``JSON`` columns are matched first
         because their ``python_type`` is undefined, so they would otherwise
-        fall through to a plain text input. And ``datetime`` is matched
-        before ``date``, since it is a subclass and the ``date`` branch
-        would swallow it.
+        fall through to a plain text input. An
+        :class:`~tempest_fastapi_sdk.db.EnumList` takes the same box: a
+        multi-select would lose the order and the repetitions it stores.
+        And ``datetime`` is matched before ``date``, since it is a subclass
+        and the ``date`` branch would swallow it.
     """
-    if isinstance(column.type, JSON):
+    if isinstance(column.type, JSON | EnumList):
         return ("json", None, [])
     if py is bool:
         return ("checkbox", None, [])
@@ -168,6 +175,19 @@ def _widget_for(
             return ("textarea", None, [])
         return ("text", None, [])
     return ("text", None, [])
+
+
+def json_form_value(value: object) -> object:
+    """Return what ``json.dumps`` writes for the value of a ``json`` widget.
+
+    Args:
+        value (object): The attribute value.
+
+    Returns:
+        object: The stored values for a list of enum members, anything else
+        unchanged.
+    """
+    return value.json_values() if isinstance(value, TrackedEnumList) else value
 
 
 def _is_optional(column: Column[Any]) -> bool:
@@ -412,7 +432,9 @@ def build_form_fields(
             elif widget == "time" and isinstance(current, _dt.time):
                 value = current.isoformat()[:5]
             elif widget == "json":
-                value = _json.dumps(current, indent=2, default=str, sort_keys=True)
+                value = _json.dumps(
+                    json_form_value(current), indent=2, default=str, sort_keys=True
+                )
             elif isinstance(current, Enum):
                 value = str(current.value)
             else:
@@ -597,11 +619,29 @@ def parse_submission(
             continue
         if widget == "json":
             try:
-                data[name] = _json.loads(str(raw))
+                parsed = _json.loads(str(raw))
             except (ValueError, TypeError):
                 errors[name] = admin_text(
                     locale, "form.error.json", label=humanize_field(name)
                 )
+                continue
+            if isinstance(column.type, EnumList):
+                try:
+                    parsed = column.type.to_members(parsed)
+                except UnknownEnumValueError as exc:
+                    unknown = ", ".join(str(value) for value in exc.values)
+                    errors[name] = admin_text(
+                        locale,
+                        "form.error.invalid",
+                        label=f"{humanize_field(name)} ({unknown})",
+                    )
+                    continue
+                except TypeError:
+                    errors[name] = admin_text(
+                        locale, "form.error.invalid", label=humanize_field(name)
+                    )
+                    continue
+            data[name] = parsed
             continue
         try:
             coerced = _coerce_scalar(py, str(raw))

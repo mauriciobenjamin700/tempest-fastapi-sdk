@@ -45,6 +45,7 @@ from tempest_fastapi_sdk.db.audit import (
     AuditActionEnum,
     AuditRequestContext,
 )
+from tempest_fastapi_sdk.db.enum_list import TrackedEnumList
 from tempest_fastapi_sdk.utils.upload import SNIFFABLE_MIMETYPES, sniff_mime
 
 if TYPE_CHECKING:
@@ -647,12 +648,15 @@ def _export_value(value: Any) -> Any:
         Any: ``None`` untouched (so CSV emits blank / JSON emits null);
         ``datetime`` as ISO 8601; everything else stringified for CSV
         safety but JSON-native scalars (bool/int/float) preserved by the
-        caller.
+        caller. A list of enum members becomes the JSON array the column
+        stores, which the CSV import reads back.
     """
     if value is None or isinstance(value, bool | int | float | str):
         return value
     if isinstance(value, datetime):
         return value.isoformat()
+    if isinstance(value, TrackedEnumList):
+        return json.dumps(value.json_values(), ensure_ascii=False)
     return str(value)
 
 
@@ -739,8 +743,22 @@ def _to_json(columns: list[str], items: list[Any]) -> str:
     Returns:
         str: The JSON text.
     """
+
+    def cell(value: object) -> object:
+        """Keep a list of enum members an array instead of text.
+
+        Args:
+            value (object): The raw ORM attribute value.
+
+        Returns:
+            object: The value to serialize.
+        """
+        if isinstance(value, TrackedEnumList):
+            return value.json_values()
+        return _export_value(value)
+
     rows = [
-        {col: _export_value(getattr(instance, col, None)) for col in columns}
+        {col: cell(getattr(instance, col, None)) for col in columns}
         for instance in items
     ]
     return json.dumps(rows, ensure_ascii=False, default=str)
