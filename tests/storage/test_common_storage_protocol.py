@@ -1,6 +1,6 @@
 """The storage protocol of ``tempest-common`` and the SDK pieces that meet it."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 
 import pytest
@@ -10,6 +10,8 @@ from tempest_fastapi_sdk.storage import (
     LocalObjectStorageClient,
     ObjectStorageClient,
     ObjectUploadStorage,
+    StoredPathKind,
+    StoredPathLayout,
     copy_storage,
 )
 from tempest_fastapi_sdk.testing.fakes import FakeObjectStorageClient
@@ -86,3 +88,35 @@ async def test_copy_storage_from_disk_to_the_fake(tmp_path: Path) -> None:
     report = await copy_storage(source, target)
     assert report.copied == ("a/b.txt",)
     assert await target.list_objects() == ["a/b.txt"]
+
+
+async def test_find_missing_lists_each_bucket_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for client in _clients(tmp_path):
+        layout = StoredPathLayout(
+            client,
+            {
+                name: StoredPathKind(path_prefix=f"/{name}/", bucket=name)
+                for name in ("images", "documents")
+            },
+        )
+        assert await layout.ensure_buckets() == ["images", "documents"]
+        saved = [await layout.save("images", b"x", "image/png") for _ in range(5)]
+        listed: list[str | None] = []
+        original = client.list_objects
+
+        async def _counted(
+            prefix: str = "",
+            *,
+            bucket: str | None = None,
+            _seen: list[str | None] = listed,
+            _original: Callable[..., Awaitable[list[str]]] = original,
+        ) -> list[str]:
+            _seen.append(bucket)
+            return await _original(prefix, bucket=bucket)
+
+        monkeypatch.setattr(client, "list_objects", _counted)
+        missing = await layout.find_missing([*saved, "/documents/gone.pdf"])
+        assert missing == ["/documents/gone.pdf"]
+        assert listed == ["images", "documents"]

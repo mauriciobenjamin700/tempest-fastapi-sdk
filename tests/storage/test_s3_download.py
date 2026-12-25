@@ -115,7 +115,7 @@ class TestDownloadUtilsWithS3:
         from tempest_fastapi_sdk.utils import DownloadUtils
 
         downloads = DownloadUtils(client)
-        with pytest.raises(RuntimeError, match="S3-backed"):
+        with pytest.raises(RuntimeError, match="storage client"):
             downloads.resolve("anything")
 
 

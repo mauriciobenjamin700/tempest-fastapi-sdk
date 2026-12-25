@@ -6,7 +6,9 @@ description: "Use para validar e gravar `UploadFile` em disco ou S3 com `UploadU
 
 `UploadUtils` valida e grava o `UploadFile` do FastAPI. O backend é escolhido
 **uma vez, no construtor**: uma **pasta** grava em disco local, um
-**`AsyncS3Client`** grava num bucket S3, e o resto do código não muda.
+**`AsyncS3Client`** grava num bucket S3, um
+[`LocalObjectStorageClient`](local-storage.md) grava no bucket em disco, e o
+resto do código não muda.
 Requer o extra `[upload]` (e `[s3]` para S3).
 
 !!! info "Sniff e tipos de mídia vêm do `tempest-common`"
@@ -34,7 +36,7 @@ recusa.
 
 ```text
 UploadUtils(
-    source: str | Path | AsyncS3Client | None = None,
+    source: str | Path | ObjectStorageClient | None = None,
     *,
     backend: UploadStorage | None = None,
     max_size_bytes: int | None = None,
@@ -48,7 +50,7 @@ UploadUtils(
 
 | Parâmetro | O que faz |
 | --- | --- |
-| `source` | Pasta (disco local, criada se faltar) ou `AsyncS3Client` (bucket). `None` só com `backend=` |
+| `source` | Pasta (disco local, criada se faltar) ou cliente de storage (`AsyncS3Client`, `LocalObjectStorageClient`, qualquer `ObjectStorageClient`). `None` só com `backend=` |
 | `backend` | Backend pronto (`GoogleDriveUploadStorage`, um `UploadStorage` seu); ignora a seleção por `source` |
 | `max_size_bytes` | Teto do arquivo, conferido enquanto o stream é lido. `None` ou `0` desliga |
 | `allowed_extensions` | Allowlist de extensão. Ponto e caixa normalizados (`{"PNG", ".jpg"}` funciona). `None` ou `set()` desliga |

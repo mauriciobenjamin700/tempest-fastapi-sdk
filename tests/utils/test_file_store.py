@@ -220,7 +220,7 @@ class TestS3Backend:
         # Upload backend and download half reference the same client object,
         # so the connection pool is shared, not duplicated.
         assert store.backend.client is s3_client
-        assert store.downloader._s3 is s3_client
+        assert store.downloader._store is s3_client
 
     async def test_save_then_exists_then_delete(self, s3_client: AsyncS3Client) -> None:
         store = FileStoreUtils(s3_client)

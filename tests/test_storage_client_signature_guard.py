@@ -1,8 +1,10 @@
 """Guard: every SDK object store accepts every call its storage protocols make.
 
-Three protocols describe what the SDK calls on an object store —
+Five protocols describe what the SDK calls on an object store —
 :class:`~tempest_fastapi_sdk.storage.DownloadableStore` (the download
-response), :class:`~tempest_fastapi_sdk.privacy.SubjectStorageClient` (the
+response), :class:`~tempest_fastapi_sdk.storage.ReadableObjectStore` and
+:class:`~tempest_fastapi_sdk.storage.ObjectStorageClient` (the copy and the
+upload helpers), :class:`~tempest_fastapi_sdk.privacy.SubjectStorageClient` (the
 per-subject storage) and
 :class:`~tempest_fastapi_sdk.admin.storage.AdminStorageClient` (the admin
 browser) — and three clients stand behind them: MinIO, local disk and the
@@ -26,7 +28,7 @@ For each protocol method, each client must:
 
 The protocols must also agree with each other on the parameters they share
 — one may omit an option the other declares — which is what lets one client
-satisfy all three.
+satisfy them all.
 """
 
 from __future__ import annotations
@@ -42,11 +44,15 @@ from tempest_fastapi_sdk.storage import (
     AsyncS3Client,
     DownloadableStore,
     LocalObjectStorageClient,
+    ObjectStorageClient,
+    ReadableObjectStore,
 )
 from tempest_fastapi_sdk.testing.fakes import FakeObjectStorageClient
 
 PROTOCOLS: list[type[Any]] = [
     DownloadableStore,
+    ReadableObjectStore,
+    ObjectStorageClient,
     SubjectStorageClient,
     AdminStorageClient,
 ]
