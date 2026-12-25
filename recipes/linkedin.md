@@ -8,6 +8,11 @@ todo o fluxo offline com `FakeLinkedInClient`.
 Nada exige extra: a integração usa apenas `httpx`, que já vem na instalação
 base do SDK.
 
+!!! info "O cliente vem do `tempest-integrations`"
+    O núcleo mora no [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/), que o SDK instala e
+    reexporta. Fora do FastAPI, como em Django ou num script, importe de
+    `tempest_integrations.social.linkedin`.
+
 !!! info "Escopo do que foi verificado"
     O formato das rotas, headers (`LinkedIn-Version`,
     `X-Restli-Protocol-Version: 2.0.0`, `x-restli-id`), escopos OAuth e
@@ -205,6 +210,11 @@ permissão ausente e rate limit sem inspecionar strings cruas do `httpx`.
 Todas as subclasses herdam de `LinkedInApiException` e trazem traduções em
 `pt-BR` e `en-US` no catálogo padrão de exceções. Em respostas `429` com header
 numérico `Retry-After`, o valor fica disponível em `exc.retry_after`.
+
+O `linkedin_http_client` manda cada requisição **uma vez**: um `POST /rest/posts`
+cuja resposta se perde pode já ter publicado, e repetir publicaria de novo. Com
+`exc.details["reason"] == "network_error"`, confira no LinkedIn antes de tentar
+outra vez. Para repetir mesmo assim, passe `retry_policy=`.
 
 ```python
 from tempest_fastapi_sdk.exceptions import (

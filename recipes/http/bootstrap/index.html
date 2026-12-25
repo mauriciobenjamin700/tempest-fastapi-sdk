@@ -1284,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1826,6 +1830,8 @@
       
         
       
+        
+      
     
     
     
@@ -1891,6 +1897,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -8049,6 +8083,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sse/" class="md-nav__link">
         
   
@@ -8469,10 +8531,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="">
             
   
   
@@ -8490,8 +8552,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8804,6 +8866,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11853,6 +11943,8 @@
       
         
       
+        
+      
     
     
     
@@ -12027,6 +12119,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13491,6 +13611,12 @@ só a readiness. Rode esse tipo de chamada com <code>asyncio.to_thread</code>.</
 <code>timeout=2.0</code> por default — abaixo dos 3 s do router. Com o RabbitMQ
 parado depois do boot, ele devolve <code>False</code>:
 <code>make_health_router(checks={"queue": mq.health_check})</code>.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">Sem ninguém chamando a rota</p>
+<p>A readiness só descobre a queda quando alguém a chama. Para o próprio
+serviço perceber, com os mesmos <code>checks</code>, use o
+<a href="../../dependency-monitor/"><code>DependencyMonitor</code></a>.</p>
 </div>
 <h2 id="todo-4xx-dentro-do-envelope">Todo 4xx dentro do envelope<a class="headerlink" href="#todo-4xx-dentro-do-envelope" title="Permanent link">&para;</a></h2>
 <p>O 422 era o furo mais visível, não o único. As outras quatro categorias de

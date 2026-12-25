@@ -9,6 +9,11 @@ O backend é o `GoogleDriveUploadStorage`. Ele implementa o mesmo protocolo
 `UploadStorage` do disco local e do S3, então a sua rota de upload não
 muda nada: só o objeto passado em `backend=`.
 
+!!! info "O cliente vem do `tempest-integrations`"
+    O núcleo mora no [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/), que o SDK instala e
+    reexporta. Fora do FastAPI, como em Django ou num script, importe de
+    `tempest_integrations.storage.google_drive`.
+
 !!! tip "Conta Gmail pessoal?"
     Para gravar backups no Meu Drive de uma conta **Gmail pessoal** (sem
     Shared Drive), siga a receita

@@ -84,7 +84,7 @@ O middleware aceita um nome de header customizado (`RequestIDMiddleware(app, hea
 ## Um conjunto de handlers, não um por módulo
 
 `LogUtils(__name__)` é como a classe se lê, e é como ela é usada: uma linha no
-topo de cada módulo. Desde a v0.280.0 é também o que ela faz bem.
+topo de cada módulo.
 
 ```python
 # src/services/user.py
@@ -108,18 +108,6 @@ Os dois módulos escrevem nos mesmos arquivos, através do **mesmo** conjunto de
 handlers: o construtor configura o logger **raiz**, uma vez por processo, e
 liga `__name__` a ele por propagação. O nome do logger continua em toda linha
 (campo `logger`), então você ainda sabe quem escreveu o quê.
-
-!!! danger "Por que isso importa mais do que parece"
-    Até a v0.279.0 o construtor chamava `configure_logging(logger_name=name)`,
-    que põe `propagate = False` naquele logger e lhe dá handlers próprios. Medido:
-    **7 handlers por logger** (1 stdout + 6 de arquivo), então um serviço com
-    27 módulos abria 27 stdout e 162 de arquivo, todos nos mesmos seis caminhos — e
-    `RotatingFileHandler` não coordena rollover entre instâncias: quando o
-    arquivo chega no teto, várias tentam rotacionar o mesmo caminho e o
-    resultado é registro perdido e `.1`/`.2` embaralhados.
-
-    Medido num processo com cinco instâncias: **7 handlers no raiz**
-    (1 stdout + 6 arquivos) e zero em cada logger de módulo.
 
 !!! warning "A primeira instância decide nível e formato"
     "Uma vez por processo" tem consequência: a segunda chamada não
@@ -557,6 +545,68 @@ register_exception_handlers(app, redact_exception=redact)
     Mensagem de validador seu que repete um valor da entrada sai como `message withheld: it
     repeats the input`. A que mostra só **um pedaço** do valor passa: não ponha o valor nela.
 
+### No seu `except`: `describe_exception` e `safe_exc_info`
+
+Worker, script e `except` seu não passam pelos handlers. Ali a linha é sua, e
+um `f"falhou: {error}"` grava a senha recusada. Use as duas funções:
+
+```python
+from pydantic import BaseModel, Field, ValidationError
+
+from tempest_fastapi_sdk.api import describe_exception, safe_exc_info
+from tempest_fastapi_sdk.utils import LogUtils
+
+logger: LogUtils = LogUtils(__name__)
+
+
+class SignupSchema(BaseModel):
+    """Um cadastro importado."""
+
+    password: str = Field(min_length=12)
+
+
+def import_user(row: dict[str, str]) -> None:
+    """Importa uma linha, sem parar na inválida."""
+    try:
+        SignupSchema(**row)
+    except ValidationError as error:
+        print(describe_exception(error))
+        logger.error("import failed", exc_info=safe_exc_info(error))
+
+
+import_user({"password": "hunter2"})
+```
+
+O `print` mostra o resumo, que também fecha o traceback da linha de log:
+
+```text
+pydantic_core._pydantic_core.ValidationError: SignupSchema: 1 validation error; password: String should have at least 12 characters [string_too_short]
+```
+
+- `describe_exception` é o **texto**: tipo e resumo, para a mensagem ou uma coluna.
+- `safe_exc_info` é o **traceback**: os mesmos frames, com o texto trocado. Passe-o
+  em `exc_info=`. `exception` e `error_500` anexam a exceção crua se você não passar.
+- Exceção comum, como `ConnectionError("redis down")`, sai com a mensagem inteira.
+
+Exceção sua que carrega dado entra na conta com `register_exception_describer`:
+
+```python
+from tempest_fastapi_sdk.api import describe_exception, register_exception_describer
+
+
+class CardRefusedError(Exception):
+    """Recusa do gateway, com o número do cartão no texto."""
+
+
+register_exception_describer(CardRefusedError, lambda error: "card refused")
+
+print(describe_exception(CardRefusedError("4111111111111111")))
+```
+
+```text
+CardRefusedError: card refused
+```
+
 ## Dado pessoal fora de toda linha — `redact=True`
 
 Serviço que trata dado pessoal precisa garantir que nenhuma linha de log
@@ -661,12 +711,7 @@ logging.getLogger().addHandler(handler)
     não uma por handler. Com `redact=False` (o default) nenhum filtro é
     instalado.
 
-O `JSONFormatter` também mudou para isso funcionar: o campo `exception` sai
-do `record.exc_text` quando um passo anterior já o renderizou — a mesma
-precedência do `logging.Formatter` da stdlib — e não do `exc_info` de novo.
-Antes, um filtro de handler que redigia o traceback era sobrescrito pelo
-texto original. Em `LogSettings`, `LOG_REDACT=true` liga a política default
-pelo `logging_kwargs()`.
+Em `LogSettings`, `LOG_REDACT=true` liga a política default pelo `logging_kwargs()`.
 
 ## `exc_info` em todos os níveis, e o nome que o `LogRecord` não cede
 
@@ -687,25 +732,9 @@ def refresh_cache(key: str) -> None:
         logger.warning("Cache miss em %s", key, exc_info="auto", op="refresh")
 ```
 
-!!! danger "Até a 0.280.0 essa linha era um `KeyError` dormente"
-    Só `error` tinha o parâmetro. Nos outros quatro níveis o `exc_info=`
-    caía no `**fields`, virava `extra=`, e o `logging` recusa sobrescrever
-    atributo reservado do `LogRecord` — **dentro do `makeRecord`, depois da
-    checagem de nível**. Medido na 0.280.0:
-
-    ```text
-    nível ERROR, chamada warning(exc_info=...): NÃO levanta
-    nível DEBUG, mesma chamada -> KeyError: "Attempt to overwrite 'exc_info'
-                                            in LogRecord"
-    ```
-
-    Um serviço rodando em INFO carregava a falha adormecida até alguém subir a
-    verbosidade — ou seja, ela detonava durante o incidente, no minuto em que o
-    log é a única ferramenta que sobrou.
-
-Vale para qualquer nome que o `LogRecord` já usa, não só `exc_info`:
+Os outros nomes que o `LogRecord` já usa não servem de campo:
 `stack_info`, `msg`, `args`, `levelname`, `name`, `asctime` e mais. Um
-campo com esse nome agora é recusado **na chamada**, com `TypeError`,
+campo com esse nome é recusado **na chamada**, com `TypeError`,
 independente do nível:
 
 ```python
@@ -1077,45 +1106,15 @@ Cada request vira um registro cujo `message` é a linha familiar
 chaves em vez de uma string interpolada, e portanto que faz o `GET /logs`
 conseguir filtrar por elas.
 
-!!! info "A ordem de registro não importa (desde a v0.277.0)"
-    O `request_id` vem de duas fontes, porque nenhuma sozinha sobrevive às
-    duas ordens: o context var que o `RequestIDMiddleware` amarra, e o header
-    que ele carimba na resposta. Medido:
+!!! info "A ordem de registro não importa"
+    A linha tem o `request_id` com o `AccessLogMiddleware` por dentro ou por fora do
+    `RequestIDMiddleware`. Vale também para o `500` de uma exceção que escapou, com
+    ou sem `register_exception_handlers`: o mesmo id sai na linha e no `x-request-id`.
 
-    ```text
-    AccessLogMiddleware por dentro do RequestIDMiddleware   context var: setado
-                                                            header:      ainda não escrito
-    AccessLogMiddleware por fora do RequestIDMiddleware     context var: limpo
-                                                            header:      presente
-    ```
-
-    O `RequestIDMiddleware` carimba o header no próprio wrapper de `send`, ao
-    qual o `send` de um middleware interno só chega depois de ler a mensagem,
-    então o interno nunca o vê; e limpa o context var ao desenrolar, então um
-    externo, que escreve a linha depois que a app retornou, não acha nada lá.
-    Ler as duas cobre as duas.
-
-    O `500` de uma exceção que escapou é o caso que nenhuma das duas cobria
-    sozinha (#964): sem `register_exception_handlers`, quem responde é o
-    `ServerErrorMiddleware` do Starlette, por fora de todo middleware, então
-    não passava header nenhum pelo `send` do access log — e, por fora do
-    `RequestIDMiddleware`, a linha saía sem `request_id` e o cliente recebia o
-    `500` sem `x-request-id`. Agora o `RequestIDMiddleware` guarda o id em
-    `scope["tempest.request_id"]`, que o access log lê como terceira fonte, e,
-    quando a app está na configuração padrão do Starlette (sem `debug`, sem
-    handler próprio para `500`/`Exception`), ele mesmo envia o mesmo
-    `Internal Server Error` em texto puro, já com o header, e relança. Medido
-    com `/boom` levantando `RuntimeError`, nas duas ordens, com e sem
-    `register_exception_handlers`: as oito combinações (com e sem
-    `X-Request-ID` na entrada) saem com o mesmo id no header e na linha. Com
-    `debug=True` ou um handler de `Exception` seu, a resposta continua vindo
-    do `ServerErrorMiddleware` e sai sem o header — a linha mantém o id; para
-    o header, use `register_exception_handlers`, que envia o envelope de
-    dentro da pilha.
-
-    Até a v0.276.0 isto era um `!!! danger` dizendo para registrar na ordem
-    certa. Aviso sobre passo mecânico com uma resposta certa é código não
-    escrito — a regra do repositório pegou o próprio SDK.
+    A exceção é `debug=True` ou um handler de `Exception` seu, sem o
+    `register_exception_handlers`: quem responde é o `ServerErrorMiddleware` do
+    Starlette, por fora de todo middleware. A linha mantém o id, a resposta sai sem o
+    header. Para ter os dois, use `register_exception_handlers`.
 
 ### Nível: `ERROR` é onde a falha está
 

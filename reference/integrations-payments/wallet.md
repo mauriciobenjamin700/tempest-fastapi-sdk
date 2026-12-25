@@ -56,6 +56,7 @@ Carteira: saldo, extrato, retenções e saque Pix em centavos inteiros.
 - [`tempest_fastapi_sdk.wallet.mask_pix_key`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/wallet/#tempest_fastapi_sdk.wallet.mask_pix_key)
 - [`tempest_fastapi_sdk.wallet.make_manual_payout_model`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/wallet/#tempest_fastapi_sdk.wallet.make_manual_payout_model)
 - [`tempest_fastapi_sdk.wallet.make_wallet_entry_model`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/wallet/#tempest_fastapi_sdk.wallet.make_wallet_entry_model)
+- [`tempest_fastapi_sdk.wallet.allocate_cents`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/wallet/#tempest_fastapi_sdk.wallet.allocate_cents)
 - [`tempest_fastapi_sdk.wallet.openpix_fee_cents`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/wallet/#tempest_fastapi_sdk.wallet.openpix_fee_cents)
 - [`tempest_fastapi_sdk.wallet.split_net`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/wallet/#tempest_fastapi_sdk.wallet.split_net)
 - [`tempest_fastapi_sdk.wallet.make_wallet_router`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/wallet/#tempest_fastapi_sdk.wallet.make_wallet_router)

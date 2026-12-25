@@ -1284,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1826,6 +1830,8 @@
       
         
       
+        
+      
     
     
     
@@ -1891,6 +1897,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -7919,6 +7953,34 @@
   
   
     <li class="md-nav__item">
+      <a href="streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="sse/" class="md-nav__link">
         
   
@@ -8339,10 +8401,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="">
             
   
   
@@ -8360,8 +8422,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8674,6 +8736,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11723,6 +11813,8 @@
       
         
       
+        
+      
     
     
     
@@ -11897,6 +11989,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13594,7 +13714,7 @@ aqui pra plugar cada capacidade conforme precisar.</p>
 </tr>
 <tr>
 <td><strong><a href="alerts/">Alertas de falha crítica »</a></strong></td>
-<td><code>AlertNotifier</code> (um e-mail por defeito por janela, teto global, Redis opcional), <code>make_server_error_alert</code> no <code>on_server_error</code>, <code>AppErrorService(notifier=)</code> a partir de <code>fatal</code>, destinatários do <code>.env</code> ou dos admins ativos, corpo redigido</td>
+<td><code>AlertNotifier</code> (um e-mail por defeito por janela, teto global, Redis opcional), <code>make_server_error_alert</code> no <code>on_server_error</code>, <code>AppErrorService(notifier=)</code> a partir de <code>fatal</code>, <code>make_dependency_alert</code> para banco ou Redis fora, destinatários do <code>.env</code> ou dos admins ativos, corpo redigido</td>
 </tr>
 <tr>
 <td><strong><a href="apify/">Apify (actors e scraping de Instagram) »</a></strong></td>
@@ -13658,7 +13778,7 @@ aqui pra plugar cada capacidade conforme precisar.</p>
 </tr>
 <tr>
 <td><strong><a href="fields/">Campos validados (tipos prontos) »</a></strong></td>
-<td>tipos Pydantic Annotated — <code>PositiveIntField</code> / <code>CentsField</code> / <code>PriceField</code> / <code>SlugField</code> / <code>HexColorField</code> / <code>CPFField</code> / <code>UFField</code></td>
+<td>tipos Pydantic Annotated — <code>PositiveIntField</code> / <code>CentsField</code> / <code>PriceField</code> / <code>SlugField</code> / <code>HexColorField</code> / <code>OptionalTextField</code> / <code>CollapsedStrField</code> / <code>CPFField</code> / <code>UFField</code></td>
 </tr>
 <tr>
 <td><strong><a href="wallet/">Carteira e saque Pix »</a></strong></td>
@@ -13806,7 +13926,7 @@ aqui pra plugar cada capacidade conforme precisar.</p>
 </tr>
 <tr>
 <td><strong><a href="br-helpers/">Helpers brasileiros »</a></strong></td>
-<td>validação + normalização de CPF / CNPJ / CEP / telefone, incluindo só-celular (<code>is_valid_mobile_phone_br</code>, <code>MobilePhoneBRField</code>) e <code>parse_phone_br</code> (DDD, número, E.164)</td>
+<td>validação + normalização de CPF / CNPJ / CEP / telefone, incluindo só-celular (<code>is_valid_mobile_phone_br</code>, <code>MobilePhoneBRField</code>) e <code>parse_phone_br</code> (DDD, número, E.164); real escrito e lido (<code>format_currency_br</code>, <code>parse_currency_br</code>) e rateio que fecha no centavo (<code>allocate_cents</code>)</td>
 </tr>
 <tr>
 <td><strong><a href="http-client/">HTTP client (saída) »</a></strong></td>
@@ -13890,7 +14010,7 @@ aqui pra plugar cada capacidade conforme precisar.</p>
 </tr>
 <tr>
 <td><strong><a href="metrics/">Métricas »</a></strong></td>
-<td><code>MetricsUtils</code> — snapshots de CPU / RAM / disco / GPU</td>
+<td><code>PrometheusMiddleware</code> e <code>BusinessMetrics</code>; <code>MetricsUtils</code> — snapshots de CPU / RAM / disco / GPU; <code>ProductMetrics</code> — contagem por dia, visitantes únicos e funil no Redis</td>
 </tr>
 <tr>
 <td><strong><a href="metric-sinks/">Métricas: destinos plugáveis (sinks) »</a></strong></td>
@@ -14013,6 +14133,10 @@ aqui pra plugar cada capacidade conforme precisar.</p>
 <td><code>make_sentry_before_send</code> (redige JWT, <code>Bearer</code>, e-mail e <code>sk_...</code> pelo valor, em qualquer profundidade, no lugar, escrevendo <code>[Filtered]</code>), <code>RedactionPolicy.redact_in_place</code> (redação que mantém tupla, <code>bytes</code> e aninhamento), <code>SECRET_KEY_PATTERN</code>, <code>init_sentry</code> (o mesmo <code>sentry_sdk.init</code> na API e nos workers, lido do <code>SentrySettings</code>)</td>
 </tr>
 <tr>
+<td><strong><a href="streak/">Sequência de dias (streak) »</a></strong></td>
+<td><code>StreakState</code>, <code>advance_streak</code> (dia repetido ou atrasado não muda nada), perdão com limite por mês, <code>effective_streak</code> para a tela, <code>replay_streak</code> para refazer a história</td>
+</tr>
+<tr>
 <td><strong><a href="sse/">Server-Sent Events (SSE) »</a></strong></td>
 <td><code>EventStream</code>, <code>sse_response</code>, <code>ServerSentEvent</code>, <code>SSEBroker</code> (fan-out por canal, ponte Redis)</td>
 </tr>
@@ -14062,7 +14186,7 @@ aqui pra plugar cada capacidade conforme precisar.</p>
 </tr>
 <tr>
 <td><strong><a href="background-tasks/">Tarefas em segundo plano (sem broker) »</a></strong></td>
-<td><code>spawn_background</code> (guarda a referência da task e loga a falha com o rótulo) e <code>run_periodically</code> (repete um trabalho enquanto o lifespan está aberto, sem sobrepor rodadas)</td>
+<td><code>spawn_background</code> (guarda a referência da task e loga a falha com o rótulo) e <code>run_periodically</code> (repete um trabalho enquanto o lifespan está aberto, sem sobrepor rodadas), com a limpeza diária de uma tabela por <code>purge_older_than</code></td>
 </tr>
 <tr>
 <td><strong><a href="realtime/">Tempo real »</a></strong></td>
@@ -14098,7 +14222,11 @@ aqui pra plugar cada capacidade conforme precisar.</p>
 </tr>
 <tr>
 <td><strong><a href="utilities/">Utilitários »</a></strong></td>
-<td><code>utcnow</code>/<code>to_utc</code>, <code>modify_dict</code>, <code>get_client_ip</code>, tokens opacos, <code>generate_password</code>, URL assinada (<code>sign_path</code>), <code>form_encode</code>, <code>is_light</code></td>
+<td><code>utcnow</code>/<code>to_utc</code>, data e hora no fuso local (<code>local_date</code>, <code>format_local_datetime</code>, <code>timezone_for_uf</code>), <code>modify_dict</code>, <code>get_client_ip</code>, <code>hash_client_ip</code> (visitante único sem guardar o IP), máscara de exibição (<code>mask_email</code>, <code>mask_person_name</code>, <code>mask_cpf_cnpj</code>, <code>mask_ip</code>), tokens opacos, <code>generate_password</code>, URL assinada (<code>sign_path</code>), <code>form_encode</code>, <code>is_light</code></td>
+</tr>
+<tr>
+<td><strong><a href="dependency-monitor/">Vigia de dependências (DependencyMonitor) »</a></strong></td>
+<td><code>DependencyMonitor</code> (roda sozinho os <code>checks</code> do <code>make_health_router</code>; uma linha <code>CRITICAL</code> quando a dependência cai e uma <code>WARNING</code> quando volta, sem mensagem de exceção; <code>on_down</code>/<code>on_up</code> com <code>DependencyChange</code>)</td>
 </tr>
 <tr>
 <td><strong><a href="vision/">Visão computacional (ONNX) »</a></strong></td>

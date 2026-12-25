@@ -195,6 +195,11 @@ O que acontece na readiness:
     parado depois do boot, ele devolve `False`:
     `make_health_router(checks={"queue": mq.health_check})`.
 
+!!! tip "Sem ninguém chamando a rota"
+    A readiness só descobre a queda quando alguém a chama. Para o próprio
+    serviço perceber, com os mesmos `checks`, use o
+    [`DependencyMonitor`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/dependency-monitor.md).
+
 
 ## Todo 4xx dentro do envelope
 

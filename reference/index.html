@@ -1282,6 +1282,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1823,6 +1827,8 @@
       
         
       
+        
+      
     
     
     
@@ -1885,6 +1891,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -7889,6 +7923,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../recipes/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../recipes/sse/" class="md-nav__link">
         
   
@@ -8306,10 +8368,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="0">
             
   
   
@@ -8327,8 +8389,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8641,6 +8703,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11769,6 +11859,8 @@
       
         
       
+        
+      
     
     
     
@@ -11946,6 +12038,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13208,7 +13328,7 @@
 <div class="admonition info">
 <p class="admonition-title">Cobertura verificada, não prometida</p>
 <p><code>tests/test_reference_coverage.py</code> renderiza as páginas da referência e compara as âncoras emitidas com o <code>__all__</code> de cada módulo listado em <code>PUBLIC_MODULES</code>, então um símbolo novo nesses módulos que não chegue aqui quebra o <code>make check</code>.</p>
-<p><strong><code>tempest_fastapi_sdk.integrations.*</code> fica fora dessa lista</strong>, e por isso fora da verificação: as integrações são código gerado de uma especificação de terceiro, com centenas de símbolos por provedor (686 só no OpenPix), e o que garante que elas não driftam é o drift test de cada uma, não esta página. Os módulos de integração documentados na referência estão porque alguém os escreveu à mão.</p>
+<p><strong><code>tempest_fastapi_sdk.integrations.*</code> fica fora dessa lista</strong>, e por isso fora da verificação: as integrações são código gerado de uma especificação de terceiro, com centenas de símbolos por provedor (686 só no OpenPix), e o que garante que elas não driftam é o drift test de cada uma, no repositório do <code>tempest-integrations</code>, e aqui o <code>tests/test_integrations_reexport_guard.py</code>, não esta página. Os módulos de integração documentados na referência estão porque alguém os escreveu à mão.</p>
 <p>Fica de fora <strong>de propósito</strong>, com o motivo registrado no allowlist do teste, <code>Classifier</code> / <code>Detector</code> / <code>Segmenter</code> / <code>DetectClassify</code> / <code>DetectClassifyResults</code> / <code>fuse_detect_classify</code>: são reexports do <code>ort-vision-sdk</code> e pertencem à documentação daquele projeto. Os schemas e mappers que o SDK escreve em volta deles — <code>DetectClassifySchema</code>, <code>to_detect_classify_schemas</code> — são nossos e estão documentados na referência.</p>
 </div>
 <div class="admonition tip">

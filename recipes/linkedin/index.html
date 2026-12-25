@@ -1284,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1826,6 +1830,8 @@
       
         
       
+        
+      
     
     
     
@@ -1891,6 +1897,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -8032,6 +8066,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../sse/" class="md-nav__link">
         
   
@@ -8452,10 +8514,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="">
             
   
   
@@ -8473,8 +8535,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8787,6 +8849,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11836,6 +11926,8 @@
       
         
       
+        
+      
     
     
     
@@ -12010,6 +12102,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13275,6 +13395,12 @@ todo o fluxo offline com <code>FakeLinkedInClient</code>.</p>
 <p>Nada exige extra: a integração usa apenas <code>httpx</code>, que já vem na instalação
 base do SDK.</p>
 <div class="admonition info">
+<p class="admonition-title">O cliente vem do <code>tempest-integrations</code></p>
+<p>O núcleo mora no <a href="https://mauriciobenjamin700.github.io/tempest-integrations/"><code>tempest-integrations</code></a>, que o SDK instala e
+reexporta. Fora do FastAPI, como em Django ou num script, importe de
+<code>tempest_integrations.social.linkedin</code>.</p>
+</div>
+<div class="admonition info">
 <p class="admonition-title">Escopo do que foi verificado</p>
 <p>O formato das rotas, headers (<code>LinkedIn-Version</code>,
 <code>X-Restli-Protocol-Version: 2.0.0</code>, <code>x-restli-id</code>), escopos OAuth e
@@ -13485,6 +13611,10 @@ permissão ausente e rate limit sem inspecionar strings cruas do <code>httpx</co
 <p>Todas as subclasses herdam de <code>LinkedInApiException</code> e trazem traduções em
 <code>pt-BR</code> e <code>en-US</code> no catálogo padrão de exceções. Em respostas <code>429</code> com header
 numérico <code>Retry-After</code>, o valor fica disponível em <code>exc.retry_after</code>.</p>
+<p>O <code>linkedin_http_client</code> manda cada requisição <strong>uma vez</strong>: um <code>POST /rest/posts</code>
+cuja resposta se perde pode já ter publicado, e repetir publicaria de novo. Com
+<code>exc.details["reason"] == "network_error"</code>, confira no LinkedIn antes de tentar
+outra vez. Para repetir mesmo assim, passe <code>retry_policy=</code>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="n">LinkedInApiException</span><span class="p">,</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">LinkedInForbiddenException</span><span class="p">,</span>

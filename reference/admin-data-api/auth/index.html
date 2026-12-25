@@ -1282,6 +1282,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1823,6 +1827,8 @@
       
         
       
+        
+      
     
     
     
@@ -1885,6 +1891,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -7889,6 +7923,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../recipes/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../recipes/sse/" class="md-nav__link">
         
   
@@ -8306,10 +8368,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="0">
             
   
   
@@ -8327,8 +8389,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8641,6 +8703,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11211,6 +11301,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.auth.signing_key.bind_jwt_secret" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;bind_jwt_secret
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.auth.signing_key.JWT_SERVICE_SECRET_NAME" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;JWT_SERVICE_SECRET_NAME
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.auth.token_delivery.apply_auth_cookies" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13721,6 +13833,8 @@
       
         
       
+        
+      
     
     
     
@@ -13898,6 +14012,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -15367,8 +15509,12 @@ defaults to a fresh instance.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Override for tests; defaults
-to one built from <code>jwt_settings</code>.</p>
+                <p>The instance that signs and reads
+every token; defaults to one built from <code>jwt_settings</code>.
+Pass a :class:<code>~tempest_fastapi_sdk.utils.DeferredJWTUtils</code>
+when <code>JWT_SECRET_SOURCE</code> is <code>"database"</code> and give it the
+key at startup with
+:func:<code>~tempest_fastapi_sdk.auth.bind_jwt_secret</code>.</p>
               </div>
             </td>
             <td>
@@ -15511,6 +15657,31 @@ fills it from the WebAuthn service when it is left unset.</p>
             </td>
             <td>
                   <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>jwt</code> is <code>None</code> and <code>jwt_settings</code> has no
+key to sign with, because <code>JWT_SECRET_SOURCE</code> is
+<code>"database"</code> and <code>JWT_SECRET</code> is not set.</p>
+              </div>
             </td>
           </tr>
       </tbody>
@@ -36913,6 +37084,209 @@ the <code>refresh</code> claim and not be expired.</p>
 
 
   </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="tempest_fastapi_sdk.auth.signing_key.bind_jwt_secret" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">bind_jwt_secret</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-async"><code>async</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.auth.signing_key.bind_jwt_secret" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">bind_jwt_secret</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">jwt</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DeferredJWTUtils&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.jwt.DeferredJWTUtils&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.jwt.DeferredJWTUtils">DeferredJWTUtils</a></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">db</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncDatabaseManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.connection.AsyncDatabaseManager&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager">AsyncDatabaseManager</a></span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">model</span><span class="p">:</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseServiceSecretModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.service_secret.BaseServiceSecretModel&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.service_secret.BaseServiceSecretModel">BaseServiceSecretModel</a></span><span class="p">],</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">settings</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;JWTSettings&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.JWTSettings&lt;/code&gt;)" href="../settings/#tempest_fastapi_sdk.settings.mixins.JWTSettings">JWTSettings</a></span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;JWT_SERVICE_SECRET_NAME&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.auth.signing_key.JWT_SERVICE_SECRET_NAME&lt;/code&gt;)" href="#tempest_fastapi_sdk.auth.signing_key.JWT_SERVICE_SECRET_NAME">JWT_SERVICE_SECRET_NAME</a></span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Bind the key that <code>JWT_SECRET_SOURCE</code> points at.</p>
+<p>With <code>"env"</code> the key is <code>JWT_SECRET</code> and the database is not touched.
+With <code>"database"</code> it is
+:func:<code>~tempest_fastapi_sdk.db.resolve_service_secret</code>: a real
+<code>JWT_SECRET</code> still wins, and without one the key comes from the table,
+generated on the first boot.</p>
+<p>Call it from a lifespan dependency, after the migrations and before the
+first request. An error here must stop the boot.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>jwt</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DeferredJWTUtils&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.jwt.DeferredJWTUtils&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.jwt.DeferredJWTUtils">DeferredJWTUtils</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The instance the auth service and the routers
+already captured.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>db</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncDatabaseManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.connection.AsyncDatabaseManager&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager">AsyncDatabaseManager</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The database that holds the table.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>model</code>
+            </td>
+            <td>
+                  <code><span title="type">type</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseServiceSecretModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.service_secret.BaseServiceSecretModel&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.service_secret.BaseServiceSecretModel">BaseServiceSecretModel</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The concrete secrets table.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>settings</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;JWTSettings&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.JWTSettings&lt;/code&gt;)" href="../settings/#tempest_fastapi_sdk.settings.mixins.JWTSettings">JWTSettings</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Where the source and <code>JWT_SECRET</code> come from.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>name</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The row that holds the signing key.</p>
+              </div>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;JWT_SERVICE_SECRET_NAME&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.auth.signing_key.JWT_SERVICE_SECRET_NAME&lt;/code&gt;)" href="#tempest_fastapi_sdk.auth.signing_key.JWT_SERVICE_SECRET_NAME">JWT_SERVICE_SECRET_NAME</a></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the key would be generated but <code>jwt.algorithm</code> is
+not an HMAC: <code>RS256</code> and the like need a key pair, which must
+come from <code>JWT_SECRET</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ServiceSecretError">ServiceSecretError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the stored key cannot be used or created.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h2 id="tempest_fastapi_sdk.auth.signing_key.JWT_SERVICE_SECRET_NAME" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">JWT_SERVICE_SECRET_NAME</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.auth.signing_key.JWT_SERVICE_SECRET_NAME" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">JWT_SERVICE_SECRET_NAME</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s1">'jwt'</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Row name :func:<code>bind_jwt_secret</code> uses for the signing key.</p>
 
     </div>
 

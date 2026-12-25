@@ -571,6 +571,9 @@ Imprime:
   nela; os valores dela precisam estar em UTC
   (`test_naive_column_gets_a_naive_cutoff` em `tests/db/test_retention.py`).
 * `db=` aceita também o `async_sessionmaker` do serviço.
+* Sem broker para agendar, o
+  [`run_periodically`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/background-tasks.md#apagar-linhas-velhas-todo-dia)
+  chama a limpeza todo dia dentro do próprio serviço.
 
 ## Recap
 

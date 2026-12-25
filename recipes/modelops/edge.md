@@ -317,6 +317,12 @@ que lê o mesmo arquivo no navegador.
     `onnxruntime>=1.29.0` — acima da 1.28.0 que corrigiu o defeito —, e o
     export ainda avisa se encontrar um runtime antigo instalado à força.
 
+    A comparação usa as suas linhas como você as passou, antes de virarem
+    `float32`. Um modelo cuja resposta muda nesse arredondamento é recusado, em
+    especial o `HistGradientBoosting` treinado em `float64`:
+    [o que fazer](https://mauriciobenjamin700.github.io/tempest-modelops/recipes/sklearn/).
+    A recusa não mexe no pacote que já estava em `output_dir`.
+
 ## O que otimizar de verdade (medido)
 
 Rodei os estágios em florestas reais de 10 a 300 árvores, exportadas do

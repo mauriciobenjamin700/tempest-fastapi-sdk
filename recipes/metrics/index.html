@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Use para métricas Prometheus, snapshot do host e sondas periódicas; contém `PrometheusMiddleware`, `BusinessMetrics`, `MetricsUtils`, `HostResourceProbe` e `RedisInfoProbe`.">
+        <meta name="description" content="Use para métricas Prometheus, snapshot do host, sondas e métricas de produto; contém `PrometheusMiddleware`, `BusinessMetrics`, `MetricsUtils`, `HostResourceProbe` e `ProductMetrics`.">
       
       
       
@@ -1284,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1826,6 +1830,8 @@
       
         
       
+        
+      
     
     
     
@@ -1891,6 +1897,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -6449,6 +6483,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#4-metricas-de-produto-contagem-por-dia-visitantes-unicos-e-funil" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        #4 Métricas de produto — contagem por dia, visitantes únicos e funil
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="#4 Métricas de produto — contagem por dia, visitantes únicos e funil">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#o-identificador-vai-anonimizado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O identificador vai anonimizado
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-painel-do-admin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        No painel do admin
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#retencao-e-falha" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Retenção e falha
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recap" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8094,6 +8178,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../sse/" class="md-nav__link">
         
   
@@ -8514,10 +8626,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="">
             
   
   
@@ -8535,8 +8647,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8849,6 +8961,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11898,6 +12038,8 @@
       
         
       
+        
+      
     
     
     
@@ -12072,6 +12214,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13336,6 +13506,7 @@
 <li><strong>Snapshots de sistema sob demanda</strong> (<code>MetricsUtils</code>) — coleta CPU / memória / disco / GPU NVIDIA pra um endpoint custom (debug page interna, /oncall, etc.). Sem export Prometheus integrado — o objetivo é dar a foto instantânea.</li>
 </ol>
 <p>Use o <strong><a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1">#1</a></strong> em produção sempre. Adicione o <strong><a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/2" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #2">#2</a></strong> quando precisar inspecionar o host onde a app roda.</p>
+<p>O que os <strong>usuários</strong> fazem (pedidos por dia, visitantes únicos, funil) fica no Redis, e é o <a href="#4-metricas-de-produto-contagem-por-dia-visitantes-unicos-e-funil">#4</a>.</p>
 <h2 id="1-prometheus-http-extra-prometheus"><a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1">#1</a> Prometheus HTTP — extra <code>[prometheus]</code><a class="headerlink" href="#1-prometheus-http-extra-prometheus" title="Permanent link">&para;</a></h2>
 <p>Instale com <code>[prometheus]</code> (puxa <code>prometheus-client</code>). O middleware mede toda request; o router serve o endpoint de scrape.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[prometheus]&gt;=0.151.1"</span>
@@ -13712,11 +13883,176 @@ amostras cresce com o número de workers.</p>
 </div>
 <p>Uma leitura que falha vira uma linha de log e a próxima rodada segue. A
 <code>RedisInfoProbe</code> registra só o nome da classe do erro, sem a URL nem a senha.</p>
+<h2 id="4-metricas-de-produto-contagem-por-dia-visitantes-unicos-e-funil"><a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/4" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #4">#4</a> Métricas de produto — contagem por dia, visitantes únicos e funil<a class="headerlink" href="#4-metricas-de-produto-contagem-por-dia-visitantes-unicos-e-funil" title="Permanent link">&para;</a></h2>
+<p>Quantos pedidos por dia? Quantas pessoas diferentes visitaram na semana? Quantas
+que começaram o cadastro terminaram? O <code>ProductMetrics</code> guarda essas respostas no
+Redis que você já usa, uma chave por dia, e cada dia some sozinho quando a
+retenção acaba.</p>
+<p>O store recebe um cliente pronto (<code>redis.asyncio.Redis</code>). O exemplo roda com
+<code>fakeredis</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">date</span><span class="p">,</span> <span class="n">timedelta</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">zoneinfo</span><span class="w"> </span><span class="kn">import</span> <span class="n">ZoneInfo</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fakeredis</span><span class="w"> </span><span class="kn">import</span> <span class="n">FakeAsyncRedis</span>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">DailySeries</span><span class="p">,</span> <span class="n">ProductMetrics</span>
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>
+</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="n">ANA</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"8c1f0e6b"</span>
+</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="n">BIA</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"d42a97c3"</span>
+</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>
+</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>
+</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-13-14"><a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a><span class="w">    </span><span class="sd">"""Grava dois dias e lê o intervalo."""</span>
+</span><span id="__span-13-15"><a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>    <span class="n">metrics</span><span class="p">:</span> <span class="n">ProductMetrics</span> <span class="o">=</span> <span class="n">ProductMetrics</span><span class="p">(</span>
+</span><span id="__span-13-16"><a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a>        <span class="n">FakeAsyncRedis</span><span class="p">(),</span> <span class="n">retention_days</span><span class="o">=</span><span class="mi">90</span><span class="p">,</span> <span class="n">tz</span><span class="o">=</span><span class="n">ZoneInfo</span><span class="p">(</span><span class="s2">"America/Sao_Paulo"</span><span class="p">)</span>
+</span><span id="__span-13-17"><a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a>    <span class="p">)</span>
+</span><span id="__span-13-18"><a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a>    <span class="n">today</span><span class="p">:</span> <span class="n">date</span> <span class="o">=</span> <span class="n">metrics</span><span class="o">.</span><span class="n">today</span><span class="p">()</span>
+</span><span id="__span-13-19"><a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a>    <span class="n">yesterday</span><span class="p">:</span> <span class="n">date</span> <span class="o">=</span> <span class="n">today</span> <span class="o">-</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-13-20"><a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a>
+</span><span id="__span-13-21"><a id="__codelineno-13-21" name="__codelineno-13-21" href="#__codelineno-13-21"></a>    <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"order.paid"</span><span class="p">)</span>
+</span><span id="__span-13-22"><a id="__codelineno-13-22" name="__codelineno-13-22" href="#__codelineno-13-22"></a>    <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"order.paid"</span><span class="p">)</span>
+</span><span id="__span-13-23"><a id="__codelineno-13-23" name="__codelineno-13-23" href="#__codelineno-13-23"></a>    <span class="n">orders</span><span class="p">:</span> <span class="n">DailySeries</span> <span class="o">=</span> <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">counts</span><span class="p">(</span><span class="s2">"order.paid"</span><span class="p">,</span> <span class="n">yesterday</span><span class="p">,</span> <span class="n">today</span><span class="p">)</span>
+</span><span id="__span-13-24"><a id="__codelineno-13-24" name="__codelineno-13-24" href="#__codelineno-13-24"></a>    <span class="nb">print</span><span class="p">([</span><span class="n">item</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">orders</span><span class="o">.</span><span class="n">days</span><span class="p">],</span> <span class="n">orders</span><span class="o">.</span><span class="n">total</span><span class="p">)</span>
+</span><span id="__span-13-25"><a id="__codelineno-13-25" name="__codelineno-13-25" href="#__codelineno-13-25"></a>
+</span><span id="__span-13-26"><a id="__codelineno-13-26" name="__codelineno-13-26" href="#__codelineno-13-26"></a>    <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="s2">"visit"</span><span class="p">,</span> <span class="n">ANA</span><span class="p">,</span> <span class="n">yesterday</span><span class="p">)</span>
+</span><span id="__span-13-27"><a id="__codelineno-13-27" name="__codelineno-13-27" href="#__codelineno-13-27"></a>    <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="s2">"visit"</span><span class="p">,</span> <span class="n">ANA</span><span class="p">)</span>
+</span><span id="__span-13-28"><a id="__codelineno-13-28" name="__codelineno-13-28" href="#__codelineno-13-28"></a>    <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="s2">"visit"</span><span class="p">,</span> <span class="n">BIA</span><span class="p">)</span>
+</span><span id="__span-13-29"><a id="__codelineno-13-29" name="__codelineno-13-29" href="#__codelineno-13-29"></a>    <span class="n">visits</span><span class="p">:</span> <span class="n">DailySeries</span> <span class="o">=</span> <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">uniques</span><span class="p">(</span><span class="s2">"visit"</span><span class="p">,</span> <span class="n">yesterday</span><span class="p">,</span> <span class="n">today</span><span class="p">)</span>
+</span><span id="__span-13-30"><a id="__codelineno-13-30" name="__codelineno-13-30" href="#__codelineno-13-30"></a>    <span class="nb">print</span><span class="p">([</span><span class="n">item</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">visits</span><span class="o">.</span><span class="n">days</span><span class="p">],</span> <span class="n">visits</span><span class="o">.</span><span class="n">total</span><span class="p">)</span>
+</span><span id="__span-13-31"><a id="__codelineno-13-31" name="__codelineno-13-31" href="#__codelineno-13-31"></a>
+</span><span id="__span-13-32"><a id="__codelineno-13-32" name="__codelineno-13-32" href="#__codelineno-13-32"></a>    <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">journey</span><span class="p">(</span><span class="s2">"signup.started"</span><span class="p">,</span> <span class="n">ANA</span><span class="p">)</span>
+</span><span id="__span-13-33"><a id="__codelineno-13-33" name="__codelineno-13-33" href="#__codelineno-13-33"></a>    <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">journey</span><span class="p">(</span><span class="s2">"signup.started"</span><span class="p">,</span> <span class="n">BIA</span><span class="p">)</span>
+</span><span id="__span-13-34"><a id="__codelineno-13-34" name="__codelineno-13-34" href="#__codelineno-13-34"></a>    <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">journey</span><span class="p">(</span><span class="s2">"signup.finished"</span><span class="p">,</span> <span class="n">ANA</span><span class="p">)</span>
+</span><span id="__span-13-35"><a id="__codelineno-13-35" name="__codelineno-13-35" href="#__codelineno-13-35"></a>    <span class="n">steps</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"signup.started"</span><span class="p">,</span> <span class="s2">"signup.finished"</span><span class="p">]</span>
+</span><span id="__span-13-36"><a id="__codelineno-13-36" name="__codelineno-13-36" href="#__codelineno-13-36"></a>    <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">funnel</span><span class="p">(</span><span class="n">steps</span><span class="p">,</span> <span class="n">today</span><span class="p">,</span> <span class="n">today</span><span class="p">):</span>
+</span><span id="__span-13-37"><a id="__codelineno-13-37" name="__codelineno-13-37" href="#__codelineno-13-37"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">step</span><span class="o">.</span><span class="n">step</span><span class="p">,</span> <span class="n">step</span><span class="o">.</span><span class="n">sessions</span><span class="p">,</span> <span class="n">step</span><span class="o">.</span><span class="n">conversion</span><span class="p">)</span>
+</span><span id="__span-13-38"><a id="__codelineno-13-38" name="__codelineno-13-38" href="#__codelineno-13-38"></a>
+</span><span id="__span-13-39"><a id="__codelineno-13-39" name="__codelineno-13-39" href="#__codelineno-13-39"></a>
+</span><span id="__span-13-40"><a id="__codelineno-13-40" name="__codelineno-13-40" href="#__codelineno-13-40"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>[0, 2] 2
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>[1, 2] 2
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>signup.started 2 1.0
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>signup.finished 1 0.5
+</span></code></pre></div>
+<ul>
+<li><strong><code>count</code></strong> soma um no dia. Sem <code>day</code>, é hoje no fuso de <code>tz</code> (UTC por padrão).</li>
+<li><strong><code>unique</code></strong> conta pessoas diferentes. Ana veio nos dois dias e conta uma vez:
+  o <code>total</code> é 2, não 3.</li>
+<li><strong><code>journey</code></strong> marca que uma sessão chegou a uma etapa, e <code>conversion</code> é a parte
+  da primeira etapa.</li>
+<li>As leituras incluem o primeiro e o último dia. Dia sem dado vem como <code>0</code>.</li>
+</ul>
+<h3 id="o-identificador-vai-anonimizado">O identificador vai anonimizado<a class="headerlink" href="#o-identificador-vai-anonimizado" title="Permanent link">&para;</a></h3>
+<p><code>member</code> e <code>session</code> chegam ao Redis como você passou. Nunca mande IP, e-mail ou
+id do usuário: mande um hash com chave. Para o IP, ele é o
+<a href="../utilities/#contar-sem-guardar-o-ip-hash_client_ip"><code>hash_client_ip</code></a>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">Request</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">redis.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">Redis</span>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProductMetrics</span>
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_client_ip</span><span class="p">,</span> <span class="n">hash_client_ip</span>
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>
+</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="n">SECRET</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"troque-por-uma-chave-do-ambiente"</span>
+</span><span id="__span-15-8"><a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+</span><span id="__span-15-9"><a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a><span class="n">metrics</span><span class="p">:</span> <span class="n">ProductMetrics</span> <span class="o">=</span> <span class="n">ProductMetrics</span><span class="p">(</span><span class="n">Redis</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="s2">"redis://localhost:6379/0"</span><span class="p">))</span>
+</span><span id="__span-15-10"><a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a>
+</span><span id="__span-15-11"><a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a>
+</span><span id="__span-15-12"><a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/landing"</span><span class="p">)</span>
+</span><span id="__span-15-13"><a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">landing</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+</span><span id="__span-15-14"><a id="__codelineno-15-14" name="__codelineno-15-14" href="#__codelineno-15-14"></a><span class="w">    </span><span class="sd">"""Conta o visitante do dia sem guardar o IP."""</span>
+</span><span id="__span-15-15"><a id="__codelineno-15-15" name="__codelineno-15-15" href="#__codelineno-15-15"></a>    <span class="n">ip</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">get_client_ip</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">trusted_header</span><span class="o">=</span><span class="s2">"x-real-ip"</span><span class="p">)</span>
+</span><span id="__span-15-16"><a id="__codelineno-15-16" name="__codelineno-15-16" href="#__codelineno-15-16"></a>    <span class="n">visitor</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">hash_client_ip</span><span class="p">(</span><span class="n">ip</span><span class="p">,</span> <span class="n">SECRET</span><span class="p">,</span> <span class="s2">"visits"</span><span class="p">)</span>
+</span><span id="__span-15-17"><a id="__codelineno-15-17" name="__codelineno-15-17" href="#__codelineno-15-17"></a>    <span class="k">if</span> <span class="n">visitor</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-15-18"><a id="__codelineno-15-18" name="__codelineno-15-18" href="#__codelineno-15-18"></a>        <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="s2">"visit"</span><span class="p">,</span> <span class="n">visitor</span><span class="p">)</span>
+</span><span id="__span-15-19"><a id="__codelineno-15-19" name="__codelineno-15-19" href="#__codelineno-15-19"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"page"</span><span class="p">:</span> <span class="s2">"landing"</span><span class="p">}</span>
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Aqui a finalidade não leva a data</p>
+<p>Com <code>"visits:2026-12-24"</code>, a mesma pessoa tem um hash por dia. Cada dia
+continua certo, mas o <code>total</code> do intervalo vira a soma dos dias.</p>
+</div>
+<h3 id="no-painel-do-admin">No painel do admin<a class="headerlink" href="#no-painel-do-admin" title="Permanent link">&para;</a></h3>
+<p>A série já sai pronta para os cards: <code>series.points</code> é o que o <code>MetricSeries</code>
+recebe, e dois intervalos dão um <code>MetricTrend</code>. Esta área mostra o período que a
+pessoa escolher, comparado com o anterior:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">date</span><span class="p">,</span> <span class="n">timedelta</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">Field</span>
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">redis.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">Redis</span>
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.ext.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncSession</span>
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>
+</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.admin</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>    <span class="n">AdminSite</span><span class="p">,</span>
+</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>    <span class="n">DateRangeFilter</span><span class="p">,</span>
+</span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>    <span class="n">MetricsArea</span><span class="p">,</span>
+</span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>    <span class="n">MetricSeries</span><span class="p">,</span>
+</span><span id="__span-16-12"><a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a>    <span class="n">MetricTrend</span><span class="p">,</span>
+</span><span id="__span-16-13"><a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a><span class="p">)</span>
+</span><span id="__span-16-14"><a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">DailySeries</span><span class="p">,</span> <span class="n">ProductMetrics</span>
+</span><span id="__span-16-15"><a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a>
+</span><span id="__span-16-16"><a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a><span class="n">metrics</span><span class="p">:</span> <span class="n">ProductMetrics</span> <span class="o">=</span> <span class="n">ProductMetrics</span><span class="p">(</span><span class="n">Redis</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="s2">"redis://localhost:6379/0"</span><span class="p">))</span>
+</span><span id="__span-16-17"><a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a>
+</span><span id="__span-16-18"><a id="__codelineno-16-18" name="__codelineno-16-18" href="#__codelineno-16-18"></a>
+</span><span id="__span-16-19"><a id="__codelineno-16-19" name="__codelineno-16-19" href="#__codelineno-16-19"></a><span class="k">class</span><span class="w"> </span><span class="nc">OrdersSchema</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+</span><span id="__span-16-20"><a id="__codelineno-16-20" name="__codelineno-16-20" href="#__codelineno-16-20"></a>    <span class="n">per_day</span><span class="p">:</span> <span class="n">MetricSeries</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Pedidos pagos por dia"</span><span class="p">)</span>
+</span><span id="__span-16-21"><a id="__codelineno-16-21" name="__codelineno-16-21" href="#__codelineno-16-21"></a>    <span class="n">trend</span><span class="p">:</span> <span class="n">MetricTrend</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Pedidos pagos no período"</span><span class="p">)</span>
+</span><span id="__span-16-22"><a id="__codelineno-16-22" name="__codelineno-16-22" href="#__codelineno-16-22"></a>
+</span><span id="__span-16-23"><a id="__codelineno-16-23" name="__codelineno-16-23" href="#__codelineno-16-23"></a>
+</span><span id="__span-16-24"><a id="__codelineno-16-24" name="__codelineno-16-24" href="#__codelineno-16-24"></a><span class="k">class</span><span class="w"> </span><span class="nc">OrdersService</span><span class="p">:</span>
+</span><span id="__span-16-25"><a id="__codelineno-16-25" name="__codelineno-16-25" href="#__codelineno-16-25"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session</span><span class="p">:</span> <span class="n">AsyncSession</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-16-26"><a id="__codelineno-16-26" name="__codelineno-16-26" href="#__codelineno-16-26"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="p">:</span> <span class="n">AsyncSession</span> <span class="o">=</span> <span class="n">session</span>
+</span><span id="__span-16-27"><a id="__codelineno-16-27" name="__codelineno-16-27" href="#__codelineno-16-27"></a>
+</span><span id="__span-16-28"><a id="__codelineno-16-28" name="__codelineno-16-28" href="#__codelineno-16-28"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">collect</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">start</span><span class="p">:</span> <span class="n">date</span><span class="p">,</span> <span class="n">end</span><span class="p">:</span> <span class="n">date</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">OrdersSchema</span><span class="p">:</span>
+</span><span id="__span-16-29"><a id="__codelineno-16-29" name="__codelineno-16-29" href="#__codelineno-16-29"></a><span class="w">        </span><span class="sd">"""Lê o período pedido e o anterior, do mesmo tamanho."""</span>
+</span><span id="__span-16-30"><a id="__codelineno-16-30" name="__codelineno-16-30" href="#__codelineno-16-30"></a>        <span class="n">length</span><span class="p">:</span> <span class="n">timedelta</span> <span class="o">=</span> <span class="n">end</span> <span class="o">-</span> <span class="n">start</span> <span class="o">+</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-16-31"><a id="__codelineno-16-31" name="__codelineno-16-31" href="#__codelineno-16-31"></a>        <span class="n">current</span><span class="p">:</span> <span class="n">DailySeries</span> <span class="o">=</span> <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">counts</span><span class="p">(</span><span class="s2">"order.paid"</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">)</span>
+</span><span id="__span-16-32"><a id="__codelineno-16-32" name="__codelineno-16-32" href="#__codelineno-16-32"></a>        <span class="n">previous</span><span class="p">:</span> <span class="n">DailySeries</span> <span class="o">=</span> <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">counts</span><span class="p">(</span>
+</span><span id="__span-16-33"><a id="__codelineno-16-33" name="__codelineno-16-33" href="#__codelineno-16-33"></a>            <span class="s2">"order.paid"</span><span class="p">,</span> <span class="n">start</span> <span class="o">-</span> <span class="n">length</span><span class="p">,</span> <span class="n">end</span> <span class="o">-</span> <span class="n">length</span>
+</span><span id="__span-16-34"><a id="__codelineno-16-34" name="__codelineno-16-34" href="#__codelineno-16-34"></a>        <span class="p">)</span>
+</span><span id="__span-16-35"><a id="__codelineno-16-35" name="__codelineno-16-35" href="#__codelineno-16-35"></a>        <span class="k">return</span> <span class="n">OrdersSchema</span><span class="p">(</span>
+</span><span id="__span-16-36"><a id="__codelineno-16-36" name="__codelineno-16-36" href="#__codelineno-16-36"></a>            <span class="n">per_day</span><span class="o">=</span><span class="n">MetricSeries</span><span class="p">(</span><span class="n">current</span><span class="o">.</span><span class="n">points</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"bar"</span><span class="p">,</span> <span class="n">show_total</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+</span><span id="__span-16-37"><a id="__codelineno-16-37" name="__codelineno-16-37" href="#__codelineno-16-37"></a>            <span class="n">trend</span><span class="o">=</span><span class="n">MetricTrend</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">current</span><span class="o">.</span><span class="n">total</span><span class="p">,</span> <span class="n">previous</span><span class="o">=</span><span class="n">previous</span><span class="o">.</span><span class="n">total</span><span class="p">),</span>
+</span><span id="__span-16-38"><a id="__codelineno-16-38" name="__codelineno-16-38" href="#__codelineno-16-38"></a>        <span class="p">)</span>
+</span><span id="__span-16-39"><a id="__codelineno-16-39" name="__codelineno-16-39" href="#__codelineno-16-39"></a>
+</span><span id="__span-16-40"><a id="__codelineno-16-40" name="__codelineno-16-40" href="#__codelineno-16-40"></a>
+</span><span id="__span-16-41"><a id="__codelineno-16-41" name="__codelineno-16-41" href="#__codelineno-16-41"></a><span class="n">site</span><span class="p">:</span> <span class="n">AdminSite</span> <span class="o">=</span> <span class="n">AdminSite</span><span class="p">(</span>
+</span><span id="__span-16-42"><a id="__codelineno-16-42" name="__codelineno-16-42" href="#__codelineno-16-42"></a>    <span class="n">title</span><span class="o">=</span><span class="s2">"Loja"</span><span class="p">,</span>
+</span><span id="__span-16-43"><a id="__codelineno-16-43" name="__codelineno-16-43" href="#__codelineno-16-43"></a>    <span class="n">metrics_areas</span><span class="o">=</span><span class="p">[</span>
+</span><span id="__span-16-44"><a id="__codelineno-16-44" name="__codelineno-16-44" href="#__codelineno-16-44"></a>        <span class="n">MetricsArea</span><span class="p">(</span>
+</span><span id="__span-16-45"><a id="__codelineno-16-45" name="__codelineno-16-45" href="#__codelineno-16-45"></a>            <span class="s2">"Pedidos"</span><span class="p">,</span>
+</span><span id="__span-16-46"><a id="__codelineno-16-46" name="__codelineno-16-46" href="#__codelineno-16-46"></a>            <span class="n">OrdersSchema</span><span class="p">,</span>
+</span><span id="__span-16-47"><a id="__codelineno-16-47" name="__codelineno-16-47" href="#__codelineno-16-47"></a>            <span class="n">provider</span><span class="o">=</span><span class="n">OrdersService</span><span class="p">,</span>
+</span><span id="__span-16-48"><a id="__codelineno-16-48" name="__codelineno-16-48" href="#__codelineno-16-48"></a>            <span class="n">method</span><span class="o">=</span><span class="s2">"collect"</span><span class="p">,</span>
+</span><span id="__span-16-49"><a id="__codelineno-16-49" name="__codelineno-16-49" href="#__codelineno-16-49"></a>            <span class="n">date_range</span><span class="o">=</span><span class="n">DateRangeFilter</span><span class="p">(</span><span class="n">default_days</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span> <span class="n">max_days</span><span class="o">=</span><span class="mi">30</span><span class="p">),</span>
+</span><span id="__span-16-50"><a id="__codelineno-16-50" name="__codelineno-16-50" href="#__codelineno-16-50"></a>        <span class="p">)</span>
+</span><span id="__span-16-51"><a id="__codelineno-16-51" name="__codelineno-16-51" href="#__codelineno-16-51"></a>    <span class="p">],</span>
+</span><span id="__span-16-52"><a id="__codelineno-16-52" name="__codelineno-16-52" href="#__codelineno-16-52"></a><span class="p">)</span>
+</span></code></pre></div>
+<p>O card de tendência mostra o total com a seta e a variação (<code>↑ +50.0%</code>). O filtro
+de período e os outros cards estão em
+<a href="../admin/dashboard/#periodo-deate-na-pagina-date_range">Dashboard: cards, indicadores e mapa</a>.</p>
+<h3 id="retencao-e-falha">Retenção e falha<a class="headerlink" href="#retencao-e-falha" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Cada dia some no fim do dia, em UTC, mais <code>retention_days</code>: 90 por padrão, até</li>
+<li>Escrever de novo não estende o prazo.</li>
+<li>O dia que já passou da retenção vem como <code>0</code>, e um intervalo maior que ela
+  levanta <code>ValueError</code>. No painel, deixe <code>max_days</code> até a metade de
+  <code>retention_days</code>: o card lê também o período anterior.</li>
+<li>Escrita que o Redis recusa vira um aviso no logger <code>tempest.metrics</code>, sem o
+  identificador, e a requisição segue. Leitura que falha levanta a exceção.</li>
+<li>Os únicos são uma <strong>estimativa</strong>: o Redis guarda um HyperLogLog, não quem veio.
+  A margem de erro está na
+  <a href="https://mauriciobenjamin700.github.io/tempest-common/product-metrics/">página do <code>tempest-common</code></a>,
+  onde o código mora. <code>count</code> é exato.</li>
+</ul>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Caminho <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1">#1</a> (<code>[prometheus]</code>)</strong> — <code>PrometheusMiddleware</code> + <code>make_prometheus_router</code> expõem séries RED/USE (<code>http_requests_total</code>, <code>http_request_duration_seconds</code>, <code>http_requests_in_progress</code>) num <code>GET /metrics</code> pronto pra scrape. É o que você liga em produção — com <code>dependencies=[make_token_dependency(token)]</code>, porque sem isso o endpoint é público.</li>
 <li><strong>Caminho <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/2" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #2">#2</a> (<code>[metrics]</code>)</strong> — <code>MetricsUtils</code> entrega um snapshot instantâneo de CPU / memória / disco / GPU num endpoint custom. Sem exporter Prometheus — é a foto sob demanda do host.</li>
 <li><strong>Caminho <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/3" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #3">#3</a></strong> — <code>HostResourceProbe</code>, <code>ProcessResourceProbe</code> e <code>RedisInfoProbe</code> publicam gauges num <code>MetricSink</code>; com <code>history=True</code>, o valor também vai para o histórico.</li>
+<li><strong>Caminho <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/4" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #4">#4</a></strong> — <code>ProductMetrics</code> conta por dia, estima visitantes únicos e mede funil no Redis, com retenção. <code>series.points</code> vai direto para o <code>MetricSeries</code> do admin, e o identificador vai sempre anonimizado.</li>
 </ul>
 <h2 id="proximos-passos">Próximos passos<a class="headerlink" href="#proximos-passos" title="Permanent link">&para;</a></h2>
 <ul>

@@ -320,6 +320,12 @@ which reads the same file in the browser.
     `onnxruntime>=1.29.0` — above the 1.28.0 that fixed the defect — and
     the export still warns if it finds an older runtime force-installed.
 
+    The comparison uses your rows as you passed them, before they become
+    `float32`. A model whose answer changes in that rounding is refused,
+    `HistGradientBoosting` trained in `float64` above all:
+    [what to do](https://mauriciobenjamin700.github.io/tempest-modelops/en/recipes/sklearn/).
+    A refusal leaves the package already in `output_dir` untouched.
+
 ## What is actually worth optimising (measured)
 
 I ran the stages on real forests of 10 to 300 trees exported from

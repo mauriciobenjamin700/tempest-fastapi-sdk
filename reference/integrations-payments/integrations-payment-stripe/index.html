@@ -1282,6 +1282,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1823,6 +1827,8 @@
       
         
       
+        
+      
     
     
     
@@ -1885,6 +1891,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -7889,6 +7923,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../recipes/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../recipes/sse/" class="md-nav__link">
         
   
@@ -8306,10 +8368,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="0">
             
   
   
@@ -8327,8 +8389,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8641,6 +8703,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -12199,6 +12289,8 @@
       
         
       
+        
+      
     
     
     
@@ -12376,6 +12468,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13666,7 +13786,7 @@
 
 
 <a href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeClient" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">StripeClient</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">StripeClient</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_common.http.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -13675,7 +13795,7 @@
 
         <p>Typed entry point for the Stripe resources a payments flow needs.</p>
 <p>Build it with an :class:<code>HTTPClient</code> from
-:func:<code>~tempest_fastapi_sdk.integrations.payment.stripe.stripe_http_client</code>,
+:func:<code>~tempest_integrations.payment.stripe.stripe_http_client</code>,
 so retries, the circuit breaker and the pinned <code>Stripe-Version</code> come
 from one place and tests can inject an <code>httpx.MockTransport</code>.</p>
 
@@ -13693,7 +13813,7 @@ from one place and tests can inject an <code>httpx.MockTransport</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.stripe.client.StripeClient.customers">customers</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeCustomer&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeCustomer&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeCustomer">StripeCustomer</a>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeCustomer&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeCustomer&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeCustomer">StripeCustomer</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13704,7 +13824,7 @@ from one place and tests can inject an <code>httpx.MockTransport</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.stripe.client.StripeClient.payment_intents">payment_intents</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripePaymentIntent&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripePaymentIntent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripePaymentIntent">StripePaymentIntent</a>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripePaymentIntent&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripePaymentIntent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripePaymentIntent">StripePaymentIntent</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13715,7 +13835,7 @@ from one place and tests can inject an <code>httpx.MockTransport</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.stripe.client.StripeClient.refunds">refunds</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeRefund&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeRefund&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeRefund">StripeRefund</a>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeRefund&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeRefund&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeRefund">StripeRefund</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13726,7 +13846,7 @@ from one place and tests can inject an <code>httpx.MockTransport</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.stripe.client.StripeClient.products">products</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeProduct&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeProduct&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeProduct">StripeProduct</a>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeProduct&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeProduct&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeProduct">StripeProduct</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13737,7 +13857,7 @@ from one place and tests can inject an <code>httpx.MockTransport</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.stripe.client.StripeClient.prices">prices</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripePrice&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripePrice&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripePrice">StripePrice</a>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripePrice&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripePrice&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripePrice">StripePrice</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13748,7 +13868,7 @@ from one place and tests can inject an <code>httpx.MockTransport</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.stripe.client.StripeClient.subscriptions">subscriptions</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeSubscription&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeSubscription&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeSubscription">StripeSubscription</a>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeSubscription&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeSubscription&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeSubscription">StripeSubscription</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13759,7 +13879,7 @@ from one place and tests can inject an <code>httpx.MockTransport</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.stripe.client.StripeClient.invoices">invoices</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeInvoice&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeInvoice&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeInvoice">StripeInvoice</a>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeInvoice&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeInvoice&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeInvoice">StripeInvoice</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13770,7 +13890,7 @@ from one place and tests can inject an <code>httpx.MockTransport</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.stripe.client.StripeClient.checkout_sessions">checkout_sessions</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeCheckoutSession&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeCheckoutSession&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeCheckoutSession">StripeCheckoutSession</a>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeCheckoutSession&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeCheckoutSession&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeCheckoutSession">StripeCheckoutSession</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13781,7 +13901,7 @@ from one place and tests can inject an <code>httpx.MockTransport</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.stripe.client.StripeClient.events">events</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeEventObject&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeEventObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeEventObject">StripeEventObject</a>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeResource&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource">StripeResource</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeEventObject&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeEventObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeEventObject">StripeEventObject</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13811,7 +13931,7 @@ from one place and tests can inject an <code>httpx.MockTransport</code>.</p>
                 <code>client</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_common.http.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14025,7 +14145,7 @@ body must carry. <code>None</code> skips the check.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError">StripeError</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeError&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError">StripeError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14035,7 +14155,7 @@ body must carry. <code>None</code> skips the check.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObjectMismatchError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeObjectMismatchError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeObjectMismatchError">StripeObjectMismatchError</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObjectMismatchError&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeObjectMismatchError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeObjectMismatchError">StripeObjectMismatchError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14048,7 +14168,7 @@ and the successful body's <code>object</code> differs or is missing.</p>
     </table>
         <p>Writes carry an idempotency key <strong>by default</strong>. Stripe replays the
 original response for a repeated key within 24 hours, which is what
-makes the SDK's own retry policy safe here: without it, a timeout
+makes <code>HTTPClient</code>'s retry policy safe here: without it, a timeout
 on <code>POST /v1/payment_intents</code> followed by a retry can create two
 payments.</p>
 
@@ -14075,9 +14195,9 @@ payments.</p>
 
 <a href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">StripeResource</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">client</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeClient&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeClient">StripeClient</a></span><span class="p">,</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">client</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeClient&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeClient&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeClient">StripeClient</a></span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">path</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">model</span><span class="p">:</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span></span><span class="p">],</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">model</span><span class="p">:</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span></span><span class="p">],</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="o">*</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">object_type</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span>
@@ -14085,7 +14205,7 @@ payments.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.Generic">Generic</span>[<span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span>]</code></p>
+              Bases: <code><span title="typing.Generic">Generic</span>[<span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span>]</code></p>
 
 
 
@@ -14122,7 +14242,7 @@ payments.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource.model">model</span></code></td>
             <td>
-                  <code><span title="type">type</span>[<span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span>]</code>
+                  <code><span title="type">type</span>[<span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14171,7 +14291,7 @@ listing.</p>
                 <code>client</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeClient&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeClient">StripeClient</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeClient&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeClient&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeClient">StripeClient</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14203,7 +14323,7 @@ listing.</p>
                 <code>model</code>
             </td>
             <td>
-                  <code><span title="type">type</span>[<span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span>]</code>
+                  <code><span title="type">type</span>[<span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14267,7 +14387,7 @@ responses must carry. <code>None</code> skips the check.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource.create" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">create</span><span class="p">(</span><span class="n">params</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">create</span><span class="p">(</span><span class="n">params</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14337,7 +14457,7 @@ so a retried create never charges twice by accident.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>ResourceT</code></td>            <td>
-                  <code><span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span></code>
+                  <code><span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14360,7 +14480,7 @@ so a retried create never charges twice by accident.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObjectMismatchError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeObjectMismatchError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeObjectMismatchError">StripeObjectMismatchError</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObjectMismatchError&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeObjectMismatchError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeObjectMismatchError">StripeObjectMismatchError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14371,7 +14491,7 @@ so a retried create never charges twice by accident.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError">StripeError</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeError&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError">StripeError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14399,7 +14519,7 @@ so a retried create never charges twice by accident.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource.retrieve" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">retrieve</span><span class="p">(</span><span class="n">resource_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">retrieve</span><span class="p">(</span><span class="n">resource_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14466,7 +14586,7 @@ so a retried create never charges twice by accident.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>ResourceT</code></td>            <td>
-                  <code><span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span></code>
+                  <code><span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14499,7 +14619,7 @@ so a retried create never charges twice by accident.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObjectMismatchError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeObjectMismatchError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeObjectMismatchError">StripeObjectMismatchError</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObjectMismatchError&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeObjectMismatchError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeObjectMismatchError">StripeObjectMismatchError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14510,7 +14630,7 @@ so a retried create never charges twice by accident.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError">StripeError</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeError&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError">StripeError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14541,7 +14661,7 @@ so a retried create never charges twice by accident.</p>
 <a href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource.update" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">update</span><span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">resource_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span></span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14623,7 +14743,7 @@ so a retried create never charges twice by accident.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>ResourceT</code></td>            <td>
-                  <code><span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span></code>
+                  <code><span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14656,7 +14776,7 @@ so a retried create never charges twice by accident.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObjectMismatchError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeObjectMismatchError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeObjectMismatchError">StripeObjectMismatchError</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObjectMismatchError&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeObjectMismatchError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeObjectMismatchError">StripeObjectMismatchError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14667,7 +14787,7 @@ so a retried create never charges twice by accident.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError">StripeError</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeError&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError">StripeError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14695,7 +14815,7 @@ so a retried create never charges twice by accident.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource.delete" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">delete</span><span class="p">(</span><span class="n">resource_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeDeleted&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeDeleted&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeDeleted">StripeDeleted</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">delete</span><span class="p">(</span><span class="n">resource_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeDeleted&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeDeleted&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeDeleted">StripeDeleted</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14745,7 +14865,7 @@ so a retried create never charges twice by accident.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>StripeDeleted</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeDeleted&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeDeleted&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeDeleted">StripeDeleted</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeDeleted&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeDeleted&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeDeleted">StripeDeleted</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14778,7 +14898,7 @@ so a retried create never charges twice by accident.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObjectMismatchError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeObjectMismatchError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeObjectMismatchError">StripeObjectMismatchError</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObjectMismatchError&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeObjectMismatchError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeObjectMismatchError">StripeObjectMismatchError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14790,7 +14910,7 @@ object's type.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError">StripeError</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeError&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError">StripeError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14818,7 +14938,7 @@ object's type.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource.list" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">list</span><span class="p">(</span><span class="n">params</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeList&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeList&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeList">StripeList</a></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">list</span><span class="p">(</span><span class="n">params</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeList&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeList&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeList">StripeList</a></span><span class="p">[</span><span class="n"><span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14870,7 +14990,7 @@ own filters.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeList&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeList&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeList">StripeList</a>[<span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeList&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeList&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeList">StripeList</a>[<span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14880,7 +15000,7 @@ own filters.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeList&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeList&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeList">StripeList</a>[<span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeList&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeList&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeList">StripeList</a>[<span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14903,7 +15023,7 @@ own filters.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError">StripeError</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeError&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError">StripeError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14933,7 +15053,7 @@ own filters.</p>
 <a href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeResource.auto_paginate" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">auto_paginate</span><span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">params</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">page_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">100</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.AsyncIterator">AsyncIterator</span></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span></span><span class="p">]</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.AsyncIterator">AsyncIterator</span></span><span class="p">[</span><span class="n"><span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15000,7 +15120,7 @@ page.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>ResourceT</code></td>            <td>
-                  <code><span title="collections.abc.AsyncIterator">AsyncIterator</span>[<span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span>]</code>
+                  <code><span title="collections.abc.AsyncIterator">AsyncIterator</span>[<span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15023,7 +15143,7 @@ page.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError">StripeError</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeError&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError">StripeError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15372,7 +15492,7 @@ for.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError">StripeError</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeError&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.client.StripeError&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.client.StripeError">StripeError</a></code></p>
 
 
 
@@ -15567,23 +15687,23 @@ when the key is missing or not a string.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.environment.STRIPE_BASE_URL&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.environment.STRIPE_BASE_URL">STRIPE_BASE_URL</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.environment.STRIPE_BASE_URL&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.environment.STRIPE_BASE_URL">STRIPE_BASE_URL</a></span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">api_version</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;STRIPE_API_VERSION&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.environment.STRIPE_API_VERSION&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.environment.STRIPE_API_VERSION">STRIPE_API_VERSION</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.environment.STRIPE_API_VERSION&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.environment.STRIPE_API_VERSION">STRIPE_API_VERSION</a></span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">timeout</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">30.0</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">retry_policy</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RetryPolicy&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.RetryPolicy&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.retry.RetryPolicy">RetryPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.RetryPolicy&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.retry.RetryPolicy">RetryPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">extra_headers</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">transport</span><span class="p">:</span> <span class="n"><span title="httpx.AsyncBaseTransport">AsyncBaseTransport</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_common.http.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -15639,7 +15759,7 @@ recorded fixture server.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.environment.STRIPE_BASE_URL&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.environment.STRIPE_BASE_URL">STRIPE_BASE_URL</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.environment.STRIPE_BASE_URL&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.environment.STRIPE_BASE_URL">STRIPE_BASE_URL</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -15661,7 +15781,7 @@ it deliberately, after checking what the newer version alters.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.environment.STRIPE_API_VERSION&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.environment.STRIPE_API_VERSION">STRIPE_API_VERSION</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.environment.STRIPE_API_VERSION&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.environment.STRIPE_API_VERSION">STRIPE_API_VERSION</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -15674,7 +15794,7 @@ it deliberately, after checking what the newer version alters.</p>
             <td>
               <div class="doc-md-description">
                 <p>Total per-request timeout in seconds. Defaults to
-<code>30.0</code> rather than the SDK's usual <code>10.0</code>: card
+<code>30.0</code> rather than <code>HTTPClient</code>'s <code>10.0</code>: card
 authorization legitimately takes longer than a database read,
 and a client-side timeout on a charge leaves the caller not
 knowing whether money moved.</p>
@@ -15694,14 +15814,14 @@ knowing whether money moved.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.RetryPolicy&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.retry.RetryPolicy">RetryPolicy</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.RetryPolicy&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.retry.RetryPolicy">RetryPolicy</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>Retry behaviour. <code>None</code> keeps
-the SDK default. Retries are safe on Stripe writes <strong>only</strong>
+<code>HTTPClient</code>'s default. Retries are safe on Stripe writes <strong>only</strong>
 with an idempotency key, which
-:class:<code>~tempest_fastapi_sdk.integrations.payment.stripe.StripeClient</code>
+:class:<code>~tempest_integrations.payment.stripe.StripeClient</code>
 attaches.</p>
               </div>
             </td>
@@ -15760,7 +15880,7 @@ headers, encoding and all — without a network call.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>HTTPClient</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_common.http.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15770,7 +15890,7 @@ headers, encoding and all — without a network call.</p>
           </tr>
           <tr class="doc-section-item">
 <td></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_common.http.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16225,7 +16345,7 @@ appears on a Stripe object.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>"10.50 BRL"</code>, <code>"1050 JPY"</code>. Deliberately not localized: the</p>
+                <p><code>"10.50 BRL"</code>, <code>"1050 JPY"</code>. Deliberately not localized: this</p>
               </div>
             </td>
           </tr>
@@ -16235,7 +16355,7 @@ appears on a Stripe object.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>SDK does not know the reader's locale, and a wrong thousands</p>
+                <p>function does not know the reader's locale, and a wrong thousands</p>
               </div>
             </td>
           </tr>
@@ -16345,10 +16465,10 @@ rounding visible to the caller instead of surprising them on the invoice.</p>
 <a href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.verify_signature" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">verify_signature</span><span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">body</span><span class="p">:</span> <span class="n"><span title="bytes">bytes</span></span><span class="p">,</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">header</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">header</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">secret</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="o">*</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">tolerance_seconds</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.integrations.payment.stripe.webhooks.DEFAULT_TOLERANCE_SECONDS">DEFAULT_TOLERANCE_SECONDS</span></span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">tolerance_seconds</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><span title="tempest_integrations.payment.stripe.webhooks.DEFAULT_TOLERANCE_SECONDS">DEFAULT_TOLERANCE_SECONDS</span></span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">now</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
 </span></code></pre></div>
@@ -16391,11 +16511,12 @@ re-serialization changes the bytes and breaks the signature.</p>
                 <code>header</code>
             </td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="str">str</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The <code>Stripe-Signature</code> header value.</p>
+                <p>The <code>Stripe-Signature</code> header value; <code>None</code>
+when the request carried none, which is a refusal.</p>
               </div>
             </td>
             <td>
@@ -16433,7 +16554,7 @@ which also disables replay protection.</p>
               </div>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.integrations.payment.stripe.webhooks.DEFAULT_TOLERANCE_SECONDS">DEFAULT_TOLERANCE_SECONDS</span></code>
+                  <code><span title="tempest_integrations.payment.stripe.webhooks.DEFAULT_TOLERANCE_SECONDS">DEFAULT_TOLERANCE_SECONDS</span></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -16501,6 +16622,9 @@ pin time instead of sleeping.</p>
         <p>The HMAC covers <code>f"{t}.{body}"</code>, not the body — this is the
 documented Stripe scheme and the single most common mistake in a
 hand-rolled verification.</p>
+<p>The window is compared as bounds around <code>t</code> rather than as a
+difference: an integer of 309 digits does not fit in a float, so
+subtracting it raises where a refusal is due.</p>
 
 
     </div>
@@ -16630,7 +16754,7 @@ the wrong thing.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -16685,11 +16809,11 @@ the wrong thing.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The parsed delivery. A body that is not JSON</p>
+                <p>The parsed delivery. A body that is not JSON,</p>
               </div>
             </td>
           </tr>
@@ -16700,11 +16824,11 @@ the wrong thing.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>yields an event with empty fields rather than raising — it</p>
+                <p>or is nested deeper than <code>json</code> reads, yields an event with empty</p>
               </div>
             </td>
           </tr>
@@ -16715,11 +16839,11 @@ the wrong thing.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>verified, so it came from Stripe, and discarding a delivery the</p>
+                <p>fields rather than raising — it verified, so it came from Stripe,</p>
               </div>
             </td>
           </tr>
@@ -16730,11 +16854,26 @@ the wrong thing.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>provider considers sent is worse than handling an empty one.</p>
+                <p>and discarding a delivery the provider considers sent is worse than</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeWebhookEvent&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>handling an empty one.</p>
               </div>
             </td>
           </tr>
@@ -16754,7 +16893,7 @@ the wrong thing.</p>
 
 
 <a href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.parse_signature_header" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">parse_signature_header</span><span class="p">(</span><span class="n">header</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">parse_signature_header</span><span class="p">(</span><span class="n">header</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -16778,11 +16917,12 @@ the wrong thing.</p>
                 <code>header</code>
             </td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="str">str</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The raw header value.</p>
+                <p>The raw header value; <code>None</code> when the request
+carried none.</p>
               </div>
             </td>
             <td>
@@ -16871,14 +17011,14 @@ the wrong thing.</p>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">make_stripe_webhook_dependency</span><span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">secret</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">tolerance_seconds</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.integrations.payment.stripe.webhooks.DEFAULT_TOLERANCE_SECONDS">DEFAULT_TOLERANCE_SECONDS</span></span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">tolerance_seconds</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><span title="tempest_integrations.payment.stripe.webhooks.DEFAULT_TOLERANCE_SECONDS">DEFAULT_TOLERANCE_SECONDS</span></span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">error_message</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"Invalid Stripe webhook signature"</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="collections.abc.Awaitable">Awaitable</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeWebhookEvent&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a></span><span class="p">]]</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a></span><span class="p">]]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -16928,7 +17068,7 @@ live endpoint has two.</p>
               </div>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.integrations.payment.stripe.webhooks.DEFAULT_TOLERANCE_SECONDS">DEFAULT_TOLERANCE_SECONDS</span></code>
+                  <code><span title="tempest_integrations.payment.stripe.webhooks.DEFAULT_TOLERANCE_SECONDS">DEFAULT_TOLERANCE_SECONDS</span></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -16968,7 +17108,7 @@ live endpoint has two.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a>]]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a>]]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16983,7 +17123,7 @@ live endpoint has two.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a>]]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.webhooks.StripeWebhookEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent">StripeWebhookEvent</a>]]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17055,7 +17195,7 @@ turns their release into its own outage. The type is kept as
 <a href="#tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">StripeWebhookEvent</span><span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">event_type</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">event</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeEvent&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.events.StripeEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.events.StripeEvent">StripeEvent</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">event</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeEvent&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.events.StripeEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.events.StripeEvent">StripeEvent</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">event_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">payload</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="dict">dict</span></span><span class="p">(),</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">data_object</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="dict">dict</span></span><span class="p">(),</span>
@@ -17093,14 +17233,14 @@ is silently always false.</p>
             <td>
               <div class="doc-md-description">
                 <p>The <code>type</code> field exactly as delivered, kept
-even when this SDK release does not know it.</p>
+even when this release does not know it.</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.stripe.webhooks.StripeWebhookEvent.event">event</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeEvent&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.events.StripeEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.events.StripeEvent">StripeEvent</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeEvent&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.events.StripeEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.events.StripeEvent">StripeEvent</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17311,7 +17451,7 @@ verbatim. String-to-string, because that is all Stripe keeps.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
 
 
 
@@ -17439,7 +17579,7 @@ verbatim. String-to-string, because that is all Stripe keeps.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
 
 
 
@@ -17464,7 +17604,7 @@ verbatim. String-to-string, because that is all Stripe keeps.</p>
             <td>
               <div class="doc-md-description">
                 <p>Amount in the currency's smallest unit. Convert with
-:func:<code>~tempest_fastapi_sdk.integrations.payment.stripe.from_minor_units</code>,
+:func:<code>~tempest_integrations.payment.stripe.from_minor_units</code>,
 never by dividing by 100 — some currencies have no subunit.</p>
               </div>
             </td>
@@ -17607,7 +17747,7 @@ nowhere else — not in a log line.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
 
 
 
@@ -17747,7 +17887,7 @@ nowhere else — not in a log line.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
 
 
 
@@ -17864,7 +18004,7 @@ nowhere else — not in a log line.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
 
 
 
@@ -18005,7 +18145,7 @@ for a subscription price, <code>None</code> for a one-off.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
 
 
 
@@ -18158,7 +18298,7 @@ Stripe returns it.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
 
 
 
@@ -18321,7 +18461,7 @@ invoice.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
 
 
 
@@ -18496,13 +18636,13 @@ mode.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StripeObject&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.stripe.schemas.StripeObject&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeObject">StripeObject</a></code></p>
 
 
 
         <p>An event, as read back from <code>/v1/events</code>.</p>
 <p>The webhook path has its own type
-(:class:<code>~tempest_fastapi_sdk.integrations.payment.stripe.StripeWebhookEvent</code>),
+(:class:<code>~tempest_integrations.payment.stripe.StripeWebhookEvent</code>),
 which also carries the verified raw body. This one is what a <em>poll</em> of
 the events endpoint returns.</p>
 
@@ -18703,14 +18843,14 @@ event is about.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="pydantic.BaseModel">BaseModel</span></code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span>]</code></p>
+              Bases: <code><span title="pydantic.BaseModel">BaseModel</span></code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span>]</code></p>
 
 
 
         <p>One page of a Stripe list response.</p>
 <p>Stripe paginates by cursor, not by page number: ask for the next page
 with <code>starting_after=&lt;id of the last item&gt;</code>.
-:meth:<code>~tempest_fastapi_sdk.integrations.payment.stripe.StripeResource.auto_paginate</code>
+:meth:<code>~tempest_integrations.payment.stripe.StripeResource.auto_paginate</code>
 does that walk for you.</p>
 
 
@@ -18738,7 +18878,7 @@ does that walk for you.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.StripeList.data">data</span></code></td>
             <td>
-                  <code><span title="list">list</span>[<span title="tempest_fastapi_sdk.integrations.payment.stripe.schemas.ResourceT">ResourceT</span>]</code>
+                  <code><span title="list">list</span>[<span title="tempest_integrations.payment.stripe.schemas.ResourceT">ResourceT</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18813,7 +18953,7 @@ does that walk for you.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
@@ -18821,7 +18961,7 @@ does that walk for you.</p>
 <p>Members are named after the event string with dots and dashes turned
 into underscores, upper-cased. Use :meth:<code>BaseStrEnum.from_value</code> to
 parse a delivery, and :meth:<code>BaseStrEnum.has_value</code> to tell a known
-event from one Stripe added after this SDK release.</p>
+event from one Stripe added after this release.</p>
 
 
 

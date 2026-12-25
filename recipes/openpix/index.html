@@ -1284,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1826,6 +1830,8 @@
       
         
       
+        
+      
     
     
     
@@ -1891,6 +1897,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -8165,6 +8199,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../sse/" class="md-nav__link">
         
   
@@ -8585,10 +8647,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="">
             
   
   
@@ -8606,8 +8668,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8920,6 +8982,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11969,6 +12059,8 @@
       
         
       
+        
+      
     
     
     
@@ -12143,6 +12235,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13414,6 +13534,12 @@ usa, e sem escrever nenhum cliente HTTP à mão.</p>
 </ul>
 <p>Assinaturas e planos (mensalidade, Pix Automático) estão na receita ao lado:
 <a href="../openpix-subscriptions/">OpenPix (assinaturas e planos)</a>.</p>
+<div class="admonition info">
+<p class="admonition-title">O cliente vem do <code>tempest-integrations</code></p>
+<p>O núcleo mora no <a href="https://mauriciobenjamin700.github.io/tempest-integrations/"><code>tempest-integrations</code></a>, que o SDK instala e
+reexporta. Fora do FastAPI, como em Django ou num script, importe de
+<code>tempest_integrations.payment.openpix</code>.</p>
+</div>
 <h2 id="o-que-ja-vem-no-pacote">O que já vem no pacote<a class="headerlink" href="#o-que-ja-vem-no-pacote" title="Permanent link">&para;</a></h2>
 <p>Instalar o SDK já traz a OpenPix inteira: <strong>686 schemas</strong> e <strong>125 operações</strong>
 gerados da especificação, mais quatro coisas que a especificação não diz
@@ -14049,9 +14175,10 @@ que <code>to_cents</code> deixou de ser obrigatório para ler um modelo gerado.<
   formatação.</li>
 </ul>
 <h2 id="o-que-este-pacote-corrige-na-spec">O que este pacote corrige na spec<a class="headerlink" href="#o-que-este-pacote-corrige-na-spec" title="Permanent link">&para;</a></h2>
-<p><code>vendor/openpix-openapi.json</code> é o documento que a Woovi publica, byte a byte —
-atualizar é um diff só do que <strong>eles</strong> mudaram. Tudo que a gente sabe que o
-documento erra vive em <code>scripts/openpix_overlay.py</code>, uma correção nomeada por
+<p>O cliente é gerado no repositório do <a href="https://github.com/mauriciobenjamin700/tempest-integrations"><code>tempest-integrations</code></a>, e os dois arquivos desta seção são os
+de lá. <code>vendor/openpix-openapi.json</code> é o documento que a Woovi publica, byte a
+byte — atualizar é um diff só do que <strong>eles</strong> mudaram. Tudo que a gente sabe que
+o documento erra vive em <code>scripts/openpix_overlay.py</code>, uma correção nomeada por
 vez, cada uma com a evidência ao lado. São quatro famílias:</p>
 <p><strong>1. Unidade inteira.</strong> 157 campos tipados <code>number</code> que são valor em centavo,
 contagem ou código HTTP viram <code>integer</code>. A regra lê a descrição antes do nome,
@@ -14100,7 +14227,7 @@ próprio e deixa a propriedade como <code>anyOf</code> dele com string, então a
 <p class="admonition-title">A correção se aposenta sozinha</p>
 <p>Toda correção destas famílias só aplica quando o que está declarado
 <strong>difere</strong> do corrigido. No dia em que a Woovi arrumar o documento, a linha
-correspondente some do log de <code>make openpix-regen</code> — sem ninguém precisar
+correspondente some do log de regeneração — sem ninguém precisar
 lembrar de remover a entrada.</p>
 </div>
 <div class="admonition warning">
@@ -14245,11 +14372,11 @@ diferentes:</p>
 </table>
 <div class="admonition info">
 <p class="admonition-title">A metade gerada é versionada, não escrita à mão</p>
-<p><code>scripts/regen_openpix.py</code> produz <code>schemas.py</code> e <code>client.py</code> a partir da
-spec fixada em <code>vendor/openpix-openapi.json</code>, e <strong>um teste falha se os
-arquivos em disco divergirem</strong> do que o script produz. Para atualizar
-quando a OpenPix mexer na API: troque o arquivo em <code>vendor/</code>, rode <code>make
-openpix-regen</code>, e o diff mostra exatamente o que o terceiro mudou.</p>
+<p>A geração mora no repositório do
+<a href="https://github.com/mauriciobenjamin700/tempest-integrations"><code>tempest-integrations</code></a>:
+<code>schemas.py</code> e <code>client.py</code> saem da spec fixada lá, e <strong>um teste falha se os
+arquivos em disco divergirem</strong> do que o script produz. O SDK reexporta o
+resultado, então atualizar a OpenPix é subir a versão do pacote.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Os modelos carregam no primeiro uso, não no import</p>

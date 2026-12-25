@@ -26,6 +26,12 @@ Authority stays with the clients: a lockstep simulation everyone runs
 co-op). For a client that does not speak WebSocket, the same rooms are in
 [Online game rooms (TCP)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/game-rooms-tcp.md).
 
+!!! info "The core comes from `tempest-rooms`"
+    Since 1.11.0 the registry, the protocol and the TCP server live in
+    [`tempest-rooms`](https://mauriciobenjamin700.github.io/tempest-rooms/en/),
+    which the SDK installs and re-exports: these imports serve the same
+    objects. A TCP-only server, without FastAPI, uses the package directly.
+
 ## The server
 
 ```python
@@ -391,15 +397,17 @@ opened all `max_rooms` rooms alone and every other `create` got
 possible codes on one connection, with no refusal, until it landed in someone's room. `RoomPolicy` charges both to
 an **owner**: the identity's `player_id` when there is an
 `identity_resolver`, otherwise the client address (`ws.client.host` on the
-WebSocket, the `peername` over TCP).
+WebSocket, the `peername` over TCP). Over IPv6 the `/64` network counts,
+because the client picks the rest of the address.
 
 | Field | Default | What it does |
 | --- | --- | --- |
 | `max_rooms_per_owner` | `8` | Open rooms per owner, counting rooms waiting out the reconnection window; beyond it, `create` answers `too_many_rooms` |
 | `max_failed_joins` | `5` | `join` with a code that does not exist, per connection; the next `join` answers `too_many_attempts` and the connection closes with `4429` (`TOO_MANY_ATTEMPTS_CLOSE_CODE`) |
 | `max_failed_joins_per_owner` | `20` | Failed `join`s per owner within `failed_join_window_seconds` (`60`), across all of its connections; beyond it, every `join` of the owner answers `too_many_attempts` until the window ends |
+| `control_messages_per_second` / `control_burst` | `120` / `240` | Control messages per connection (`create`, `join`, `echo`…) and invalid frames; beyond it, `rate_limited` and the next ones are dropped |
 
-`None` disables each limit. The cases live in
+`None` disables each per-owner limit and `max_failed_joins`. The cases live in
 `tests/rooms/test_abuse_limits.py`.
 
 !!! warning "Behind a proxy, the address is the proxy's"

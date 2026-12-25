@@ -560,7 +560,8 @@ task.send_email {} 2026-01-01T12:00:00+00:00 1
   sobra fica para a próxima leitura: nada se perde nem é contado duas vezes.
   Chame uma vez por leitura, e só depois que a cópia foi confirmada.
 * `summarize_windows(windows)` faz a mesma fusão que o `summarize` sobre
-  janelas que você guardou noutro lugar.
+  janelas que você guardou noutro lugar, e `summarize_steps(windows, 3600)`
+  devolve um `LatencyPoint` por hora, como o `series`.
 
 Para consolidar **sem** esvaziar o store que as páginas recentes leem, use
 `unrolled_windows` e `mark_rolled` no lugar de `closed_windows` e

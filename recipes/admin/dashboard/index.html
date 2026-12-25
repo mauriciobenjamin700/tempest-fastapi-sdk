@@ -1284,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1826,6 +1830,8 @@
       
         
       
+        
+      
     
     
     
@@ -1891,6 +1897,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -8060,6 +8094,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sse/" class="md-nav__link">
         
   
@@ -8480,10 +8542,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="">
             
   
   
@@ -8501,8 +8563,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8815,6 +8877,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11864,6 +11954,8 @@
       
         
       
+        
+      
     
     
     
@@ -12038,6 +12130,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13590,7 +13710,9 @@ tema (<code>--tempest-accent</code>), então claro e escuro seguem consistentes.
 <li><strong><code>points</code></strong> são pares <code>(rótulo, valor)</code> na ordem de exibição. Um rótulo
   <code>date</code> sai formatado pelo <code>locale</code> do site (<code>07/11</code> no eixo e
   <code>07/11/2026</code> na tabela em <code>pt-BR</code>; <code>Nov 07</code> e <code>2026-11-07</code> em <code>en</code>);
-  uma string sai como veio.</li>
+  uma string sai como veio. Sem dado para mostrar ainda? O <code>ProductMetrics</code> conta
+  por dia no Redis e devolve os pares prontos:
+  <a href="../../metrics/#no-painel-do-admin">Métricas de produto</a>.</li>
 <li><strong><code>kind</code></strong> é <code>"line"</code> (padrão) ou <code>"bar"</code>. A linha marca cada ponto com
   um círculo até 31 pontos; acima disso fica só a linha.</li>
 <li><strong><code>show_total</code> / <code>show_average</code></strong> põem a soma e a média no topo do card,

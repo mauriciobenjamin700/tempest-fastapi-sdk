@@ -143,6 +143,82 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
+### Apagar linhas velhas todo dia
+
+Tabela que só cresce (acesso, auditoria, notificação lida) precisa de um prazo.
+[`purge_older_than`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/latency-rollup.md#retencao-de-qualquer-tabela) apaga as
+linhas vencidas, e `run_periodically` o chama uma vez por dia:
+
+```python
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import timedelta
+
+from fastapi import FastAPI
+from sqlalchemy import select
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk.core import run_periodically
+from tempest_fastapi_sdk.db import purge_older_than
+from tempest_fastapi_sdk.utils import utcnow
+
+
+class AccessLogModel(BaseModel):
+    """Um acesso por linha."""
+
+    __tablename__ = "access_log"
+
+    path: Mapped[str] = mapped_column()
+
+
+db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+
+
+async def purge_access_log() -> int:
+    """Apaga os acessos com mais de 30 dias."""
+    return await purge_older_than(db, AccessLogModel, "created_at", days=30)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Abre o banco e, com ele aberto, a limpeza diária."""
+    async with (
+        db.lifespan(),
+        run_periodically(purge_access_log, every=timedelta(days=1), label="retenção"),
+    ):
+        yield
+
+
+app: FastAPI = FastAPI(lifespan=lifespan)
+
+
+async def main() -> None:
+    """Grava um acesso velho e um de hoje, e sobe o serviço."""
+    old: AccessLogModel = AccessLogModel(
+        path="/velho", created_at=utcnow() - timedelta(days=40)
+    )
+    await db.create_tables()
+    async with db.transaction() as session:
+        session.add_all([old, AccessLogModel(path="/hoje")])
+
+    async with lifespan(app):
+        await asyncio.sleep(0.2)
+        async with db.transaction() as session:
+            print((await session.scalars(select(AccessLogModel.path))).all())  # ['/hoje']
+
+
+asyncio.run(main())
+```
+
+No seu serviço ficam o `purge_access_log`, o `lifespan` e o `app`. O `main` está
+aqui só para você ver a linha velha sumir na primeira rodada.
+
+- A limpeza apaga em lotes de 1000 linhas, cada lote na própria transação.
+- Desligar o serviço no meio de uma limpeza não perde nada: os lotes já
+  confirmados ficam apagados, e a rodada seguinte apaga o resto.
+
 !!! warning "Cada processo roda a sua"
     Com quatro workers, são quatro limpezas. Se isso importa, proteja o
     trabalho com um lock ou agende numa
@@ -154,7 +230,8 @@ asyncio.run(main())
 - `spawn_background(coro, label=...)`: dispara, guarda a referência e loga a
   falha.
 - `run_periodically(job, every=..., label=...)`: repete enquanto o contexto
-  está aberto, sem sobrepor, e para limpo.
+  está aberto, sem sobrepor, e para limpo. Com `purge_older_than`, é a retenção
+  diária de uma tabela.
 - As duas valem para **este** processo.
 
 Veja também: [Fila e tarefas](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/queue-tasks.md) e

@@ -1282,6 +1282,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1823,6 +1827,8 @@
       
         
       
+        
+      
     
     
     
@@ -1885,6 +1891,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -7889,6 +7923,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../recipes/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../recipes/sse/" class="md-nav__link">
         
   
@@ -8306,10 +8368,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="0">
             
   
   
@@ -8327,8 +8389,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8641,6 +8703,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -12101,6 +12191,8 @@
       
         
       
+        
+      
     
     
     
@@ -12278,6 +12370,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13577,10 +13697,8 @@
 
 
         <p>The contract every Pix integration implements.</p>
-<p>A <code>Protocol</code> rather than a base class, matching how the SDK models
-every other provider seam (<code>RateLimitStore</code>, <code>QuotaStore</code>,
-<code>ModerationBackend</code>, <code>PushDispatcher</code>, <code>TextBackend</code>). An adapter
-satisfies it by shape; nothing has to be inherited.</p>
+<p>A <code>Protocol</code> rather than a base class: an adapter satisfies it by
+shape, and nothing has to be inherited.</p>
 <p>Deliberately <strong>not</strong> <code>runtime_checkable</code>: <code>isinstance</code> against a
 runtime-checkable protocol only checks that the attribute names exist,
 so an adapter whose <code>create_pix_charge</code> takes the wrong arguments
@@ -13646,7 +13764,7 @@ would pass. <code>tests/integrations/payment/test_contract.py</code> compares
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.payment.base.PixProvider.create_pix_charge" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">create_pix_charge</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixChargeRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixChargeRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixChargeRequest">PixChargeRequest</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">create_pix_charge</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixChargeRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixChargeRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixChargeRequest">PixChargeRequest</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -13670,7 +13788,7 @@ would pass. <code>tests/integrations/payment/test_contract.py</code> compares
                 <code>request</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixChargeRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixChargeRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixChargeRequest">PixChargeRequest</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixChargeRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixChargeRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixChargeRequest">PixChargeRequest</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13696,7 +13814,7 @@ would pass. <code>tests/integrations/payment/test_contract.py</code> compares
       <tbody>
           <tr class="doc-section-item">
 <td><code>PixCharge</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13724,7 +13842,7 @@ would pass. <code>tests/integrations/payment/test_contract.py</code> compares
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.payment.base.PixProvider.get_pix_charge" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">get_pix_charge</span><span class="p">(</span><span class="n">charge_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">get_pix_charge</span><span class="p">(</span><span class="n">charge_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -13774,7 +13892,7 @@ would pass. <code>tests/integrations/payment/test_contract.py</code> compares
       <tbody>
           <tr class="doc-section-item">
 <td><code>PixCharge</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13802,7 +13920,7 @@ would pass. <code>tests/integrations/payment/test_contract.py</code> compares
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.payment.base.PixProvider.cancel_pix_charge" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">cancel_pix_charge</span><span class="p">(</span><span class="n">charge_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">cancel_pix_charge</span><span class="p">(</span><span class="n">charge_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -13852,7 +13970,7 @@ would pass. <code>tests/integrations/payment/test_contract.py</code> compares
       <tbody>
           <tr class="doc-section-item">
 <td><code>PixCharge</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13862,7 +13980,7 @@ would pass. <code>tests/integrations/payment/test_contract.py</code> compares
           </tr>
           <tr class="doc-section-item">
 <td></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13872,7 +13990,7 @@ would pass. <code>tests/integrations/payment/test_contract.py</code> compares
           </tr>
           <tr class="doc-section-item">
 <td></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13882,7 +14000,7 @@ would pass. <code>tests/integrations/payment/test_contract.py</code> compares
           </tr>
           <tr class="doc-section-item">
 <td></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13906,7 +14024,7 @@ would pass. <code>tests/integrations/payment/test_contract.py</code> compares
 
 
 <a href="#tempest_fastapi_sdk.integrations.payment.base.PixProvider.parse_webhook" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">parse_webhook</span><span class="p">(</span><span class="n">event</span><span class="p">:</span> <span class="n"><span title="object">object</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixPaymentEvent&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent">PixPaymentEvent</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">parse_webhook</span><span class="p">(</span><span class="n">event</span><span class="p">:</span> <span class="n"><span title="object">object</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixPaymentEvent&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixPaymentEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent">PixPaymentEvent</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -13960,7 +14078,7 @@ adapter narrows and validates with <code>isinstance</code>.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>PixPaymentEvent</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixPaymentEvent&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent">PixPaymentEvent</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixPaymentEvent&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixPaymentEvent&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent">PixPaymentEvent</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13997,7 +14115,7 @@ adapter narrows and validates with <code>isinstance</code>.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -14072,7 +14190,7 @@ provider supports it.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.base.PixChargeRequest.payer">payer</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixPayer&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixPayer&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixPayer">PixPayer</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixPayer&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixPayer&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixPayer">PixPayer</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14125,7 +14243,7 @@ provider supports it.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="tempest_fastapi_sdk.integrations.payment.base._EnumSafeSchema">_EnumSafeSchema</span></code></p>
+              Bases: <code><span title="tempest_integrations.payment.base._EnumSafeSchema">_EnumSafeSchema</span></code></p>
 
 
 
@@ -14205,7 +14323,7 @@ provider settles in another currency.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.base.PixCharge.status">status</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PaymentStatusEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PaymentStatusEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PaymentStatusEnum">PaymentStatusEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PaymentStatusEnum&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PaymentStatusEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PaymentStatusEnum">PaymentStatusEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14363,7 +14481,7 @@ webhook delivery answer to the same key.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -14473,7 +14591,7 @@ sends it in whatever shape its provider expects.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="tempest_fastapi_sdk.integrations.payment.base._EnumSafeSchema">_EnumSafeSchema</span></code></p>
+              Bases: <code><span title="tempest_integrations.payment.base._EnumSafeSchema">_EnumSafeSchema</span></code></p>
 
 
 
@@ -14507,7 +14625,7 @@ is unified is what comes out of it.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent.type">type</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixEventTypeEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixEventTypeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixEventTypeEnum">PixEventTypeEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixEventTypeEnum&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixEventTypeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixEventTypeEnum">PixEventTypeEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14530,7 +14648,7 @@ when it maps to :attr:<code>PixEventTypeEnum.UNKNOWN</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent.charge">charge</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixCharge">PixCharge</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14595,21 +14713,21 @@ payload carried enough to build one.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
-        <p>The state of a charge, in the vocabulary the SDK guarantees.</p>
+        <p>The state of a charge, in the vocabulary this package guarantees.</p>
 <p>A provider's own string is never discarded — it travels alongside in
 :attr:<code>PixCharge.provider_status</code>. This enum is what a service branches
 on.</p>
 <p>:attr:<code>UNKNOWN</code> exists for the same reason
 :attr:<code>PixEventTypeEnum.UNKNOWN</code> does: a provider can report a state this
-SDK version has never seen, and the two ways of hiding that are both
+version has never seen, and the two ways of hiding that are both
 worse than saying so. Falling through to :attr:<code>PENDING</code> reports a
 charge as awaiting payment when the provider just said it is not;
-refusing to read the charge at all turns a state the SDK does not
-recognize into a failed request, with the real state nowhere the
+refusing to read the charge at all turns a state this package does
+not recognize into a failed request, with the real state nowhere the
 caller can see it.</p>
 
 
@@ -14737,7 +14855,7 @@ settled nor refused yet.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A state this SDK version does not classify. The
+                <p>A state this version does not classify. The
 provider's own string stays in
 :attr:<code>PixCharge.provider_status</code>, so an unmapped state is
 visible rather than reported as something it is not.</p>
@@ -14789,7 +14907,7 @@ visible rather than reported as something it is not.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
@@ -14868,7 +14986,7 @@ visible rather than reported as something it is not.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A delivery this SDK version does not classify. The
+                <p>A delivery this version does not classify. The
 provider's own name stays in
 :attr:<code>PixPaymentEvent.provider_event_name</code>, so an unmapped
 event is visible rather than swallowed.</p>
@@ -14920,7 +15038,7 @@ event is visible rather than swallowed.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixProvider&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixProvider&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixProvider">PixProvider</a></code>, <code><span title="typing.Protocol">Protocol</span></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixProvider&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixProvider&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixProvider">PixProvider</a></code>, <code><span title="typing.Protocol">Protocol</span></code></p>
 
 
 
@@ -14936,9 +15054,9 @@ service's own:</p>
   instead of giving the money back twice — including when the first
   call's answer was lost to a timeout after the provider applied it.</li>
 <li>Repeating it with the same reference and <strong>another</strong> amount raises
-  :class:<code>~tempest_fastapi_sdk.exceptions.PixRefundReferenceConflictException</code>.</li>
+  :class:<code>~tempest_integrations.errors.PixRefundReferenceConflictError</code>.</li>
 <li>Asking for more than is left raises
-  :class:<code>~tempest_fastapi_sdk.exceptions.PixRefundExceedsBalanceException</code>
+  :class:<code>~tempest_integrations.errors.PixRefundExceedsBalanceError</code>
   — a full refund (<code>amount_cents=None</code>) of a charge with nothing left
   included.</li>
 <li>:meth:<code>get_refunded_cents</code> answers the total the provider lists, so a
@@ -15009,7 +15127,7 @@ and a blank reference raises <code>ValueError</code> before any request.</p>
 <a href="#tempest_fastapi_sdk.integrations.payment.base.PixRefundProvider.refund_pix_charge" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">refund_pix_charge</span><span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">charge_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">amount_cents</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">refund_reference</span><span class="p">:</span> <span class="n"><span title="str">str</span></span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixRefund&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixRefund&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixRefund">PixRefund</a></span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixRefund&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixRefund&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixRefund">PixRefund</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15093,7 +15211,7 @@ refund, and its idempotency key.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>PixRefund</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixRefund&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixRefund&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixRefund">PixRefund</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixRefund&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixRefund&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixRefund">PixRefund</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15103,7 +15221,7 @@ refund, and its idempotency key.</p>
           </tr>
           <tr class="doc-section-item">
 <td></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixRefund&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixRefund&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixRefund">PixRefund</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixRefund&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixRefund&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixRefund">PixRefund</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15258,7 +15376,7 @@ refund, and its idempotency key.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="tempest_fastapi_sdk.integrations.payment.base._EnumSafeSchema">_EnumSafeSchema</span></code></p>
+              Bases: <code><span title="tempest_integrations.payment.base._EnumSafeSchema">_EnumSafeSchema</span></code></p>
 
 
 
@@ -15349,7 +15467,7 @@ total once this refund is counted, with the same rule as
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.base.PixRefund.status">status</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixRefundStatusEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixRefundStatusEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixRefundStatusEnum">PixRefundStatusEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixRefundStatusEnum&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixRefundStatusEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixRefundStatusEnum">PixRefundStatusEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15437,11 +15555,11 @@ decoded.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
-        <p>Where one refund stands, in the vocabulary the SDK guarantees.</p>
+        <p>Where one refund stands, in the vocabulary this package guarantees.</p>
 <p>The provider's own string travels alongside in
 :attr:<code>PixRefund.provider_status</code>.</p>
 
@@ -15500,7 +15618,7 @@ leaves out of the total.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A state this SDK version does not classify. Counted
+                <p>A state this version does not classify. Counted
 as refunded by <code>get_refunded_cents</code>: reading an unrecognized
 refund as money still owed is what lets a retry refund twice.</p>
               </div>
@@ -15623,7 +15741,7 @@ exists is the open question.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.payment.base.CardProvider.create_card_charge" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">create_card_charge</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardChargeRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.CardChargeRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardChargeRequest">CardChargeRequest</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">create_card_charge</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardChargeRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.CardChargeRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardChargeRequest">CardChargeRequest</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15647,7 +15765,7 @@ exists is the open question.</p>
                 <code>request</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardChargeRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.CardChargeRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardChargeRequest">CardChargeRequest</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardChargeRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.CardChargeRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardChargeRequest">CardChargeRequest</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15673,7 +15791,7 @@ exists is the open question.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>CardCharge</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15683,7 +15801,7 @@ exists is the open question.</p>
           </tr>
           <tr class="doc-section-item">
 <td></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15711,7 +15829,7 @@ exists is the open question.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.payment.base.CardProvider.get_card_charge" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">get_card_charge</span><span class="p">(</span><span class="n">charge_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">get_card_charge</span><span class="p">(</span><span class="n">charge_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15761,7 +15879,7 @@ exists is the open question.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>CardCharge</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15789,7 +15907,7 @@ exists is the open question.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.payment.base.CardProvider.capture_card_charge" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">capture_card_charge</span><span class="p">(</span><span class="n">charge_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">capture_card_charge</span><span class="p">(</span><span class="n">charge_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15839,7 +15957,7 @@ exists is the open question.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>CardCharge</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15867,7 +15985,7 @@ exists is the open question.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.payment.base.CardProvider.cancel_card_charge" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">cancel_card_charge</span><span class="p">(</span><span class="n">charge_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">cancel_card_charge</span><span class="p">(</span><span class="n">charge_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15917,7 +16035,7 @@ exists is the open question.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>CardCharge</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15945,7 +16063,7 @@ exists is the open question.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.payment.base.CardProvider.refund_card_charge" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">refund_card_charge</span><span class="p">(</span><span class="n">charge_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">amount_cents</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">refund_card_charge</span><span class="p">(</span><span class="n">charge_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">amount_cents</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -16012,7 +16130,7 @@ whatever is left.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>CardCharge</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16022,7 +16140,7 @@ whatever is left.</p>
           </tr>
           <tr class="doc-section-item">
 <td></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CardCharge&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.CardCharge&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.CardCharge">CardCharge</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16059,7 +16177,7 @@ whatever is left.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -16171,7 +16289,7 @@ authorizes: the charge comes back
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.base.CardChargeRequest.payer">payer</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixPayer&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixPayer&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixPayer">PixPayer</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixPayer&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PixPayer&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PixPayer">PixPayer</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16225,7 +16343,7 @@ same payer block serves card and Pix.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="tempest_fastapi_sdk.integrations.payment.base._EnumSafeSchema">_EnumSafeSchema</span></code></p>
+              Bases: <code><span title="tempest_integrations.payment.base._EnumSafeSchema">_EnumSafeSchema</span></code></p>
 
 
 
@@ -16314,7 +16432,7 @@ partial refund leaves :attr:<code>status</code> at
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.base.CardCharge.status">status</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PaymentStatusEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PaymentStatusEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PaymentStatusEnum">PaymentStatusEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PaymentStatusEnum&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PaymentStatusEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PaymentStatusEnum">PaymentStatusEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16462,7 +16580,7 @@ report it.</p>
         <p>The contract a provider that can send Pix out of the platform implements.</p>
 <p>Error contract, which the wallet's withdrawal depends on:</p>
 <ul>
-<li>raise :class:<code>~tempest_fastapi_sdk.exceptions.PayoutRejectedException</code>
+<li>raise :class:<code>~tempest_integrations.errors.PayoutRejectedError</code>
   <strong>only</strong> when the provider definitively refused — the money did not
   leave, so the debit is given back;</li>
 <li>let anything else propagate (timeout, connection error, unreadable
@@ -16527,7 +16645,7 @@ report it.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.payment.base.PayoutProvider.transfer_to_pix_key" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">transfer_to_pix_key</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PayoutRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PayoutRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PayoutRequest">PayoutRequest</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PayoutResult&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PayoutResult&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PayoutResult">PayoutResult</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">transfer_to_pix_key</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PayoutRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PayoutRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PayoutRequest">PayoutRequest</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PayoutResult&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PayoutResult&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PayoutResult">PayoutResult</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -16551,7 +16669,7 @@ report it.</p>
                 <code>request</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PayoutRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PayoutRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PayoutRequest">PayoutRequest</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PayoutRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PayoutRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PayoutRequest">PayoutRequest</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16577,7 +16695,7 @@ report it.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>PayoutResult</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PayoutResult&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PayoutResult&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PayoutResult">PayoutResult</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PayoutResult&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PayoutResult&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PayoutResult">PayoutResult</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16614,7 +16732,7 @@ report it.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -16657,13 +16775,12 @@ and never from the request that asked for the payout.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.base.PayoutRequest.pix_key_type">pix_key_type</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixKeyType&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.PixKeyType&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.regex.PixKeyType">PixKeyType</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixKeyType&lt;/span&gt; (&lt;code&gt;tempest_common.br.PixKeyType&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.regex.PixKeyType">PixKeyType</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The kind of key — the SDK's
-:class:<code>~tempest_fastapi_sdk.utils.PixKeyType</code>, which
-:func:<code>~tempest_fastapi_sdk.utils.detect_pix_key_type</code> can infer from
+                <p>The kind of key.
+:func:<code>~tempest_common.br.detect_pix_key_type</code> can infer it from
 the key itself.</p>
               </div>
             </td>
@@ -16700,8 +16817,8 @@ use it to make a retried request idempotent.</p>
               <div class="doc-md-description">
                 <p>The service's id of whoever is paid — the
 wallet owner on a withdrawal. Automated providers ignore it;
-:class:<code>~tempest_fastapi_sdk.wallet.ManualPayoutProvider</code> puts it
-in the e-mail, so the administrator knows whose withdrawal it is.</p>
+<code>tempest-fastapi-sdk</code>'s <code>ManualPayoutProvider</code> puts it in the
+e-mail, so the administrator knows whose withdrawal it is.</p>
               </div>
             </td>
           </tr>
@@ -16750,7 +16867,7 @@ in the e-mail, so the administrator knows whose withdrawal it is.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="tempest_fastapi_sdk.integrations.payment.base._EnumSafeSchema">_EnumSafeSchema</span></code></p>
+              Bases: <code><span title="tempest_integrations.payment.base._EnumSafeSchema">_EnumSafeSchema</span></code></p>
 
 
 
@@ -16781,7 +16898,7 @@ in the e-mail, so the administrator knows whose withdrawal it is.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.payment.base.PayoutResult.status">status</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PayoutStatusEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PayoutStatusEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PayoutStatusEnum">PayoutStatusEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PayoutStatusEnum&lt;/span&gt; (&lt;code&gt;tempest_integrations.payment.base.PayoutStatusEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.payment.base.PayoutStatusEnum">PayoutStatusEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16857,13 +16974,13 @@ kept so a value the mapping did not anticipate is still visible.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
         <p>Where a payout stands right after the provider accepted it.</p>
 <p>A refusal is not a status here: it is
-:class:<code>~tempest_fastapi_sdk.exceptions.PayoutRejectedException</code>, raised,
+:class:<code>~tempest_integrations.errors.PayoutRejectedError</code>, raised,
 because the caller has to act on it (give the money back).</p>
 
 

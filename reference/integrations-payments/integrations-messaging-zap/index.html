@@ -1282,6 +1282,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1823,6 +1827,8 @@
       
         
       
+        
+      
     
     
     
@@ -1885,6 +1891,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -7889,6 +7923,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../recipes/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../recipes/sse/" class="md-nav__link">
         
   
@@ -8306,10 +8368,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="0">
             
   
   
@@ -8327,8 +8389,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8641,6 +8703,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -12474,6 +12564,8 @@
       
         
       
+        
+      
     
     
     
@@ -12651,6 +12743,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13930,8 +14050,8 @@
 <p>zap-api, o gateway de WhatsApp da casa: cliente, schemas e receiver de webhook.</p>
 <p><a href="../">« Integrações e pagamentos</a></p>
 <hr />
-<p>O cliente e os schemas são gerados de <code>vendor/zap-openapi.yaml</code> por
-<code>scripts/regen_zap.py</code>. A fábrica de <code>HTTPClient</code> (<code>http_client.py</code>) e o
+<p>O cliente e os schemas são gerados do documento OpenAPI do gateway, no
+repositório do <a href="https://github.com/mauriciobenjamin700/tempest-integrations"><code>tempest-integrations</code></a>. A fábrica de <code>HTTPClient</code> (<code>http_client.py</code>) e o
 receiver de webhook (<code>webhooks.py</code>) são escritos à mão. As duas metades
 resolvem de forma lazy, então importar o namespace não constrói nenhum
 modelo.</p>
@@ -13979,10 +14099,10 @@ modelo.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.RetryPolicy&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.retry.RetryPolicy">RetryPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.RetryPolicy&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.retry.RetryPolicy">RetryPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">extra_headers</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">transport</span><span class="p">:</span> <span class="n"><span title="httpx.AsyncBaseTransport">AsyncBaseTransport</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_common.http.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -14063,7 +14183,7 @@ finite number. Default: <code>10.0</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.RetryPolicy&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.retry.RetryPolicy">RetryPolicy</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.RetryPolicy&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.retry.RetryPolicy">RetryPolicy</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14125,7 +14245,7 @@ network calls.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>HTTPClient</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_common.http.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14135,7 +14255,7 @@ network calls.</p>
           </tr>
           <tr class="doc-section-item">
 <td></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_common.http.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14184,7 +14304,7 @@ network calls.</p>
 
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">ZapClient</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">ZapClient</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_common.http.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -14212,7 +14332,7 @@ network calls.</p>
                 <code>client</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HTTPClient&lt;/span&gt; (&lt;code&gt;tempest_common.http.HTTPClient&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.http_client.HTTPClient">HTTPClient</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14336,7 +14456,7 @@ no error status.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.check_number" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">check_number</span><span class="p">(</span><span class="n">number</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CheckNumberResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.CheckNumberResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.CheckNumberResponse">CheckNumberResponse</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">check_number</span><span class="p">(</span><span class="n">number</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CheckNumberResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.CheckNumberResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.CheckNumberResponse">CheckNumberResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14386,7 +14506,7 @@ no error status.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>CheckNumberResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CheckNumberResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.CheckNumberResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.CheckNumberResponse">CheckNumberResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CheckNumberResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.CheckNumberResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.CheckNumberResponse">CheckNumberResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14438,7 +14558,7 @@ no error status.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.get_history" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">get_history</span><span class="p">(</span><span class="n">chat</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HistoryResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.HistoryResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.HistoryResponse">HistoryResponse</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">get_history</span><span class="p">(</span><span class="n">chat</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HistoryResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.HistoryResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.HistoryResponse">HistoryResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14507,7 +14627,7 @@ envelope is never exposed.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>HistoryResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HistoryResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.HistoryResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.HistoryResponse">HistoryResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HistoryResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.HistoryResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.HistoryResponse">HistoryResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14560,8 +14680,8 @@ envelope is never exposed.</p>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.react" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">react</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ReactionRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.ReactionRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.ReactionRequest">ReactionRequest</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ReactionRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.ReactionRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.ReactionRequest">ReactionRequest</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14587,7 +14707,7 @@ previously sent.</p>
                 <code>body</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ReactionRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.ReactionRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.ReactionRequest">ReactionRequest</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ReactionRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.ReactionRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.ReactionRequest">ReactionRequest</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14638,7 +14758,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
       <tbody>
           <tr class="doc-section-item">
 <td><code>AcceptedResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14690,7 +14810,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.mark_read" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">mark_read</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ReadRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.ReadRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.ReadRequest">ReadRequest</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">mark_read</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ReadRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.ReadRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.ReadRequest">ReadRequest</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14716,7 +14836,7 @@ gateway does on delivery. Bypasses the outbox for the same reason as presence.</
                 <code>body</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ReadRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.ReadRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.ReadRequest">ReadRequest</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ReadRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.ReadRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.ReadRequest">ReadRequest</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14795,8 +14915,8 @@ gateway does on delivery. Bypasses the outbox for the same reason as presence.</
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.send_audio" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">send_audio</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendAudioRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendAudioRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendAudioRequest">SendAudioRequest</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendAudioRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SendAudioRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendAudioRequest">SendAudioRequest</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14820,7 +14940,7 @@ gateway does on delivery. Bypasses the outbox for the same reason as presence.</
                 <code>body</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendAudioRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendAudioRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendAudioRequest">SendAudioRequest</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendAudioRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SendAudioRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendAudioRequest">SendAudioRequest</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14871,7 +14991,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
       <tbody>
           <tr class="doc-section-item">
 <td><code>AcceptedResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14924,8 +15044,8 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.send_audio_base64" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">send_audio_base64</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendAudioBase64Request">SendAudioBase64Request</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><span title="tempest_integrations.messaging.zap.schemas.SendAudioBase64Request">SendAudioBase64Request</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14949,7 +15069,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
                 <code>body</code>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendAudioBase64Request">SendAudioBase64Request</span></code>
+                  <code><span title="tempest_integrations.messaging.zap.schemas.SendAudioBase64Request">SendAudioBase64Request</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15000,7 +15120,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
       <tbody>
           <tr class="doc-section-item">
 <td><code>AcceptedResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15053,8 +15173,8 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.send_document" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">send_document</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendDocumentRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendDocumentRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendDocumentRequest">SendDocumentRequest</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendDocumentRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SendDocumentRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendDocumentRequest">SendDocumentRequest</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15078,7 +15198,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
                 <code>body</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendDocumentRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendDocumentRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendDocumentRequest">SendDocumentRequest</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendDocumentRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SendDocumentRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendDocumentRequest">SendDocumentRequest</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15129,7 +15249,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
       <tbody>
           <tr class="doc-section-item">
 <td><code>AcceptedResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15182,8 +15302,8 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.send_document_base64" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">send_document_base64</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendDocumentBase64Request">SendDocumentBase64Request</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><span title="tempest_integrations.messaging.zap.schemas.SendDocumentBase64Request">SendDocumentBase64Request</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15207,7 +15327,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
                 <code>body</code>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendDocumentBase64Request">SendDocumentBase64Request</span></code>
+                  <code><span title="tempest_integrations.messaging.zap.schemas.SendDocumentBase64Request">SendDocumentBase64Request</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15258,7 +15378,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
       <tbody>
           <tr class="doc-section-item">
 <td><code>AcceptedResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15311,8 +15431,8 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.send_image" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">send_image</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendImageRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendImageRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendImageRequest">SendImageRequest</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendImageRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SendImageRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendImageRequest">SendImageRequest</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15336,7 +15456,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
                 <code>body</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendImageRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendImageRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendImageRequest">SendImageRequest</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendImageRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SendImageRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendImageRequest">SendImageRequest</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15387,7 +15507,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
       <tbody>
           <tr class="doc-section-item">
 <td><code>AcceptedResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15440,8 +15560,8 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.send_image_base64" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">send_image_base64</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendImageBase64Request">SendImageBase64Request</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><span title="tempest_integrations.messaging.zap.schemas.SendImageBase64Request">SendImageBase64Request</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15465,7 +15585,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
                 <code>body</code>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendImageBase64Request">SendImageBase64Request</span></code>
+                  <code><span title="tempest_integrations.messaging.zap.schemas.SendImageBase64Request">SendImageBase64Request</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15516,7 +15636,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
       <tbody>
           <tr class="doc-section-item">
 <td><code>AcceptedResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15569,8 +15689,8 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.send_text" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">send_text</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendTextRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendTextRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendTextRequest">SendTextRequest</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendTextRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SendTextRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendTextRequest">SendTextRequest</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15594,7 +15714,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
                 <code>body</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendTextRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendTextRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendTextRequest">SendTextRequest</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendTextRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SendTextRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendTextRequest">SendTextRequest</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15645,7 +15765,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
       <tbody>
           <tr class="doc-section-item">
 <td><code>AcceptedResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15698,8 +15818,8 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.send_video" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">send_video</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendVideoRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendVideoRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendVideoRequest">SendVideoRequest</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendVideoRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SendVideoRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendVideoRequest">SendVideoRequest</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15723,7 +15843,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
                 <code>body</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendVideoRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendVideoRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendVideoRequest">SendVideoRequest</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SendVideoRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SendVideoRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendVideoRequest">SendVideoRequest</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15774,7 +15894,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
       <tbody>
           <tr class="doc-section-item">
 <td><code>AcceptedResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15827,8 +15947,8 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.send_video_base64" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">send_video_base64</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendVideoBase64Request">SendVideoBase64Request</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><span title="tempest_integrations.messaging.zap.schemas.SendVideoBase64Request">SendVideoBase64Request</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15852,7 +15972,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
                 <code>body</code>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendVideoBase64Request">SendVideoBase64Request</span></code>
+                  <code><span title="tempest_integrations.messaging.zap.schemas.SendVideoBase64Request">SendVideoBase64Request</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15903,7 +16023,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
       <tbody>
           <tr class="doc-section-item">
 <td><code>AcceptedResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15955,7 +16075,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.set_typing" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">set_typing</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TypingRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.TypingRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.TypingRequest">TypingRequest</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">set_typing</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TypingRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.TypingRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.TypingRequest">TypingRequest</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15983,7 +16103,7 @@ showing as typing with no cleanup call.</p>
                 <code>body</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TypingRequest&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.TypingRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.TypingRequest">TypingRequest</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TypingRequest&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.TypingRequest&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.TypingRequest">TypingRequest</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16067,7 +16187,7 @@ showing as typing with no cleanup call.</p>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">to</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">reply_to</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -16180,7 +16300,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
       <tbody>
           <tr class="doc-section-item">
 <td><code>AcceptedResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16239,7 +16359,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">file_name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">reply_to</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -16369,7 +16489,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
       <tbody>
           <tr class="doc-section-item">
 <td><code>AcceptedResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16428,7 +16548,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">caption</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">reply_to</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -16558,7 +16678,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
       <tbody>
           <tr class="doc-section-item">
 <td><code>AcceptedResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16617,7 +16737,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">caption</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">reply_to</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">idempotency_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -16747,7 +16867,7 @@ nothing.  This header does not authenticate. Auth is <code>x-api-key</code>
       <tbody>
           <tr class="doc-section-item">
 <td><code>AcceptedResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse">AcceptedResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17054,7 +17174,7 @@ no error status.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.disconnect_session" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">disconnect_session</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionStatusResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponse">SessionStatusResponse</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">disconnect_session</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionStatusResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SessionStatusResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponse">SessionStatusResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -17075,7 +17195,7 @@ a new QR scan.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>SessionStatusResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionStatusResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponse">SessionStatusResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionStatusResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SessionStatusResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponse">SessionStatusResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17127,7 +17247,7 @@ a new QR scan.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.get_session_qr" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">get_session_qr</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;QrResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.QrResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.QrResponse">QrResponse</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">get_session_qr</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;QrResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.QrResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.QrResponse">QrResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -17146,7 +17266,7 @@ a new QR scan.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>QrResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;QrResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.QrResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.QrResponse">QrResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;QrResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.QrResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.QrResponse">QrResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17272,7 +17392,7 @@ which is handed over as bytes rather than parsed.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.start_session" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">start_session</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionStartResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStartResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStartResponse">SessionStartResponse</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">start_session</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionStartResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SessionStartResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStartResponse">SessionStartResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -17293,7 +17413,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>SessionStartResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionStartResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStartResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStartResponse">SessionStartResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionStartResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SessionStartResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStartResponse">SessionStartResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17345,7 +17465,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.get_session_status" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">get_session_status</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionStatusResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponse">SessionStatusResponse</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">get_session_status</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionStatusResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SessionStatusResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponse">SessionStatusResponse</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -17364,7 +17484,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>SessionStatusResponse</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionStatusResponse&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponse">SessionStatusResponse</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionStatusResponse&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SessionStatusResponse&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponse">SessionStatusResponse</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17425,7 +17545,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -17456,7 +17576,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponse.status">status</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponseStatus&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus">AcceptedResponseStatus</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponseStatus&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponseStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus">AcceptedResponseStatus</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17520,7 +17640,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
@@ -17568,7 +17688,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -17663,7 +17783,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -17769,7 +17889,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -17875,7 +17995,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -17970,7 +18090,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -18076,7 +18196,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -18171,7 +18291,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -18255,7 +18375,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -18286,7 +18406,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.messaging.zap.schemas.TypingRequest.state">state</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TypingRequestState&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.TypingRequestState&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.TypingRequestState">TypingRequestState</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TypingRequestState&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.TypingRequestState&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.TypingRequestState">TypingRequestState</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18339,7 +18459,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
@@ -18387,7 +18507,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -18482,7 +18602,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -18513,7 +18633,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.messaging.zap.schemas.HistoryResponse.messages">messages</span></code></td>
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HistoryMessage&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.HistoryMessage&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.HistoryMessage">HistoryMessage</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HistoryMessage&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.HistoryMessage&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.HistoryMessage">HistoryMessage</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18566,7 +18686,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -18597,7 +18717,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.messaging.zap.schemas.HistoryMessage.direction">direction</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HistoryMessageDirection&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.HistoryMessageDirection&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.HistoryMessageDirection">HistoryMessageDirection</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;HistoryMessageDirection&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.HistoryMessageDirection&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.HistoryMessageDirection">HistoryMessageDirection</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18683,7 +18803,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
@@ -18731,7 +18851,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -18804,7 +18924,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -18824,7 +18944,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStartResponse.status">status</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionStatusResponseStatus&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponseStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponseStatus">SessionStatusResponseStatus</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionStatusResponseStatus&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SessionStatusResponseStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponseStatus">SessionStatusResponseStatus</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18888,7 +19008,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -18908,7 +19028,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponse.status">status</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionStatusResponseStatus&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponseStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponseStatus">SessionStatusResponseStatus</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionStatusResponseStatus&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.SessionStatusResponseStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.SessionStatusResponseStatus">SessionStatusResponseStatus</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18961,7 +19081,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
@@ -19009,7 +19129,7 @@ is the authenticated URL of the pairing image, not the code itself.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -19160,14 +19280,14 @@ returns <code>sha256=&lt;hex&gt;</code>.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
         <p>The <code>event</code> value the gateway POSTs to a consumer's webhook.</p>
 <p>One URL receives every event, and this is the field that tells them
-apart. :func:<code>make_zap_webhook_dependency</code> parses it into
-:attr:<code>ZapWebhookDelivery.event</code>, so a route dispatches with <code>is</code>
+apart. <code>tempest-fastapi-sdk</code>'s <code>make_zap_webhook_dependency</code> parses it
+into :attr:<code>ZapWebhookDelivery.event</code>, so a route dispatches with <code>is</code>
 instead of comparing against a string literal. <code>message.received</code>
 carries a :class:<code>ZapInboundMessage</code>; the other four carry a
 :class:<code>ZapStatusCallback</code> and reach only the consumer that sent the
@@ -19295,7 +19415,7 @@ every webhook subscribed to <code>inbound</code>.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
@@ -19418,7 +19538,7 @@ a member here — means a plain text message.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
@@ -19602,7 +19722,7 @@ gateway maps it back to a number when it can.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
@@ -19736,13 +19856,14 @@ gateway does not queue them, so they never produce a status.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
         <p>The body of a <code>message.received</code> notification — one incoming message.</p>
-<p>You do not build this yourself: :func:<code>make_zap_webhook_dependency</code>
-validates it and hands it over as :attr:<code>ZapWebhookDelivery.inbound</code>.
+<p><code>tempest-fastapi-sdk</code>'s <code>make_zap_webhook_dependency</code> validates it and
+hands it over as :attr:<code>ZapWebhookDelivery.inbound</code>; without a web
+framework, validate the verified body with <code>model_validate_json</code>.
 What a route usually does with it, in order: dedupe on
 :attr:<code>message_id</code>, file it under :attr:<code>chat_key</code>, branch on
 :attr:<code>media_type</code>, and fetch the bytes with
@@ -19773,7 +19894,7 @@ strips every string, which would rewrite what the person typed
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapInboundMessage.event">event</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapWebhookEventEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookEventEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookEventEnum">ZapWebhookEventEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapWebhookEventEnum&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapWebhookEventEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookEventEnum">ZapWebhookEventEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -19849,7 +19970,7 @@ profile. Not a verified identity.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapInboundMessage.media_type">media_type</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapInboundMediaTypeEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapInboundMediaTypeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapInboundMediaTypeEnum">ZapInboundMediaTypeEnum</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapInboundMediaTypeEnum&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapInboundMediaTypeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapInboundMediaTypeEnum">ZapInboundMediaTypeEnum</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -19936,7 +20057,7 @@ on the gateway — absolute when the gateway has
   </span>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapInboundMessage.from_server" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">from_server</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapJidServerEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapJidServerEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapJidServerEnum">ZapJidServerEnum</a></span> <span class="o">|</span> <span class="kc">None</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">from_server</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapJidServerEnum&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapJidServerEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapJidServerEnum">ZapJidServerEnum</a></span> <span class="o">|</span> <span class="kc">None</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -19955,7 +20076,7 @@ on the gateway — absolute when the gateway has
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapJidServerEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapJidServerEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapJidServerEnum">ZapJidServerEnum</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapJidServerEnum&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapJidServerEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapJidServerEnum">ZapJidServerEnum</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -19965,7 +20086,7 @@ on the gateway — absolute when the gateway has
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapJidServerEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapJidServerEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapJidServerEnum">ZapJidServerEnum</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapJidServerEnum&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapJidServerEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapJidServerEnum">ZapJidServerEnum</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -19975,7 +20096,7 @@ on the gateway — absolute when the gateway has
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapJidServerEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapJidServerEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapJidServerEnum">ZapJidServerEnum</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapJidServerEnum&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapJidServerEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapJidServerEnum">ZapJidServerEnum</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20027,7 +20148,7 @@ on the gateway — absolute when the gateway has
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -20059,7 +20180,7 @@ order (each is retried with its own backoff). Store a status only when
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapStatusCallback.event">event</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapWebhookEventEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookEventEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookEventEnum">ZapWebhookEventEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapWebhookEventEnum&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapWebhookEventEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookEventEnum">ZapWebhookEventEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20121,7 +20242,7 @@ message into an <code>event=None</code> delivery.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapStatusCallback.status">status</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponseStatus&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus">AcceptedResponseStatus</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponseStatus&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponseStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus">AcceptedResponseStatus</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20232,9 +20353,9 @@ when WhatsApp reported the receipt.</p>
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookDelivery" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">ZapWebhookDelivery</span><span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">event_name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">event</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapWebhookEventEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookEventEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookEventEnum">ZapWebhookEventEnum</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">inbound</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapInboundMessage&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapInboundMessage&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapInboundMessage">ZapInboundMessage</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">status</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapStatusCallback&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapStatusCallback&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapStatusCallback">ZapStatusCallback</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">event</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapWebhookEventEnum&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapWebhookEventEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookEventEnum">ZapWebhookEventEnum</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">inbound</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapInboundMessage&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapInboundMessage&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapInboundMessage">ZapInboundMessage</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">status</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapStatusCallback&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapStatusCallback&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapStatusCallback">ZapStatusCallback</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">payload</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="dict">dict</span></span><span class="p">(),</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">body</span><span class="p">:</span> <span class="n"><span title="bytes">bytes</span></span> <span class="o">=</span> <span class="sa">b</span><span class="s2">""</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
@@ -20245,10 +20366,10 @@ when WhatsApp reported the receipt.</p>
 
 
         <p>A verified zap-api webhook delivery — what your route receives.</p>
-<p>:func:<code>make_zap_webhook_dependency</code> returns one of these after the
-signature checked out. It holds the event and, already validated, the
-body that event carries, so a route dispatches on <code>event</code> and reads
-the matching field:</p>
+<p><code>tempest-fastapi-sdk</code>'s <code>make_zap_webhook_dependency</code> returns one of
+these after the signature checked out. It holds the event and, already
+validated, the body that event carries, so a route dispatches on
+<code>event</code> and reads the matching field:</p>
 <ul>
 <li><code>ZapWebhookEventEnum.MESSAGE_RECEIVED</code> — the message is in <code>inbound</code>;</li>
 <li><code>MESSAGE_SENT</code>, <code>MESSAGE_DELIVERED</code>, <code>MESSAGE_READ</code> and
@@ -20258,7 +20379,7 @@ the matching field:</p>
 <p>One invariant makes dispatch total: <code>event</code> is set <strong>only</strong> when the
 matching typed body parsed. <code>MESSAGE_RECEIVED</code> always comes with
 <code>inbound</code>, the four status events always come with <code>status</code>, and
-<code>event is None</code> covers both an event name this SDK does not know and
+<code>event is None</code> covers both an event name this version does not know and
 a known event whose body did not match the model. Either way, answer
 2xx and log <code>event_name</code> and <code>payload</code> — a non-2xx makes the
 gateway retry the same bytes until it gives up.</p>
@@ -20293,7 +20414,7 @@ even when it is not a known value.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookDelivery.event">event</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapWebhookEventEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookEventEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookEventEnum">ZapWebhookEventEnum</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapWebhookEventEnum&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapWebhookEventEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookEventEnum">ZapWebhookEventEnum</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20305,7 +20426,7 @@ described above.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookDelivery.inbound">inbound</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapInboundMessage&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapInboundMessage&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapInboundMessage">ZapInboundMessage</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapInboundMessage&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapInboundMessage&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapInboundMessage">ZapInboundMessage</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20317,7 +20438,7 @@ described above.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookDelivery.status">status</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapStatusCallback&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapStatusCallback&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapStatusCallback">ZapStatusCallback</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ZapStatusCallback&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapStatusCallback&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapStatusCallback">ZapStatusCallback</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20481,7 +20602,27 @@ webhook (<code>npm run webhook:set -- &lt;consumer&gt; &lt;url&gt; --secret
             </td>
             <td>
               <div class="doc-md-description">
-                <p>func:<code>hmac.compare_digest</code>.</p>
+                <p>func:<code>hmac.compare_digest</code>. It is also a</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;WebhookSignatureVerifier&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.webhooks.WebhookSignatureVerifier&lt;/code&gt;)" href="../../admin-data-api/api/#tempest_fastapi_sdk.api.webhooks.WebhookSignatureVerifier">WebhookSignatureVerifier</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>class:<code>ZapSignatureVerifier</code>, so <code>verify</code> refuses a <code>None</code></p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;WebhookSignatureVerifier&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.webhooks.WebhookSignatureVerifier&lt;/code&gt;)" href="../../admin-data-api/api/#tempest_fastapi_sdk.api.webhooks.WebhookSignatureVerifier">WebhookSignatureVerifier</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>header.</p>
               </div>
             </td>
           </tr>
@@ -20511,7 +20652,7 @@ webhook (<code>npm run webhook:set -- &lt;consumer&gt; &lt;url&gt; --secret
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookDelivery&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookDelivery">ZapWebhookDelivery</a></span><span class="p">]]</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapWebhookDelivery&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookDelivery">ZapWebhookDelivery</a></span><span class="p">]]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -20602,7 +20743,7 @@ verifier, or a test double.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookDelivery&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookDelivery">ZapWebhookDelivery</a>]]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapWebhookDelivery&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookDelivery">ZapWebhookDelivery</a>]]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20617,7 +20758,7 @@ verifier, or a test double.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookDelivery&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookDelivery">ZapWebhookDelivery</a>]]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapWebhookDelivery&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookDelivery">ZapWebhookDelivery</a>]]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20632,7 +20773,7 @@ verifier, or a test double.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookDelivery&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookDelivery">ZapWebhookDelivery</a>]]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.webhooks.ZapWebhookDelivery&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.ZapWebhookDelivery">ZapWebhookDelivery</a>]]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20699,7 +20840,7 @@ same bytes. Each comes back with <code>event</code> left <code>None</code>.</p>
 
 <a href="#tempest_fastapi_sdk.integrations.messaging.zap.webhooks.is_forward_transition" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">is_forward_transition</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">current</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponseStatus&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus">AcceptedResponseStatus</a></span> <span class="o">|</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">new</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponseStatus&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus">AcceptedResponseStatus</a></span> <span class="o">|</span> <span class="n"><span title="str">str</span></span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">current</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponseStatus&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponseStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus">AcceptedResponseStatus</a></span> <span class="o">|</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">new</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponseStatus&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponseStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus">AcceptedResponseStatus</a></span> <span class="o">|</span> <span class="n"><span title="str">str</span></span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
 </span></code></pre></div>
 
@@ -20724,7 +20865,7 @@ same bytes. Each comes back with <code>event</code> left <code>None</code>.</p>
                 <code>current</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponseStatus&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus">AcceptedResponseStatus</a> | <span title="str">str</span> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponseStatus&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponseStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus">AcceptedResponseStatus</a> | <span title="str">str</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20743,7 +20884,7 @@ the enum's value.</p>
                 <code>new</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponseStatus&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus">AcceptedResponseStatus</a> | <span title="str">str</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AcceptedResponseStatus&lt;/span&gt; (&lt;code&gt;tempest_integrations.messaging.zap.schemas.AcceptedResponseStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus">AcceptedResponseStatus</a> | <span title="str">str</span></code>
             </td>
             <td>
               <div class="doc-md-description">

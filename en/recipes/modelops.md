@@ -28,6 +28,14 @@ uv add "tempest-fastapi-sdk[modelops-onnx]"   # + ONNX, .ort, quantization
     inside the function that needs it, and its absence raises an
     `ImportError` naming the extra to install.
 
+!!! info "The core comes from `tempest-modelops`"
+    It lives in [`tempest-modelops`](https://mauriciobenjamin700.github.io/tempest-modelops/en/), which the SDK installs and
+    re-exports: these imports serve the same objects. Outside FastAPI, in a
+    training script or a Django project, use it directly. The message of a
+    missing dependency names the extra over there: `tempest-modelops[onnx]`
+    installs the same as `tempest-fastapi-sdk[modelops-onnx]`. The prediction
+    router stays in the SDK.
+
 ## Where each task lives
 
 Use this table to open only the subpage for the task at hand; they are listed in reading order.

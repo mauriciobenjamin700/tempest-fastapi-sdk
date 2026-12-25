@@ -1284,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1826,6 +1830,8 @@
       
         
       
+        
+      
     
     
     
@@ -1891,6 +1897,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -8071,6 +8105,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../sse/" class="md-nav__link">
         
   
@@ -8491,10 +8553,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="">
             
   
   
@@ -8512,8 +8574,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8826,6 +8888,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11875,6 +11965,8 @@
       
         
       
+        
+      
     
     
     
@@ -12049,6 +12141,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13309,6 +13429,12 @@
 <h1 id="mercado-pago-cobrando-no-gateway-mais-usado-do-brasil">Mercado Pago: cobrando no gateway mais usado do Brasil<a class="headerlink" href="#mercado-pago-cobrando-no-gateway-mais-usado-do-brasil" title="Permanent link">&para;</a></h1>
 <p>Pix, cartão, boleto e presencial, com a superfície inteira já gerada da
 especificação oficial do provedor.</p>
+<div class="admonition info">
+<p class="admonition-title">O cliente vem do <code>tempest-integrations</code></p>
+<p>O núcleo mora no <a href="https://mauriciobenjamin700.github.io/tempest-integrations/"><code>tempest-integrations</code></a>, que o SDK instala e
+reexporta. Fora do FastAPI, como em Django ou num script, importe de
+<code>tempest_integrations.payment.mercado_pago</code>.</p>
+</div>
 <h2 id="instalando-e-conectando">Instalando e conectando<a class="headerlink" href="#instalando-e-conectando" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTTPClient</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.integrations.payment.mercado_pago</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -13838,8 +13964,8 @@ veja <a href="../mercado-pago-webhooks/">Mercado Pago: testando webhooks</a>.</p
 <h2 id="como-saber-se-uma-operacao-e-confiavel">Como saber se uma operação é confiável<a class="headerlink" href="#como-saber-se-uma-operacao-e-confiavel" title="Permanent link">&para;</a></h2>
 <p>O documento que este SDK usa vem do provedor: é, byte a byte, o <code>spec3.yaml</code>
 de <a href="https://github.com/mercadopago/openapi"><code>github.com/mercadopago/openapi</code></a>,
-o repositório de especificação da própria empresa. <code>make mercadopago-fetch</code>
-rebaixa.</p>
+o repositório de especificação da própria empresa. A cópia fixada mora no
+repositório do <a href="https://github.com/mauriciobenjamin700/tempest-integrations"><code>tempest-integrations</code></a>.</p>
 <p>Mas o documento <strong>não é completo</strong>: medido em 2026-08-30, ele omite sete
 operações que o SDK oficial do próprio Mercado Pago chama, e três operações que
 ele carrega responderam <code>404</code> quando sondadas. Rebaixar responde <em>"o documento
@@ -13959,9 +14085,8 @@ itens de <code>results</code> nunca foram vistos (toda busca voltou vazia) e con
 token <code>TEST-</code> e com o da vendedora de teste, todas responderam <code>403</code> do
 PolicyAgent — e um path inventado sob o mesmo prefixo também, então a
 política barra antes do roteamento e não houve resposta para observar.</p>
-<p>Para ver os baldes:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>make<span class="w"> </span>mercadopago-diff
-</span></code></pre></div>
+<p>Para ver os baldes, rode <code>make mercadopago-diff</code> no repositório do
+<a href="https://github.com/mauriciobenjamin700/tempest-integrations"><code>tempest-integrations</code></a>.</p>
 <h2 id="recapitulando">Recapitulando<a class="headerlink" href="#recapitulando" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Um único host: o que separa teste de produção é o token.</li>

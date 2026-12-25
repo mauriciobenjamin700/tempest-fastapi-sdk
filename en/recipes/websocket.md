@@ -451,6 +451,15 @@ messages passes its own with `ping_message=` — the
 [game room](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/game-rooms-websocket.md) router passes `{"type": "ping"}`, the
 same object its TCP server sends. The `pong` back is swallowed either way.
 
+If building the ping fails (a `ping_message` that raises when it is read, for
+example), the heartbeat of that connection stops, and a client that vanishes
+after that is not disconnected. The failure comes out at `ERROR`, with the
+traceback, on the `tempest_common.lifecycle` logger:
+
+```text
+background task websocket heartbeat failed
+```
+
 !!! info "Why this is public as of v0.261.0"
     The machinery existed, but only inside `make_websocket_router`, which
     imposes a bearer at the handshake and registration in a hub keyed by

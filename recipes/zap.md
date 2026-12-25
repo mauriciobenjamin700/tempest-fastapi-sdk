@@ -4,6 +4,11 @@ O `zap-api` é o gateway de WhatsApp da casa. O SDK ships o cliente inteiro
 dele — 28 schemas e 27 operações — gerado da especificação OpenAPI e
 commitado, então você importa e usa, sem rodar codegen no seu serviço.
 
+!!! info "O cliente vem do `tempest-integrations`"
+    O núcleo mora no [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/), que o SDK instala e
+    reexporta. Fora do FastAPI, como em Django ou num script, importe de
+    `tempest_integrations.messaging.zap`.
+
 ```python
 import asyncio
 
@@ -338,26 +343,26 @@ asyncio.run(main())
     O `/ready` devolve o mesmo objeto sem o `status`. **Nada no repositório
     reproduz isto**: o gateway é externo, e não há fixture nem cassette
     aqui — o comando acima é a evidência, e ele precisa de um gateway no
-    ar. Declarar o schema no gateway faz `make zap-regen` passar a expô-lo,
+    ar. Declarar o schema no gateway faz a regeneração passar a expô-lo,
     e aí passa a ser verificável offline como o resto.
 
 ## Regenerar
 
-O cliente é gerado de `vendor/zap-openapi.yaml` e commitado. Editar
-`schemas.py` ou `client.py` à mão é revertido na próxima regeneração — e
-`tests/integrations/messaging/zap/test_generated_drift.py` falha antes
-disso.
+O cliente é gerado do documento OpenAPI do gateway, no repositório do
+[`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations):
 
 ```bash
 make zap-fetch    # relê o documento do gateway (precisa dele no ar)
 make zap-regen    # regenera a partir do vendorizado, offline
 ```
 
+O SDK reexporta o resultado, então a mudança chega subindo a versão do pacote.
 O `zap-fetch` lê de `ZAP_OPENAPI_URL`, ou de `http://127.0.0.1:3000` por
 default. Diferente do OpenPix e do Mercado Pago, **não existe URL pública
 canônica** para esta especificação — ela é nossa, e é servida de onde o
 gateway estiver. Por isso o arquivo vendorizado é a autoridade, e o
-`SPEC_SHA256` registra de quais bytes este checkout gerou.
+`SPEC_SHA256` registra de quais bytes o checkout do `tempest-integrations`
+gerou.
 
 ## Recapitulando
 
@@ -370,4 +375,4 @@ gateway estiver. Por isso o arquivo vendorizado é a autoridade, e o
 - Corpo não-JSON chega como `bytes`; a mídia só existe uma vez.
 - O webhook (entrada e status) se recebe com `make_zap_webhook_dependency`:
   [Receber mensagens do WhatsApp (zap-api)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/zap-inbound.md).
-- `make zap-regen` é quem edita o código gerado, nunca você.
+- O cliente é gerado no repositório do `tempest-integrations`; o SDK o reexporta.

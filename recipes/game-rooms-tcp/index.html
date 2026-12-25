@@ -1284,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1826,6 +1830,8 @@
       
         
       
+        
+      
     
     
     
@@ -1891,6 +1897,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -8043,6 +8077,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../sse/" class="md-nav__link">
         
   
@@ -8463,10 +8525,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="">
             
   
   
@@ -8484,8 +8546,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8798,6 +8860,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11847,6 +11937,8 @@
       
         
       
+        
+      
     
     
     
@@ -12021,6 +12113,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13288,6 +13408,13 @@ jogador em TCP e outro no navegador podem jogar juntos.</p>
 <p>Leia a receita do WebSocket primeiro: as mensagens (<code>create</code>, <code>join</code>,
 <code>resume</code>, <code>send</code>, <code>welcome</code>, <code>player_left</code>…), os slots, o anfitrião, a
 reconexão e os limites são os mesmos. Aqui só muda o transporte.</p>
+<div class="admonition info">
+<p class="admonition-title">O núcleo vem do <code>tempest-rooms</code></p>
+<p>Desde a 1.11.0 o registry, o protocolo e o servidor TCP moram no
+<a href="https://mauriciobenjamin700.github.io/tempest-rooms/"><code>tempest-rooms</code></a>, que
+o SDK instala e reexporta: estes imports servem os mesmos objetos. Um
+servidor só de TCP, sem FastAPI, usa o pacote direto.</p>
+</div>
 <h2 id="por-que-frames-e-nao-bytes-soltos">Por que frames, e não bytes soltos<a class="headerlink" href="#por-que-frames-e-nao-bytes-soltos" title="Permanent link">&para;</a></h2>
 <p>TCP é um fluxo de bytes sem fronteira de mensagem, e o <code>NetProto</code> do
 PokeBudokai não leva o tamanho de cada mensagem: quem lê precisa conhecer o
@@ -13367,7 +13494,7 @@ para quem entra pelo WebSocket. Sem FastAPI, ele roda sozinho num
   algoritmo de Nagle seguraria esse frame esperando mais dados;</li>
 <li>manda <code>{"type": "ping"}</code> a cada <code>heartbeat_seconds</code> (15 s por padrão);
   qualquer frame que o cliente mande conta como sinal de vida, e
-  <code>{"type": "pong"}</code> é engolido;</li>
+  <code>{"type": "pong"}</code> não tem resposta;</li>
 <li>fecha quem fica em silêncio por <code>heartbeat_timeout_seconds</code> (45 s), sem
   aviso — o lugar dele espera o <code>resume</code>, como no WebSocket;</li>
 <li>TCP cru não tem código de fechamento, então quando o servidor encerra a
@@ -13494,11 +13621,18 @@ precisa para montar o <code>FRAME</code>. Um frame de tipo <code>0</code> é con
 <code>{"type":"pong"}</code> quando o jogo estiver parado no menu) e <code>close</code> (outra
 conexão assumiu o lugar: não tente o <code>resume</code> de novo).</p>
 <div class="admonition warning">
-<p class="admonition-title">TCP cru não tem TLS</p>
-<p>O servidor TCP fala em claro. Pela internet, ponha na frente um proxy TCP
-que termine TLS (nginx <code>stream</code> com <code>ssl</code>, ou HAProxy) e conecte o app
-com <code>SSLSocket</code>, ou prefira o <a href="../game-rooms-websocket/">WebSocket</a> com
-<code>wss://</code>, que passa por qualquer proxy HTTP.</p>
+<p class="admonition-title">Sem <code>ssl=</code>, o TCP vai em claro</p>
+<p>Pela internet, passe um <code>ssl.SSLContext</code> em
+<code>serve_game_rooms_tcp(..., ssl=contexto)</code> ou ponha na frente um proxy TCP
+que termine TLS (nginx <code>stream</code> com <code>ssl</code>, ou HAProxy), e conecte o app
+com <code>SSLSocket</code>. O <a href="../game-rooms-websocket/">WebSocket</a> com <code>wss://</code> passa
+por qualquer proxy HTTP.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">Quantas conexões cabem</p>
+<p><code>max_connections=</code> e <code>max_connections_per_host=</code> limitam as conexões
+abertas ao mesmo tempo, no total e por endereço. O padrão, <code>None</code>, não
+limita.</p>
 </div>
 <h2 id="conta-e-reconexao">Conta e reconexão<a class="headerlink" href="#conta-e-reconexao" title="Permanent link">&para;</a></h2>
 <ul>
@@ -13510,7 +13644,7 @@ com <code>SSLSocket</code>, ou prefira o <a href="../game-rooms-websocket/">WebS
   por WebSocket — medido: um jogador TCP que caiu retomou o slot pelo
   WebSocket.</li>
 <li><strong>Limites por dono:</strong> sem conta, o dono de uma sala e de um <code>join</code> falho
-  é o endereço do <code>peername</code>. <code>max_rooms_per_owner</code>, <code>max_failed_joins</code> e
+  é o endereço do <code>peername</code> (em IPv6, a rede <code>/64</code> dele). <code>max_rooms_per_owner</code>, <code>max_failed_joins</code> e
   <code>max_failed_joins_per_owner</code> valem igual ao WebSocket; a conexão que
   esgota os <code>join</code> falhos recebe <code>too_many_attempts</code> e depois
   <code>{"type": "close", "code": 4429}</code>. Detalhes em
@@ -13530,8 +13664,8 @@ fim de stream.</p>
 <li>Cada mensagem vai num frame <code>[u32 tamanho][u8 tipo][payload]</code>: tipo <code>0</code> é
   controle JSON, tipo <code>1</code> é relay binário com o slot na frente.</li>
 <li>Mesmo <code>registry</code> = mesmas salas: TCP e WebSocket jogam juntos.</li>
-<li><code>TCP_NODELAY</code>, ping do servidor e queda por silêncio vêm prontos; TLS fica
-  com um proxy TCP na frente.</li>
+<li><code>TCP_NODELAY</code>, ping do servidor e queda por silêncio vêm prontos; TLS entra
+  por <code>ssl=</code> ou por um proxy TCP na frente.</li>
 <li><code>encode_frame</code> / <code>read_frame</code> montam um cliente de teste em poucas linhas.</li>
 </ul>
 

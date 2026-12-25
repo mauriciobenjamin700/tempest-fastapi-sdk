@@ -165,5 +165,6 @@ asyncio.run(main())
 * `start()` and `await stop()` are idempotent, and `async with` fits both
   FastAPI `lifespan` functions and worker loops.
 
-See also: [Metric sinks](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metric-sinks.md) and
-[Layer observability](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/layer-observability.md).
+See also: [Metric sinks](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metric-sinks.md),
+[Layer observability](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/layer-observability.md) and
+[Dependency monitor](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/dependency-monitor.md).

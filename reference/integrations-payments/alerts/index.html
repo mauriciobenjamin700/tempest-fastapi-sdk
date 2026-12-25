@@ -1282,6 +1282,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1823,6 +1827,8 @@
       
         
       
+        
+      
     
     
     
@@ -1885,6 +1891,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -7889,6 +7923,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../recipes/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../recipes/sse/" class="md-nav__link">
         
   
@@ -8306,10 +8368,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="0">
             
   
   
@@ -8327,8 +8389,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8641,6 +8703,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -10952,6 +11042,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.alerts.builders.make_dependency_alert" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;make_dependency_alert
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.alerts.builders.dependency_alert" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;dependency_alert
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.alerts.builders.fingerprint_of" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12145,6 +12257,8 @@
       
         
       
+        
+      
     
     
     
@@ -12322,6 +12436,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -16017,6 +16159,245 @@ out of the alert, which then says to read it in the log.</p>
 
 
   </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="tempest_fastapi_sdk.alerts.builders.make_dependency_alert" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">make_dependency_alert</span>
+
+
+<a href="#tempest_fastapi_sdk.alerts.builders.make_dependency_alert" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">make_dependency_alert</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">notifier</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertNotifier&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.notifier.AlertNotifier&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.notifier.AlertNotifier">AlertNotifier</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSourceEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum">AlertSourceEnum</a></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum.API_SERVER_ERROR">API_SERVER_ERROR</span></span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DependencyChange&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.dependency_monitor.DependencyChange&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.dependency_monitor.DependencyChange">DependencyChange</a></span><span class="p">],</span> <span class="n"><span title="collections.abc.Awaitable">Awaitable</span></span><span class="p">[</span><span class="n"><span title="bool">bool</span></span><span class="p">]]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Build the callback that alerts when a dependency goes down, or is back.</p>
+<p>Pass the same one as <code>on_down</code> and <code>on_up</code> of a
+:class:<code>~tempest_fastapi_sdk.core.DependencyMonitor</code>::</p>
+<div class="language-text highlight"><pre><span></span><code>alert = make_dependency_alert(notifier)
+monitor = DependencyMonitor(checks, on_down=alert, on_up=alert)
+</code></pre></div>
+<p>Give it a notifier of its own. A database that is down fails many routes at
+once, and their alerts would spend the ceiling this one needs. Its
+recipients cannot come from that database either: use
+:func:<code>static_recipients</code>, not :func:<code>admin_recipients</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>notifier</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertNotifier&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.notifier.AlertNotifier&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.notifier.AlertNotifier">AlertNotifier</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Applies the ceiling and delivers.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>source</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSourceEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum">AlertSourceEnum</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Passed to :func:<code>dependency_alert</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum.API_SERVER_ERROR">API_SERVER_ERROR</span></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DependencyChange&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.dependency_monitor.DependencyChange&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.dependency_monitor.DependencyChange">DependencyChange</a>], <span title="collections.abc.Awaitable">Awaitable</span>[<span title="bool">bool</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Callable[[DependencyChange], Awaitable[bool]]: The callback. It</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DependencyChange&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.dependency_monitor.DependencyChange&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.dependency_monitor.DependencyChange">DependencyChange</a>], <span title="collections.abc.Awaitable">Awaitable</span>[<span title="bool">bool</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>returns whether the channel accepted the alert, and never raises.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="tempest_fastapi_sdk.alerts.builders.dependency_alert" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">dependency_alert</span>
+
+
+<a href="#tempest_fastapi_sdk.alerts.builders.dependency_alert" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">dependency_alert</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">change</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DependencyChange&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.dependency_monitor.DependencyChange&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.dependency_monitor.DependencyChange">DependencyChange</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSourceEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum">AlertSourceEnum</a></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum.API_SERVER_ERROR">API_SERVER_ERROR</span></span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSchema">AlertSchema</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Build the alert for a dependency that went down, or that is back.</p>
+<p>The fingerprint holds the moment of the change, so the notifier's window
+never holds one back. A
+:class:<code>~tempest_fastapi_sdk.core.DependencyMonitor</code> already reports each
+outage once; deduplicating by dependency would drop the second outage of
+a window, and the last message about a database that is down would say
+that it is back. The ceiling of <code>source</code> still applies.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>change</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DependencyChange&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.dependency_monitor.DependencyChange&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.dependency_monitor.DependencyChange">DependencyChange</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What the monitor reported. It carries no
+exception message, so there is nothing to redact.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>source</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSourceEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum">AlertSourceEnum</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Where the monitor runs, which decides the
+ceiling the alert counts on. No member stands for a dependency:
+keep the default in the API, and pass
+:attr:<code>AlertSourceEnum.TASK_FAILURE</code> or
+:attr:<code>AlertSourceEnum.CONSUMER_FAILURE</code> in a worker.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum.API_SERVER_ERROR">API_SERVER_ERROR</span></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>AlertSchema</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSchema">AlertSchema</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The alert.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
 
     </div>
 

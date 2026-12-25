@@ -1284,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1826,6 +1830,8 @@
       
         
       
+        
+      
     
     
     
@@ -1891,6 +1897,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -8072,6 +8106,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../sse/" class="md-nav__link">
         
   
@@ -8492,10 +8554,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="">
             
   
   
@@ -8513,8 +8575,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8827,6 +8889,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11876,6 +11966,8 @@
       
         
       
+        
+      
     
     
     
@@ -12050,6 +12142,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13641,6 +13761,11 @@ ficou claro: <strong><code>onnxruntime</code></strong>, não o conversor. Erro d
 <code>predict_proba</code> na 1.27.0, 9.5e-08 na 1.28.0. O piso do SDK é
 <code>onnxruntime&gt;=1.29.0</code> — acima da 1.28.0 que corrigiu o defeito —, e o
 export ainda avisa se encontrar um runtime antigo instalado à força.</p>
+<p>A comparação usa as suas linhas como você as passou, antes de virarem
+<code>float32</code>. Um modelo cuja resposta muda nesse arredondamento é recusado, em
+especial o <code>HistGradientBoosting</code> treinado em <code>float64</code>:
+<a href="https://mauriciobenjamin700.github.io/tempest-modelops/recipes/sklearn/">o que fazer</a>.
+A recusa não mexe no pacote que já estava em <code>output_dir</code>.</p>
 </div>
 <h2 id="o-que-otimizar-de-verdade-medido">O que otimizar de verdade (medido)<a class="headerlink" href="#o-que-otimizar-de-verdade-medido" title="Permanent link">&para;</a></h2>
 <p>Rodei os estágios em florestas reais de 10 a 300 árvores, exportadas do

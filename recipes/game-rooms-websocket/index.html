@@ -1284,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1826,6 +1830,8 @@
       
         
       
+        
+      
     
     
     
@@ -1891,6 +1897,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -8126,6 +8160,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../sse/" class="md-nav__link">
         
   
@@ -8546,10 +8608,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="">
             
   
   
@@ -8567,8 +8629,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8881,6 +8943,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11930,6 +12020,8 @@
       
         
       
+        
+      
     
     
     
@@ -12104,6 +12196,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13386,6 +13506,13 @@ jeito diferente cada vez:</p>
 (PokeBudokai), ou um anfitrião que roda o mundo e manda snapshots (o co-op do
 Jomasio). Para quem não fala WebSocket, a mesma sala está em
 <a href="../game-rooms-tcp/">Salas de jogo online (TCP)</a>.</p>
+<div class="admonition info">
+<p class="admonition-title">O núcleo vem do <code>tempest-rooms</code></p>
+<p>Desde a 1.11.0 o registry, o protocolo e o servidor TCP moram no
+<a href="https://mauriciobenjamin700.github.io/tempest-rooms/"><code>tempest-rooms</code></a>, que
+o SDK instala e reexporta: estes imports servem os mesmos objetos. Um
+servidor só de TCP, sem FastAPI, usa o pacote direto.</p>
+</div>
 <h2 id="o-servidor">O servidor<a class="headerlink" href="#o-servidor" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">uvicorn</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
@@ -13808,7 +13935,8 @@ convidado mandava <code>join</code> em sequência pelos <code>32**4</code> códi
 mesma conexão, sem nenhuma recusa, até cair
 na sala de alguém. O <code>RoomPolicy</code> cobra os dois de um <strong>dono</strong>: o
 <code>player_id</code> da identidade quando há <code>identity_resolver</code>, senão o endereço
-do cliente (o <code>ws.client.host</code> no WebSocket, o <code>peername</code> no TCP).</p>
+do cliente (o <code>ws.client.host</code> no WebSocket, o <code>peername</code> no TCP). Em IPv6
+conta a rede <code>/64</code>, porque o cliente escolhe o resto do endereço.</p>
 <table>
 <thead>
 <tr>
@@ -13833,9 +13961,14 @@ do cliente (o <code>ws.client.host</code> no WebSocket, o <code>peername</code> 
 <td><code>20</code></td>
 <td><code>join</code> falhos por dono em <code>failed_join_window_seconds</code> (<code>60</code>), somando todas as conexões dele; além disso, todo <code>join</code> do dono responde <code>too_many_attempts</code> até a janela acabar</td>
 </tr>
+<tr>
+<td><code>control_messages_per_second</code> / <code>control_burst</code></td>
+<td><code>120</code> / <code>240</code></td>
+<td>Mensagens de controle por conexão (<code>create</code>, <code>join</code>, <code>echo</code>…) e frames inválidos; além disso, <code>rate_limited</code> e os seguintes são descartados</td>
+</tr>
 </tbody>
 </table>
-<p><code>None</code> desliga cada limite. Os casos estão em
+<p><code>None</code> desliga cada limite por dono e o <code>max_failed_joins</code>. Os casos estão em
 <code>tests/rooms/test_abuse_limits.py</code>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Atrás de proxy, o endereço é o do proxy</p>

@@ -574,6 +574,9 @@ Prints:
   UTC, because asyncpg refuses an aware value there; its values must be UTC
   (`test_naive_column_gets_a_naive_cutoff` in `tests/db/test_retention.py`).
 * `db=` also takes the service's `async_sessionmaker`.
+* With no broker to schedule it,
+  [`run_periodically`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/background-tasks.md#delete-old-rows-every-day) calls
+  the purge every day inside the service itself.
 
 ## Recap
 

@@ -16,6 +16,7 @@ Uma página por módulo; cada uma renderiza a API pública dele a partir das doc
 | [`geo`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/web-ui-utils/geo.md) | Geolocalização sem API paga: distância, rotas, geometria e geocoding. |
 | [`hostbridge`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/web-ui-utils/hostbridge.md) | Controle da máquina em que o serviço roda: energia, arquivos, PDFs e comandos. |
 | [`ssr`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/web-ui-utils/ssr.md) | Renderização no servidor: componentes Python tipados renderizados para HTML. |
+| [`streak`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/web-ui-utils/streak.md) | Sequência de dias com perdão mensal, em funções puras. |
 | [`testing`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/web-ui-utils/testing.md) | Helpers de teste para quem consome o SDK: app, banco, cliente e fixtures. |
 | [`testing.fakes`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/web-ui-utils/testing-fakes.md) | Dublês dos terceiros com que um serviço conversa. |
 | [`ui`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/web-ui-utils/ui.md) | A camada `ui`: páginas, componentes, formulários e CSS tipados, tudo em Python. |

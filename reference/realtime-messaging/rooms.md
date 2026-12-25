@@ -43,6 +43,7 @@ Salas multiplayer online: um servidor de relay para jogos, sobre WebSocket ou TC
 - [`tempest_fastapi_sdk.rooms.session.RoomSession`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/rooms/#tempest_fastapi_sdk.rooms.session.RoomSession)
 - [`tempest_fastapi_sdk.rooms.session.RoomSession.handle_text`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/rooms/#tempest_fastapi_sdk.rooms.session.RoomSession.handle_text)
 - [`tempest_fastapi_sdk.rooms.session.RoomSession.handle_json`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/rooms/#tempest_fastapi_sdk.rooms.session.RoomSession.handle_json)
+- [`tempest_fastapi_sdk.rooms.session.RoomSession.handle_invalid`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/rooms/#tempest_fastapi_sdk.rooms.session.RoomSession.handle_invalid)
 - [`tempest_fastapi_sdk.rooms.session.RoomSession.handle_binary`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/rooms/#tempest_fastapi_sdk.rooms.session.RoomSession.handle_binary)
 - [`tempest_fastapi_sdk.rooms.session.RoomSession.close`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/rooms/#tempest_fastapi_sdk.rooms.session.RoomSession.close)
 - [`tempest_fastapi_sdk.rooms.session.RoomSession.refuse`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/rooms/#tempest_fastapi_sdk.rooms.session.RoomSession.refuse)

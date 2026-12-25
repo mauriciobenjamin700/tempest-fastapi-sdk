@@ -3,6 +3,11 @@
 Pix, cartão, boleto e presencial, com a superfície inteira já gerada da
 especificação oficial do provedor.
 
+!!! info "O cliente vem do `tempest-integrations`"
+    O núcleo mora no [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/), que o SDK instala e
+    reexporta. Fora do FastAPI, como em Django ou num script, importe de
+    `tempest_integrations.payment.mercado_pago`.
+
 ## Instalando e conectando
 
 ```python
@@ -559,8 +564,8 @@ veja [Mercado Pago: testando webhooks](https://mauriciobenjamin700.github.io/tem
 
 O documento que este SDK usa vem do provedor: é, byte a byte, o `spec3.yaml`
 de [`github.com/mercadopago/openapi`](https://github.com/mercadopago/openapi),
-o repositório de especificação da própria empresa. `make mercadopago-fetch`
-rebaixa.
+o repositório de especificação da própria empresa. A cópia fixada mora no
+repositório do [`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations).
 
 Mas o documento **não é completo**: medido em 2026-08-30, ele omite sete
 operações que o SDK oficial do próprio Mercado Pago chama, e três operações que
@@ -666,12 +671,8 @@ token `TEST-` e com o da vendedora de teste, todas responderam `403` do
 PolicyAgent — e um path inventado sob o mesmo prefixo também, então a
 política barra antes do roteamento e não houve resposta para observar.
 
-Para ver os baldes:
-
-```bash
-make mercadopago-diff
-```
-
+Para ver os baldes, rode `make mercadopago-diff` no repositório do
+[`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations).
 
 ## Recapitulando
 

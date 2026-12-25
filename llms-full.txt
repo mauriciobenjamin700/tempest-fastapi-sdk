@@ -162,6 +162,14 @@ It also brings [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-
 
 Since 1.3.5 it also brings [`tempest-geo`](https://mauriciobenjamin700.github.io/tempest-geo/en/) (only `pydantic`, `httpx` and `tempest-common`), where the geolocation core lives: distance, routing, geocoding, live position, fleet traffic and the offline Brazil data, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.geo` re-exports the same objects from its usual paths and keeps the database mixins and the routers. The `[geo]` extra installs that same `tempest-geo`.
 
+Since 1.11.0 it also brings [`tempest-rooms`](https://mauriciobenjamin700.github.io/tempest-rooms/en/) (only `tempest-common`), where the game-room core lives: registry, protocol and TCP server. `tempest_fastapi_sdk.rooms` re-exports the same objects and keeps the WebSocket endpoint.
+
+Also since 1.11.0 comes [`tempest-hostbridge`](https://mauriciobenjamin700.github.io/tempest-hostbridge/en/), the host control (files, commands, PDF, power) without FastAPI. `tempest_fastapi_sdk.hostbridge` re-exports the same objects and keeps the router, the agent and the HTTP exceptions.
+
+It also brings [`tempest-modelops`](https://mauriciobenjamin700.github.io/tempest-modelops/en/) (only `pydantic`, `tempest-agents` and `tempest-common`), where the core of `tempest_fastapi_sdk.modelops` lives: exporting, quantizing, measuring and monitoring models. The SDK re-exports the same objects and keeps the prediction router and `tempest model`. The `[modelops]`, `[modelops-onnx]`, `[modelops-sklearn]` and `[modelops-compose]` extras install its matching extras.
+
+It also brings [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/) (only `pydantic`, `httpx` and `tempest-common`), where the payment, WhatsApp, Places, Apify, LinkedIn, Google Drive and RevenueCat clients live, along with their fakes, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.integrations` and `tempest_fastapi_sdk.testing.fakes` re-export the same objects from their usual paths and keep the webhook dependencies, the routers and the tables.
+
 !!! tip "Use `uv` instead"
     `uv add tempest-fastapi-sdk` is faster and writes to `pyproject.toml` for you.
 
@@ -190,7 +198,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[pdf-read]` | `tempest-common[pdf-read]` (`pypdf`) | **Read** PDFs (extract text/pages); `[pdf]` is for **generating** them |
 | `[pdf-layout]` | `tempest-common[pdf-layout]` (`pdfplumber`) | Read PDFs **with layout and tables** (columns recovered, tables as grids); slower than `[pdf-read]` |
 | `[spreadsheet]` | `tempest-common[spreadsheet]` (`openpyxl`) | `.xlsx` spreadsheets: typed reading, writing and bulk import |
-| `[websocket]` | `websockets` | Protocol driver for `make_websocket_router` — without it the handshake 404s |
+| `[websocket]` | `websockets`, `tempest-integrations[zap-ws]` | Protocol driver for `make_websocket_router` and `ZapStream` — without it the handshake 404s |
 | `[email]` | `aiosmtplib`, `jinja2`, `email-validator` | `EmailUtils` (with `render_template` + Jinja2 templates) |
 | `[faces]` | `onnxruntime`, `pillow`, `numpy` | Face recognition on ONNX Runtime, no opencv and no torch: `FaceRecognizer` (detect/embed/compare), `compare_faces`. 16 MB models fetched by `ensure_models()`. **No system libraries** |
 | `[fastmcp]` | `fastmcp` | MCP in both directions: `mount_mcp` (a `FastMCP` server at `/mcp` behind `current_user`), `add_agent_tools`, `add_fastapi_routes`, `MCPToolset` (another MCP server's tools in an `Agent`, stdio and HTTP). Adds 47 packages to the base install (fastmcp 4.1.8), `httpx2` among them — and therefore **out of `[all]`** |
@@ -208,7 +216,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[genai-quant]` | `bitsandbytes` | 4/8-bit quantization for the local `[genai]` models |
 | `[genai-rag]` | `trafilatura`, `pymupdf`, `pgvector`, `httpx` | RAG ingestion: web scraping, PDF extraction, and pgvector embeddings |
 | `[geo]` | `tempest-geo` (already in the base) | geospatial helpers: `haversine_km`, `estimate_travel`, `NominatimBackend`/`OSRMBackend` (geocoding + routing), `GeoPointMixin` |
-| `[google-drive]` | `httpx`, `pyjwt`, `cryptography` | Google Drive upload backend through a service account: `GoogleDriveUploadStorage` (for `UploadUtils(backend=...)`), `GoogleDriveClient`, `ServiceAccountTokenProvider`, `GoogleDriveSettings` — [recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/google-drive.md) |
+| `[google-drive]` | `tempest-integrations[google-drive]` (`pyjwt`, `cryptography`) | Google Drive upload backend through a service account: `GoogleDriveUploadStorage` (for `UploadUtils(backend=...)`), `GoogleDriveClient`, `ServiceAccountTokenProvider`, `GoogleDriveSettings` — [recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/google-drive.md) |
 | `[http]` | `httpx` (already in the base package) | `HTTPClient` + `RetryPolicy` + circuit-breaker. The extra is optional: `HTTPClient` works on the base install, and declaring the extra only records the intent in the service's `pyproject.toml` |
 | `[image]` | `pillow`, `segno` | `strip_image_metadata`: re-encodes a user's photo in the same format without EXIF (GPS, device), XMP, IPTC, ICC and text chunks, with a pixel ceiling against decompression bombs; `ShareCardRenderer`: the 1200×630 PNG card of a link preview; `render_qr` and `ShareFrameRenderer`: a QR code with a logo and the frame to share (brings `segno`; card and frame need a TrueType font on the machine, `fonts-dejavu-core`) |
 | `[kurrentdb]` | `kurrentdbclient` (+ `grpcio`, `grpcio-tools`, `setuptools`, `protobuf`) | KurrentDB (formerly EventStoreDB) backend of the event store: `KurrentDBEventStore`. The SQL backend (`SqlEventStore`) needs no extra. Included in `[all]`. Weighs 34 MB in a clean venv (`kurrentdbclient` 1.3.6: `grpc` 18 MB, `grpc_tools` 7.9 MB, `setuptools` 3.9 MB), because the client asks for `grpcio[protobuf]`; `pip-audit` found no advisory in the 2026-11-12 resolution. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/event-sourcing.md) |
@@ -218,7 +226,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[modelops]` | `psutil`, `nvidia-ml-py`, `numpy` | benchmark any callable: latency, RAM, GPU and energy (`benchmark`, `NvmlPowerSampler`, `RaplEnergySampler`); drift monitoring (`baseline_from_samples`, `PredictionMonitor`) and reading the compact format (`read_compact`, `predict_compact`) |
 | `[modelops-compose]` | `ort-vision-sdk[compose]` | fuse a detector and a classifier into one `.onnx`: `fuse_detect_classify`. Running the fused graph is `[vision]` (`DetectClassify`), which pulls no `onnx` |
 | `[modelops-onnx]` | `onnx`, `onnxruntime` | static analysis, ONNX benchmarking, `.onnx` → `.ort`, graph optimization and quantization — of raw graphs (`analyze_onnx`, `benchmark_onnx`, `export_onnx_to_ort`, `quantize_onnx_dynamic`) and of transformers exports (`optimize_hf_onnx`, `quantize_hf_onnx`) |
-| `[modelops-sklearn]` | `skl2onnx` | export scikit-learn models to ONNX for the edge: `export_sklearn_to_onnx`, `verify_sklearn_onnx`, `edge_bundle` |
+| `[modelops-sklearn]` | `skl2onnx`, `packaging` | export scikit-learn models to ONNX for the edge: `export_sklearn_to_onnx`, `verify_sklearn_onnx`, `edge_bundle` |
 | `[oidc]` | `PyJWT`, `cryptography` | offline verification of OIDC realm access tokens (Keycloak, Auth0, Okta …): `OIDCTokenVerifier`, and `OIDCProvider(token_verifier=...)` for social login |
 | `[otel]` | `opentelemetry-sdk`, OTLP exporter + FastAPI/SQLAlchemy/httpx instrumentations | OpenTelemetry instrumentation via `setup_tracing` |
 | `[pdf]` | `tempest-common[pdf]` (`weasyprint`, `jinja2`, `segno`) | PDF generation from HTML templates: `PdfRenderer`, five bundled typed documents, `make_pdf_router`, `tempest pdf`. **Needs Pango + fontconfig on the system** — see the recipe |
@@ -5637,9 +5645,9 @@ come back here to plug in each capability as you need it.
 | **[App error reports »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/app-errors.md)** | `make_app_error_model` (nullable user FK, `SET NULL`, indexed `created_at`), `AppErrorService` (truncate-never-refuse), opt-in admin listing, half-open date range |
 | **[Audit trail »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/audit-trail.md)** | `BaseAuditLogModel`, `add_audited` / `update_audited` / `delete_audited`, `snapshot_model` / `diff_snapshots` |
 | **[Auth flow (signup/reset) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow.md)** | `UserAuthService`, `make_auth_router` — signup / activation / login / password reset, token delivery (bearer/cookie/both), `BaseUserModel` |
-| **[Background tasks (no broker) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/background-tasks.md)** | `spawn_background` (holds the task and logs its failure with the label) and `run_periodically` (repeats a job while the lifespan is open, rounds never overlapping) |
+| **[Background tasks (no broker) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/background-tasks.md)** | `spawn_background` (holds the task and logs its failure with the label) and `run_periodically` (repeats a job while the lifespan is open, rounds never overlapping), with the daily purge of a table by `purge_older_than` |
 | **[Backup to Google Drive with Gmail »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/google-drive-gmail-backup.md)** | `OAuthRefreshTokenProvider`, `GoogleDriveAuthRevokedException` (`invalid_grant`), `build_google_drive_authorize_url` / `exchange_google_drive_code` (`drive.file` + PKCE), `make_google_drive_connect_router`, folder operations (`create_folder`, `find_folder`, `ensure_folder_path`, `list_children`) and `upload(..., parent_id=...)` |
-| **[Brazilian helpers »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/br-helpers.md)** | CPF / CNPJ / CEP / phone validation + normalization, including mobile-only (`is_valid_mobile_phone_br`, `MobilePhoneBRField`) and `parse_phone_br` (area code, number, E.164) |
+| **[Brazilian helpers »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/br-helpers.md)** | CPF / CNPJ / CEP / phone validation + normalization, including mobile-only (`is_valid_mobile_phone_br`, `MobilePhoneBRField`) and `parse_phone_br` (area code, number, E.164); reais written and read (`format_currency_br`, `parse_currency_br`) and a division that adds up to the cent (`allocate_cents`) |
 | **[Cache »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/cache.md)** | `AsyncRedisManager` (+ `client_proxy`, for stores built at import time), `@cached` decorator, `CacheInvalidator` (tag/namespace) |
 | **[Chat (conversations + messages) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/chat.md)** | `ChatService`, `make_chat_router`, base tables + real-time fan-out via `SSEBroker` |
 | **[Choosing a model »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/models.md)** | `TextModelEnum` / `EmbeddingModelEnum` / `RerankerModelEnum` / `VisionModelEnum` / `ImageModelEnum` / `SpeechToTextModelEnum` / `TextToSpeechModelEnum` — named Hub ids and the use-case table behind each pick |
@@ -5647,9 +5655,10 @@ come back here to plug in each capability as you need it.
 | **[Comments + ratings »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/reviews.md)** | `ReviewService`, `make_reviews_router`, 0–5 star scores with aggregation, threaded comments |
 | **[Complete service (settings, auth, upload, test) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/full-service.md)** | a minimal runnable project: settings composed from the mixins, `sync_schema_async()` in the lifespan, `UserAuthService` + `make_auth_router` (signup / login / `/auth/me`), an upload guarded by `current_user_dependency()` and an end-to-end test |
 | **[Computer vision (ONNX) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/vision.md)** | `Detector` / `Classifier` / `Segmenter` + prediction schemas |
-| **[Critical-failure alerts »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/alerts.md)** | `AlertNotifier` (one e-mail per defect per window, global ceiling, optional Redis), `make_server_error_alert` in `on_server_error`, `AppErrorService(notifier=)` from `fatal` up, recipients from `.env` or the active admins, redacted body |
+| **[Critical-failure alerts »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/alerts.md)** | `AlertNotifier` (one e-mail per defect per window, global ceiling, optional Redis), `make_server_error_alert` in `on_server_error`, `AppErrorService(notifier=)` from `fatal` up, `make_dependency_alert` for a database or Redis that is down, recipients from `.env` or the active admins, redacted body |
 | **[Data subject export and erasure (LGPD) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/subject-data.md)** | `SubjectGraph` (the tables a subject's `DELETE` reaches by cascade, derived from `MetaData`), `export` without secret columns, `violations` + `assert_subject_graph_valid` as a CI guard, `SubjectObjectStorage` (per-subject prefix, direct upload with `presign_put` + bounded `read`, batch `delete_all`) |
 | **[Database »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database.md)** | `BaseModel`, `AsyncDatabaseManager`, `BaseRepository` (CRUD + filters + bulk), offset/cursor pagination, mixins, `AlembicHelper`, `SlowQueryLogger` |
+| **[Dependency monitor (DependencyMonitor) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/dependency-monitor.md)** | `DependencyMonitor` (runs the `checks` of `make_health_router` on its own; one `CRITICAL` line when a dependency goes down and one `WARNING` when it is back, with no exception message; `on_down`/`on_up` with `DependencyChange`) |
 | **[Discount coupons »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/coupons.md)** | `CouponService` (`evaluate` / `claim` / `release`), total and per-user limits under the row lock, `CouponRule` for the scope, `make_coupons_router` |
 | **[Downloads »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/downloads.md)** | `DownloadUtils` — `file_response`, `stream`, `build_content_disposition`, path-traversal safe |
 | **[Enum columns (safe on both databases) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/enum-columns.md)** | `Mapped[MyEnum]` storing the `value`, native `ENUM` on PostgreSQL and a `CHECK` on SQLite, `enum_column()`, `op.replace_enum` + `sync_enum_types` for the migration autogenerate cannot see |
@@ -5692,7 +5701,7 @@ come back here to plug in each capability as you need it.
 | **[Mercado Pago (test accounts and credentials) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/mercado-pago-sandbox.md)** | step by step to create a test seller and find the right token (Checkout Transparente / Orders API), what the payer needs, test cards, and the table of errors each detour produces |
 | **[Mercado Pago (testing webhooks) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/mercado-pago-webhooks.md)** | the Orders API and the notification simulated by the SDK (`FakeMercadoPagoOrdersAPI`, `tempest mercado-pago fake-api` / `simulate-webhook`, no network), a signed simulation re-reading a real sandbox order, the dashboard's simulation and a real delivery through a tunnel |
 | **[Metric sinks »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metric-sinks.md)** | `timed` as a context manager (`with` / `async with`), `MetricSink`, `PrometheusSink`, `FanOutSink`, `RecordingSink`, `ok`/`error`/`timeout`/`cancelled` outcome, `TaskMetrics(sink=)` and `DependencyMetrics` (latency, status and timeouts per external dependency) |
-| **[Metrics »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metrics.md)** | `MetricsUtils` — CPU / RAM / disk / GPU snapshots |
+| **[Metrics »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metrics.md)** | `PrometheusMiddleware` and `BusinessMetrics`; `MetricsUtils` — CPU / RAM / disk / GPU snapshots; `ProductMetrics` — daily counts, unique visitors and funnels in Redis |
 | **[MFA (TOTP / 2FA) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/mfa.md)** | `MFAMixin`, `TOTPHelper`, enroll/confirm/verify/disable endpoints on `make_auth_router`, recovery codes |
 | **[Migrations »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/migrations.md)** | `AlembicHelper.sync_schema()` / `adopt()` / `base_revision()` / `has_existing_schema()` — how the schema comes into being, adopting a pre-Alembic database, and why `create_tables()` + `stamp("head")` breaks silently |
 | **[Model weights (Hub lifecycle) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/model-weights.md)** | `ModelRef` (`revision` / `local_files_only` / `trust_remote_code`), `resolve_revision`, `download_model` with a disk preflight, `list_cached_models` / `remove_cached_model`, `tempest model pull` / `cache-list` / `cache-rm` |
@@ -5741,6 +5750,7 @@ come back here to plug in each capability as you need it.
 | **[Storage (S3) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md)** | `AsyncS3Client`, `S3UploadStorage`, `presigned_get_url` / `presigned_put_url`, `list_objects` |
 | **[Storage on local disk »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md)** | `LocalObjectStorageClient` (objects in a server directory, atomic writes, the same calls as `AsyncS3Client`), links signed to the app's own routes and served by `make_local_storage_router` (`GET` with `Range`, capped `PUT`), `STORAGE_BACKEND=local` + `build_storage_client()` |
 | **[Stored file (service mixin) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/stored-files.md)** | `StoredFileServiceMixin` — `set_file` / `replace` / `clear_file` over `UploadUtils` |
+| **[Streaks (days in a row) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/streak.md)** | `StreakState`, `advance_streak` (a repeated or late day changes nothing), forgiveness with a monthly limit, `effective_streak` for the screen, `replay_streak` to rebuild the history |
 | **[Stripe (cards + subscriptions) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/stripe.md)** | `StripeClient`, `stripe_http_client`, `to_minor_units` / `from_minor_units`, `make_stripe_webhook_dependency`, `StripeEvent` — form-encoded writes, idempotency by default, zero-decimal currencies |
 | **[System checks (check-config) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/system-checks.md)** | `run_system_checks`, `@check`, `CheckMessage`, `tempest check-config` — validate settings before serving |
 | **[tempestweb frontend + SDK »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/tempestweb-frontend.md)** | tempestweb frontend calling the SDK backend: `tempestweb.native.http`, `Idempotency-Key` + `IdempotencyMiddleware`, retry, same origin vs CORS |
@@ -5755,8 +5765,8 @@ come back here to plug in each capability as you need it.
 | **[Typing (static + runtime) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/typing.md)** | `strict_types` / `typed` / `require_annotations`, `[tool.tempest] typing_strictness` knob, ruff `ANN` |
 | **[UI layer (pages and components) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/ui.md)** | the `src/ui/` layer (pages, layout, components, styles), `Page` + inherited `shell()`, `Card` / `Alert` / `DataTable` (with `TableColumn` for a link/form in a cell) / `Pagination` / `EmptyState` / `NavBar`, `Shell` (including `width="full"`) / `Grid`, scaffolding with `tempest new --extras "ssr"` |
 | **[Uploads (backends) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md)** | `UploadUtils`, extension/MIME validation (`sniff_mime`), local / S3 backends |
-| **[Utilities »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/utilities.md)** | `utcnow`/`to_utc`, `modify_dict`, `get_client_ip`, opaque tokens, `generate_password`, signed URLs (`sign_path`), `form_encode`, `is_light` |
-| **[Validated fields (ready-made types) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/fields.md)** | Annotated Pydantic types — `PositiveIntField` / `CentsField` / `PriceField` / `SlugField` / `HexColorField` / `CPFField` / `UFField` |
+| **[Utilities »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/utilities.md)** | `utcnow`/`to_utc`, local date and time (`local_date`, `format_local_datetime`, `timezone_for_uf`), `modify_dict`, `get_client_ip`, `hash_client_ip` (unique visitors without storing the IP), display masks (`mask_email`, `mask_person_name`, `mask_cpf_cnpj`, `mask_ip`), opaque tokens, `generate_password`, signed URLs (`sign_path`), `form_encode`, `is_light` |
+| **[Validated fields (ready-made types) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/fields.md)** | Annotated Pydantic types — `PositiveIntField` / `CentsField` / `PriceField` / `SlugField` / `HexColorField` / `OptionalTextField` / `CollapsedStrField` / `CPFField` / `UFField` |
 | **[Versioned artifacts (models) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/artifact-registry.md)** | `ArtifactRegistry`, `ArtifactVersionMixin`, `build_manifest_entries`, `file_digest` — swap the active version without a redeploy |
 | **[Wallet and Pix payouts »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/wallet.md)** | `WalletLedger` (credit, debit and reversal in a single `UPDATE`, hold inside the debit, in the caller's transaction), `WalletService` (Pix withdrawal), `WalletBalanceMixin`, `BaseWalletEntryModel`, `claim_once`, `split_net` / `openpix_fee_cents` in basis points, `OpenPixPayoutProvider`, `make_wallet_router` |
 | **[Web Push »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/webpush.md)** | `WebPushDispatcher`, VAPID schemas, broadcast with pruning |
@@ -6726,7 +6736,9 @@ itself — no JavaScript, no chart library, in the theme colours
 - **`points`** are `(label, value)` pairs in display order. A `date` label
   is formatted for the site `locale` (`Nov 07` on the axis and
   `2026-11-07` in the table in `en`; `07/11` and `07/11/2026` in
-  `pt-BR`); a string is shown as given.
+  `pt-BR`); a string is shown as given. No data to show yet? `ProductMetrics`
+  counts per day in Redis and returns the pairs ready:
+  [Product metrics](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metrics.md#in-the-admin-panel).
 - **`kind`** is `"line"` (default) or `"bar"`. The line marks each point
   with a dot up to 31 points; above that only the line is drawn.
 - **`show_total` / `show_average`** head the card with the sum and the
@@ -15898,6 +15910,11 @@ The SDK ships the generic async `ApifyClient`, the `ApifySettings` mixin, the
 typed `ApifyRequestException`, the `InstagramApifyScraper` adapter with pure
 username/URL helpers, and `FakeApifyClient` for offline tests.
 
+!!! info "The client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.scraping.apify`.
+
 !!! info "Installation"
     No extra required. The client builds on the SDK's `HTTPClient` over
     `httpx`, which is included in the base package.
@@ -16983,6 +17000,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [Re-send activation and recover a password](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/recovery.md) | Use when the activation email never arrived, when the user forgot the password or wants to change it while logged in. |
 | [Change and recover an email](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/email-change.md) | Use to change the email while logged in, re-verify the current one, recover the account when the inbox is lost and renew the session with the refresh token. |
 | [Settings: environment variables](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/settings.md) | Look up the flow's environment variables in typed groups: JWT, password policy, email, TTL, URLs, pages, language, token delivery and more. |
+| [Signing key in the database: `JWT_SECRET_SOURCE`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/signing-key.md) | Use to ship without `JWT_SECRET` in the environment: the key is created on the first boot and kept in the database. Shows how to rotate it. |
 | [Your product's error codes](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/errors.md) | Use to replace the flow's error codes with your product's own via `AuthExceptions`. |
 | [Emails: anatomy, brand and templates](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/emails.md) | Use to understand how link, template and URL fit together, put your brand on the emails and override the Jinja2 templates. |
 | [Language of emails, pages and `/docs`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/i18n.md) | Use to choose the default language, store the user's preference, translate it yourself and set the language of the route docs. |
@@ -20262,6 +20280,7 @@ Controls the signing and lifetime of the tokens login returns. **It's the same `
 | `JWT_ACCESS_TTL_SECONDS` | `int` (≥1) | `3600` | **Access token** lifetime (1 h). Short by design — renew via refresh. |
 | `JWT_REFRESH_TTL_SECONDS` | `int` (≥1) | `604800` | **Refresh token** lifetime (7 days). |
 | `JWT_ISSUER` | ``str | None`` | `None` | `iss` claim. `None` omits the claim. |
+| `JWT_SECRET_SOURCE` | `env` or `database` | `env` | Where the key comes from. `database` generates it on the first boot and stores it in plain text in the database: [Signing key in the database](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/signing-key.md). |
 
 !!! danger "The default `JWT_SECRET` leaks tokens"
     The default `change-me-change-me-change-me-32` exists only to boot locally. In production, **anyone** with the default can forge a valid JWT. Generate a strong secret (`openssl rand -base64 48`) and inject it via a secret manager — never commit it.
@@ -20475,6 +20494,223 @@ which negotiates pt-BR here; without a catalog, `detail` is `account is not acti
 
 !!! note "MFA / TOTP has its own vars"
     When `AUTH_MFA_ENABLED=true`, `AuthSettings` also exposes `AUTH_MFA_ISSUER`, `AUTH_MFA_RECOVERY_CODES_COUNT`, `AUTH_MFA_TOKEN_TTL_SECONDS`, `AUTH_MFA_VERIFY_WINDOW` and `AUTH_MFA_ENROLL_REQUIRES_PASSWORD`. They're out of scope for this recipe (signup/activate/login/reset) — covered in the MFA recipe.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/signing-key.md
+
+# Signing key in the database: `JWT_SECRET_SOURCE`
+
+Use to ship the service without `JWT_SECRET` in the environment: it generates the key on the first boot, stores it in the database and uses the same one in every replica.
+
+Part of the recipe [Bundled auth flow (signup / activate / login / reset)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow.md).
+
+## Before you choose it
+
+!!! warning "The key is plain text in the database"
+    Whoever reads the `service_secrets` table can sign a token for any user. So
+    can whoever reads a **backup** or a dump of the database. Encrypting the
+    column would take another key, which would need a place of its own.
+
+    Do you have a secret manager, or a `.env` only the server reads? Keep
+    `JWT_SECRET` in the environment, which is the default.
+
+| `JWT_SECRET_SOURCE` | Where the key comes from |
+| --- | --- |
+| `env` (default) | `JWT_SECRET`. In production the placeholder is refused. |
+| `database` | `JWT_SECRET`, if you set a real one. Otherwise the `jwt` row of the table, generated on the first boot. |
+
+## The complete example
+
+```python
+# app.py
+from fastapi import Depends, FastAPI
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import AsyncDatabaseManager, register_exception_handlers
+from tempest_fastapi_sdk.auth import (
+    UserAuthService,
+    bind_jwt_secret,
+    make_auth_router,
+)
+from tempest_fastapi_sdk.db import (
+    BaseServiceSecretModel,
+    BaseUserModel,
+    make_user_token_model,
+)
+from tempest_fastapi_sdk.settings import (
+    AuthSettings,
+    BaseAppSettings,
+    DatabaseSettings,
+    JWTSettings,
+)
+from tempest_fastapi_sdk.utils import DeferredJWTUtils
+
+
+class Settings(DatabaseSettings, JWTSettings, AuthSettings, BaseAppSettings):
+    pass
+
+
+class UserModel(BaseUserModel):
+    __tablename__ = "users"
+
+    name: Mapped[str | None] = mapped_column(default=None)
+
+
+class ServiceSecretModel(BaseServiceSecretModel):
+    __tablename__ = "service_secrets"
+
+
+UserTokenModel = make_user_token_model(user_table="users")
+
+settings: Settings = Settings(JWT_SECRET_SOURCE="database", AUTH_AUTO_ACTIVATE=True)
+db: AsyncDatabaseManager = AsyncDatabaseManager(settings.DATABASE_URL)
+tokens: DeferredJWTUtils = DeferredJWTUtils(**settings.deferred_jwt_kwargs())
+
+auth_service: UserAuthService = UserAuthService(
+    db=db,
+    user_model=UserModel,
+    token_model=UserTokenModel,
+    auth_settings=settings,
+    jwt_settings=settings,
+    jwt=tokens,
+)
+
+
+async def load_signing_key() -> None:
+    """Create the tables and hand over the key before the first request."""
+    await db.create_tables()
+    await bind_jwt_secret(tokens, db, ServiceSecretModel, settings=settings)
+
+
+app: FastAPI = FastAPI(
+    dependencies=[
+        db.lifespan_dependency,
+        Depends(load_signing_key, scope="lifespan"),
+    ],
+)
+register_exception_handlers(app)
+app.include_router(
+    make_auth_router(auth_service, session_factory=db.session_dependency)
+)
+```
+
+```bash
+uv add "tempest-fastapi-sdk[auth]"
+uv run fastapi dev app.py
+```
+
+What changes from the [minimum setup](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/setup.md):
+
+- `tokens` is a `DeferredJWTUtils`: a `JWTUtils` with no key yet. The router
+  already captures it while the application is assembled.
+- `bind_jwt_secret` runs at startup, with the database open, and hands over the
+  key.
+- Without a key the application **does not start**. Before `bind`, no token is
+  issued or accepted.
+
+!!! tip "In your project, the table comes from a migration"
+    `db.create_tables()` is there so the example runs on its own. In a project,
+    declare `ServiceSecretModel` in `src/db/models/service_secret.py`, import it in
+    `src/db/models/__init__.py` and generate the migration:
+
+    ```bash
+    uv run tempest db revision -m "service_secrets"
+    uv run tempest db upgrade
+    ```
+
+    The dependency that calls `bind_jwt_secret` comes **after** the one that
+    migrates and after `db.lifespan_dependency` in the `dependencies` list.
+
+## Several replicas on the first boot
+
+Start as many as you like at the same time. The secret's name is unique in the
+table, so only one of them can insert. The others read its row, and all of them
+end up with the same key.
+
+## Rotate the key
+
+Rotate it when the key or a backup leaks.
+
+1. Stop **every** replica.
+2. Delete the row:
+
+    ```sql
+    DELETE FROM service_secrets WHERE name = 'jwt';
+    ```
+
+3. Start the service again. The first boot generates another key.
+
+Every token issued before stops being valid (`401`), and each user logs in again.
+
+!!! warning "A replica that did not restart keeps the old key"
+    The key is read only at startup. A replica left running accepts the old
+    tokens, forged ones included, and refuses the new ones.
+
+!!! info "A refresh token stored in the database survives"
+    With `refresh_token_model`, the refresh token is not a JWT: it stays valid
+    after the change. If the key leaked, revoke the sessions too.
+
+## What it refuses
+
+Startup stops, and the message gives the reason without the value, when:
+
+- the row holds a placeholder or fewer than 32 characters;
+- the row has `is_active = false`;
+- the row could not be written;
+- `JWT_ALGORITHM` is not `HS256`, `HS384` or `HS512`: `RS256` needs a key pair,
+  which you set in `JWT_SECRET`.
+
+`JWT_SECRET` stops holding the placeholder: with `database` and no real key,
+`settings.JWT_SECRET` is empty and `settings.jwt_kwargs()` raises `ValueError`.
+No other part of the code signs with a public value.
+
+!!! note "The admin panel needs its own key"
+    `make_admin_router(secret_key=...)` takes the key while the application is
+    assembled, before the database. Give it a variable of its own, with 32
+    characters or more. An empty `settings.JWT_SECRET` is refused with a
+    `ValueError`.
+
+## Where the key does not show
+
+The row's `repr`, `to_dict()`, the admin panel, the audit trail and the SQL
+printed by `DATABASE_ECHO=true` show `**********`.
+
+!!! warning "`DEBUG` on the SQLAlchemy logger shows the row it read"
+    `logging.getLogger("sqlalchemy.engine")` at `DEBUG` prints every row a query
+    returns, key included. Do not use that level in production.
+
+## Another secret generated on the first boot
+
+`resolve_service_secret` is the piece underneath, for a secret that is not the
+JWT's:
+
+```python
+from pydantic import SecretStr
+
+from tempest_fastapi_sdk.db import resolve_service_secret
+
+from app import ServiceSecretModel, db
+
+
+async def load_link_key() -> SecretStr:
+    """Return the key that signs the download links."""
+    return await resolve_service_secret(db, ServiceSecretModel, name="links")
+```
+
+Pass the value from the environment in `configured=`: it wins, unless it is a
+placeholder.
+
+## Recap
+
+- `JWT_SECRET_SOURCE=database` makes `JWT_SECRET` optional in production.
+- `DeferredJWTUtils` while assembling, `bind_jwt_secret` at startup.
+- A real `JWT_SECRET` in the environment always beats the row.
+- The key is plain text in the database and in its backups.
+- To rotate: stop everything, delete the row, start again.
+
+Reference: [`bind_jwt_secret`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/auth/#tempest_fastapi_sdk.auth.signing_key.bind_jwt_secret) and [`resolve_service_secret`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/db/#tempest_fastapi_sdk.db.service_secret.resolve_service_secret).
 
 
 ---
@@ -20910,6 +21146,82 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
+### Delete old rows every day
+
+A table that only grows (access, audit, read notifications) needs a deadline.
+[`purge_older_than`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-rollup.md#retention-for-any-table) deletes the
+expired rows, and `run_periodically` calls it once a day:
+
+```python
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import timedelta
+
+from fastapi import FastAPI
+from sqlalchemy import select
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk.core import run_periodically
+from tempest_fastapi_sdk.db import purge_older_than
+from tempest_fastapi_sdk.utils import utcnow
+
+
+class AccessLogModel(BaseModel):
+    """One access per row."""
+
+    __tablename__ = "access_log"
+
+    path: Mapped[str] = mapped_column()
+
+
+db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+
+
+async def purge_access_log() -> int:
+    """Delete the accesses older than 30 days."""
+    return await purge_older_than(db, AccessLogModel, "created_at", days=30)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Open the database and, while it is open, the daily purge."""
+    async with (
+        db.lifespan(),
+        run_periodically(purge_access_log, every=timedelta(days=1), label="retention"),
+    ):
+        yield
+
+
+app: FastAPI = FastAPI(lifespan=lifespan)
+
+
+async def main() -> None:
+    """Store an old access and one from today, and start the service."""
+    old: AccessLogModel = AccessLogModel(
+        path="/old", created_at=utcnow() - timedelta(days=40)
+    )
+    await db.create_tables()
+    async with db.transaction() as session:
+        session.add_all([old, AccessLogModel(path="/today")])
+
+    async with lifespan(app):
+        await asyncio.sleep(0.2)
+        async with db.transaction() as session:
+            print((await session.scalars(select(AccessLogModel.path))).all())  # ['/today']
+
+
+asyncio.run(main())
+```
+
+Your service keeps `purge_access_log`, `lifespan` and `app`. `main` is here only
+so you can watch the old row disappear in the first round.
+
+- The purge deletes in batches of 1000 rows, each batch in its own transaction.
+- Shutting the service down in the middle of a purge loses nothing: the batches
+  already committed stay deleted, and the next round deletes the rest.
+
 !!! warning "Each process runs its own"
     With four workers there are four purges. If that matters, guard the job
     with a lock or schedule it in a [task queue](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/queue-tasks.md). And nothing
@@ -20920,7 +21232,8 @@ asyncio.run(main())
 - `spawn_background(coro, label=...)`: starts it, holds the reference and logs
   the failure.
 - `run_periodically(job, every=..., label=...)`: repeats while the context is
-  open, never overlapping, and stops cleanly.
+  open, never overlapping, and stops cleanly. With `purge_older_than`, it is the
+  daily retention of a table.
 - Both apply to **this** process.
 
 See also: [Queue and tasks](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/queue-tasks.md) and
@@ -21283,7 +21596,7 @@ Document validators (CPF, CNPJ, CEP) and phone number normalizer/validator for B
 | `normalize_cpf`, `normalize_cnpj`, `normalize_cpf_cnpj`, `normalize_phone_br` | `(str) -> str` | Strip the mask; raise `ValueError` if invalid. Only digits are left, except in the alphanumeric CNPJ: `12.abc.345/01de-35` becomes `12ABC34501DE35`. |
 | `normalize_mobile_phone_br` | `(str) -> str` | Always the 11 digits of the national form; raises `ValueError` on a landline. |
 | `cnpj_check_digits`, `generate_cnpj` | `(str) -> str`, `(*, alphanumeric=False, rng=None) -> str` | The two check digits of a 12-character base; a valid CNPJ for tests, numeric or alphanumeric. |
-| `format_cpf_cnpj`, `mask_cpf_cnpj` | `(str) -> str` | `12ABC34501DE35` becomes `12.ABC.345/01DE-35`; the mask shows only the end, `**.***.***/01DE-35` or `***.***.247-25`. |
+| `format_cpf_cnpj`, `mask_cpf_cnpj` | `(str) -> str` | `12ABC34501DE35` becomes `12.ABC.345/01DE-35`; the mask shows only the end, `**.***.***/01DE-35` or `***.***.247-25`. E-mail, name and IP have theirs: [Display mask](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/utilities.md#display-mask). |
 | `is_valid_car_plate`, `normalize_car_plate`, `CarPlateField`, `CAR_PLATE_PATTERN` | validator, normalizer, type and regex | Mercosul and older plates: `abc-1d23` becomes `ABC1D23`. |
 | `validate_pix_key` | `(str, PixKeyType \| None) -> str` | Normalizes the Pix key and checks the declared type; a key of another type raises `ValueError`. |
 | `only_digits` | `(str) -> str` | Strip every non-digit character. |
@@ -21735,6 +22048,34 @@ print((ratio * HUNDRED).quantize(CENT))
 
 For amounts already stored as integer cents (the `CentsField` convention),
 `tempest_fastapi_sdk.pdf.format_cents` does the same and delegates here.
+
+### Divide an amount without losing a cent
+
+A single payment covers three tickets, and R$ 1.00 divided by three does not add
+up. `allocate_cents` divides a total **in cents** by the weights, with no cent
+missing or left over:
+
+```python
+from tempest_fastapi_sdk.utils import allocate_cents
+
+print(allocate_cents(100, [1, 1, 1]))  # [34, 33, 33]
+
+prices: list[int] = [5_000, 2_500, 0]
+fees: list[int] = allocate_cents(180, prices)
+print(fees)  # [120, 60, 0]
+print(sum(fees))  # 180
+```
+
+- The weight is what you have at hand, such as the price of each item. Only the
+  proportion matters.
+- The cent left over goes to the item with the largest remainder; on a tie, to
+  the item that comes first. The same division, redone tomorrow, gives the same
+  result.
+- A weight of zero gets zero. A negative total, a negative weight or no positive
+  weight raises `ValueError`.
+
+To take the platform's cut and the gateway fee by **percentage**, use the wallet's
+[`split_net`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/wallet.md#fees-and-splits).
 
 
 ## Utility helpers (utcnow, to_utc, modify_dict)
@@ -30568,6 +30909,80 @@ written and nothing is re-raised. Without `inner=`, the sink only alerts.
     — the path for a service under data-protection law is in
     [Task reliability](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/queue-tasks/tasks-reliability.md#dead-letter-panel-in-the-admin).
 
+## Dependency down: alert when it goes down and when it is back
+
+[`DependencyMonitor`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/dependency-monitor.md)
+notices that the database or Redis is down without anybody calling the service.
+`make_dependency_alert` is the callback that turns the outage, and its end, into
+an e-mail:
+
+```python
+from tempest_fastapi_sdk.alerts import (
+    AlertNotifier,
+    EmailAlertChannel,
+    make_dependency_alert,
+    static_recipients,
+)
+from tempest_fastapi_sdk.core import DependencyCheck, DependencyMonitor
+from tempest_fastapi_sdk.settings import AlertSettings, BaseAppSettings, EmailSettings
+from tempest_fastapi_sdk.utils import EmailUtils
+
+
+class Settings(AlertSettings, EmailSettings, BaseAppSettings):
+    pass
+
+
+def build_monitor(
+    checks: dict[str, DependencyCheck],
+    settings: Settings,
+) -> DependencyMonitor:
+    """Build the monitor that e-mails."""
+    notifier = AlertNotifier(
+        EmailAlertChannel(
+            EmailUtils(**settings.email_kwargs()),
+            **settings.email_alert_kwargs(),
+        ),
+        static_recipients(settings.ALERT_EMAILS),
+        **settings.alert_kwargs(),
+        environment="production",
+    )
+    alert = make_dependency_alert(notifier)
+    return DependencyMonitor(checks, on_down=alert, on_up=alert)
+```
+
+The e-mail of the outage, captured with `FakeEmailUtils`:
+
+```text
+Subject: [ALERT] [production] Dependency database is down
+
+Dependency database is down
+
+the check did not finish within 3s
+
+source: api_server_error
+environment: production
+occurred_at: 2026-12-25T01:30:13.290614+00:00
+dependency: database
+state: down
+fingerprint: 6d0e37cbd8e63509
+```
+
+Three things to mind:
+
+- **An `AlertNotifier` just for the monitor.** A database that is down fails many
+  routes at once, and their `500` alerts would spend the window's ceiling before
+  this one. With `backend=` on Redis, give it its own `namespace=` too.
+- **`static_recipients`, not `admin_recipients`.** The list of admins lives in the
+  database that is down.
+- **Every change goes out, also inside the window.** If the database goes down,
+  comes back and goes down again, that is three e-mails: deduplicated, the last one
+  would say it is back. The per-source ceiling still applies, and each process
+  sends its own.
+
+The `source` field is the one of the process the monitor runs in, because the list
+of sources has none for a dependency. In a worker, pass
+`make_dependency_alert(notifier, source=AlertSourceEnum.TASK_FAILURE)`.
+
 ## Who receives the e-mail
 
 `static_recipients(settings.ALERT_EMAILS)` is the fixed list: blank entries
@@ -30758,6 +31173,9 @@ send.
   on `TaskQueue.dead_letter` and `MessageBroker.dead_letter` alerts on the
   task and the consumer that failed for good, with no argument nor body in
   the e-mail.
+- `make_dependency_alert(notifier)` as `on_down=` and `on_up=` of
+  `DependencyMonitor` tells that the database or Redis is down, and that it is
+  back.
 - One e-mail per defect per window, a per-source ceiling, Redis for several
   workers.
 - Recipients from `.env` or from the database's active admins.
@@ -36125,6 +36543,216 @@ same sink as the other metrics; `track_pool_wait()` +
 
 ---
 
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/dependency-monitor.md
+
+# Dependency monitor (`DependencyMonitor`)
+
+[Readiness](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/http/bootstrap.md#liveness-and-readiness) runs its checks only when
+somebody calls the route. In a service with no orchestrator nobody does, and it is
+a user who tells you Redis is down.
+
+`DependencyMonitor` runs the same checks on its own, inside the process, and logs
+the **change** only: one line when the dependency goes down, another when it is
+back.
+
+!!! info "Installation"
+    It is part of the base package, with no optional extra.
+
+## The first monitor
+
+Name each check and open the monitor with `async with`:
+
+```python
+import asyncio
+import logging
+
+from tempest_fastapi_sdk.core import DependencyMonitor
+
+logging.basicConfig(format="%(levelname)s %(message)s")
+
+redis_is_up: bool = True
+
+
+async def redis_check() -> bool:
+    """Your `redis.health_check`, with the outage simulated."""
+    return redis_is_up
+
+
+async def main() -> None:
+    global redis_is_up
+    async with DependencyMonitor({"redis": redis_check}, interval_s=0.1):
+        await asyncio.sleep(0.25)
+        redis_is_up = False
+        await asyncio.sleep(0.55)
+        redis_is_up = True
+        await asyncio.sleep(0.25)
+
+
+asyncio.run(main())
+```
+
+The output:
+
+```text
+CRITICAL dependency 'redis' is down: the check reported it unhealthy
+WARNING dependency 'redis' is back after 0.5s
+```
+
+Redis was down for five checks, and there are two lines.
+
+## In the service lifespan
+
+Give the monitor the same `checks` dict as readiness, and start it **after** the
+connections are open:
+
+```python title="src/api/app.py"
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk.api import make_health_router
+from tempest_fastapi_sdk.cache import AsyncRedisManager
+from tempest_fastapi_sdk.core import DependencyCheck, DependencyMonitor
+from tempest_fastapi_sdk.db import AsyncDatabaseManager
+
+db = AsyncDatabaseManager("sqlite+aiosqlite:///./app.db")
+redis = AsyncRedisManager("redis://localhost:6379/0")
+checks: dict[str, DependencyCheck] = {
+    "database": db.health_check,
+    "redis": redis.health_check,
+}
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Open the connections, and only then start the monitor."""
+    async with db.lifespan(), redis.lifespan(), DependencyMonitor(checks):
+        yield
+
+
+app = FastAPI(lifespan=lifespan)
+app.include_router(make_health_router(checks=checks))
+```
+
+On shutdown the order is reversed: the monitor stops first, so the end of the
+service is not logged as an outage.
+
+In a worker, with no lifespan, use `monitor.start()` and `await monitor.stop()`.
+Both can be called more than once.
+
+!!! tip "Why not a scheduled task"
+    A monitor that depends on the queue cannot tell that the queue is down. That is
+    why it is a task of the process itself, and each process has its own: with four
+    workers, one outage is four lines.
+
+## What it withstands
+
+A dependency in trouble rarely answers "no": it takes too long, or raises.
+
+- **A slow check only holds itself.** Checks run at the same time. One that does
+  not answer within `timeout_s` is cancelled and counts as down, alone.
+- **A dependency that is down at boot shows up.** The first check is immediate.
+- **A failure does not end the monitor.** A check, a callback or a logger that
+  raises does not stop the next check.
+- **The line does not carry the exception message**, which may hold the DSN with
+  its password. It names the type: `the check raised ConnectionRefusedError`.
+
+!!! warning "A check that blocks the event loop is not cut"
+    Cancellation only acts at an `await`. A synchronous driver or a `time.sleep`
+    stalls the whole process, monitor included. Run that kind of call with
+    `asyncio.to_thread`.
+
+!!! note "Redis also writes a line of its own"
+    `AsyncRedisManager.health_check` logs `Redis health check failed` as
+    `WARNING` every time the `PING` fails, in readiness and here. To keep only the
+    change, raise the level of that logger:
+    `logging.getLogger("tempest_common.cache.redis_manager").setLevel(logging.ERROR)`.
+
+## Acting when the dependency goes down
+
+Use `on_down` and `on_up` to do something besides the log. Each receives a
+`DependencyChange` and can be sync or async:
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.core import DependencyChange, DependencyMonitor
+
+database_is_up: bool = False
+
+
+async def database_check() -> bool:
+    """Your `db.health_check`: here, the database refuses the connection."""
+    if not database_is_up:
+        raise ConnectionRefusedError("postgresql://app:password@db/app")
+    return True
+
+
+async def tell_the_team(change: DependencyChange) -> None:
+    """Send it to the team chat instead of `print`."""
+    if change.is_up:
+        print(f"{change.name} is back after {change.down_for_s:.1f}s")
+    else:
+        print(f"{change.name} is down: {change.reason}")
+
+
+async def main() -> None:
+    global database_is_up
+    monitor = DependencyMonitor(
+        {"database": database_check},
+        interval_s=0.1,
+        on_down=tell_the_team,
+        on_up=tell_the_team,
+    )
+    async with monitor:
+        await asyncio.sleep(0.25)
+        database_is_up = True
+        await asyncio.sleep(0.25)
+
+
+asyncio.run(main())
+```
+
+What `print` writes:
+
+```text
+database is down: the check raised ConnectionRefusedError
+database is back after 0.3s
+```
+
+`DependencyChange` carries neither the exception nor its message, so it can go to a
+chat or an e-mail as it arrives.
+
+To e-mail the admins the callback is ready-made: see
+[Critical-failure alerts](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/alerts.md#dependency-down-alert-when-it-goes-down-and-when-it-is-back).
+
+## Parameters
+
+| Parameter | Default | What it does |
+| --- | --- | --- |
+| `checks` | — | The checks, by name. The same ones as `make_health_router`. |
+| `interval_s` | `60.0` | Seconds between the end of a check and the next. |
+| `timeout_s` | `3.0` | Seconds each check has to answer. |
+| `on_down` | `None` | Called when a dependency goes down. |
+| `on_up` | `None` | Called when it is back. |
+| `callback_timeout_s` | `30.0` | Seconds each callback has to finish. The next check waits for it. |
+| `logger` | `tempest.dependency_monitor` | Logger that receives the lines. |
+
+## Recap
+
+- `DependencyMonitor(checks)` reports an outage and its end, once each, without
+  anybody calling the health route.
+- In the lifespan, it opens after the connections and closes before them.
+- `on_down` and `on_up` receive a `DependencyChange`, with no exception message.
+
+See also: [Liveness and readiness](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/http/bootstrap.md#liveness-and-readiness),
+[Critical-failure alerts](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/alerts.md) and
+[Event loop lag](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/loop-lag.md).
+
+
+---
+
 Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/coupons.md
 
 # Discount coupons
@@ -38665,8 +39293,9 @@ asyncio.run(main())
 * `start()` and `await stop()` are idempotent, and `async with` fits both
   FastAPI `lifespan` functions and worker loops.
 
-See also: [Metric sinks](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metric-sinks.md) and
-[Layer observability](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/layer-observability.md).
+See also: [Metric sinks](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metric-sinks.md),
+[Layer observability](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/layer-observability.md) and
+[Dependency monitor](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/dependency-monitor.md).
 
 
 ---
@@ -44129,6 +44758,11 @@ The backend is `GoogleDriveUploadStorage`. It implements the same
 `UploadStorage` protocol as the local disk and S3, so your upload route
 does not change at all: only the object passed as `backend=`.
 
+!!! info "The client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.storage.google_drive`.
+
 !!! tip "Using a personal Gmail account?"
     To store backups in My Drive of a **personal Gmail** account (no Shared
     Drive), follow the
@@ -44788,6 +45422,11 @@ What comes out of the box:
 No extra dependency is required: `httpx` and `csv` are already available in the
 base SDK installation.
 
+!!! info "The client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.places.gmaps_scraper`.
+
 ## When to use it (and when not to)
 
 Use this integration when you need an optional sidecar for local catalog
@@ -45113,6 +45752,13 @@ them **with layout and tables** needs `[pdf-layout]`.
     dependencies, refusing an empty list. The write side (commands, writes,
     deletes, power) is behind `destructive=True` and off by default.
 
+!!! info "The core comes from `tempest-hostbridge`"
+    Since 1.11.0 `HostBridge`, `RemoteHostBridge`, the schemas and the config
+    live in [`tempest-hostbridge`](https://mauriciobenjamin700.github.io/tempest-hostbridge/en/),
+    which the SDK installs and re-exports: these imports serve the same
+    objects. A Django project, a worker or a script uses the package directly.
+    The router, the agent and the `tempest hostbridge` command stay here.
+
 ## The first read
 
 `HostBridge` takes a `HostBridgeConfig` and nothing else. Everything is
@@ -45269,7 +45915,7 @@ with no extra wiring — in PT-BR or en-US, per `Accept-Language`:
 | `HOST_FILE_TOO_LARGE` | 413 | Over `max_file_read_bytes` |
 | `HOST_FILE_DECODE_FAILED` | 400 | Bytes do not decode — a PDF or an image |
 | `HOST_COMMAND_FAILED` | 500 | The command exited non-zero |
-| `HOST_COMMAND_TIMEOUT` | 504 | The command ran past its timeout and was killed |
+| `HOST_COMMAND_TIMEOUT` | 504 | The command ran past its timeout and was killed; a process it left in the background stays alive |
 | `HOST_UNAVAILABLE` | 503 | The executable the action calls (PowerShell, `wslpath`, `shutdown.exe`) does not exist here — one missing is enough |
 
 `HOST_UNAVAILABLE` is what tells "this machine has no Windows host" apart
@@ -45512,7 +46158,7 @@ the host:
 | --- | --- | --- | --- |
 | Agent down, port closed, connection dropped | `HostUnavailableError` | `HOST_UNAVAILABLE` | 503 |
 | Agent refused the token (`401`/`403`) | `HostBridgeUnauthorizedError` | `HOST_BRIDGE_UNAUTHORIZED` | 503 |
-| Unknown code — an unhandled error on the host, a write route on a `--read-only` agent (`404`), a proxy in between | `HostBridgeRemoteError` | `HOST_BRIDGE_REMOTE_ERROR` | 502 |
+| Unknown code — an unhandled error on the host, a write route on a `--read-only` agent (`404`, or `405` on `/files`, which exists for reading), a proxy in between | `HostBridgeRemoteError` | `HOST_BRIDGE_REMOTE_ERROR` | 502 |
 
 A refused token becomes `503`, not `401`, on purpose: whoever receives the
 response is the service's end user, and a `401` would tell them **their**
@@ -47194,6 +47840,11 @@ What happens in the readiness probe:
     `timeout=2.0` by default — below the router's 3 s. With RabbitMQ stopped
     after boot it returns `False`:
     `make_health_router(checks={"queue": mq.health_check})`.
+
+!!! tip "With nobody calling the route"
+    Readiness finds out about an outage only when somebody calls it. For the
+    service to notice by itself, with the same `checks`, use
+    [`DependencyMonitor`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/dependency-monitor.md).
 
 
 ## Every 4xx inside the envelope
@@ -48891,7 +49542,7 @@ Each mixin owns its own env-var prefix — pick only the ones the service needs:
 | `RabbitMQSettings` | `RABBITMQ_URL`, `RABBITMQ_PREFETCH_COUNT` |
 | `KafkaSettings` | `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_CLIENT_ID`, `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`, `KAFKA_SASL_USERNAME`, `KAFKA_SASL_PASSWORD`, `KAFKA_SSL_CAFILE`, `KAFKA_SSL_CERTFILE`, `KAFKA_SSL_KEYFILE`, `KAFKA_SSL_KEY_PASSWORD` |
 | `TaskIQSettings` | `TASKIQ_BROKER_URL`, `TASKIQ_RESULT_BACKEND_URL`, `TASKIQ_STORE_RESULTS`, `TASKIQ_RESULT_TTL_SECONDS`, `TASKIQ_WORKER_HEARTBEAT_FILE`, `TASKIQ_SCHEDULER_HEARTBEAT_FILE`, `TASKIQ_HEARTBEAT_SECONDS` |
-| `JWTSettings` | `JWT_SECRET`, `JWT_ALGORITHM`, `JWT_ACCESS_TTL_SECONDS`, `JWT_REFRESH_TTL_SECONDS`, `JWT_ISSUER` |
+| `JWTSettings` | `JWT_SECRET`, `JWT_ALGORITHM`, `JWT_ACCESS_TTL_SECONDS`, `JWT_REFRESH_TTL_SECONDS`, `JWT_ISSUER`, `JWT_SECRET_SOURCE` |
 | `CORSSettings` | `CORS_ORIGINS`, `CORS_ORIGIN_REGEX`, `CORS_ALLOW_CREDENTIALS`, `CORS_ALLOW_METHODS`, `CORS_ALLOW_HEADERS`, `CORS_EXPOSE_HEADERS`, `CORS_MAX_AGE` |
 | `EmailSettings` | `EMAIL_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_ADDR`, `SMTP_USE_TLS`, `SMTP_USE_SSL`, `SMTP_TIMEOUT_SECONDS`, `EMAIL_REQUIRE_TLS` |
 | `UploadSettings` | `UPLOAD_DIR`, `UPLOAD_MAX_SIZE_BYTES`, `UPLOAD_ALLOWED_EXTENSIONS`, `UPLOAD_ALLOWED_MIMETYPES` |
@@ -54189,6 +54840,9 @@ Prints:
   UTC, because asyncpg refuses an aware value there; its values must be UTC
   (`test_naive_column_gets_a_naive_cutoff` in `tests/db/test_retention.py`).
 * `db=` also takes the service's `async_sessionmaker`.
+* With no broker to schedule it,
+  [`run_periodically`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/background-tasks.md#delete-old-rows-every-day) calls
+  the purge every day inside the service itself.
 
 ## Recap
 
@@ -54774,7 +55428,8 @@ task.send_email {} 2026-01-01T12:00:00+00:00 1
   the remainder stays for the next read: nothing is lost or counted twice.
   Call it once per read, and only after your copy committed.
 * `summarize_windows(windows)` does the same merge as `summarize`, over
-  windows you kept elsewhere.
+  windows you kept elsewhere, and `summarize_steps(windows, 3600)`
+  returns one `LatencyPoint` per hour, as `series` does.
 
 To consolidate **without** emptying the store the recent pages read, use
 `unrolled_windows` and `mark_rolled` instead of `closed_windows` and
@@ -56034,6 +56689,11 @@ publishing flows offline with `FakeLinkedInClient`.
 No extra is needed: the integration depends only on `httpx`, which is already
 in the SDK's base install.
 
+!!! info "The client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.social.linkedin`.
+
 !!! info "Verification scope"
     Endpoint paths, headers (`LinkedIn-Version`,
     `X-Restli-Protocol-Version: 2.0.0`, `x-restli-id`), OAuth scopes and
@@ -56231,6 +56891,11 @@ scopes and rate limits without parsing raw `httpx` errors.
 Every subclass inherits from `LinkedInApiException` and ships both `pt-BR` and
 `en-US` translations in the default exception catalog. On `429` responses with
 a numeric `Retry-After` header, the delay is exposed as `exc.retry_after`.
+
+`linkedin_http_client` sends each request **once**: a `POST /rest/posts` whose
+answer is lost may already have published, and repeating it would publish again.
+On `exc.details["reason"] == "network_error"`, check LinkedIn before trying
+again. To retry anyway, pass `retry_policy=`.
 
 ```python
 from tempest_fastapi_sdk.exceptions import (
@@ -56718,7 +57383,7 @@ The middleware accepts a custom header name (`RequestIDMiddleware(app, header_na
 ## One handler set, not one per module
 
 `LogUtils(__name__)` is how the class reads, and how it gets used: one line at
-the top of every module. Since v0.280.0 it is also what the class does well.
+the top of every module.
 
 ```python
 # src/services/user.py
@@ -56742,20 +57407,6 @@ Both modules write to the same files through the **same** handler set: the
 constructor configures the **root** logger, once per process, and binds
 `__name__` to it by propagation. The logger name still rides on every line
 (the `logger` field), so you still know who wrote what.
-
-!!! danger "Why this matters more than it looks"
-    Through v0.279.0 the constructor called
-    `configure_logging(logger_name=name)`, which sets `propagate = False` on
-    that logger and gives it handlers of its own. Measured:
-    **7 handlers per logger** (1 stdout + 6 files), so a service with 27
-    modules opened 27 stdout and 162 file handlers, all pointed at the same
-    six paths — and `RotatingFileHandler` does not coordinate
-    rollover across instances: when the file hits the ceiling several of them
-    try to roll the same path, and the result is lost records and interleaved
-    `.1`/`.2` backups.
-
-    Measured in a process with five instances: **7 handlers on the root**
-    (1 stdout + 6 files) and zero on each module logger.
 
 !!! warning "The first instance decides level and format"
     "Once per process" has a consequence: the second call reconfigures
@@ -57194,6 +57845,68 @@ register_exception_handlers(app, redact_exception=redact)
     that repeats a value of the input becomes `message withheld: it repeats the input`. One that
     shows only **a piece** of the value goes through: do not put the value in it.
 
+### In your own `except`: `describe_exception` and `safe_exc_info`
+
+A worker, a script and your own `except` do not go through the handlers. That
+line is yours, and an `f"failed: {error}"` writes the refused password. Use both functions:
+
+```python
+from pydantic import BaseModel, Field, ValidationError
+
+from tempest_fastapi_sdk.api import describe_exception, safe_exc_info
+from tempest_fastapi_sdk.utils import LogUtils
+
+logger: LogUtils = LogUtils(__name__)
+
+
+class SignupSchema(BaseModel):
+    """An imported signup."""
+
+    password: str = Field(min_length=12)
+
+
+def import_user(row: dict[str, str]) -> None:
+    """Import one row, without stopping at an invalid one."""
+    try:
+        SignupSchema(**row)
+    except ValidationError as error:
+        print(describe_exception(error))
+        logger.error("import failed", exc_info=safe_exc_info(error))
+
+
+import_user({"password": "hunter2"})
+```
+
+The `print` shows the summary, which also ends the traceback of the log line:
+
+```text
+pydantic_core._pydantic_core.ValidationError: SignupSchema: 1 validation error; password: String should have at least 12 characters [string_too_short]
+```
+
+- `describe_exception` is the **text**: type and summary, for the message or a column.
+- `safe_exc_info` is the **traceback**: the same frames with the text replaced. Pass it
+  as `exc_info=`. `exception` and `error_500` attach the raw exception if you do not.
+- An ordinary exception, such as `ConnectionError("redis down")`, keeps its whole message.
+
+An exception of yours that carries data joins in with `register_exception_describer`:
+
+```python
+from tempest_fastapi_sdk.api import describe_exception, register_exception_describer
+
+
+class CardRefusedError(Exception):
+    """A gateway refusal whose text has the card number."""
+
+
+register_exception_describer(CardRefusedError, lambda error: "card refused")
+
+print(describe_exception(CardRefusedError("4111111111111111")))
+```
+
+```text
+CardRefusedError: card refused
+```
+
 ## Personal data out of every line — `redact=True`
 
 A service that handles personal data has to keep e-mails, tokens and
@@ -57298,12 +58011,7 @@ logging.getLogger().addHandler(handler)
     traceback, from ~44 µs to ~66 µs. A record is redacted once, not once per
     handler. With `redact=False` (the default) no filter is installed.
 
-`JSONFormatter` changed for this to work: the `exception` field comes from
-`record.exc_text` when an earlier step already rendered it — the same
-precedence as the stdlib `logging.Formatter` — rather than from `exc_info`
-again. Before, a handler filter that redacted the traceback was overwritten
-with the original text. In `LogSettings`, `LOG_REDACT=true` turns the default
-policy on through `logging_kwargs()`.
+In `LogSettings`, `LOG_REDACT=true` turns the default policy on through `logging_kwargs()`.
 
 ## `exc_info` on every level, and the name `LogRecord` will not give up
 
@@ -57324,25 +58032,9 @@ def refresh_cache(key: str) -> None:
         logger.warning("Cache miss on %s", key, exc_info="auto", op="refresh")
 ```
 
-!!! danger "Up to 0.280.0 that line was a dormant `KeyError`"
-    Only `error` had the parameter. On the other four levels `exc_info=` fell
-    into `**fields`, became `extra=`, and `logging` refuses to overwrite a
-    reserved `LogRecord` attribute — **inside `makeRecord`, after the level
-    check**. Measured on 0.280.0:
-
-    ```text
-    level ERROR, warning(exc_info=...) call: does NOT raise
-    level DEBUG, same call -> KeyError: "Attempt to overwrite 'exc_info'
-                                         in LogRecord"
-    ```
-
-    A service running at INFO carried the failure asleep until someone raised
-    the verbosity — which is to say it went off during the incident, the minute
-    the log was the only tool left.
-
-This holds for any name `LogRecord` already uses, not just `exc_info`:
+The other names `LogRecord` already uses cannot be fields:
 `stack_info`, `msg`, `args`, `levelname`, `name`, `asctime` and more. A
-field by one of those names is now refused **at the call**, with `TypeError`,
+field by one of those names is refused **at the call**, with `TypeError`,
 regardless of level:
 
 ```python
@@ -57711,45 +58403,15 @@ fields — `http_method`, `http_path`, `http_query`, `http_status`,
 keys rather than an interpolated string, and therefore what lets `GET /logs`
 filter on them.
 
-!!! info "Registration order no longer matters (since v0.277.0)"
-    The `request_id` comes from two sources, because neither alone survives
-    both orders: the context variable `RequestIDMiddleware` binds, and the
-    header it stamps on the response. Measured:
+!!! info "Registration order does not matter"
+    The line has the `request_id` with `AccessLogMiddleware` inside or outside
+    `RequestIDMiddleware`. That includes the `500` of an exception that escaped, with
+    or without `register_exception_handlers`: the line and `x-request-id` carry the same id.
 
-    ```text
-    AccessLogMiddleware inside RequestIDMiddleware   context variable: set
-                                                     response header:  not yet written
-    AccessLogMiddleware outside RequestIDMiddleware  context variable: cleared
-                                                     response header:  present
-    ```
-
-    `RequestIDMiddleware` stamps the header in its own `send` wrapper, which
-    an inner middleware's `send` reaches only after reading the message, so
-    the inner one never sees it; and it clears the context variable as it
-    unwinds, so an outer one, which writes the line after the app returned,
-    finds nothing there. Reading both covers both.
-
-    The `500` of an exception that escaped is the case neither covered alone
-    (#964): without `register_exception_handlers`, Starlette's
-    `ServerErrorMiddleware` answers it, outside every middleware, so no header
-    ever went through the access log's `send` — and, outside
-    `RequestIDMiddleware`, the line had no `request_id` and the client got the
-    `500` without `x-request-id`. Now `RequestIDMiddleware` keeps the id in
-    `scope["tempest.request_id"]`, which the access log reads as a third
-    source, and, when the app is in Starlette's default configuration (no
-    `debug`, no handler of its own for `500`/`Exception`), it sends the same
-    plain-text `Internal Server Error` itself, header included, and re-raises.
-    Measured with a `/boom` raising `RuntimeError`, in both orders, with and
-    without `register_exception_handlers`: all eight combinations (with and
-    without an inbound `X-Request-ID`) carry the same id in the header and in
-    the line. With `debug=True` or an `Exception` handler of your own, the
-    response still comes from `ServerErrorMiddleware` and has no header — the
-    line keeps the id; for the header, use `register_exception_handlers`,
-    which sends the envelope from inside the stack.
-
-    Up to v0.276.0 this was a `!!! danger` telling you to register in the right
-    order. A warning about a mechanical step with one right answer is code that
-    was not written — the repository's own rule caught the SDK itself.
+    The exception is `debug=True` or an `Exception` handler of your own, without
+    `register_exception_handlers`: Starlette's `ServerErrorMiddleware` answers, outside
+    every middleware. The line keeps the id, the response has no header. To get both,
+    use `register_exception_handlers`.
 
 ### Level: `ERROR` is where the failure is
 
@@ -58018,8 +58680,8 @@ pip install "tempest-fastapi-sdk[fastmcp]"
 The extra installs `tempest-agents[mcp]`, which declares `fastmcp>=4.1.0`. The
 floor is 4.1.0 because it is the first release that validates path-parameter
 segments in tools generated from OpenAPI — the same code path through which
-`add_fastapi_routes` passes model-chosen arguments. The module's suite passes on 4.1.0 (with `mcp` 2.0.0)
-and on 4.1.8.
+`add_fastapi_routes` passes model-chosen arguments. The module's suite passes on
+4.1.0 and on 4.2.11.
 
 !!! note "Out of `[all]`"
     In a fresh Python 3.12 venv, the extra added 47 packages to the SDK's base
@@ -58284,14 +58946,69 @@ exception in the route ends in the `500` the app answers over HTTP, never as the
 exception itself — and the MCP client reads `Error calling tool '<name>'`,
 without its text.
 
-A tool runs only the operation it was made for. A path argument holding `/`
-(`name="x/secret"` for `GET /files/{name}`) goes out as `x%2Fsecret`, the
-in-process transport decodes it before routing, and up to 1.6.1 the call
-landed on `GET /files/{name}/secret` — a route you did **not** publish — with
-the MCP caller's credentials. Now every call checks which route the app would
-dispatch to and answers `404` when its `operation_id` is not in the
-selection; a selected `{key:path}` route still receives slashes, because it is
-the one that matches.
+A tool runs only the operation it was made for: every call checks which route
+the app would dispatch to and answers `404` when its `operation_id` is not in the
+selection.
+
+#### A path argument with a slash: `{key:path}`
+
+A path argument accepts `/` only when the route declares it with `:path`, as in
+any FastAPI route. Here `key` accepts it and `tenant` does not:
+
+```python title="files_mcp.py"
+import asyncio
+
+from fastapi import FastAPI
+from fastmcp import Client, FastMCP
+
+from tempest_fastapi_sdk.mcp import add_fastapi_routes
+
+app = FastAPI()
+
+
+@app.get("/tenants/{tenant}/files/{key:path}", operation_id="read_file")
+async def read_file(tenant: str, key: str) -> dict[str, str]:
+    return {"tenant": tenant, "key": key}
+
+
+server = FastMCP("files", mask_error_details=True)
+add_fastapi_routes(server, app, operations=["read_file"])
+
+
+async def main() -> None:
+    async with Client(server) as client:
+        for tenant in ("acme", "acme/files/x"):
+            result = await client.call_tool(
+                "read_file",
+                {"tenant": tenant, "key": "2026/report.pdf"},
+                raise_on_error=False,
+            )
+            print(result.is_error, result.structured_content)
+
+
+asyncio.run(main())
+```
+
+The output:
+
+```text
+False {'tenant': 'acme', 'key': '2026/report.pdf'}
+True None
+```
+
+The second call is refused before it reaches the route. Its path decodes to
+`/tenants/acme/files/x/files/2026/report.pdf`, and the route would read
+`tenant="acme"`: another value, which the tool call does not show. The client
+reads `Error calling tool 'read_file'`, and the reason stays in the server log.
+
+From 4.2.10 on, fastmcp refuses a slash in a path argument by itself, with a
+single option for every published route. The SDK turns that option on only when a
+selected route declares `:path`, and keeps refusing in the other parameters what
+fastmcp refuses: `/`, `\` and the encoded forms (`%2F`).
+
+In an app with a `root_path`, a path that starts with it is refused too. With
+`root_path` set to `/api`, the app removes that prefix before routing, and
+`tenant="api"` in `/{tenant}/orders` would land on `/orders`, another route.
 
 !!! tip "The `make_token_dependency` header"
     A route protected by a shared secret reads another header (`X-Token` by
@@ -58712,6 +59429,11 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/mer
 
 Pix, cards, boleto and in-person payments, with the whole surface already
 generated from the provider's own specification.
+
+!!! info "The client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.payment.mercado_pago`.
 
 ## Installing and connecting
 
@@ -59276,8 +59998,8 @@ To test all of this locally, with simulated, signed notifications, see
 The document this SDK generates from comes from the provider: it is,
 byte for byte, the `spec3.yaml` of
 [`github.com/mercadopago/openapi`](https://github.com/mercadopago/openapi),
-the company's own specification repository. `make mercadopago-fetch` refreshes
-it.
+the company's own specification repository. The pinned copy lives in the
+[`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations) repository.
 
 But that document is **not complete**: measured 2026-08-30, it omits seven
 operations Mercado Pago's own SDK calls, and three operations it does carry
@@ -59384,12 +60106,8 @@ The five advanced payments operations stay `dict[str, Any]`: with the
 PolicyAgent — and so did an invented path under the same prefix, so the
 policy refuses before routing and there was no response to observe.
 
-To see the buckets:
-
-```bash
-make mercadopago-diff
-```
-
+To see the buckets, run `make mercadopago-diff` in the
+[`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations) repository.
 
 ## Recap
 
@@ -61789,6 +62507,8 @@ The SDK offers **two complementary metrics paths**:
 
 Use **#1** in production always. Add **#2** when you need to inspect the host where the app runs.
 
+What **users** do (orders per day, unique visitors, funnels) is kept in Redis, and it is [#4](#4-product-metrics-daily-counts-unique-visitors-and-funnels).
+
 ## #1 Prometheus HTTP — `[prometheus]` extra
 
 Install with `[prometheus]` (pulls `prometheus-client`). The middleware measures every request; the router serves the scrape endpoint.
@@ -62189,11 +62909,191 @@ print(later.pid, later.cpu_percent, later.rss_bytes)
 A failed reading becomes one log line and the next round runs. `RedisInfoProbe`
 logs only the class name of the error, without the URL or the password.
 
+## #4 Product metrics — daily counts, unique visitors and funnels
+
+How many orders per day? How many different people visited this week? How many of
+those who started the sign-up finished it? `ProductMetrics` keeps those answers in
+the Redis you already use, one key per day, and each day disappears by itself when
+the retention ends.
+
+The store takes a ready client (`redis.asyncio.Redis`). The example runs with
+`fakeredis`:
+
+```python
+import asyncio
+from datetime import date, timedelta
+from zoneinfo import ZoneInfo
+
+from fakeredis import FakeAsyncRedis
+
+from tempest_fastapi_sdk.metrics import DailySeries, ProductMetrics
+
+ANA: str = "8c1f0e6b"
+BIA: str = "d42a97c3"
+
+
+async def main() -> None:
+    """Record two days and read the interval."""
+    metrics: ProductMetrics = ProductMetrics(
+        FakeAsyncRedis(), retention_days=90, tz=ZoneInfo("America/Sao_Paulo")
+    )
+    today: date = metrics.today()
+    yesterday: date = today - timedelta(days=1)
+
+    await metrics.count("order.paid")
+    await metrics.count("order.paid")
+    orders: DailySeries = await metrics.counts("order.paid", yesterday, today)
+    print([item.value for item in orders.days], orders.total)
+
+    await metrics.unique("visit", ANA, yesterday)
+    await metrics.unique("visit", ANA)
+    await metrics.unique("visit", BIA)
+    visits: DailySeries = await metrics.uniques("visit", yesterday, today)
+    print([item.value for item in visits.days], visits.total)
+
+    await metrics.journey("signup.started", ANA)
+    await metrics.journey("signup.started", BIA)
+    await metrics.journey("signup.finished", ANA)
+    steps: list[str] = ["signup.started", "signup.finished"]
+    for step in await metrics.funnel(steps, today, today):
+        print(step.step, step.sessions, step.conversion)
+
+
+asyncio.run(main())
+```
+
+```text
+[0, 2] 2
+[1, 2] 2
+signup.started 2 1.0
+signup.finished 1 0.5
+```
+
+- **`count`** adds one to the day. Without `day` it is today in the zone of `tz`
+  (UTC by default).
+- **`unique`** counts different people. Ana came on both days and counts once: the
+  `total` is 2, not 3.
+- **`journey`** records that a session reached a step, and `conversion` is the
+  share of the first step.
+- Reads include the first and the last day. A day without data comes as `0`.
+
+### The identifier goes anonymized
+
+`member` and `session` reach Redis as you passed them. Never send an IP, an e-mail
+or a user id: send a keyed hash. For the IP it is
+[`hash_client_ip`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/utilities.md#counting-without-storing-the-ip-hash_client_ip):
+
+```python
+from fastapi import FastAPI, Request
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk.metrics import ProductMetrics
+from tempest_fastapi_sdk.utils import get_client_ip, hash_client_ip
+
+SECRET: str = "replace-with-a-key-from-the-environment"
+app: FastAPI = FastAPI()
+metrics: ProductMetrics = ProductMetrics(Redis.from_url("redis://localhost:6379/0"))
+
+
+@app.get("/landing")
+async def landing(request: Request) -> dict[str, str]:
+    """Count the visitor of the day without storing the IP."""
+    ip: str = get_client_ip(request, trusted_header="x-real-ip")
+    visitor: str | None = hash_client_ip(ip, SECRET, "visits")
+    if visitor is not None:
+        await metrics.unique("visit", visitor)
+    return {"page": "landing"}
+```
+
+!!! warning "The purpose has no date here"
+    With `"visits:2026-12-24"`, the same person has one hash per day. Each day is
+    still right, but the `total` of the interval becomes the sum of the days.
+
+### In the admin panel
+
+The series comes ready for the cards: `series.points` is what `MetricSeries` takes,
+and two intervals make a `MetricTrend`. This area shows the period the person
+chooses, compared with the one before it:
+
+```python
+from datetime import date, timedelta
+
+from pydantic import BaseModel, Field
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tempest_fastapi_sdk.admin import (
+    AdminSite,
+    DateRangeFilter,
+    MetricsArea,
+    MetricSeries,
+    MetricTrend,
+)
+from tempest_fastapi_sdk.metrics import DailySeries, ProductMetrics
+
+metrics: ProductMetrics = ProductMetrics(Redis.from_url("redis://localhost:6379/0"))
+
+
+class OrdersSchema(BaseModel):
+    per_day: MetricSeries = Field(title="Paid orders per day")
+    trend: MetricTrend = Field(title="Paid orders in the period")
+
+
+class OrdersService:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session: AsyncSession = session
+
+    async def collect(self, start: date, end: date) -> OrdersSchema:
+        """Read the requested period and the one before it, of the same length."""
+        length: timedelta = end - start + timedelta(days=1)
+        current: DailySeries = await metrics.counts("order.paid", start, end)
+        previous: DailySeries = await metrics.counts(
+            "order.paid", start - length, end - length
+        )
+        return OrdersSchema(
+            per_day=MetricSeries(current.points, kind="bar", show_total=True),
+            trend=MetricTrend(value=current.total, previous=previous.total),
+        )
+
+
+site: AdminSite = AdminSite(
+    title="Shop",
+    metrics_areas=[
+        MetricsArea(
+            "Orders",
+            OrdersSchema,
+            provider=OrdersService,
+            method="collect",
+            date_range=DateRangeFilter(default_days=7, max_days=30),
+        )
+    ],
+)
+```
+
+The trend card shows the total with the arrow and the change (`↑ +50.0%`). The
+period filter and the other cards are in
+[Dashboard: cards, indicators and map](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/dashboard.md#period-fromto-on-the-page-date_range).
+
+### Retention and failure
+
+- Each day disappears at the end of the day, in UTC, plus `retention_days`: 90 by
+  default, up to 3650. Writing again does not extend it.
+- A day past the retention comes as `0`, and an interval longer than it raises
+  `ValueError`. In the panel, keep `max_days` at up to half of `retention_days`:
+  the card reads the period before it too.
+- A write Redis refuses becomes a warning on the `tempest.metrics` logger, without
+  the identifier, and the request goes on. A read that fails raises.
+- Unique counts are an **estimate**: Redis keeps a HyperLogLog, not who came. The
+  margin of error is on the
+  [`tempest-common` page](https://mauriciobenjamin700.github.io/tempest-common/en/product-metrics/),
+  where the code lives. `count` is exact.
+
 ## Recap
 
 - **Path #1 (`[prometheus]`)** — `PrometheusMiddleware` + `make_prometheus_router` expose RED/USE series (`http_requests_total`, `http_request_duration_seconds`, `http_requests_in_progress`) on a scrape-ready `GET /metrics`. This is what you turn on in production — with `dependencies=[make_token_dependency(token)]`, because without it the endpoint is public.
 - **Path #2 (`[metrics]`)** — `MetricsUtils` gives an instant CPU / memory / disk / GPU snapshot on a custom endpoint. No Prometheus exporter — it's the on-demand photo of the host.
 - **Path #3** — `HostResourceProbe`, `ProcessResourceProbe` and `RedisInfoProbe` publish gauges to a `MetricSink`; with `history=True` the value also goes into the history.
+- **Path #4** — `ProductMetrics` counts per day, estimates unique visitors and measures funnels in Redis, with a retention. `series.points` goes straight into the admin's `MetricSeries`, and the identifier always goes anonymized.
 
 ## Next steps
 
@@ -64445,6 +65345,14 @@ uv add "tempest-fastapi-sdk[modelops-onnx]"   # + ONNX, .ort, quantization
     inside the function that needs it, and its absence raises an
     `ImportError` naming the extra to install.
 
+!!! info "The core comes from `tempest-modelops`"
+    It lives in [`tempest-modelops`](https://mauriciobenjamin700.github.io/tempest-modelops/en/), which the SDK installs and
+    re-exports: these imports serve the same objects. Outside FastAPI, in a
+    training script or a Django project, use it directly. The message of a
+    missing dependency names the extra over there: `tempest-modelops[onnx]`
+    installs the same as `tempest-fastapi-sdk[modelops-onnx]`. The prediction
+    router stays in the SDK.
+
 ## Where each task lives
 
 Use this table to open only the subpage for the task at hand; they are listed in reading order.
@@ -66310,6 +67218,12 @@ which reads the same file in the browser.
     `predict_proba` on 1.27.0, 9.5e-08 on 1.28.0. The SDK's floor is
     `onnxruntime>=1.29.0` — above the 1.28.0 that fixed the defect — and
     the export still warns if it finds an older runtime force-installed.
+
+    The comparison uses your rows as you passed them, before they become
+    `float32`. A model whose answer changes in that rounding is refused,
+    `HistGradientBoosting` trained in `float64` above all:
+    [what to do](https://mauriciobenjamin700.github.io/tempest-modelops/en/recipes/sklearn/).
+    A refusal leaves the package already in `output_dir` untouched.
 
 ## What is actually worth optimising (measured)
 
@@ -69126,6 +70040,12 @@ Read the WebSocket recipe first: the messages (`create`, `join`, `resume`,
 `send`, `welcome`, `player_left`…), the slots, the host, reconnection and the
 limits are the same. Only the transport changes here.
 
+!!! info "The core comes from `tempest-rooms`"
+    Since 1.11.0 the registry, the protocol and the TCP server live in
+    [`tempest-rooms`](https://mauriciobenjamin700.github.io/tempest-rooms/en/),
+    which the SDK installs and re-exports: these imports serve the same
+    objects. A TCP-only server, without FastAPI, uses the package directly.
+
 ## Why frames, not loose bytes
 
 TCP is a byte stream with no message boundaries, and PokeBudokai's
@@ -69198,8 +70118,8 @@ What it does on every connection:
 - turns on **`TCP_NODELAY`**: lockstep sends a small frame every tick, and
   Nagle's algorithm would hold that frame back waiting for more data;
 - sends `{"type": "ping"}` every `heartbeat_seconds` (15 s by default); any
-  frame the client sends counts as a sign of life, and `{"type": "pong"}` is
-  swallowed;
+  frame the client sends counts as a sign of life, and `{"type": "pong"}`
+  gets no answer;
 - closes a client silent for `heartbeat_timeout_seconds` (45 s), without a
   word — their seat waits for the `resume`, as on the WebSocket;
 - raw TCP has no close code, so when the server ends a connection on
@@ -69337,12 +70257,17 @@ needs to build its `FRAME`. A kind `0` frame is control: handle `welcome`
 `{"type":"pong"}` while the game sits in a menu) and `close` (another
 connection took the seat over: do not `resume` again).
 
-!!! warning "Raw TCP has no TLS"
-    The TCP server talks in the clear. Over the internet, put a TCP proxy
-    that terminates TLS in front (nginx `stream` with `ssl`, or HAProxy) and
-    connect the app with `SSLSocket`, or prefer the
-    [WebSocket](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/game-rooms-websocket.md) with `wss://`, which goes through
-    any HTTP proxy.
+!!! warning "Without `ssl=`, TCP goes in the clear"
+    Over the internet, pass an `ssl.SSLContext` in
+    `serve_game_rooms_tcp(..., ssl=context)` or put a TCP proxy that
+    terminates TLS in front (nginx `stream` with `ssl`, or HAProxy), and
+    connect the app with `SSLSocket`. The
+    [WebSocket](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/game-rooms-websocket.md) with `wss://` goes through any HTTP
+    proxy.
+
+!!! tip "How many connections fit"
+    `max_connections=` and `max_connections_per_host=` cap the connections
+    open at once, in total and per address. The default, `None`, sets no cap.
 
 ## Accounts and reconnection
 
@@ -69354,7 +70279,7 @@ connection took the seat over: do not `resume` again).
   back over TCP or over WebSocket — measured: a TCP player that dropped
   resumed its slot through the WebSocket.
 - **Per-owner limits:** without an account, the owner of a room and of a
-  failed `join` is the `peername` address. `max_rooms_per_owner`,
+  failed `join` is the `peername` address (over IPv6, its `/64` network). `max_rooms_per_owner`,
   `max_failed_joins` and `max_failed_joins_per_owner` apply as on the
   WebSocket; the connection that runs out of failed `join`s gets
   `too_many_attempts` and then `{"type": "close", "code": 4429}`. Details in
@@ -69376,8 +70301,8 @@ and then gets end of stream.
 - Every message goes in a frame `[u32 length][u8 kind][payload]`: kind `0`
   is JSON control, kind `1` is binary relay with the slot in front.
 - Same `registry` = same rooms: TCP and WebSocket play together.
-- `TCP_NODELAY`, server ping and drop on silence come built in; TLS belongs
-  to a TCP proxy in front.
+- `TCP_NODELAY`, server ping and drop on silence come built in; TLS comes
+  from `ssl=` or from a TCP proxy in front.
 - `encode_frame` / `read_frame` build a test client in a few lines.
 
 
@@ -69412,6 +70337,12 @@ Authority stays with the clients: a lockstep simulation everyone runs
 (PokeBudokai), or a host that runs the world and sends snapshots (Jomasio's
 co-op). For a client that does not speak WebSocket, the same rooms are in
 [Online game rooms (TCP)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/game-rooms-tcp.md).
+
+!!! info "The core comes from `tempest-rooms`"
+    Since 1.11.0 the registry, the protocol and the TCP server live in
+    [`tempest-rooms`](https://mauriciobenjamin700.github.io/tempest-rooms/en/),
+    which the SDK installs and re-exports: these imports serve the same
+    objects. A TCP-only server, without FastAPI, uses the package directly.
 
 ## The server
 
@@ -69778,15 +70709,17 @@ opened all `max_rooms` rooms alone and every other `create` got
 possible codes on one connection, with no refusal, until it landed in someone's room. `RoomPolicy` charges both to
 an **owner**: the identity's `player_id` when there is an
 `identity_resolver`, otherwise the client address (`ws.client.host` on the
-WebSocket, the `peername` over TCP).
+WebSocket, the `peername` over TCP). Over IPv6 the `/64` network counts,
+because the client picks the rest of the address.
 
 | Field | Default | What it does |
 | --- | --- | --- |
 | `max_rooms_per_owner` | `8` | Open rooms per owner, counting rooms waiting out the reconnection window; beyond it, `create` answers `too_many_rooms` |
 | `max_failed_joins` | `5` | `join` with a code that does not exist, per connection; the next `join` answers `too_many_attempts` and the connection closes with `4429` (`TOO_MANY_ATTEMPTS_CLOSE_CODE`) |
 | `max_failed_joins_per_owner` | `20` | Failed `join`s per owner within `failed_join_window_seconds` (`60`), across all of its connections; beyond it, every `join` of the owner answers `too_many_attempts` until the window ends |
+| `control_messages_per_second` / `control_burst` | `120` / `240` | Control messages per connection (`create`, `join`, `echo`…) and invalid frames; beyond it, `rate_limited` and the next ones are dropped |
 
-`None` disables each limit. The cases live in
+`None` disables each per-owner limit and `max_failed_joins`. The cases live in
 `tests/rooms/test_abuse_limits.py`.
 
 !!! warning "Behind a proxy, the address is the proxy's"
@@ -69847,6 +70780,11 @@ By the end you will have:
 
 Subscriptions and plans (monthly billing, Pix Automático) live in the recipe
 next door: [OpenPix (subscriptions and plans)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/openpix-subscriptions.md).
+
+!!! info "The client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.payment.openpix`.
 
 ## What already ships in the package
 
@@ -70451,6 +71389,8 @@ assert cents_to_reais(1990) == Decimal("19.90")
 
 ## What this package corrects in the spec
 
+The client is generated in the [`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations) repository, and both files in this section
+are the ones there.
 `vendor/openpix-openapi.json` is the document Woovi publishes, byte for byte —
 refreshing it is a diff of what **they** changed and nothing else. Everything
 we know the document gets wrong lives in `scripts/openpix_overlay.py`, one
@@ -70511,7 +71451,7 @@ existing and the field accepts whatever Woovi sends.
 !!! check "The correction retires by itself"
     Every correction in these families applies only when what is declared
     **differs** from the correction. The day Woovi fixes the document, the
-    matching line disappears from the `make openpix-regen` log — nobody has to
+    matching line disappears from the regeneration log — nobody has to
     remember to remove the entry.
 
 !!! warning "A fifth family was removed in v0.260.0"
@@ -70649,11 +71589,12 @@ differently:
 | **Hand-written** | `OpenPixEnvironmentEnum`, `OpenPixEventEnum`, the webhook, the money helpers | What the spec does **not** say |
 
 !!! info "The generated half is checked in, not written by hand"
-    `scripts/regen_openpix.py` produces `schemas.py` and `client.py` from the
-    specification pinned in `vendor/openpix-openapi.json`, and **a test fails
-    if the files on disk drift** from what the script produces. To update when
-    OpenPix changes the API: swap the file in `vendor/`, run `make
-    openpix-regen`, and the diff shows exactly what the third party changed.
+    Generation lives in the
+    [`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations)
+    repository: `schemas.py` and `client.py` come from the specification pinned
+    there, and **a test fails if the files on disk drift** from what the script
+    produces. The SDK re-exports the result, so refreshing OpenPix is raising
+    the package's version.
 
 !!! note "The models load on first use, not on import"
     Building the 684 Pydantic classes costs about a third of a second.
@@ -74476,6 +75417,11 @@ Places API (New) v1? The SDK exposes one contract across both providers:
 
 No extra dependency is needed: `httpx` is already in the SDK's base install.
 
+!!! info "The Google Places client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.places.google_places`.
+
 ## Radius search (`search_nearby`)
 
 Use `search_nearby` when you have a center coordinate (such as a user's
@@ -76996,9 +77942,9 @@ async def heartbeat() -> None:
     `America/Sao_Paulo` sits at `-03:00` in all 252 months from 2020 to
     2040.
 
-    An IANA key needs a tz database on the image. Without one even
-    `ZoneInfo("UTC")` raises `ZoneInfoNotFoundError`, so a slim image has to
-    install the `tzdata` package.
+    The IANA key is looked up in the system's tz database and, without one, in
+    the `tzdata` package, which comes with the SDK: a slim image has nothing to
+    install.
 
 !!! warning "A string that is not a timezone is refused at declaration"
     `cron_offset="-0300"` (no colon) raises `ValueError` right away, naming
@@ -80812,6 +81758,11 @@ ended up writing by hand:
 The SDK ships all three: the adapter in
 `tempest_fastapi_sdk.integrations.subscriptions.revenuecat` and the generic
 `WebhookInbox` in `tempest_fastapi_sdk.db`, which works for any provider.
+
+!!! info "The client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.subscriptions.revenuecat`.
 
 !!! info "Installation"
     No extra. The client uses the SDK's `HTTPClient`, and `httpx` already
@@ -90364,7 +91315,7 @@ configuration needs.
 | `GooglePlacesSettings` | — | `GOOGLE_PLACES_API_KEY`, `GOOGLE_PLACES_BASE_URL`, `GOOGLE_PLACES_TIMEOUT`, `GOOGLE_PLACES_ENABLED` (4) | `google_places_http_kwargs()` → `GooglePlacesHTTPKwargs` |
 | `HostBridgeSettings` | — | `HOST_ALLOWED_BASE_PATHS`, `HOST_COMMAND_TIMEOUT` (5) | `hostbridge_kwargs()` → `HostBridgeKwargs` |
 | `HostedGenAISettings` | `[genai-hosted]` | `GENAI_PROVIDER`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY` (16) | `anthropic_kwargs()` → `AnthropicKwargs`, `openai_kwargs()` → `OpenAIKwargs`, `openai_speech_kwargs()` → `OpenAISpeechKwargs`, `deepseek_kwargs()` → `DeepSeekKwargs`, `gemini_kwargs()` → `GeminiKwargs`, `hosted_kwargs()` → `HostedGenAIKwargs` |
-| `JWTSettings` | `[auth]` | `JWT_SECRET`, `JWT_ALGORITHM`, `JWT_ACCESS_TTL_SECONDS` (5) | `jwt_kwargs()` → `JWTKwargs` |
+| `JWTSettings` | `[auth]` | `JWT_SECRET`, `JWT_ALGORITHM`, `JWT_SECRET_SOURCE` (6) | `jwt_kwargs()` → `JWTKwargs`, `deferred_jwt_kwargs()` → `DeferredJWTKwargs` |
 | `KafkaSettings` | `[queue-kafka]` | `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_SECURITY_PROTOCOL` (10) | `kafka_kwargs()` → `KafkaKwargs` |
 | `LinkedInSettings` | — | `LINKEDIN_ENABLED`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_API_VERSION`, `LINKEDIN_TIMEOUT` (5) | `linkedin_oauth_kwargs()` → `LinkedInOAuthKwargs`, `linkedin_http_kwargs(token)` → `LinkedInHTTPKwargs` |
 | `LogSettings` | — | `LOG_LEVEL`, `LOG_JSON`, `LOG_DIR`, `LOG_REDACT` (8) | `logging_kwargs()` → `LoggingKwargs` |
@@ -97325,6 +98276,285 @@ It does not protect:
 
 ---
 
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/streak.md
+
+# Streaks (days in a row)
+
+Three training days in a row, seven study days in a row: the count looks like a
+`+ 1`. What complicates it is the repeated event, the late one, the missed day
+and the forgiveness that renews with the month.
+
+`tempest_fastapi_sdk.streak` holds that count in pure functions. They read neither
+the clock nor the database: you store the `StreakState` and say which days were
+missed.
+
+## Full example
+
+```python
+from datetime import date
+
+from tempest_fastapi_sdk.streak import (
+    StreakState,
+    advance_streak,
+    calendar_days_between,
+    effective_streak,
+)
+
+state: StreakState = StreakState()
+for day in (date(2026, 8, 3), date(2026, 8, 4), date(2026, 8, 5)):
+    state = advance_streak(state, day)
+print(state.current_days, state.longest_days)  # 3 3
+
+state = advance_streak(state, date(2026, 8, 5))
+print(state.current_days)  # 3
+
+missed: list[date] = calendar_days_between(date(2026, 8, 5), date(2026, 8, 7))
+print(missed)  # [datetime.date(2026, 8, 6)]
+state = advance_streak(state, date(2026, 8, 7), missed, monthly_limit=2)
+print(state.current_days, state.forgiven_by_month)  # 4 {'2026-08': 1}
+
+today: date = date(2026, 8, 11)
+missed = calendar_days_between(date(2026, 8, 7), today)
+print(state.current_days)  # 4
+print(effective_streak(state, today, missed, monthly_limit=2))  # 0
+```
+
+Step by step:
+
+1. Three days in a row: the streak and the record are 3.
+2. August 5 arrived again and **nothing changed**. A day equal to or before the
+   last one is ignored, so repeating the event does no harm.
+3. August 6 was missed. With `monthly_limit=2` it is forgiven: the streak goes
+   on to 4 (the forgiven day does not count) and August has one forgiveness
+   spent.
+4. On August 11, three days were missed and only one forgiveness was left. The
+   stored state still says 4, because nobody updated it; `effective_streak`
+   says `0`, which is what the screen should show.
+
+!!! tip "The day is the user's"
+    Pass the local day, from `local_date(at, timezone)`. See
+    [Dates in the local zone](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/utilities.md#dates-in-the-local-zone).
+
+## Which days were missed
+
+The product decides. `calendar_days_between` gives the days in the interval,
+and you remove the neutral ones: the day off, the Sunday, the waiver.
+
+```python
+from datetime import date
+
+from tempest_fastapi_sdk.streak import StreakState, advance_streak, calendar_days_between
+
+friday: date = date(2026, 8, 7)
+monday: date = date(2026, 8, 10)
+state: StreakState = StreakState(current_days=5, longest_days=5, last_day=friday)
+
+missed: list[date] = [
+    day for day in calendar_days_between(friday, monday) if day.weekday() < 5
+]
+print(missed)  # []
+print(advance_streak(state, monday, missed).current_days)  # 6
+```
+
+## Forgiveness
+
+`monthly_limit` is how many days can be forgiven per month; `0`, the default,
+turns it off.
+
+- Forgiveness is **all or nothing**: when the absence does not fit the limit,
+  the streak starts again at 1 and nothing is spent.
+- Each day is charged to the **month it was missed in**. Missing August 31 and
+  September 1 spends one from each month.
+
+```python
+from datetime import date
+
+from tempest_fastapi_sdk.streak import StreakState, advance_streak
+
+state: StreakState = StreakState(
+    current_days=10,
+    longest_days=10,
+    last_day=date(2026, 8, 30),
+    forgiven_by_month={"2026-08": 1},
+)
+missed: list[date] = [date(2026, 8, 31), date(2026, 9, 1)]
+state = advance_streak(state, date(2026, 9, 2), missed, monthly_limit=2)
+print(state.current_days)  # 11
+print(state.forgiven_by_month)  # {'2026-08': 2, '2026-09': 1}
+```
+
+## Activity that arrives late
+
+`advance_streak` only moves forward. When a record arrives for a day already
+passed, rebuild the history with `replay_streak`. The order and the repetition
+of the days do not change the result.
+
+```python
+from datetime import date
+
+from tempest_fastapi_sdk.streak import StreakState, replay_streak
+
+missed: list[date] = [date(2026, 8, 2)]
+before: StreakState = replay_streak(
+    [date(2026, 8, 1), date(2026, 8, 3)], missed, monthly_limit=1
+)
+print(before.current_days, before.forgiven_by_month)  # 2 {'2026-08': 1}
+
+after: StreakState = replay_streak(
+    [date(2026, 8, 3), date(2026, 8, 1), date(2026, 8, 2)], missed, monthly_limit=1
+)
+print(after.current_days, after.forgiven_by_month)  # 3 {}
+```
+
+August 2 is no longer a missed day, and the forgiveness it had spent came back.
+
+!!! warning "The limit applies to the whole history"
+    `replay_streak` uses a single `monthly_limit`. If the product's limit
+    changed along the way, rebuilding applies the new one to old months too.
+
+## Storing the state
+
+`StreakState` has four fields. In a table, they are three plain columns and one
+JSON:
+
+| Field | Column |
+| --- | --- |
+| `current_days` | integer |
+| `longest_days` | integer |
+| `last_day` | date, null before the first day |
+| `forgiven_by_month` | JSON, `{"YYYY-MM": count}` |
+
+Name the columns after the fields, and the state goes in and out unconverted:
+
+```python
+import asyncio
+from datetime import date
+from uuid import UUID, uuid4
+
+from sqlalchemy import JSON, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk.streak import (
+    StreakState,
+    advance_streak,
+    calendar_days_between,
+)
+
+MONTHLY_LIMIT: int = 2
+
+
+class StreakModel(BaseModel):
+    """One user's streak."""
+
+    __tablename__ = "streaks_demo"
+
+    user_id: Mapped[UUID] = mapped_column(unique=True)
+    current_days: Mapped[int] = mapped_column(default=0)
+    longest_days: Mapped[int] = mapped_column(default=0)
+    last_day: Mapped[date | None] = mapped_column(default=None)
+    forgiven_by_month: Mapped[dict[str, int]] = mapped_column(JSON, default=dict)
+
+
+async def register_day(session: AsyncSession, user_id: UUID, day: date) -> StreakState:
+    """Count one active day of the user and store the state."""
+    row: StreakModel = (
+        await session.scalars(
+            select(StreakModel).where(StreakModel.user_id == user_id).with_for_update()
+        )
+    ).one()
+    state: StreakState = StreakState.model_validate(row)
+    missed: list[date] = []
+    if state.last_day is not None and day > state.last_day:
+        missed = calendar_days_between(state.last_day, day)
+    state = advance_streak(state, day, missed, monthly_limit=MONTHLY_LIMIT)
+    for field, value in state.model_dump().items():
+        setattr(row, field, value)
+    return state
+
+
+async def main() -> None:
+    """Run this example."""
+    db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+    await db.connect()
+    async with db.engine.begin() as conn:
+        await conn.run_sync(StreakModel.__table__.create)
+    user_id: UUID = uuid4()
+    async with db.get_session_context() as session:
+        session.add(StreakModel(user_id=user_id))
+        await session.commit()
+    for day in (date(2026, 8, 3), date(2026, 8, 5), date(2026, 8, 5)):
+        async with db.get_session_context() as session:
+            state: StreakState = await register_day(session, user_id, day)
+            await session.commit()
+        print(state.current_days, state.last_day, state.forgiven_by_month)
+    await db.disconnect()
+
+
+asyncio.run(main())
+```
+
+```text
+1 2026-08-03 {}
+2 2026-08-05 {'2026-08': 1}
+2 2026-08-05 {'2026-08': 1}
+```
+
+August 5 arrived twice and counted once. On Postgres, `with_for_update` locks the
+row: two simultaneous events of the same user go in one at a time.
+
+### Migrating from another format
+
+Forgiveness is stored as a **counter per month**, keyed by
+[`month_key`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/utilities.md#month-and-week-keys). If your service stores it another way, convert it
+once:
+
+```python
+from collections import Counter
+from datetime import date
+
+from tempest_fastapi_sdk.streak import StreakState
+from tempest_fastapi_sdk.utils import month_key
+
+forgiven_days: list[date] = [date(2026, 8, 3), date(2026, 8, 17), date(2026, 9, 1)]
+from_days: dict[str, int] = dict(Counter(month_key(day) for day in forgiven_days))
+print(from_days)  # {'2026-08': 2, '2026-09': 1}
+
+used_month: date = date(2026, 9, 1)
+used_count: int = 1
+from_pair: dict[str, int] = {month_key(used_month): used_count}
+print(from_pair)  # {'2026-09': 1}
+
+state: StreakState = StreakState(
+    current_days=4,
+    longest_days=9,
+    last_day=date(2026, 9, 2),
+    forgiven_by_month=from_days,
+)
+print(state.forgiven_by_month["2026-09"])  # 1
+```
+
+- **A list of forgiven days:** count them by `month_key`.
+- **One month and one counter** (reset at the turn): becomes a map with one
+  key. Earlier months were not stored and are not needed to move forward.
+
+If the old format charged the forgiveness to the month the person **came
+back** in, and not to the month they missed, rebuild with `replay_streak` from
+the days instead.
+
+## Recap
+
+- `advance_streak`: counts a day; a repeated or late one changes nothing.
+- `replay_streak`: rebuilds the history when a late day arrives.
+- `effective_streak`: the number to show today, spending no forgiveness.
+- `forgive_missed_days`: the forgiveness math alone; `None` when it does not
+  fit.
+- Points, levels and badges stay in your service.
+
+
+---
+
 Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/stripe.md
 
 # Stripe (cards, subscriptions, Checkout)
@@ -97333,6 +98563,11 @@ Every service of ours that charges a card used to rewrite the same Stripe
 layer: a synchronous HTTP client called from inside an async route,
 hand-retyped schemas, and a webhook verification each one derived its own
 way. `tempest_fastapi_sdk.integrations.payment.stripe` ships that layer.
+
+!!! info "The client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.payment.stripe`.
 
 !!! info "Installation"
     No extra. The integration uses the `HTTPClient` the SDK already has,
@@ -97525,8 +98760,9 @@ header = sign_payload(body, "whsec_test", timestamp=1_770_000_000)
 
 `StripeEvent` is **generated** from the specification — from the
 `enabled_events` parameter of `POST /v1/webhook_endpoints`, which is
-where Stripe enumerates the types (the `event` object does not). A drift
-test fails if the file is edited by hand.
+where Stripe enumerates the types (the `event` object does not). In the
+`tempest-integrations` repository, where it is generated, a drift test fails if
+the file is edited by hand.
 
 ```python
 from tempest_fastapi_sdk.integrations.payment.stripe import StripeEvent
@@ -97723,9 +98959,10 @@ asyncio.run(main())
       1020. There is no small subset.
 
     So what comes from the specification still comes from it — API
-    version, base URL and the 265 events, via `make stripe-fetch` — and
-    the rest is code that fits in your head. The numbers, and how to
-    reproduce them, are in `scripts/regen_stripe.py`.
+    version, base URL and the 265 events — and the rest is code that fits
+    in your head. The numbers, and how to reproduce them, are in
+    `scripts/regen_stripe.py`, in the
+    [`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations) repository.
 
 ## Configuration
 
@@ -97801,8 +99038,8 @@ async def test_create_customer() -> None:
 - Money respects zero-decimal and three-decimal currencies.
 - Webhooks verify over `t.body`, with a replay window, secret rotation,
   and an unknown event type that does not take the route down.
-- 265 events as an enum, generated from the specification with a drift
-  test.
+- 265 events as an enum, generated from the specification in
+  `tempest-integrations`, with a drift test.
 - Thin models with `extra="allow"` — the client is hand-written because
   generating the whole specification costs 3.3 MB and 492 MB of RSS,
   measured.
@@ -104057,6 +105294,201 @@ print(brasilia)
 The naive value is **not** shifted: `10:30` stays `10:30` and only gains
 `+00:00`. The Brasília time becomes `13:30` in UTC.
 
+## Dates in the local zone
+
+The database stores UTC. Whoever reads a receipt or filters "today" uses the
+clock of the place they are in. Between 21:00 and midnight in Brasília, the UTC
+date **is already the next day**: `.date()` on the stored value answers the wrong
+day, without any error.
+
+Pass the instant and the zone:
+
+```python
+from datetime import UTC, datetime
+
+from tempest_fastapi_sdk.utils import (
+    format_local_date,
+    format_local_datetime,
+    format_local_time,
+    local_date,
+    timezone_for_uf,
+    to_local,
+)
+
+starts_at: datetime = datetime(2026, 8, 23, 2, 30, tzinfo=UTC)
+
+print(starts_at.date())  # 2026-08-23
+print(local_date(starts_at, "America/Sao_Paulo"))  # 2026-08-22
+print(to_local(starts_at, "America/Sao_Paulo"))  # 2026-08-22 23:30:00-03:00
+
+print(format_local_datetime(starts_at, "America/Sao_Paulo"))  # 22/08/2026 23:30
+print(format_local_date(starts_at, timezone_for_uf("AC")))  # 22/08/2026
+print(format_local_time(starts_at, timezone_for_uf("AC")))  # 21:30
+```
+
+The zone is a `ZoneInfo` or its name in the IANA database. A `datetime` without a
+zone is read as UTC, like `to_utc` does.
+
+### Filter "today" in the database
+
+`local_day_start` and `local_day_end` return the limits of the day **in UTC**. The
+end is exclusive, so the repository filter uses `__gte` and `__lt`:
+
+```python
+import asyncio
+from datetime import UTC, date, datetime
+
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+from tempest_fastapi_sdk.utils import local_date, local_day_end, local_day_start
+
+ZONE: str = "America/Sao_Paulo"
+
+
+class OrderModel(BaseModel):
+    __tablename__ = "orders_local_day_demo"
+
+    code: Mapped[str] = mapped_column()
+    paid_at: Mapped[datetime] = mapped_column()
+
+
+async def main() -> None:
+    """Run this example."""
+    db = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+    await db.connect()
+    async with db.engine.begin() as conn:
+        await conn.run_sync(OrderModel.__table__.create)
+    async with db.get_session_context() as session:
+        orders: BaseRepository[OrderModel] = BaseRepository(session, model=OrderModel)
+        for code, paid_at in (
+            ("yesterday", datetime(2026, 8, 22, 2, 59, tzinfo=UTC)),
+            ("first", datetime(2026, 8, 22, 3, 0, tzinfo=UTC)),
+            ("last", datetime(2026, 8, 23, 2, 59, tzinfo=UTC)),
+            ("tomorrow", datetime(2026, 8, 23, 3, 0, tzinfo=UTC)),
+        ):
+            await orders.add(OrderModel(code=code, paid_at=paid_at))
+
+        now: datetime = datetime(2026, 8, 23, 2, 30, tzinfo=UTC)
+        today: date = local_date(now, ZONE)
+        paid: list[OrderModel] = await orders.list(
+            filters={
+                "paid_at__gte": local_day_start(today, ZONE),
+                "paid_at__lt": local_day_end(today, ZONE),
+            },
+            order_by="paid_at",
+            ascending=True,
+        )
+        print(today, [order.code for order in paid])
+    await db.disconnect()
+
+
+asyncio.run(main())
+```
+
+Output:
+
+```text
+2026-08-22 ['first', 'last']
+```
+
+Do not add 24 hours to the start of the day to find its end: when daylight saving
+changes, a day has 23 or 25.
+
+### Month and week keys
+
+`month_key` and `iso_week_key` give one text per month and per week, to group by,
+for a cache key or for a counter. Alphabetical order is calendar order:
+
+```python
+from datetime import UTC, date, datetime
+
+from tempest_fastapi_sdk.utils import iso_week_key, local_date, month_key
+
+paid_at: datetime = datetime(2026, 9, 1, 1, 0, tzinfo=UTC)
+
+print(month_key(local_date(paid_at, "America/Sao_Paulo")))  # 2026-08
+print(iso_week_key(date(2026, 8, 22)))  # 2026-W34
+print(iso_week_key(date(2027, 1, 1)))  # 2026-W53
+```
+
+Both take a **day**, not an instant: passing a `datetime` raises `TypeError`. The
+ISO week has its own year, and January 1st, 2027 belongs to week 53 of 2026.
+
+### The zone of each Brazilian state
+
+`timezone_for_uf` takes the acronym or a `UFEnum` and returns the zone **of the
+capital**. Three states have more than one:
+
+| State | Zone returned | The state's other zone |
+| --- | --- | --- |
+| AM | `America/Manaus` (UTC-4) | `America/Eirunepe` (UTC-5), in the west |
+| PA | `America/Belem` (UTC-3) | `America/Santarem` (UTC-3), in the west |
+| PE | `America/Recife` (UTC-3) | `America/Noronha` (UTC-2), on Fernando de Noronha |
+
+For a place that does not follow the capital, pass the name of its zone:
+
+```python
+from datetime import UTC, datetime
+
+from tempest_fastapi_sdk.utils import format_local_time, timezone_for_uf
+
+at: datetime = datetime(2026, 8, 22, 12, 0, tzinfo=UTC)
+
+print(timezone_for_uf("mt").key)  # America/Cuiaba
+print(format_local_time(at, timezone_for_uf("PE")))  # 09:00
+print(format_local_time(at, "America/Noronha"))  # 10:00
+```
+
+### A zone or a state sent by the client
+
+Declare the type in the route. With `ZoneInfo` and `UFField` a wrong value is a
+**422**; a raw `str` would pass and only break inside the function, as a **500**:
+
+```python
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from tempest_fastapi_sdk.utils import UFField, format_local_datetime, timezone_for_uf
+
+app: FastAPI = FastAPI()
+STARTS_AT: datetime = datetime(2026, 8, 23, 2, 30, tzinfo=UTC)
+
+
+@app.get("/ticket")
+async def ticket(timezone: ZoneInfo) -> dict[str, str]:
+    """Write the start on the clock the client chose."""
+    return {"starts_at": format_local_datetime(STARTS_AT, timezone)}
+
+
+@app.get("/ticket/{uf}")
+async def ticket_by_state(uf: UFField) -> dict[str, str]:
+    """Write the start on the clock of the state."""
+    return {"starts_at": format_local_datetime(STARTS_AT, timezone_for_uf(uf))}
+
+
+client: TestClient = TestClient(app)
+print(client.get("/ticket", params={"timezone": "America/Cuiaba"}).json())
+print(client.get("/ticket", params={"timezone": "Brasilia"}).status_code)
+print(client.get("/ticket/ac").json())
+print(client.get("/ticket/xx").status_code)
+```
+
+```text
+{'starts_at': '22/08/2026 22:30'}
+422
+{'starts_at': '22/08/2026 21:30'}
+422
+```
+
+!!! info "It works in an image without a time zone database"
+    Python looks for the zones in the system and, without them, in the `tzdata`
+    package, which comes with the SDK. There is nothing to install in a minimal
+    image or on Windows.
+
 ## Filtering and extending a dict: `modify_dict`
 
 Removes keys and adds others in one step, returning a **new** dict:
@@ -104176,6 +105608,143 @@ for value in ["203.0.113.7", " 203.0.113.7 ", "203.0.113.7, 10.0.0.1", "::ffff:1
     3.13 onwards, as `::ffff:1.2.3.4`. Two replicas on different versions
     would count the same client in two rate-limit buckets. `parse_client_ip`
     returns the dotted form on both.
+
+### Counting without storing the IP: `hash_client_ip`
+
+Unique visitors per day do not need the address. Store a hash nobody undoes
+without the service's secret:
+
+```python
+from fastapi import FastAPI, Request
+from fastapi.testclient import TestClient
+
+from tempest_fastapi_sdk.utils import (
+    get_client_ip,
+    hash_client_ip,
+    local_date,
+    utcnow,
+)
+
+SECRET: str = "replace-with-a-key-from-the-environment"
+app: FastAPI = FastAPI()
+visitors: set[str] = set()
+
+
+@app.get("/landing")
+async def landing(request: Request) -> dict[str, int]:
+    """Count the distinct visitors of the day."""
+    ip: str = get_client_ip(request, trusted_header="x-real-ip")
+    today: str = local_date(utcnow(), "America/Sao_Paulo").isoformat()
+    visitor: str | None = hash_client_ip(ip, SECRET, f"visits:{today}")
+    if visitor is not None:
+        visitors.add(visitor)
+    return {"visitors": len(visitors)}
+
+
+client: TestClient = TestClient(app)
+for ip in ("2001:db8:1:2:aaaa::1", "2001:db8:1:2:bbbb::9", "203.0.113.7", "unknown"):
+    print(ip, client.get("/landing", headers={"X-Real-IP": ip}).json())
+```
+
+```text
+2001:db8:1:2:aaaa::1 {'visitors': 1}
+2001:db8:1:2:bbbb::9 {'visitors': 1}
+203.0.113.7 {'visitors': 2}
+unknown {'visitors': 2}
+```
+
+- The two IPv6 addresses are **one** device: it changes the last 64 bits by
+  itself, so the hash uses only the `/64`. An IPv4 address goes in whole.
+- The third argument is the **purpose**. Different purposes give unrelated
+  hashes; with the date in it, one day cannot be joined with another.
+- Without an address the hash is `None`: callers that are not identified do not
+  become one visitor.
+
+`normalize_client_ip` returns only the cut (`2001:db8:1:2::`), which **is still
+personal data**. The hash has 16 characters; `length=` takes 8 to 64.
+
+!!! warning "The secret stays out of the database"
+    Whoever has the secret tries the 2³² IPv4 addresses and finds the original.
+    Keep it in the environment, away from the table of hashes.
+
+## Display mask
+
+The public page that checks a ticket needs the door staff to recognize the
+holder, and does not need the full name. A mask shows just enough to recognize
+and hides the rest:
+
+```python
+from tempest_fastapi_sdk.utils import (
+    mask_cpf_cnpj,
+    mask_email,
+    mask_ip,
+    mask_person_name,
+)
+
+print(mask_person_name("Maria Benedita dos Santos"))  # Maria B. S.
+print(mask_email("ana@example.com"))  # a***@example.com
+print(mask_email("ana@example.com", mask_domain=True))  # a***@e***.com
+print(mask_cpf_cnpj("52998224725"))  # ***.***.247-25
+print(mask_cpf_cnpj("12.ABC.345/01DE-35"))  # **.***.***/01DE-35
+print(mask_ip("203.0.113.45"))  # 203.0.113.0/24
+```
+
+Pass `mask_domain=True` when the domain identifies the person too, as a family
+or a small company domain does.
+
+Empty, `None` or a value that is not that kind of data becomes `***`. None of
+the four raises or returns the original:
+
+```python
+from tempest_fastapi_sdk.utils import (
+    mask_cpf_cnpj,
+    mask_email,
+    mask_ip,
+    mask_person_name,
+)
+
+print(mask_email("ana without the at sign"))  # ***
+print(mask_person_name("52998224725 Silva"))  # ***
+print(mask_cpf_cnpj("52998224724"))  # ***
+print(mask_ip(None))  # ***
+print(mask_person_name("Maria"))  # M***
+```
+
+A CPF with a wrong check digit disappears too: if it is not a document, nobody
+knows what the characters left visible would be. A one-word name becomes its
+initial, because it may be a login.
+
+### Mask or `RedactionPolicy`?
+
+| | Mask | [`RedactionPolicy`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging.md#personal-data-out-of-every-line-redacttrue) |
+| --- | --- | --- |
+| Input | **one value** you know the kind of | free text, `dict`, log record, Sentry event |
+| Output | a recognizable piece | `[REDACTED]`, nothing of the original |
+| Use it in | a screen, a receipt, an admin listing, a log line somebody will correlate | logs, Sentry and alerts: what leaves the process without going through a person |
+
+They work together. Mask the field you want to see in the log line, and leave
+the policy on for whatever slips through; it does not touch what is already
+masked:
+
+```python
+from tempest_fastapi_sdk.core import BrazilianRedactionPolicy
+from tempest_fastapi_sdk.utils import mask_cpf_cnpj, mask_email
+
+policy: BrazilianRedactionPolicy = BrazilianRedactionPolicy()
+line: str = f"payout to {mask_email('ana@example.com')} ({mask_cpf_cnpj('52998224725')})"
+
+print(policy.redact_text(line))  # payout to a***@example.com (***.***.247-25)
+print(policy.redact_text("payout to ana@example.com"))  # payout to [REDACTED]
+```
+
+!!! warning "A mask is not anonymization"
+    `Maria B. S.` in a list of ten people still identifies someone. And a
+    password, a token or a verification code has no piece that is safe to show:
+    those belong to `RedactionPolicy`.
+
+!!! info "The masks come from `tempest-common`"
+    Defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/masking/)
+    and re-exported here, as the same objects.
 
 ## Opaque tokens: `generate_opaque_token` / `verify_opaque_token`
 
@@ -104373,6 +105942,9 @@ assert tokens.is_bound
 Before `bind`, `encode` and `decode` raise `RuntimeError` and `decode_or_none`
 returns `None`. An empty key in `bind` is a `ValueError`.
 
+To generate the key on the first boot and keep it in the database, see
+[Signing key in the database](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/signing-key.md).
+
 ## Form payload: `form_encode`
 
 Some APIs (Stripe is the best known) take `application/x-www-form-urlencoded`
@@ -104450,10 +106022,15 @@ dark.
 
 - `utcnow()` / `to_utc()`: always zone-aware, in UTC; a naive value is read
   as UTC.
+- `local_date`, `local_day_start`/`local_day_end`, `format_local_*`: the day and
+  the clock of a zone; `timezone_for_uf` is the one of the state's capital.
 - `modify_dict(data, exclude=, include=)`: filters and extends without
   mutating.
 - `get_client_ip` / `get_client_ip_from_scope`: one trusted header, opt-in,
   and only when it carries exactly one IP; `parse_client_ip` is the rule.
+- `hash_client_ip`: counts a client per purpose without storing the address.
+- `mask_email`, `mask_person_name`, `mask_cpf_cnpj`, `mask_ip`: a recognizable
+  piece of a known value; free text belongs to `RedactionPolicy`.
 - `generate_opaque_token()`: plaintext once, hash in the database,
   constant-time verification.
 - `generate_password()`: a password the policy always accepts, by
@@ -104575,6 +106152,8 @@ class QuoteSchema(BaseSchema):
 | `NonEmptyStrField` | trims whitespace and rejects empty (whitespace-only too) |
 | `SlugField` | lowercase kebab-case (`my-post-1`) |
 | `RawTextField` | keeps the text **exactly** as sent, without trimming whitespace |
+| `OptionalTextField` | `str` or `None`; blank text becomes `None` |
+| `CollapsedStrField` | trims and leaves a single space between words |
 | `HexColorField` | CSS hex color (`#fff` or `#abc123`) |
 
 ```python
@@ -104621,6 +106200,76 @@ Output (measured, pydantic 2.13.5):
 `role` is still trimmed; only the annotated field escapes. It holds on
 assignment too (`validate_assignment`): `chunk.content = "  x "` stores
 `"  x "`.
+
+### Text from a form: `OptionalTextField` and `CollapsedStrField`
+
+A form sends `""` for the optional field nobody filled in. Stored like that, the
+database ends up with two ways of saying "no value". And a code typed by hand
+arrives with repeated spaces: `"A  12"` and `"A 12"` become two keys. These two
+types give the text a single form:
+
+```python
+from pydantic import Field, ValidationError
+
+from tempest_fastapi_sdk import BaseSchema
+from tempest_fastapi_sdk.utils import CollapsedStrField, OptionalTextField
+
+
+class AnimalSchema(BaseSchema):
+    """An animal, the way someone types it in."""
+
+    tag: CollapsedStrField = Field(min_length=1)
+    nickname: OptionalTextField = Field(default=None, min_length=2, max_length=10)
+
+
+animal: AnimalSchema = AnimalSchema(tag=" A   12 ", nickname="   ")
+print(animal)  # tag='A 12' nickname=None
+
+animal.nickname = "  Daisy  "
+print(animal.nickname)  # Daisy
+
+try:
+    AnimalSchema(tag="   ", nickname=" a ")
+except ValidationError as error:
+    print([item["loc"][0] for item in error.errors()])  # ['tag', 'nickname']
+```
+
+`min_length` and `max_length` measure the text **once normalized**: `" a "` has
+one character, and `"   "` has none. `CollapsedStrField` alone accepts blank text
+(it becomes `""`); `min_length=1` is what refuses it.
+
+!!! warning "The limit of `OptionalTextField` goes in `= Field(...)`"
+    Inside `Annotated` the limit measures the result, and `None` has no length:
+    Pydantic raises `TypeError`. In a route,
+    `Annotated[OptionalTextField, Query(max_length=10)]` answers **500** when the
+    field arrives blank. For a query filter, put the limit in a schema:
+
+    ```python
+    from typing import Annotated
+
+    from fastapi import FastAPI, Query
+    from pydantic import Field
+
+    from tempest_fastapi_sdk import BaseSchema
+    from tempest_fastapi_sdk.utils import OptionalTextField
+
+
+    class AnimalFilterSchema(BaseSchema):
+        """The filters accepted in the query string."""
+
+        nickname: OptionalTextField = Field(default=None, max_length=10)
+
+
+    app: FastAPI = FastAPI()
+
+
+    @app.get("/animals")
+    async def search(
+        filters: Annotated[AnimalFilterSchema, Query()],
+    ) -> dict[str, str | None]:
+        """`?nickname=` arrives as `None`; a name that is too long gets 422."""
+        return {"nickname": filters.nickname}
+    ```
 
 ## Locale
 
@@ -104877,7 +106526,8 @@ cross-service consistency); roll your own only for domain-specific rules.
 - Floats: `PositiveFloatField`, `NonNegativeFloatField`, `PercentField`,
   `RatioField`, `LatitudeField`, `LongitudeField`.
 - Decimal: `PriceField` (2 places, `>= 0`).
-- Strings: `NonEmptyStrField`, `SlugField`, `HexColorField`.
+- Strings: `NonEmptyStrField`, `SlugField`, `HexColorField`, `RawTextField` (keeps it
+  as sent), `OptionalTextField` and `CollapsedStrField` (text from a form).
 - BR: `CPFField`, `CNPJField`, `CPFOrCNPJField`, `PhoneBRField`, `CEPField`, `UFField`, `CityNameField` (see [Brazilian helpers](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/br-helpers.md)).
 - Pix: `PixKeyField` (CPF/CNPJ/email/phone/random) + `detect_pix_key_type` / `is_valid_pix_key`.
 - Money: prefer `CentsField` (integer) to store; `PriceField` on the decimal contract.
@@ -105773,6 +107423,8 @@ Output:
   R$ 62.50: R$ 0.50; up to R$ 625.00: 0.8 %; above: R$ 5.00; plus a fixed
   R$ 1.00). A different contract? Pass your own `OpenPixFeeTiers` as
   `tiers=`.
+- Dividing by **weight**, as in a payment that covers several tickets, is
+  [`allocate_cents`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/br-helpers.md#divide-an-amount-without-losing-a-cent).
 
 ??? note "Compared with the services that already existed"
     Measured over every total from R$ 0.01 to R$ 2,000.00 (200,000 values):
@@ -107436,17 +109088,12 @@ applies, because both come from the same schema.
 
 ## Keeping it current
 
-As with the OpenAPI generator, the document is vendored and the generated
-files are checked in, so a consumer does not run codegen:
+Keep the document in your repository and check the generated files in: whoever
+uses the client does not run codegen, and the document's diff shows what the
+gateway changed. To refresh, run `tempest asyncapi-client` again with `--force`.
 
-```bash
-make zap-ws-fetch    # re-reads the document from the gateway (needs it up)
-make zap-ws-regen    # regenerates from the vendored file, offline
-```
-
-`SPEC_SHA256` records which bytes this checkout generated from, and
-`tests/integrations/messaging/zap_ws/test_generated_drift.py` fails if
-anyone hand-edits the generated files or forgets to update the digest.
+The ready-made `zap_ws` client follows the same rule, in the
+[`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations) repository, which the SDK re-exports.
 
 !!! note "Two surfaces, two documents"
     A service that speaks HTTP **and** WebSocket publishes both:
@@ -107923,6 +109570,15 @@ messages passes its own with `ping_message=` — the
 [game room](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/game-rooms-websocket.md) router passes `{"type": "ping"}`, the
 same object its TCP server sends. The `pong` back is swallowed either way.
 
+If building the ping fails (a `ping_message` that raises when it is read, for
+example), the heartbeat of that connection stops, and a client that vanishes
+after that is not disconnected. The failure comes out at `ERROR`, with the
+traceback, on the `tempest_common.lifecycle` logger:
+
+```text
+background task websocket heartbeat failed
+```
+
 !!! info "Why this is public as of v0.261.0"
     The machinery existed, but only inside `make_websocket_router`, which
     imposes a bearer at the handshake and registration in a hub keyed by
@@ -108016,6 +109672,11 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap
 — 28 schemas and 27 operations — generated from the OpenAPI specification
 and checked in, so you import it and use it without running codegen in your
 own service.
+
+!!! info "The client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.messaging.zap`.
 
 ```python
 import asyncio
@@ -108352,27 +110013,26 @@ asyncio.run(main())
     repository reproduces it**: the gateway is external, and there is no
     fixture or cassette here — the command above is the evidence, and it
     needs a gateway running. Declaring the schema on the gateway makes
-    `make zap-regen` expose it, and it becomes verifiable offline like the
+    the regeneration expose it, and it becomes verifiable offline like the
     rest.
 
 ## Regenerating
 
-The client is generated from `vendor/zap-openapi.yaml` and checked in.
-Hand-editing `schemas.py` or `client.py` is reverted by the next
-regeneration — and
-`tests/integrations/messaging/zap/test_generated_drift.py` fails before
-that.
+The client is generated from the gateway's OpenAPI document, in the
+[`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations) repository:
 
 ```bash
 make zap-fetch    # re-reads the document from the gateway (needs it up)
 make zap-regen    # regenerates from the vendored file, offline
 ```
 
-`zap-fetch` reads `ZAP_OPENAPI_URL`, or `http://127.0.0.1:3000` by default.
+The SDK re-exports the result, so a change arrives by raising the package's
+version. `zap-fetch` reads `ZAP_OPENAPI_URL`, or `http://127.0.0.1:3000` by default.
 Unlike OpenPix and Mercado Pago, there is **no canonical public URL** for
 this specification — it is ours, and it is served from wherever the gateway
 runs. That is why the vendored file is the authority, and why
-`SPEC_SHA256` records which bytes this checkout generated from.
+`SPEC_SHA256` records which bytes the `tempest-integrations` checkout generated
+from.
 
 ## Recap
 
@@ -108385,7 +110045,8 @@ runs. That is why the vendored file is the authority, and why
 - A non-JSON body arrives as `bytes`; media exists exactly once.
 - The webhook (inbound and status) is received with `make_zap_webhook_dependency`:
   [Receiving WhatsApp messages (zap-api)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap-inbound.md).
-- `make zap-regen` is what edits the generated code, never you.
+- The client is generated in the `tempest-integrations` repository; the SDK
+  re-exports it.
 
 
 ---
@@ -114684,6 +116345,81 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.11.0] — 2026-12-25
+
+### Added
+
+- **`tempest_fastapi_sdk.streak`** (#1195): a sequência de dias (streak) com perdão mensal, em funções puras reexportadas do `tempest-common`: `StreakState`, `advance_streak`, `effective_streak`, `forgive_missed_days`, `replay_streak` e `calendar_days_between`. Dia repetido ou atrasado não muda nada, e `replay_streak` dá o mesmo estado em qualquer ordem. O perdão é um contador por mês (`{"2026-08": 1}`, a chave do `month_key`), cobrado do mês do dia perdido. Testes: `tests/streak/test_streak.py`. Receita: `docs/recipes/streak.md`, com a tabela que guarda o estado e a conversão de outro formato de perdão.
+- **`describe_exception` e `safe_exc_info`** (#1207), em `tempest_fastapi_sdk.api`, reexportadas do `tempest-common`: o texto e o traceback de uma exceção sem o valor que o banco ou a validação recusou, para o `except` que não passa pelos handlers de 5xx. Valem também em `__cause__`, `__context__` e `ExceptionGroup`; exceção comum sai inteira. O `LogUtils` aceita o resultado em `exc_info=`. Saem junto `register_exception_describer`, para um tipo seu, e `describe_validation_error`/`describe_validation_errors`. Importados daqui, já conhecem os erros do FastAPI e do SQLAlchemy; importados direto do `tempest_common`, só depois que o SDK os registra. Testes: `tests/api/test_describe_exception.py`. Receita: `docs/recipes/logging.md`, seção "No seu `except`".
+- **Métricas de produto no Redis** (#1217), em `tempest_fastapi_sdk.metrics`, reexportadas do `tempest-common`: `ProductMetrics` com `count` (contagem por dia), `unique` (visitantes únicos, por HyperLogLog) e `journey` (funil), lidos por intervalo como `DailySeries` (`DailyCount` por dia) e `FunnelStep`. Cada chave expira no fim do dia mais a retenção (`DEFAULT_PRODUCT_RETENTION_DAYS`, até `MAX_PRODUCT_RETENTION_DAYS`), e `series.points` entra direto no `MetricSeries` do admin. Sai junto o `summarize_steps`, que agrupa por passo as janelas de latência guardadas fora do Redis. Testes: `tests/metrics/test_product.py`. Receita: `docs/recipes/metrics.md`, seção "Métricas de produto".
+- **`allocate_cents`** (#1214), em `tempest_fastapi_sdk.utils` (ao lado do `quantize_money`) e em `tempest_fastapi_sdk.wallet` (ao lado do `split_net`), reexportado do `tempest-common`: divide um total em centavos por pesos, pelo maior resto. A soma é sempre o total, o empate vai para o item anterior e a mesma entrada dá o mesmo resultado. Testes: `tests/utils/test_allocate_cents.py`. Receita: `docs/recipes/br-helpers.md`, seção "Dividir um valor sem perder centavo".
+- **`hash_client_ip` e `normalize_client_ip`** (#1216), em `tempest_fastapi_sdk.utils`, reexportadas do `tempest-common`: contam um cliente sem guardar o endereço que o `get_client_ip` resolveu. Dois IPv6 do mesmo `/64` são o mesmo cliente, IPv4 entra inteiro, e cada finalidade tem a própria chave HMAC, então duas tabelas de hash não cruzam. O que não é endereço (`"unknown"`) devolve `None`. Testes: `tests/utils/test_client_ip.py`. Receita: `docs/recipes/utilities.md`, seção "Contar sem guardar o IP".
+- **Data e hora no fuso local** (#1201), em `tempest_fastapi_sdk.utils`, reexportadas do `tempest-common`: `to_local`, `local_date`, `local_day_start`, `local_day_end`, `format_local_date`, `format_local_time`, `format_local_datetime`, `month_key`, `iso_week_key` e `timezone_for_uf`. Recebem o instante e o fuso (`ZoneInfo` ou o nome IANA); `datetime` sem fuso é lido como UTC, igual ao `to_utc`, e o fim do dia é exclusivo, pronto para o filtro `__lt` do repository. `timezone_for_uf` cobre as 27 UFs com o fuso da capital. Funcionam em imagem sem base de fusos, pelo `tzdata` que vem com o SDK. Testes: `tests/utils/test_local_time.py`. Receita: `docs/recipes/utilities.md`, seção "Datas no fuso local".
+- **`mask_email`, `mask_person_name` e `mask_ip`** (#1199), em `tempest_fastapi_sdk.utils`, ao lado do `mask_cpf_cnpj`, reexportados do `tempest-common`: `a***@example.com` (ou `a***@e***.com`, com `mask_domain=True`), `Maria B. S.` e `203.0.113.0/24`. Vazio, `None` ou um valor que não é aquele dado vira `***`, sem exceção. A máscara é para **um valor conhecido** que uma pessoa precisa reconhecer; texto livre, log e Sentry continuam com a `RedactionPolicy`, que não mexe no valor já mascarado. Testes: `tests/utils/test_masking.py`. Receita: `docs/recipes/utilities.md`, seção "Máscara de exibição".
+- **`OptionalTextField` e `CollapsedStrField`** em `tempest_fastapi_sdk.utils`, reexportados do `tempest-common`: tipos de campo para texto vindo de formulário. No primeiro, texto em branco vira `None`, na criação e na atribuição; no segundo, o texto é aparado e fica com um espaço só entre as palavras. `min_length` e `max_length` medem o texto já normalizado. O limite do `OptionalTextField` vai no `= Field(...)`: dentro do `Annotated`, um valor em branco levanta `TypeError`. Testes: `tests/utils/test_fields.py`. Receita: `docs/recipes/fields.md`, seção "Texto de formulário".
+- **Limite de conexões e TLS no servidor TCP de salas** (#1239): `serve_game_rooms_tcp` ganha `max_connections=`, `max_connections_per_host=` e `ssl=`, todos `None` por padrão, e `TCPRoomPeer` ganha `drain_timeout=`. Receita: `docs/recipes/game-rooms-tcp.md`.
+- **Limite de mensagens de controle por conexão nas salas** (#1239): `RoomPolicy(control_messages_per_second=120.0, control_burst=240)`. Vale no TCP e no WebSocket, e conta também o frame que não é uma mensagem (JSON inválido, sem `type`). Acima do limite, a conexão recebe `rate_limited` no máximo uma vez por segundo e o resto é descartado. Teste: `tests/rooms/test_websocket.py`.
+- `edge_pipeline(source=)` grava a origem do estimador no manifesto, e `PredictionMonitor.reset(model_version=)` troca a versão dos relatórios. Sem eles, nada muda.
+- **`DependencyMonitor`: vigia que avisa quando o banco ou o Redis cai e quando volta** (#1204), em `tempest_fastapi_sdk.core`. Roda sozinho, no processo, os mesmos `checks` do `make_health_router`: uma linha `CRITICAL` na queda, uma `WARNING` na volta e nada no meio. Os checks rodam em paralelo com `timeout_s`; check, callback ou logger que falha não encerra o vigia; e nem a linha nem o `DependencyChange` entregue a `on_down`/`on_up` leva a mensagem da exceção. `start()`, `await stop()` e `async with` seguem o contrato das outras sondas. `make_dependency_alert(notifier)`, em `tempest_fastapi_sdk.alerts`, é o callback que manda a queda e a volta por e-mail. Testes: `tests/core/test_dependency_monitor.py` e `tests/alerts/test_dependency_alerts.py`. Receita: `docs/recipes/dependency-monitor.md`.
+- **`JWT_SECRET_SOURCE=database`: a chave que assina o JWT nasce no primeiro boot e fica no banco** (#1230). O padrão continua `env`. Com `database`, `bind_jwt_secret` (em `tempest_fastapi_sdk.auth`) entrega a chave a um `DeferredJWTUtils` na partida: um `JWT_SECRET` de verdade vence; senão vale a linha da tabela (`BaseServiceSecretModel`, em `tempest_fastapi_sdk.db`); senão a chave é gerada e gravada. Réplicas que sobem juntas terminam com a mesma chave. `resolve_service_secret` faz o mesmo para qualquer outro segredo. A chave fica em **texto puro** no banco e nos backups; log, `repr` e mensagem de erro não a mostram. O placeholder nunca assina: com `database` ele some de `settings.JWT_SECRET`, e linha fraca, linha inativa ou `RS256` sem chave param a partida. Testes: `tests/db/test_service_secret.py`, `tests/auth/test_signing_key.py` e `tests/settings/test_jwt_secret_source.py`. Receita: `docs/recipes/auth-flow/signing-key.md`.
+- **Peças de webhook sem FastAPI**, reexportadas do `tempest-integrations` (#1237). `ZapSignatureVerifier`, `parse_delivery` e `verify_signature` em `integrations.messaging.zap`; `OpenPixSignatureVerifier` e `parse_event` em `integrations.payment.openpix`; `parse_event` em `integrations.payment.mercado_pago`; `GoogleDriveSettingsProtocol` em `integrations.storage.google_drive`. Servem para conferir e ler um webhook fora de uma rota, como num consumidor de fila. `integrations.payment` passa a listar `mercado_pago` no `__all__`.
+
+### Changed
+
+- **O núcleo de `rooms` vem do `tempest-rooms`** (#1239, #1252), dependência base nova (`>=0.1.0`), que só depende do `tempest-common`. `tempest_fastapi_sdk.rooms` e os submódulos `registry`, `session`, `tcp`, `policy`, `errors` e `snapshots` reexportam os mesmos objetos; o endpoint WebSocket continua no SDK. Nenhum import muda. O que muda no comportamento:
+  - `serve_game_rooms_tcp(heartbeat_seconds=0)` levanta `ValueError`; antes o servidor mandava `ping` sem parar;
+  - o `close()` do servidor TCP encerra também as conexões abertas; antes o `wait_closed()` esperava o último jogador sair;
+  - no TCP, um convidado em IPv6 é contado pela rede `/64`, não pelo endereço inteiro;
+  - token recusado no `create` ou no `join` conta em `max_failed_joins`;
+  - `NaN` e `Infinity` não são JSON e recebem `bad_request`;
+  - os loggers passam a ser `tempest_rooms.registry` e `tempest_rooms.tcp`.
+- **O núcleo de `hostbridge` vem do `tempest-hostbridge`** (#1240, #1252), dependência base nova (`>=0.1.0`). `tempest_fastapi_sdk.hostbridge` e os submódulos `bridge`, `config`, `paths`, `protocol`, `remote`, `schemas` e `shell` reexportam os mesmos objetos; router, agente, `hostbridge_from_settings` e a CLI continuam no SDK. Nenhum import muda, e cada recusa mantém a classe, o status e o `code` (`tests/hostbridge/test_refusal_statuses.py`). O que muda no comportamento:
+  - limite menor que 1 no `HostBridgeConfig` levanta `ValueError`;
+  - `read_text` devolve o `\r\n` do arquivo em vez de trocá-lo por `\n`;
+  - `write_text` com um caractere que a codificação não tem deixa o arquivo como estava, em vez de esvaziá-lo;
+  - `delete` num link apaga o link, não o alvo, e o espaço nas pontas do caminho é preservado;
+  - caminho com byte NUL ou `~` de usuário inexistente responde `HOST_INVALID_PATH` (`400`);
+  - cancelar uma chamada mata o processo que ela iniciou;
+  - resposta do agente fora do formato esperado vira `HostBridgeRemoteError` (`502`).
+- **O núcleo de `tempest_fastapi_sdk.modelops` vem do `tempest-modelops`** (#1238), dependência base nova (`>=0.1.0`). Nenhum import muda: cada nome público é o mesmo objeto nos dois pacotes, e os extras `[modelops]`, `[modelops-onnx]`, `[modelops-sklearn]` e `[modelops-compose]` mantêm o nome e instalam os do pacote. O router de predição e o `tempest model` ficam no SDK. Guard: `tests/test_modelops_reexport_guard.py`.
+- **`[modelops-sklearn]` pede `skl2onnx>=1.21.0` e `packaging`** (antes, `skl2onnx>=1.20.0`).
+- **A verificação do export compara com as suas linhas antes de virarem `float32`.** `verify_sklearn_onnx`, `edge_bundle` e `edge_pipeline` podem recusar um modelo que passava, em especial `HistGradientBoosting` treinado em `float64` sobre valores grandes, como timestamp: o grafo respondia outra classe em parte das linhas. O que fazer: <https://mauriciobenjamin700.github.io/tempest-modelops/recipes/sklearn/>.
+- **`load_edge_package` confere mais o manifesto.** Levanta `ValueError` para arquivo fora da pasta do pacote e para `schema_version` maior que a suportada, e emite `UserWarning` quando falta o `sha256` do modelo ou o `baseline.json` citado. Com `filterwarnings = ["error"]`, o aviso vira exceção.
+- **`edge_pipeline` recusa `name` com separador de caminho** (`ValueError`). O pacote saía com um manifesto que não encontrava o modelo.
+- **`EdgeManifest.sdk_version` grava a versão do `tempest-modelops`** (hoje `0.1.0`), não a do SDK. O nome do campo e o `schema_version` não mudam, e pacotes gravados pela 1.10.0 continuam carregando.
+- **`TensorSpec.dtype` do `analyze_onnx` é `"tensor(float)"`**, como o `analyze_ort` já dizia, e não o número do protobuf (`"1"`). Quem compara com `"1"` precisa trocar.
+- **A mensagem de dependência ausente nomeia o extra do pacote**: `pip install tempest-modelops[onnx]` em vez de `tempest-fastapi-sdk[modelops-onnx]`. Os dois comandos instalam as mesmas bibliotecas.
+- **`optimize_hf_onnx` confere o torch antes dos argumentos**: sem torch, levanta `ImportError` com o comando de instalação mesmo quando a pasta não existe.
+- Teste seu que troca um global de módulo (`monkeypatch.setattr("tempest_fastapi_sdk.modelops.energy...")`) passa a apontar para `tempest_modelops.<módulo>`, onde o código roda.
+- **Os clientes de `tempest_fastapi_sdk.integrations` e os dublês de provedor de `testing.fakes` vêm do [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/)** (#1237), dependência base nova (`>=0.1.1`). Os imports, as assinaturas e as exceções continuam os mesmos: `except GooglePlacesException` pega o que pegava, com o mesmo status e `code`. Dependências de webhook, routers, tabelas e simulador ficam no SDK. `[google-drive]` e `[websocket]` instalam as mesmas bibliotecas de antes, pelos extras do pacote. Guard: `tests/test_integrations_reexport_guard.py`.
+- **O `linkedin_http_client` manda cada requisição uma vez por padrão**, também em leitura e upload de imagem. Antes repetia até três vezes. Para repetir, passe `retry_policy=`.
+- **`ZapStream` levanta `ZapStreamFrameError` quando a mensagem não é JSON.** O erro é também um `json.JSONDecodeError`, então quem captura essa classe continua pegando. A conexão continua aberta.
+- **Os registros do Google Drive (`auth`, `client`) e do scraper gosom saem com logger `tempest_integrations.*`** em vez de `tempest_fastapi_sdk.integrations.*`: filtro ou nível configurado pelo nome antigo deixa de pegá-los.
+- **A mensagem de extra ausente do Google Drive e da verificação da OpenPix** manda instalar `tempest-integrations[google-drive]` e `tempest-integrations[openpix]`. `tempest-fastapi-sdk[google-drive]` continua servindo.
+- **O type-checker acusa nome que não existe** nos pacotes de `integrations` e em `testing.fakes`. Antes `from tempest_fastapi_sdk.integrations.payment.openpix import NaoExiste` passava e só falhava ao rodar.
+
+### Fixed
+
+- **`tempest_fastapi_sdk.flags` pode ser o primeiro import do processo.** Até a 1.10.0, `from tempest_fastapi_sdk.flags import FeatureFlags` antes de qualquer outro import do SDK levantava `ImportError` (import circular com `tempest_fastapi_sdk.api`). Os 806 módulos restantes, até dois níveis abaixo da raiz, já importavam sozinhos. Guard: `tests/test_first_import_guard.py`.
+- **A falha do heartbeat de WebSocket aparece no log** (#1227). `heartbeat`, que o `make_websocket_router` e o router WebSocket de salas usam, dispara a task do ping com `spawn_background`: uma exceção nela sai em `ERROR` no logger `tempest_common.lifecycle`, com `websocket heartbeat` no campo `background_task` e o traceback. Antes a conexão ficava sem heartbeat e nada aparecia no log. A task que expira a vaga de quem caiu, em `rooms/registry.py`, ainda usa `asyncio.create_task`. Testes: `tests/websockets/test_heartbeat.py`. Receita: `docs/recipes/websocket.md`, seção "Heartbeat sem o router".
+- **WebSocket fechava com JSON muito aninhado**: um frame com 60 000 níveis derrubava a conexão, porque a leitura do `pong` em `heartbeat` não tratava `RecursionError`. Agora ele chega ao handler como qualquer outro texto; nas salas, responde `bad_request`. Testes: `tests/websockets/test_heartbeat.py` e `tests/rooms/test_websocket.py`.
+- **Salas: convidado em IPv6 tinha um orçamento novo a cada endereço no WebSocket**. O `make_game_room_router` agora conta pela rede `/64`, como o servidor TCP, e o IPv4 mapeado em IPv6 conta como IPv4. `peer_address` continua devolvendo o endereço inteiro; quem passa `client_key=` não muda. Teste: `tests/rooms/test_websocket.py`.
+- **Documentação do `hostbridge`**: escrever ou apagar em `/files` num agente `--read-only` responde `405`, não `404`; e o comando que passa do tempo é morto, mas um processo que ele deixou em segundo plano continua vivo.
+- `edge_pipeline` publica o pacote inteiro ou nada: uma recusa deixa o pacote anterior como estava. Antes o modelo recusado ficava ao lado do manifesto antigo.
+- `edge_pipeline(dtype=TensorDtypeEnum.FLOAT64)` funciona; terminava em `Unexpected input data type`.
+- Regressor de alvo alto, como preço, não é mais recusado por diferença de arredondamento: a `tolerance` é relativa ao valor esperado quando ele passa de 1.
+- `export_torch_to_onnx`, `optimize_onnx_graph` e as medições de tamanho contam os pesos que o ONNX guarda em outro arquivo, e `analyze_ort` lê `.ort` vindo de scikit-learn. Lista completa no [CHANGELOG do `tempest-modelops`](https://github.com/mauriciobenjamin700/tempest-modelops/blob/main/CHANGELOG.md).
+- **Rota publicada por MCP com `{param:path}` voltou a aceitar barra no `fastmcp` 4.2.10 ou mais novo** (#1262). O extra `[fastmcp]` não tem teto, então quem instala hoje recebia `Path parameter 'key' cannot contain slashes`. O `add_fastapi_routes` liga a opção `allow_path_slashes` só quando uma rota escolhida declara `:path` e o `fastmcp` instalado a conhece. Ela vale para todos os parâmetros de uma vez, então o SDK continua recusando `/`, `\` e `%2F` nos que não declararam `:path`. Testes: `tests/mcp/test_route_paths.py` e, contra a 4.1.0 e a 4.2.9, `tests/mcp/test_fastmcp_matrix.py`. Receita: `docs/recipes/mcp.md`.
+- **Rota que entra por `include_router` respondia `404 operation not exposed` quando chamada por MCP.** A conferência da seleção percorria `app.routes`, onde o FastAPI guarda o router incluído como uma entrada só, e recusava todas as rotas dele. Teste: `tests/mcp/test_route_paths.py` (`TestIncludedRouter`).
+- **CNPJ com letras no Mercado Pago** (#1258). O pagador de um Pix ou cartão com CNPJ alfanumérico ia para o provedor só com os dígitos, e com exatamente três letras saía como **CPF**. Agora `12.ABC.345/01DE-35` vai inteiro, com `type: CNPJ`; documento com letras que não valida vai sem `type`, e o provedor é quem recusa. Documento só de dígitos não muda. Teste: `tests/integrations/test_package_corrections.py`.
+- **Uma publicação no LinkedIn não sai mais três vezes quando a resposta se perde.** O `POST /rest/posts` era repetido depois de um timeout de leitura, e o LinkedIn não tem chave de idempotência. Agora sai uma vez e a `LinkedInApiException` traz `details["reason"] == "network_error"`: o resultado é desconhecido, confira antes de repetir. Teste: `tests/integrations/test_package_corrections.py`.
+- **Header ausente ou malformado chega como `False` nos verificadores chamados à mão.** `verify_signature` do Mercado Pago e da Stripe, `verify_authorization` do RevenueCat e o `webhook_verifier()` do zap levantavam `AttributeError` com `None`, e o do Mercado Pago `OverflowError` com um `ts` de centenas de dígitos. As dependências de rota já respondiam `401`.
+
+### Security
+
+- **Barra num argumento de caminho trocava o que a rota publicada por MCP recebia** (#1262). Em `/tenants/{tenant}/blobs/{key:path}`, a chamada com `tenant="acme/blobs/x"` rodava com `tenant="acme"`; e, com `get_file` e `get_secret` publicadas, `get_file(name="x/secret")` executava `get_secret`. Quem aprova ou audita a chamada pelos argumentos via outra coisa. Agora a rota só roda se receber cada valor como a ferramenta mandou; senão responde `400`. Medido no `fastmcp` 4.1.0 e 4.2.9: `tests/mcp/test_route_paths.py` (`TestOtherParameters`).
+- **Numa aplicação com `root_path`, um argumento igual a ele executava por MCP uma rota não publicada.** Com `FastAPI(root_path="/api")` e só `/{tenant}/orders` escolhida, `tenant="api"` rodava `/orders`: a aplicação tira o prefixo do caminho antes de rotear, e a conferência da seleção olhava o caminho inteiro. A chamada agora responde `400`. Teste: `tests/mcp/test_route_paths.py` (`TestRootPath`).
 
 ## [1.10.0] — 2026-12-24
 

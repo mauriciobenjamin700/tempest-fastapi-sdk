@@ -1284,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1826,6 +1830,8 @@
       
         
       
+        
+      
     
     
     
@@ -1891,6 +1897,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -8126,6 +8160,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../sse/" class="md-nav__link">
         
   
@@ -8546,10 +8608,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="">
             
   
   
@@ -8567,8 +8629,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8881,6 +8943,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11930,6 +12020,8 @@
       
         
       
+        
+      
     
     
     
@@ -12104,6 +12196,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13383,6 +13503,14 @@ configurar — e <code>make_hostbridge_router</code> <strong>exige</strong> depe
 recusando uma lista vazia. O lado que escreve (comandos, escrita,
 remoção, energia) fica atrás de <code>destructive=True</code> e vem desligado.</p>
 </div>
+<div class="admonition info">
+<p class="admonition-title">O núcleo vem do <code>tempest-hostbridge</code></p>
+<p>Desde a 1.11.0 o <code>HostBridge</code>, o <code>RemoteHostBridge</code>, os schemas e a config
+moram no <a href="https://mauriciobenjamin700.github.io/tempest-hostbridge/"><code>tempest-hostbridge</code></a>,
+que o SDK instala e reexporta: estes imports servem os mesmos objetos. Um
+projeto Django, um worker ou um script usa o pacote direto. O router, o
+agente e o comando <code>tempest hostbridge</code> continuam aqui.</p>
+</div>
 <h2 id="a-primeira-leitura">A primeira leitura<a class="headerlink" href="#a-primeira-leitura" title="Permanent link">&para;</a></h2>
 <p><code>HostBridge</code> recebe um <code>HostBridgeConfig</code> e nada mais. Tudo é <code>async</code>, e o
 que toca disco ou processo roda fora do event loop:</p>
@@ -13579,7 +13707,7 @@ fiação extra — e com a frase em PT-BR ou en-US conforme o <code>Accept-Langu
 <tr>
 <td><code>HOST_COMMAND_TIMEOUT</code></td>
 <td>504</td>
-<td>O comando passou do tempo e foi morto</td>
+<td>O comando passou do tempo e foi morto; um processo que ele deixou em segundo plano continua vivo</td>
 </tr>
 <tr>
 <td><code>HOST_UNAVAILABLE</code></td>
@@ -13856,7 +13984,7 @@ do host:</p>
 <td>503</td>
 </tr>
 <tr>
-<td>Código desconhecido — erro não tratado no host, rota de escrita num agente <code>--read-only</code> (<code>404</code>), proxy no meio</td>
+<td>Código desconhecido — erro não tratado no host, rota de escrita num agente <code>--read-only</code> (<code>404</code>, ou <code>405</code> em <code>/files</code>, que existe para leitura), proxy no meio</td>
 <td><code>HostBridgeRemoteError</code></td>
 <td><code>HOST_BRIDGE_REMOTE_ERROR</code></td>
 <td>502</td>

@@ -1284,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1826,6 +1830,8 @@
       
         
       
+        
+      
     
     
     
@@ -1891,6 +1897,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -5424,6 +5458,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Dinheiro em real">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#dividir-um-valor-sem-perder-centavo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dividir um valor sem perder centavo
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -8188,6 +8239,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../sse/" class="md-nav__link">
         
   
@@ -8608,10 +8687,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="">
             
   
   
@@ -8629,8 +8708,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8943,6 +9022,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11992,6 +12099,8 @@
       
         
       
+        
+      
     
     
     
@@ -12166,6 +12275,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13483,7 +13620,7 @@
 <tr>
 <td><code>format_cpf_cnpj</code>, <code>mask_cpf_cnpj</code></td>
 <td><code>(str) -&gt; str</code></td>
-<td><code>12ABC34501DE35</code> vira <code>12.ABC.345/01DE-35</code>; a máscara mostra só o fim, <code>**.***.***/01DE-35</code> ou <code>***.***.247-25</code>.</td>
+<td><code>12ABC34501DE35</code> vira <code>12.ABC.345/01DE-35</code>; a máscara mostra só o fim, <code>**.***.***/01DE-35</code> ou <code>***.***.247-25</code>. E-mail, nome e IP têm a deles: <a href="../utilities/#mascara-de-exibicao">Máscara de exibição</a>.</td>
 </tr>
 <tr>
 <td><code>is_valid_car_plate</code>, <code>normalize_car_plate</code>, <code>CarPlateField</code>, <code>CAR_PLATE_PATTERN</code></td>
@@ -13899,6 +14036,28 @@ máscara apresentar — veja <a href="../spreadsheets/#numeros-nao-strings">Plan
 </div>
 <p>Para valores já guardados em centavos inteiros (a convenção <code>CentsField</code>),
 <code>tempest_fastapi_sdk.pdf.format_cents</code> faz o mesmo e delega para cá.</p>
+<h3 id="dividir-um-valor-sem-perder-centavo">Dividir um valor sem perder centavo<a class="headerlink" href="#dividir-um-valor-sem-perder-centavo" title="Permanent link">&para;</a></h3>
+<p>Um pagamento só cobre três passagens, e R$ 1,00 dividido por três não fecha.
+<code>allocate_cents</code> divide um total <strong>em centavos</strong> pelos pesos, sem sobrar nem
+faltar centavo:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">allocate_cents</span>
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">allocate_cents</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]))</span>  <span class="c1"># [34, 33, 33]</span>
+</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>
+</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="n">prices</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="mi">5_000</span><span class="p">,</span> <span class="mi">2_500</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a><span class="n">fees</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">allocate_cents</span><span class="p">(</span><span class="mi">180</span><span class="p">,</span> <span class="n">prices</span><span class="p">)</span>
+</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">fees</span><span class="p">)</span>  <span class="c1"># [120, 60, 0]</span>
+</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="nb">print</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">fees</span><span class="p">))</span>  <span class="c1"># 180</span>
+</span></code></pre></div>
+<ul>
+<li>O peso é o que você tem à mão, como o preço de cada item. Só a proporção conta.</li>
+<li>O centavo que sobra vai para quem tem o maior resto; no empate, para o item que
+  vem antes. O mesmo rateio, refeito amanhã, dá o mesmo valor.</li>
+<li>Peso zero recebe zero. Total negativo, peso negativo ou nenhum peso positivo
+  levanta <code>ValueError</code>.</li>
+</ul>
+<p>Para tirar a parte da plataforma e a taxa do gateway por <strong>porcentagem</strong>, use o
+<a href="../wallet/#taxa-e-divisao"><code>split_net</code></a> da carteira.</p>
 <h2 id="helpers-utilitarios-utcnow-to_utc-modify_dict">Helpers utilitários (utcnow, to_utc, modify_dict)<a class="headerlink" href="#helpers-utilitarios-utcnow-to_utc-modify_dict" title="Permanent link">&para;</a></h2>
 <p>Pequenos helpers stateless de <code>tempest_fastapi_sdk.utils</code> dos quais o próprio SDK depende e que aparecem em todo serviço. Disponíveis sem nenhum extra.</p>
 <table>
@@ -13929,44 +14088,44 @@ máscara apresentar — veja <a href="../spreadsheets/#numeros-nao-strings">Plan
 </table>
 <h4 id="timestamps-do-mesmo-jeito-em-todo-lugar">Timestamps do mesmo jeito em todo lugar<a class="headerlink" href="#timestamps-do-mesmo-jeito-em-todo-lugar" title="Permanent link">&para;</a></h4>
 <p><code>utcnow</code> é o "agora" canônico do SDK. Use-o para timestamps de soft-delete, <code>iat</code> / <code>exp</code> de JWT, trilhas de auditoria — qualquer coisa onde misturar datetimes naive e aware te queimaria depois.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span>
-</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>
-</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">Request</span>
-</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>
-</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">to_utc</span><span class="p">,</span> <span class="n">utcnow</span>
-</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a>
-</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a>
-</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="n">now</span> <span class="o">=</span> <span class="n">utcnow</span><span class="p">()</span>                      <span class="c1"># timezone-aware UTC</span>
-</span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a><span class="n">expires_at</span> <span class="o">=</span> <span class="n">now</span> <span class="o">+</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-</span><span id="__span-19-10"><a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a>
-</span><span id="__span-19-11"><a id="__codelineno-19-11" name="__codelineno-19-11" href="#__codelineno-19-11"></a>
-</span><span id="__span-19-12"><a id="__codelineno-19-12" name="__codelineno-19-12" href="#__codelineno-19-12"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">parse_scheduled</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">datetime</span><span class="p">:</span>
-</span><span id="__span-19-13"><a id="__codelineno-19-13" name="__codelineno-19-13" href="#__codelineno-19-13"></a><span class="w">    </span><span class="sd">"""Normalize whatever the caller gave you to a timezone-aware UTC datetime."""</span>
-</span><span id="__span-19-14"><a id="__codelineno-19-14" name="__codelineno-19-14" href="#__codelineno-19-14"></a>    <span class="n">payload</span> <span class="o">=</span> <span class="k">await</span> <span class="n">request</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>                              <span class="c1"># request.json() is async</span>
-</span><span id="__span-19-15"><a id="__codelineno-19-15" name="__codelineno-19-15" href="#__codelineno-19-15"></a>    <span class="n">incoming</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">payload</span><span class="p">[</span><span class="s2">"scheduled_for"</span><span class="p">]</span>                    <span class="c1"># naive or aware ISO-8601</span>
-</span><span id="__span-19-16"><a id="__codelineno-19-16" name="__codelineno-19-16" href="#__codelineno-19-16"></a>    <span class="k">return</span> <span class="n">to_utc</span><span class="p">(</span><span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">incoming</span><span class="p">))</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span>
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>
+</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">Request</span>
+</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>
+</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">to_utc</span><span class="p">,</span> <span class="n">utcnow</span>
+</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>
+</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>
+</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a><span class="n">now</span> <span class="o">=</span> <span class="n">utcnow</span><span class="p">()</span>                      <span class="c1"># timezone-aware UTC</span>
+</span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a><span class="n">expires_at</span> <span class="o">=</span> <span class="n">now</span> <span class="o">+</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a>
+</span><span id="__span-20-11"><a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a>
+</span><span id="__span-20-12"><a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">parse_scheduled</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">datetime</span><span class="p">:</span>
+</span><span id="__span-20-13"><a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a><span class="w">    </span><span class="sd">"""Normalize whatever the caller gave you to a timezone-aware UTC datetime."""</span>
+</span><span id="__span-20-14"><a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a>    <span class="n">payload</span> <span class="o">=</span> <span class="k">await</span> <span class="n">request</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>                              <span class="c1"># request.json() is async</span>
+</span><span id="__span-20-15"><a id="__codelineno-20-15" name="__codelineno-20-15" href="#__codelineno-20-15"></a>    <span class="n">incoming</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">payload</span><span class="p">[</span><span class="s2">"scheduled_for"</span><span class="p">]</span>                    <span class="c1"># naive or aware ISO-8601</span>
+</span><span id="__span-20-16"><a id="__codelineno-20-16" name="__codelineno-20-16" href="#__codelineno-20-16"></a>    <span class="k">return</span> <span class="n">to_utc</span><span class="p">(</span><span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">incoming</span><span class="p">))</span>
 </span></code></pre></div>
 <p>Um datetime naive é marcado como UTC (não convertido do horário local) para ser previsível em workers headless e containers Docker onde <code>time.timezone</code> é incerto.</p>
 <h4 id="remova-chaves-sensiveis-antes-de-logar-mapear">Remova chaves sensíveis antes de logar / mapear<a class="headerlink" href="#remova-chaves-sensiveis-antes-de-logar-mapear" title="Permanent link">&para;</a></h4>
 <p><code>modify_dict</code> é o pequeno utilitário que alimenta <code>BaseSchema.to_dict(exclude=..., include=...)</code> e <code>BaseModel.update_from_dict(...)</code>. Use-o diretamente quando não quiser chamar round-trips do Pydantic:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogUtils</span><span class="p">,</span> <span class="n">PasswordUtils</span><span class="p">,</span> <span class="n">modify_dict</span>
-</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>
-</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="n">passwords</span> <span class="o">=</span> <span class="n">PasswordUtils</span><span class="p">()</span>
-</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>
-</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>
-</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="n">log</span> <span class="o">=</span> <span class="n">LogUtils</span><span class="p">(</span><span class="s2">"app.users"</span><span class="p">)</span>
-</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>
-</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a><span class="n">payload</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"email"</span><span class="p">:</span> <span class="s2">"ana@example.com"</span><span class="p">,</span> <span class="s2">"password"</span><span class="p">:</span> <span class="s2">"s3cr3t"</span><span class="p">,</span> <span class="s2">"display_name"</span><span class="p">:</span> <span class="s2">"Ana"</span><span class="p">}</span>
-</span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a>
-</span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="c1"># Strip password before logging</span>
-</span><span id="__span-20-11"><a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a><span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"user_signup"</span><span class="p">,</span> <span class="o">**</span><span class="n">modify_dict</span><span class="p">(</span><span class="n">payload</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="p">[</span><span class="s2">"password"</span><span class="p">]))</span>
-</span><span id="__span-20-12"><a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a>
-</span><span id="__span-20-13"><a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a><span class="c1"># Merge a computed hash before persisting</span>
-</span><span id="__span-20-14"><a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a><span class="n">user_row</span> <span class="o">=</span> <span class="n">modify_dict</span><span class="p">(</span>
-</span><span id="__span-20-15"><a id="__codelineno-20-15" name="__codelineno-20-15" href="#__codelineno-20-15"></a>    <span class="n">payload</span><span class="p">,</span>
-</span><span id="__span-20-16"><a id="__codelineno-20-16" name="__codelineno-20-16" href="#__codelineno-20-16"></a>    <span class="n">exclude</span><span class="o">=</span><span class="p">[</span><span class="s2">"password"</span><span class="p">],</span>
-</span><span id="__span-20-17"><a id="__codelineno-20-17" name="__codelineno-20-17" href="#__codelineno-20-17"></a>    <span class="n">include</span><span class="o">=</span><span class="p">{</span><span class="s2">"password_hash"</span><span class="p">:</span> <span class="n">passwords</span><span class="o">.</span><span class="n">hash</span><span class="p">(</span><span class="n">payload</span><span class="p">[</span><span class="s2">"password"</span><span class="p">])},</span>
-</span><span id="__span-20-18"><a id="__codelineno-20-18" name="__codelineno-20-18" href="#__codelineno-20-18"></a><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogUtils</span><span class="p">,</span> <span class="n">PasswordUtils</span><span class="p">,</span> <span class="n">modify_dict</span>
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="n">passwords</span> <span class="o">=</span> <span class="n">PasswordUtils</span><span class="p">()</span>
+</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>
+</span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a>
+</span><span id="__span-21-6"><a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a><span class="n">log</span> <span class="o">=</span> <span class="n">LogUtils</span><span class="p">(</span><span class="s2">"app.users"</span><span class="p">)</span>
+</span><span id="__span-21-7"><a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a>
+</span><span id="__span-21-8"><a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a><span class="n">payload</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"email"</span><span class="p">:</span> <span class="s2">"ana@example.com"</span><span class="p">,</span> <span class="s2">"password"</span><span class="p">:</span> <span class="s2">"s3cr3t"</span><span class="p">,</span> <span class="s2">"display_name"</span><span class="p">:</span> <span class="s2">"Ana"</span><span class="p">}</span>
+</span><span id="__span-21-9"><a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a>
+</span><span id="__span-21-10"><a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a><span class="c1"># Strip password before logging</span>
+</span><span id="__span-21-11"><a id="__codelineno-21-11" name="__codelineno-21-11" href="#__codelineno-21-11"></a><span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"user_signup"</span><span class="p">,</span> <span class="o">**</span><span class="n">modify_dict</span><span class="p">(</span><span class="n">payload</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="p">[</span><span class="s2">"password"</span><span class="p">]))</span>
+</span><span id="__span-21-12"><a id="__codelineno-21-12" name="__codelineno-21-12" href="#__codelineno-21-12"></a>
+</span><span id="__span-21-13"><a id="__codelineno-21-13" name="__codelineno-21-13" href="#__codelineno-21-13"></a><span class="c1"># Merge a computed hash before persisting</span>
+</span><span id="__span-21-14"><a id="__codelineno-21-14" name="__codelineno-21-14" href="#__codelineno-21-14"></a><span class="n">user_row</span> <span class="o">=</span> <span class="n">modify_dict</span><span class="p">(</span>
+</span><span id="__span-21-15"><a id="__codelineno-21-15" name="__codelineno-21-15" href="#__codelineno-21-15"></a>    <span class="n">payload</span><span class="p">,</span>
+</span><span id="__span-21-16"><a id="__codelineno-21-16" name="__codelineno-21-16" href="#__codelineno-21-16"></a>    <span class="n">exclude</span><span class="o">=</span><span class="p">[</span><span class="s2">"password"</span><span class="p">],</span>
+</span><span id="__span-21-17"><a id="__codelineno-21-17" name="__codelineno-21-17" href="#__codelineno-21-17"></a>    <span class="n">include</span><span class="o">=</span><span class="p">{</span><span class="s2">"password_hash"</span><span class="p">:</span> <span class="n">passwords</span><span class="o">.</span><span class="n">hash</span><span class="p">(</span><span class="n">payload</span><span class="p">[</span><span class="s2">"password"</span><span class="p">])},</span>
+</span><span id="__span-21-18"><a id="__codelineno-21-18" name="__codelineno-21-18" href="#__codelineno-21-18"></a><span class="p">)</span>
 </span></code></pre></div>
 <p><code>include</code> vence sobre <code>data</code>, então ele dobra como um helper de "definir ou sobrescrever" sem mutar o dict de origem.</p>
 <h4 id="onde-cada-outro-helper-esta-documentado">Onde cada outro helper está documentado<a class="headerlink" href="#onde-cada-outro-helper-esta-documentado" title="Permanent link">&para;</a></h4>

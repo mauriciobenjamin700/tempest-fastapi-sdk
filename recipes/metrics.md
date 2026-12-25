@@ -7,6 +7,8 @@ O SDK oferece **dois caminhos complementares** de métricas:
 
 Use o **#1** em produção sempre. Adicione o **#2** quando precisar inspecionar o host onde a app roda.
 
+O que os **usuários** fazem (pedidos por dia, visitantes únicos, funil) fica no Redis, e é o [#4](#4-metricas-de-produto-contagem-por-dia-visitantes-unicos-e-funil).
+
 ## #1 Prometheus HTTP — extra `[prometheus]`
 
 Instale com `[prometheus]` (puxa `prometheus-client`). O middleware mede toda request; o router serve o endpoint de scrape.
@@ -403,11 +405,190 @@ print(later.pid, later.cpu_percent, later.rss_bytes)
 Uma leitura que falha vira uma linha de log e a próxima rodada segue. A
 `RedisInfoProbe` registra só o nome da classe do erro, sem a URL nem a senha.
 
+## #4 Métricas de produto — contagem por dia, visitantes únicos e funil
+
+Quantos pedidos por dia? Quantas pessoas diferentes visitaram na semana? Quantas
+que começaram o cadastro terminaram? O `ProductMetrics` guarda essas respostas no
+Redis que você já usa, uma chave por dia, e cada dia some sozinho quando a
+retenção acaba.
+
+O store recebe um cliente pronto (`redis.asyncio.Redis`). O exemplo roda com
+`fakeredis`:
+
+```python
+import asyncio
+from datetime import date, timedelta
+from zoneinfo import ZoneInfo
+
+from fakeredis import FakeAsyncRedis
+
+from tempest_fastapi_sdk.metrics import DailySeries, ProductMetrics
+
+ANA: str = "8c1f0e6b"
+BIA: str = "d42a97c3"
+
+
+async def main() -> None:
+    """Grava dois dias e lê o intervalo."""
+    metrics: ProductMetrics = ProductMetrics(
+        FakeAsyncRedis(), retention_days=90, tz=ZoneInfo("America/Sao_Paulo")
+    )
+    today: date = metrics.today()
+    yesterday: date = today - timedelta(days=1)
+
+    await metrics.count("order.paid")
+    await metrics.count("order.paid")
+    orders: DailySeries = await metrics.counts("order.paid", yesterday, today)
+    print([item.value for item in orders.days], orders.total)
+
+    await metrics.unique("visit", ANA, yesterday)
+    await metrics.unique("visit", ANA)
+    await metrics.unique("visit", BIA)
+    visits: DailySeries = await metrics.uniques("visit", yesterday, today)
+    print([item.value for item in visits.days], visits.total)
+
+    await metrics.journey("signup.started", ANA)
+    await metrics.journey("signup.started", BIA)
+    await metrics.journey("signup.finished", ANA)
+    steps: list[str] = ["signup.started", "signup.finished"]
+    for step in await metrics.funnel(steps, today, today):
+        print(step.step, step.sessions, step.conversion)
+
+
+asyncio.run(main())
+```
+
+```text
+[0, 2] 2
+[1, 2] 2
+signup.started 2 1.0
+signup.finished 1 0.5
+```
+
+- **`count`** soma um no dia. Sem `day`, é hoje no fuso de `tz` (UTC por padrão).
+- **`unique`** conta pessoas diferentes. Ana veio nos dois dias e conta uma vez:
+  o `total` é 2, não 3.
+- **`journey`** marca que uma sessão chegou a uma etapa, e `conversion` é a parte
+  da primeira etapa.
+- As leituras incluem o primeiro e o último dia. Dia sem dado vem como `0`.
+
+### O identificador vai anonimizado
+
+`member` e `session` chegam ao Redis como você passou. Nunca mande IP, e-mail ou
+id do usuário: mande um hash com chave. Para o IP, ele é o
+[`hash_client_ip`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/utilities.md#contar-sem-guardar-o-ip-hash_client_ip):
+
+```python
+from fastapi import FastAPI, Request
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk.metrics import ProductMetrics
+from tempest_fastapi_sdk.utils import get_client_ip, hash_client_ip
+
+SECRET: str = "troque-por-uma-chave-do-ambiente"
+app: FastAPI = FastAPI()
+metrics: ProductMetrics = ProductMetrics(Redis.from_url("redis://localhost:6379/0"))
+
+
+@app.get("/landing")
+async def landing(request: Request) -> dict[str, str]:
+    """Conta o visitante do dia sem guardar o IP."""
+    ip: str = get_client_ip(request, trusted_header="x-real-ip")
+    visitor: str | None = hash_client_ip(ip, SECRET, "visits")
+    if visitor is not None:
+        await metrics.unique("visit", visitor)
+    return {"page": "landing"}
+```
+
+!!! warning "Aqui a finalidade não leva a data"
+    Com `"visits:2026-12-24"`, a mesma pessoa tem um hash por dia. Cada dia
+    continua certo, mas o `total` do intervalo vira a soma dos dias.
+
+### No painel do admin
+
+A série já sai pronta para os cards: `series.points` é o que o `MetricSeries`
+recebe, e dois intervalos dão um `MetricTrend`. Esta área mostra o período que a
+pessoa escolher, comparado com o anterior:
+
+```python
+from datetime import date, timedelta
+
+from pydantic import BaseModel, Field
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tempest_fastapi_sdk.admin import (
+    AdminSite,
+    DateRangeFilter,
+    MetricsArea,
+    MetricSeries,
+    MetricTrend,
+)
+from tempest_fastapi_sdk.metrics import DailySeries, ProductMetrics
+
+metrics: ProductMetrics = ProductMetrics(Redis.from_url("redis://localhost:6379/0"))
+
+
+class OrdersSchema(BaseModel):
+    per_day: MetricSeries = Field(title="Pedidos pagos por dia")
+    trend: MetricTrend = Field(title="Pedidos pagos no período")
+
+
+class OrdersService:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session: AsyncSession = session
+
+    async def collect(self, start: date, end: date) -> OrdersSchema:
+        """Lê o período pedido e o anterior, do mesmo tamanho."""
+        length: timedelta = end - start + timedelta(days=1)
+        current: DailySeries = await metrics.counts("order.paid", start, end)
+        previous: DailySeries = await metrics.counts(
+            "order.paid", start - length, end - length
+        )
+        return OrdersSchema(
+            per_day=MetricSeries(current.points, kind="bar", show_total=True),
+            trend=MetricTrend(value=current.total, previous=previous.total),
+        )
+
+
+site: AdminSite = AdminSite(
+    title="Loja",
+    metrics_areas=[
+        MetricsArea(
+            "Pedidos",
+            OrdersSchema,
+            provider=OrdersService,
+            method="collect",
+            date_range=DateRangeFilter(default_days=7, max_days=30),
+        )
+    ],
+)
+```
+
+O card de tendência mostra o total com a seta e a variação (`↑ +50.0%`). O filtro
+de período e os outros cards estão em
+[Dashboard: cards, indicadores e mapa](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/admin/dashboard.md#periodo-deate-na-pagina-date_range).
+
+### Retenção e falha
+
+- Cada dia some no fim do dia, em UTC, mais `retention_days`: 90 por padrão, até
+  3650. Escrever de novo não estende o prazo.
+- O dia que já passou da retenção vem como `0`, e um intervalo maior que ela
+  levanta `ValueError`. No painel, deixe `max_days` até a metade de
+  `retention_days`: o card lê também o período anterior.
+- Escrita que o Redis recusa vira um aviso no logger `tempest.metrics`, sem o
+  identificador, e a requisição segue. Leitura que falha levanta a exceção.
+- Os únicos são uma **estimativa**: o Redis guarda um HyperLogLog, não quem veio.
+  A margem de erro está na
+  [página do `tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/product-metrics/),
+  onde o código mora. `count` é exato.
+
 ## Recap
 
 - **Caminho #1 (`[prometheus]`)** — `PrometheusMiddleware` + `make_prometheus_router` expõem séries RED/USE (`http_requests_total`, `http_request_duration_seconds`, `http_requests_in_progress`) num `GET /metrics` pronto pra scrape. É o que você liga em produção — com `dependencies=[make_token_dependency(token)]`, porque sem isso o endpoint é público.
 - **Caminho #2 (`[metrics]`)** — `MetricsUtils` entrega um snapshot instantâneo de CPU / memória / disco / GPU num endpoint custom. Sem exporter Prometheus — é a foto sob demanda do host.
 - **Caminho #3** — `HostResourceProbe`, `ProcessResourceProbe` e `RedisInfoProbe` publicam gauges num `MetricSink`; com `history=True`, o valor também vai para o histórico.
+- **Caminho #4** — `ProductMetrics` conta por dia, estima visitantes únicos e mede funil no Redis, com retenção. `series.points` vai direto para o `MetricSeries` do admin, e o identificador vai sempre anonimizado.
 
 ## Próximos passos
 

@@ -11,6 +11,11 @@ The SDK ships the generic async `ApifyClient`, the `ApifySettings` mixin, the
 typed `ApifyRequestException`, the `InstagramApifyScraper` adapter with pure
 username/URL helpers, and `FakeApifyClient` for offline tests.
 
+!!! info "The client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.scraping.apify`.
+
 !!! info "Installation"
     No extra required. The client builds on the SDK's `HTTPClient` over
     `httpx`, which is included in the base package.

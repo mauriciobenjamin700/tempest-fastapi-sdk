@@ -180,17 +180,12 @@ applies, because both come from the same schema.
 
 ## Keeping it current
 
-As with the OpenAPI generator, the document is vendored and the generated
-files are checked in, so a consumer does not run codegen:
+Keep the document in your repository and check the generated files in: whoever
+uses the client does not run codegen, and the document's diff shows what the
+gateway changed. To refresh, run `tempest asyncapi-client` again with `--force`.
 
-```bash
-make zap-ws-fetch    # re-reads the document from the gateway (needs it up)
-make zap-ws-regen    # regenerates from the vendored file, offline
-```
-
-`SPEC_SHA256` records which bytes this checkout generated from, and
-`tests/integrations/messaging/zap_ws/test_generated_drift.py` fails if
-anyone hand-edits the generated files or forgets to update the digest.
+The ready-made `zap_ws` client follows the same rule, in the
+[`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations) repository, which the SDK re-exports.
 
 !!! note "Two surfaces, two documents"
     A service that speaks HTTP **and** WebSocket publishes both:

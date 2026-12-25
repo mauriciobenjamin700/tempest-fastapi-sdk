@@ -6,6 +6,11 @@ redigitados à mão, e uma verificação de webhook que cada um derivava do
 seu jeito. `tempest_fastapi_sdk.integrations.payment.stripe` entrega essa
 camada pronta.
 
+!!! info "O cliente vem do `tempest-integrations`"
+    O núcleo mora no [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/), que o SDK instala e
+    reexporta. Fora do FastAPI, como em Django ou num script, importe de
+    `tempest_integrations.payment.stripe`.
+
 !!! info "Instalação"
     Nenhum extra. A integração usa o `HTTPClient` que o SDK já tem, e o
     `httpx` vem no pacote base. O extra `[http]` existe e é opcional: só
@@ -194,8 +199,8 @@ header = sign_payload(body, "whsec_test", timestamp=1_770_000_000)
 
 `StripeEvent` é **gerado** da spec — do parâmetro `enabled_events` de
 `POST /v1/webhook_endpoints`, que é onde a Stripe enumera os tipos (o
-objeto `event` não os enumera). Um teste de drift falha se o arquivo for
-editado à mão.
+objeto `event` não os enumera). No repositório do `tempest-integrations`, onde
+ele é gerado, um teste de drift falha se o arquivo for editado à mão.
 
 ```python
 from tempest_fastapi_sdk.integrations.payment.stripe import StripeEvent
@@ -391,9 +396,9 @@ asyncio.run(main())
       existe subconjunto pequeno.
 
     Então o que vem da spec continua vindo dela — versão da API, base URL
-    e os 265 eventos, via `make stripe-fetch` — e o resto é código que
-    cabe na cabeça. Os números e como refazê-los estão em
-    `scripts/regen_stripe.py`.
+    e os 265 eventos — e o resto é código que cabe na cabeça. Os números e
+    como refazê-los estão em `scripts/regen_stripe.py`, no repositório do
+    [`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations).
 
 ## Configuração
 
@@ -467,6 +472,7 @@ async def test_create_customer() -> None:
 - Dinheiro respeita moeda de zero e de três decimais.
 - Webhook verifica sobre `t.body`, com janela de replay, rotação de
   segredo e evento desconhecido que não derruba a rota.
-- 265 eventos como enum, gerados da spec com teste de drift.
+- 265 eventos como enum, gerados da spec no `tempest-integrations`, com teste
+  de drift.
 - Modelos finos com `extra="allow"` — o cliente é escrito à mão porque
   gerar a spec inteira custa 3,3 MB e 492 MB de RSS, medidos.

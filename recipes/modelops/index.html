@@ -1284,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1826,6 +1830,8 @@
       
         
       
+        
+      
     
     
     
@@ -1891,6 +1897,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -7988,6 +8022,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../sse/" class="md-nav__link">
         
   
@@ -8408,10 +8470,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="">
             
   
   
@@ -8429,8 +8491,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8743,6 +8805,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11792,6 +11882,8 @@
       
         
       
+        
+      
     
     
     
@@ -11966,6 +12058,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13267,6 +13387,14 @@ veja "HuggingFace: otimizar e quantizar um export".</p>
 importa <strong>sem nenhum extra</strong> — cada dependência é resolvida dentro da
 função que precisa dela, e a ausência levanta um <code>ImportError</code> dizendo
 qual extra instalar.</p>
+</div>
+<div class="admonition info">
+<p class="admonition-title">O núcleo vem do <code>tempest-modelops</code></p>
+<p>Ele mora no <a href="https://mauriciobenjamin700.github.io/tempest-modelops/"><code>tempest-modelops</code></a>, que o SDK instala e reexporta: estes
+imports servem os mesmos objetos. Fora do FastAPI, num script de treino ou
+num projeto Django, use-o direto. A mensagem de dependência ausente nomeia o
+extra de lá: <code>tempest-modelops[onnx]</code> instala o mesmo que
+<code>tempest-fastapi-sdk[modelops-onnx]</code>. O router de predição fica no SDK.</p>
 </div>
 <h2 id="onde-esta-cada-tarefa">Onde está cada tarefa<a class="headerlink" href="#onde-esta-cada-tarefa" title="Permanent link">&para;</a></h2>
 <p>Use esta tabela para abrir só a subpágina da tarefa que você tem; elas estão na ordem de leitura.</p>

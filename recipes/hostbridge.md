@@ -25,6 +25,13 @@ biblioteca padrão e FastAPI. Ler PDF precisa de `[pdf-read]`, e ler com
     recusando uma lista vazia. O lado que escreve (comandos, escrita,
     remoção, energia) fica atrás de `destructive=True` e vem desligado.
 
+!!! info "O núcleo vem do `tempest-hostbridge`"
+    Desde a 1.11.0 o `HostBridge`, o `RemoteHostBridge`, os schemas e a config
+    moram no [`tempest-hostbridge`](https://mauriciobenjamin700.github.io/tempest-hostbridge/),
+    que o SDK instala e reexporta: estes imports servem os mesmos objetos. Um
+    projeto Django, um worker ou um script usa o pacote direto. O router, o
+    agente e o comando `tempest hostbridge` continuam aqui.
+
 ## A primeira leitura
 
 `HostBridge` recebe um `HostBridgeConfig` e nada mais. Tudo é `async`, e o
@@ -181,7 +188,7 @@ fiação extra — e com a frase em PT-BR ou en-US conforme o `Accept-Language`:
 | `HOST_FILE_TOO_LARGE` | 413 | Acima de `max_file_read_bytes` |
 | `HOST_FILE_DECODE_FAILED` | 400 | Bytes não decodificam — um PDF ou imagem |
 | `HOST_COMMAND_FAILED` | 500 | O comando saiu com status diferente de zero |
-| `HOST_COMMAND_TIMEOUT` | 504 | O comando passou do tempo e foi morto |
+| `HOST_COMMAND_TIMEOUT` | 504 | O comando passou do tempo e foi morto; um processo que ele deixou em segundo plano continua vivo |
 | `HOST_UNAVAILABLE` | 503 | O executável que a ação chama (PowerShell, `wslpath`, `shutdown.exe`) não existe aqui — basta faltar um |
 
 `HOST_UNAVAILABLE` é o que separa "esta máquina não tem host Windows" de
@@ -421,7 +428,7 @@ do host:
 | --- | --- | --- | --- |
 | Agente fora do ar, porta fechada, conexão caiu | `HostUnavailableError` | `HOST_UNAVAILABLE` | 503 |
 | Agente recusou o token (`401`/`403`) | `HostBridgeUnauthorizedError` | `HOST_BRIDGE_UNAUTHORIZED` | 503 |
-| Código desconhecido — erro não tratado no host, rota de escrita num agente `--read-only` (`404`), proxy no meio | `HostBridgeRemoteError` | `HOST_BRIDGE_REMOTE_ERROR` | 502 |
+| Código desconhecido — erro não tratado no host, rota de escrita num agente `--read-only` (`404`, ou `405` em `/files`, que existe para leitura), proxy no meio | `HostBridgeRemoteError` | `HOST_BRIDGE_REMOTE_ERROR` | 502 |
 
 O token recusado vira `503`, não `401`, de propósito: quem recebe a resposta é
 o usuário final do serviço, e um `401` diria a ele que a **sessão dele**

@@ -1284,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1826,6 +1830,8 @@
       
         
       
+        
+      
     
     
     
@@ -1891,6 +1897,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -8054,6 +8088,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../sse/" class="md-nav__link">
         
   
@@ -8474,10 +8536,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="">
             
   
   
@@ -8495,8 +8557,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8809,6 +8871,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11858,6 +11948,8 @@
       
         
       
+        
+      
     
     
     
@@ -12032,6 +12124,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13448,14 +13568,11 @@ descrevendo outro transporte, e este gerador emite cliente de WebSocket.</p>
 <p>O frame inválido nem chega à rede. É o mesmo regex que o servidor aplica,
 porque os dois saem do mesmo schema.</p>
 <h2 id="mantendo-em-dia">Mantendo em dia<a class="headerlink" href="#mantendo-em-dia" title="Permanent link">&para;</a></h2>
-<p>Como no gerador de OpenAPI, o documento é vendorizado e os arquivos gerados
-são commitados, para que o consumidor não rode codegen:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>make<span class="w"> </span>zap-ws-fetch<span class="w">    </span><span class="c1"># relê o documento do gateway (precisa dele no ar)</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>make<span class="w"> </span>zap-ws-regen<span class="w">    </span><span class="c1"># regenera a partir do vendorizado, offline</span>
-</span></code></pre></div>
-<p>O <code>SPEC_SHA256</code> registra de quais bytes este checkout gerou, e
-<code>tests/integrations/messaging/zap_ws/test_generated_drift.py</code> falha se
-alguém editar o gerado à mão ou esquecer de atualizar o digest.</p>
+<p>Guarde o documento no seu repositório e commite os arquivos gerados: quem usa
+o cliente não roda codegen, e o diff do documento mostra o que o gateway mudou.
+Para atualizar, rode o <code>tempest asyncapi-client</code> de novo com <code>--force</code>.</p>
+<p>O cliente <code>zap_ws</code> que vem pronto segue a mesma regra, no repositório do
+<a href="https://github.com/mauriciobenjamin700/tempest-integrations"><code>tempest-integrations</code></a>, de onde o SDK o reexporta.</p>
 <div class="admonition note">
 <p class="admonition-title">Duas superfícies, dois documentos</p>
 <p>Um serviço que fala HTTP <strong>e</strong> WebSocket publica os dois: o

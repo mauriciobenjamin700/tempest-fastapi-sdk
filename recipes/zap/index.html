@@ -1284,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1826,6 +1830,8 @@
       
         
       
+        
+      
     
     
     
@@ -1891,6 +1897,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -7919,6 +7953,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../sse/" class="md-nav__link">
         
   
@@ -8339,10 +8401,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="">
             
   
   
@@ -8360,8 +8422,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8674,6 +8736,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11858,6 +11948,8 @@
       
         
       
+        
+      
     
     
     
@@ -12032,6 +12124,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13293,6 +13413,12 @@
 <p>O <code>zap-api</code> é o gateway de WhatsApp da casa. O SDK ships o cliente inteiro
 dele — 28 schemas e 27 operações — gerado da especificação OpenAPI e
 commitado, então você importa e usa, sem rodar codegen no seu serviço.</p>
+<div class="admonition info">
+<p class="admonition-title">O cliente vem do <code>tempest-integrations</code></p>
+<p>O núcleo mora no <a href="https://mauriciobenjamin700.github.io/tempest-integrations/"><code>tempest-integrations</code></a>, que o SDK instala e
+reexporta. Fora do FastAPI, como em Django ou num script, importe de
+<code>tempest_integrations.messaging.zap</code>.</p>
+</div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.integrations.messaging.zap</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -13655,22 +13781,22 @@ rodando:</p>
 <p>O <code>/ready</code> devolve o mesmo objeto sem o <code>status</code>. <strong>Nada no repositório
 reproduz isto</strong>: o gateway é externo, e não há fixture nem cassette
 aqui — o comando acima é a evidência, e ele precisa de um gateway no
-ar. Declarar o schema no gateway faz <code>make zap-regen</code> passar a expô-lo,
+ar. Declarar o schema no gateway faz a regeneração passar a expô-lo,
 e aí passa a ser verificável offline como o resto.</p>
 </div>
 <h2 id="regenerar">Regenerar<a class="headerlink" href="#regenerar" title="Permanent link">&para;</a></h2>
-<p>O cliente é gerado de <code>vendor/zap-openapi.yaml</code> e commitado. Editar
-<code>schemas.py</code> ou <code>client.py</code> à mão é revertido na próxima regeneração — e
-<code>tests/integrations/messaging/zap/test_generated_drift.py</code> falha antes
-disso.</p>
+<p>O cliente é gerado do documento OpenAPI do gateway, no repositório do
+<a href="https://github.com/mauriciobenjamin700/tempest-integrations"><code>tempest-integrations</code></a>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>make<span class="w"> </span>zap-fetch<span class="w">    </span><span class="c1"># relê o documento do gateway (precisa dele no ar)</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>make<span class="w"> </span>zap-regen<span class="w">    </span><span class="c1"># regenera a partir do vendorizado, offline</span>
 </span></code></pre></div>
-<p>O <code>zap-fetch</code> lê de <code>ZAP_OPENAPI_URL</code>, ou de <code>http://127.0.0.1:3000</code> por
+<p>O SDK reexporta o resultado, então a mudança chega subindo a versão do pacote.
+O <code>zap-fetch</code> lê de <code>ZAP_OPENAPI_URL</code>, ou de <code>http://127.0.0.1:3000</code> por
 default. Diferente do OpenPix e do Mercado Pago, <strong>não existe URL pública
 canônica</strong> para esta especificação — ela é nossa, e é servida de onde o
 gateway estiver. Por isso o arquivo vendorizado é a autoridade, e o
-<code>SPEC_SHA256</code> registra de quais bytes este checkout gerou.</p>
+<code>SPEC_SHA256</code> registra de quais bytes o checkout do <code>tempest-integrations</code>
+gerou.</p>
 <h2 id="recapitulando">Recapitulando<a class="headerlink" href="#recapitulando" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>ZapSettings</code> lê <code>ZAP_*</code> do ambiente, protege o boot em produção e alimenta
@@ -13682,7 +13808,7 @@ gateway estiver. Por isso o arquivo vendorizado é a autoridade, e o
 <li>Corpo não-JSON chega como <code>bytes</code>; a mídia só existe uma vez.</li>
 <li>O webhook (entrada e status) se recebe com <code>make_zap_webhook_dependency</code>:
   <a href="../zap-inbound/">Receber mensagens do WhatsApp (zap-api)</a>.</li>
-<li><code>make zap-regen</code> é quem edita o código gerado, nunca você.</li>
+<li>O cliente é gerado no repositório do <code>tempest-integrations</code>; o SDK o reexporta.</li>
 </ul>
 
 

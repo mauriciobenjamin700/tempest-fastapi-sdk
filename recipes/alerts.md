@@ -292,6 +292,78 @@ relançado. Sem `inner=`, o sink só alerta.
     serviço com LGPD está em
     [Confiabilidade das tarefas](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/queue-tasks/tasks-reliability.md#painel-de-dead-letter-no-admin).
 
+## Dependência fora: alerta na queda e na volta
+
+O [`DependencyMonitor`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/dependency-monitor.md) percebe
+que o banco ou o Redis caiu sem ninguém chamar o serviço. O
+`make_dependency_alert` é o callback que transforma a queda, e a volta, em e-mail:
+
+```python
+from tempest_fastapi_sdk.alerts import (
+    AlertNotifier,
+    EmailAlertChannel,
+    make_dependency_alert,
+    static_recipients,
+)
+from tempest_fastapi_sdk.core import DependencyCheck, DependencyMonitor
+from tempest_fastapi_sdk.settings import AlertSettings, BaseAppSettings, EmailSettings
+from tempest_fastapi_sdk.utils import EmailUtils
+
+
+class Settings(AlertSettings, EmailSettings, BaseAppSettings):
+    pass
+
+
+def build_monitor(
+    checks: dict[str, DependencyCheck],
+    settings: Settings,
+) -> DependencyMonitor:
+    """Monta o vigia que avisa por e-mail."""
+    notifier = AlertNotifier(
+        EmailAlertChannel(
+            EmailUtils(**settings.email_kwargs()),
+            **settings.email_alert_kwargs(),
+        ),
+        static_recipients(settings.ALERT_EMAILS),
+        **settings.alert_kwargs(),
+        environment="production",
+    )
+    alert = make_dependency_alert(notifier)
+    return DependencyMonitor(checks, on_down=alert, on_up=alert)
+```
+
+O e-mail da queda, capturado com o `FakeEmailUtils`:
+
+```text
+Assunto: [ALERT] [production] Dependency database is down
+
+Dependency database is down
+
+the check did not finish within 3s
+
+source: api_server_error
+environment: production
+occurred_at: 2026-12-25T01:30:13.290614+00:00
+dependency: database
+state: down
+fingerprint: 6d0e37cbd8e63509
+```
+
+Três cuidados:
+
+- **Um `AlertNotifier` só para o vigia.** Um banco fora derruba muitas rotas de
+  uma vez, e os alertas de `500` gastariam o teto da janela antes deste. Com
+  `backend=` no Redis, dê também um `namespace=` próprio.
+- **`static_recipients`, não `admin_recipients`.** A lista de admins mora no banco
+  que caiu.
+- **Toda mudança sai, mesmo dentro da janela.** Se o banco cai, volta e cai de
+  novo, são três e-mails: com a deduplicação, o último diria que ele voltou. O
+  teto por origem continua valendo, e cada processo manda o seu.
+
+O campo `source` é o do processo em que o vigia roda, porque a lista de origens
+não tem uma para dependência. Num worker, passe
+`make_dependency_alert(notifier, source=AlertSourceEnum.TASK_FAILURE)`.
+
 ## Para quem vai o e-mail
 
 `static_recipients(settings.ALERT_EMAILS)` é a lista fixa: entradas em branco
@@ -482,5 +554,7 @@ recusar o envio.
 - `AlertingDeadLetterSink(notifier, source=..., inner=DbDeadLetterSink(...))`
   no `TaskQueue.dead_letter` e no `MessageBroker.dead_letter` alerta a task e o
   consumidor que falharam de vez, sem argumento nem corpo no e-mail.
+- `make_dependency_alert(notifier)` no `on_down=` e no `on_up=` do
+  `DependencyMonitor` avisa que o banco ou o Redis caiu, e que voltou.
 - Um e-mail por defeito por janela, teto por origem, Redis para vários workers.
 - Destinatários do `.env` ou dos admins ativos do banco.

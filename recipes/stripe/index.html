@@ -1284,6 +1284,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1826,6 +1830,8 @@
       
         
       
+        
+      
     
     
     
@@ -1891,6 +1897,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/signing-key/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chave de assinatura no banco: `JWT_SECRET_SOURCE`
   
 
     
@@ -7919,6 +7953,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequência de dias (streak)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../sse/" class="md-nav__link">
         
   
@@ -8535,10 +8597,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_132" >
         
           
-          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_132" id="__nav_5_132_label" tabindex="">
             
   
   
@@ -8556,8 +8618,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_131">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_132_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_132">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8870,6 +8932,34 @@
     
   
     Utilitários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependency-monitor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vigia de dependências (DependencyMonitor)
   
 
     
@@ -11919,6 +12009,8 @@
       
         
       
+        
+      
     
     
     
@@ -12093,6 +12185,34 @@
     
   
     ssr
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/web-ui-utils/streak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streak
   
 
     
@@ -13357,6 +13477,12 @@ redigitados à mão, e uma verificação de webhook que cada um derivava do
 seu jeito. <code>tempest_fastapi_sdk.integrations.payment.stripe</code> entrega essa
 camada pronta.</p>
 <div class="admonition info">
+<p class="admonition-title">O cliente vem do <code>tempest-integrations</code></p>
+<p>O núcleo mora no <a href="https://mauriciobenjamin700.github.io/tempest-integrations/"><code>tempest-integrations</code></a>, que o SDK instala e
+reexporta. Fora do FastAPI, como em Django ou num script, importe de
+<code>tempest_integrations.payment.stripe</code>.</p>
+</div>
+<div class="admonition info">
 <p class="admonition-title">Instalação</p>
 <p>Nenhum extra. A integração usa o <code>HTTPClient</code> que o SDK já tem, e o
 <code>httpx</code> vem no pacote base. O extra <code>[http]</code> existe e é opcional: só
@@ -13551,8 +13677,8 @@ assinador:</p>
 <h3 id="os-265-tipos-de-evento-como-enum">Os 265 tipos de evento, como enum<a class="headerlink" href="#os-265-tipos-de-evento-como-enum" title="Permanent link">&para;</a></h3>
 <p><code>StripeEvent</code> é <strong>gerado</strong> da spec — do parâmetro <code>enabled_events</code> de
 <code>POST /v1/webhook_endpoints</code>, que é onde a Stripe enumera os tipos (o
-objeto <code>event</code> não os enumera). Um teste de drift falha se o arquivo for
-editado à mão.</p>
+objeto <code>event</code> não os enumera). No repositório do <code>tempest-integrations</code>, onde
+ele é gerado, um teste de drift falha se o arquivo for editado à mão.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.integrations.payment.stripe</span><span class="w"> </span><span class="kn">import</span> <span class="n">StripeEvent</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">StripeEvent</span><span class="o">.</span><span class="n">INVOICE_PAID</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>               <span class="c1"># invoice.paid</span>
@@ -13723,9 +13849,9 @@ Stripe não sobrevive à viagem, e isso foi <strong>medido</strong> na
   existe subconjunto pequeno.</li>
 </ul>
 <p>Então o que vem da spec continua vindo dela — versão da API, base URL
-e os 265 eventos, via <code>make stripe-fetch</code> — e o resto é código que
-cabe na cabeça. Os números e como refazê-los estão em
-<code>scripts/regen_stripe.py</code>.</p>
+e os 265 eventos — e o resto é código que cabe na cabeça. Os números e
+como refazê-los estão em <code>scripts/regen_stripe.py</code>, no repositório do
+<a href="https://github.com/mauriciobenjamin700/tempest-integrations"><code>tempest-integrations</code></a>.</p>
 </div>
 <h2 id="configuracao">Configuração<a class="headerlink" href="#configuracao" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseAppSettings</span>
@@ -13791,7 +13917,8 @@ webhook levanta <code>ValueError</code>.</p>
 <li>Dinheiro respeita moeda de zero e de três decimais.</li>
 <li>Webhook verifica sobre <code>t.body</code>, com janela de replay, rotação de
   segredo e evento desconhecido que não derruba a rota.</li>
-<li>265 eventos como enum, gerados da spec com teste de drift.</li>
+<li>265 eventos como enum, gerados da spec no <code>tempest-integrations</code>, com teste
+  de drift.</li>
 <li>Modelos finos com <code>extra="allow"</code> — o cliente é escrito à mão porque
   gerar a spec inteira custa 3,3 MB e 492 MB de RSS, medidos.</li>
 </ul>

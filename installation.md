@@ -14,6 +14,14 @@ Traz também o [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-
 
 Desde a 1.3.5 traz também o [`tempest-geo`](https://mauriciobenjamin700.github.io/tempest-geo/) (só `pydantic`, `httpx` e o `tempest-common`), onde mora o núcleo de geolocalização: distância, rotas, geocoding, posição ao vivo, trânsito da frota e os dados offline do Brasil, sem FastAPI nem SQLAlchemy. `tempest_fastapi_sdk.geo` reexporta os mesmos objetos nos caminhos de sempre e mantém os mixins de banco e os routers. O extra `[geo]` instala o mesmo `tempest-geo`.
 
+Desde a 1.11.0 traz também o [`tempest-rooms`](https://mauriciobenjamin700.github.io/tempest-rooms/) (só o `tempest-common`), onde mora o núcleo das salas de jogo: registry, protocolo e servidor TCP. `tempest_fastapi_sdk.rooms` reexporta os mesmos objetos e mantém o endpoint WebSocket.
+
+Também desde a 1.11.0 vem o [`tempest-hostbridge`](https://mauriciobenjamin700.github.io/tempest-hostbridge/), com o controle do host (arquivos, comandos, PDF, energia) sem FastAPI. `tempest_fastapi_sdk.hostbridge` reexporta os mesmos objetos e mantém o router, o agente e as exceções HTTP.
+
+Traz também o [`tempest-modelops`](https://mauriciobenjamin700.github.io/tempest-modelops/) (só `pydantic`, `tempest-agents` e `tempest-common`), onde mora o núcleo de `tempest_fastapi_sdk.modelops`: exportar, quantizar, medir e monitorar modelos. O SDK reexporta os mesmos objetos e mantém o router de predição e o `tempest model`. Os extras `[modelops]`, `[modelops-onnx]`, `[modelops-sklearn]` e `[modelops-compose]` instalam os extras correspondentes dele.
+
+Traz ainda o [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/) (só `pydantic`, `httpx` e o `tempest-common`), onde moram os clientes de pagamento, WhatsApp, Places, Apify, LinkedIn, Google Drive e RevenueCat, e os dublês deles, sem FastAPI nem SQLAlchemy. `tempest_fastapi_sdk.integrations` e `tempest_fastapi_sdk.testing.fakes` reexportam os mesmos objetos nos caminhos de sempre e mantêm as dependências de webhook, os routers e as tabelas.
+
 !!! tip "Use o `uv`"
     `uv add tempest-fastapi-sdk` é mais rápido e já escreve no `pyproject.toml` para você.
 
@@ -42,7 +50,7 @@ Os helpers mais ricos puxam dependências de terceiros que só são necessárias
 | `[pdf-read]` | `tempest-common[pdf-read]` (`pypdf`) | **ler** PDF (extrair texto/páginas); o `[pdf]` é para **gerar** |
 | `[pdf-layout]` | `tempest-common[pdf-layout]` (`pdfplumber`) | ler PDF **com layout e tabelas** (coluna recuperada, tabela como grade); mais lento que o `[pdf-read]` |
 | `[spreadsheet]` | `tempest-common[spreadsheet]` (`openpyxl`) | planilhas `.xlsx`: leitura tipada, escrita e import em massa |
-| `[websocket]` | `websockets` | Driver de protocolo do `make_websocket_router` — sem ele o handshake devolve 404 |
+| `[websocket]` | `websockets`, `tempest-integrations[zap-ws]` | Driver de protocolo do `make_websocket_router` e do `ZapStream` — sem ele o handshake devolve 404 |
 | `[email]` | `aiosmtplib`, `jinja2`, `email-validator` | `EmailUtils` (com `render_template` + templates Jinja2) |
 | `[faces]` | `onnxruntime`, `pillow`, `numpy` | reconhecimento facial em ONNX Runtime, sem opencv e sem torch: `FaceRecognizer` (detectar/embutir/comparar), `compare_faces`. Modelos de 16 MB baixados por `ensure_models()`. **Nenhuma biblioteca de sistema** |
 | `[fastmcp]` | `fastmcp` | MCP nas duas direções: `mount_mcp` (servidor `FastMCP` em `/mcp` atrás do `current_user`), `add_agent_tools`, `add_fastapi_routes`, `MCPToolset` (ferramentas de outro servidor MCP num `Agent`, stdio e HTTP). Soma 47 pacotes à instalação base (fastmcp 4.1.8), entre eles o `httpx2` — e por isso fica **fora do `[all]`** |
@@ -60,7 +68,7 @@ Os helpers mais ricos puxam dependências de terceiros que só são necessárias
 | `[genai-quant]` | `bitsandbytes` | quantização 4/8-bit dos modelos locais do `[genai]` |
 | `[genai-rag]` | `trafilatura`, `pymupdf`, `pgvector`, `httpx` | ingestão RAG: scraping web, extração de PDF e embeddings em pgvector |
 | `[geo]` | `tempest-geo` (já vem na base) | helpers geoespaciais: `haversine_km`, `estimate_travel`, `NominatimBackend`/`OSRMBackend` (geocoding + rotas), `GeoPointMixin` |
-| `[google-drive]` | `httpx`, `pyjwt`, `cryptography` | backend de upload no Google Drive via service account: `GoogleDriveUploadStorage` (para `UploadUtils(backend=...)`), `GoogleDriveClient`, `ServiceAccountTokenProvider`, `GoogleDriveSettings` — [receita](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/google-drive.md) |
+| `[google-drive]` | `tempest-integrations[google-drive]` (`pyjwt`, `cryptography`) | backend de upload no Google Drive via service account: `GoogleDriveUploadStorage` (para `UploadUtils(backend=...)`), `GoogleDriveClient`, `ServiceAccountTokenProvider`, `GoogleDriveSettings` — [receita](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/google-drive.md) |
 | `[http]` | `httpx` (já vem no pacote base) | `HTTPClient` + `RetryPolicy` + circuit-breaker. O extra é opcional: o `HTTPClient` funciona na instalação base, e declarar o extra só registra a intenção no `pyproject.toml` do serviço |
 | `[image]` | `pillow`, `segno` | `strip_image_metadata`: recodifica a foto do usuário no mesmo formato sem EXIF (GPS, aparelho), XMP, IPTC, ICC e chunks de texto, com teto de pixels contra decompression bomb; `ShareCardRenderer`: o card PNG 1200×630 da prévia de link; `render_qr` e `ShareFrameRenderer`: QR Code com logo e a moldura para compartilhar (traz o `segno`; card e moldura precisam de fonte TrueType na máquina, `fonts-dejavu-core`) |
 | `[kurrentdb]` | `kurrentdbclient` (+ `grpcio`, `grpcio-tools`, `setuptools`, `protobuf`) | backend KurrentDB (antigo EventStoreDB) do event store: `KurrentDBEventStore`. O backend SQL (`SqlEventStore`) não precisa de extra. Entra no `[all]`. Pesa 34 MB numa venv limpa (`kurrentdbclient` 1.3.6: `grpc` 18 MB, `grpc_tools` 7,9 MB, `setuptools` 3,9 MB), porque o cliente pede `grpcio[protobuf]`; `pip-audit` sem advisory na resolução de 2026-11-12. [Receita](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/event-sourcing.md) |
@@ -70,7 +78,7 @@ Os helpers mais ricos puxam dependências de terceiros que só são necessárias
 | `[modelops]` | `psutil`, `nvidia-ml-py`, `numpy` | benchmark de qualquer callable: latência, RAM, GPU e energia (`benchmark`, `NvmlPowerSampler`, `RaplEnergySampler`); monitoramento de deriva (`baseline_from_samples`, `PredictionMonitor`) e leitura do formato compacto (`read_compact`, `predict_compact`) |
 | `[modelops-compose]` | `ort-vision-sdk[compose]` | fundir um detector e um classificador num único `.onnx`: `fuse_detect_classify`. Rodar o grafo fundido é `[vision]` (`DetectClassify`), que não puxa `onnx` |
 | `[modelops-onnx]` | `onnx`, `onnxruntime` | análise estática, benchmark ONNX, `.onnx` → `.ort`, otimização de grafo e quantização — de grafos crus (`analyze_onnx`, `benchmark_onnx`, `export_onnx_to_ort`, `quantize_onnx_dynamic`) e de exports transformers (`optimize_hf_onnx`, `quantize_hf_onnx`) |
-| `[modelops-sklearn]` | `skl2onnx` | exportar modelos scikit-learn para ONNX (borda): `export_sklearn_to_onnx`, `verify_sklearn_onnx`, `edge_bundle` |
+| `[modelops-sklearn]` | `skl2onnx`, `packaging` | exportar modelos scikit-learn para ONNX (borda): `export_sklearn_to_onnx`, `verify_sklearn_onnx`, `edge_bundle` |
 | `[oidc]` | `PyJWT`, `cryptography` | verificação offline de access token de realm OIDC (Keycloak, Auth0, Okta …): `OIDCTokenVerifier`, e `OIDCProvider(token_verifier=...)` no login social |
 | `[otel]` | `opentelemetry-sdk`, exporter OTLP + instrumentações FastAPI/SQLAlchemy/httpx | instrumentação OpenTelemetry via `setup_tracing` |
 | `[pdf]` | `tempest-common[pdf]` (`weasyprint`, `jinja2`, `segno`) | geração de PDF a partir de templates HTML: `PdfRenderer`, cinco documentos prontos com schema tipado, `make_pdf_router`, `tempest pdf`. **Exige Pango + fontconfig no sistema** — veja a receita |
