@@ -26,6 +26,7 @@ LAZY_ATTRIBUTES: dict[str, str] = {
     "format_quantity_br": "tempest_fastapi_sdk.utils.currency",
     "parse_currency_br": "tempest_fastapi_sdk.utils.currency",
     "quantize_money": "tempest_fastapi_sdk.utils.currency",
+    "allocate_cents": "tempest_fastapi_sdk.utils.currency",
     "to_utc": "tempest_fastapi_sdk.utils.datetime",
     "utcnow": "tempest_fastapi_sdk.utils.datetime",
     "modify_dict": "tempest_fastapi_sdk.utils.dict",

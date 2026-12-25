@@ -40,6 +40,9 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.utils.currency import CENT as CENT
     from tempest_fastapi_sdk.utils.currency import HUNDRED as HUNDRED
     from tempest_fastapi_sdk.utils.currency import (
+        allocate_cents as allocate_cents,
+    )
+    from tempest_fastapi_sdk.utils.currency import (
         format_currency_br as format_currency_br,
     )
     from tempest_fastapi_sdk.utils.currency import (
@@ -769,6 +772,7 @@ __all__: list[str] = [
     "UploadResult",
     "UploadStorage",
     "UploadUtils",
+    "allocate_cents",
     "async_retry",
     "build_content_disposition",
     "canonical_audio_mime",

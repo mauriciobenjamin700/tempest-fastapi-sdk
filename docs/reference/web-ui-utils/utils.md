@@ -104,6 +104,7 @@ Utilitários: validação BR, senha, HTTP client, retry, upload, datas e formata
 ::: tempest_fastapi_sdk.utils.locations.region_choices
 ::: tempest_fastapi_sdk.utils.locations.city_choices
 ::: tempest_fastapi_sdk.utils.currency.parse_currency_br
+::: tempest_fastapi_sdk.utils.currency.allocate_cents
 ::: tempest_fastapi_sdk.utils.currency.format_currency_br
 ::: tempest_fastapi_sdk.utils.currency.format_percent_br
 ::: tempest_fastapi_sdk.utils.currency.format_quantity_br

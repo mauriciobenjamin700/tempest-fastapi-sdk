@@ -468,6 +468,32 @@ print((ratio * HUNDRED).quantize(CENT))
 Para valores já guardados em centavos inteiros (a convenção `CentsField`),
 `tempest_fastapi_sdk.pdf.format_cents` faz o mesmo e delega para cá.
 
+### Dividir um valor sem perder centavo
+
+Um pagamento só cobre três passagens, e R$ 1,00 dividido por três não fecha.
+`allocate_cents` divide um total **em centavos** pelos pesos, sem sobrar nem
+faltar centavo:
+
+```python
+from tempest_fastapi_sdk.utils import allocate_cents
+
+print(allocate_cents(100, [1, 1, 1]))  # [34, 33, 33]
+
+prices: list[int] = [5_000, 2_500, 0]
+fees: list[int] = allocate_cents(180, prices)
+print(fees)  # [120, 60, 0]
+print(sum(fees))  # 180
+```
+
+- O peso é o que você tem à mão, como o preço de cada item. Só a proporção conta.
+- O centavo que sobra vai para quem tem o maior resto; no empate, para o item que
+  vem antes. O mesmo rateio, refeito amanhã, dá o mesmo valor.
+- Peso zero recebe zero. Total negativo, peso negativo ou nenhum peso positivo
+  levanta `ValueError`.
+
+Para tirar a parte da plataforma e a taxa do gateway por **porcentagem**, use o
+[`split_net`](wallet.md#taxa-e-divisao) da carteira.
+
 
 ## Helpers utilitários (utcnow, to_utc, modify_dict)
 

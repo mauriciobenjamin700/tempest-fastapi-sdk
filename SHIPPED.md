@@ -7075,3 +7075,11 @@ devolve o fuso da capital das 27 UFs. Sem constante `BRASILIA`: o nome já é do
 chave por finalidade, 8 a 64 caracteres) e o `normalize_client_ip` (IPv6 cortado
 no `/64`, IPv4 inteiro), ao lado do `get_client_ip`. Testes:
 `tests/utils/test_client_ip.py`. Receita: `docs/recipes/utilities.md`.
+
+## Rateio em centavos por peso (#1214)
+
+`allocate_cents` sai de `tempest_fastapi_sdk.utils` (`utils/currency.py`) e de
+`tempest_fastapi_sdk.wallet` (`wallet/money.py`), reexportado do
+`tempest-common`: maior resto, empate para o item anterior, soma sempre igual ao
+total. Testes: `tests/utils/test_allocate_cents.py`. Receita:
+`docs/recipes/br-helpers.md`.
