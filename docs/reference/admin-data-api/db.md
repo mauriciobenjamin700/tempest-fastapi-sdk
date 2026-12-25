@@ -161,6 +161,8 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
 ::: tempest_fastapi_sdk.db.enum_migrations.DropEnumTypeOp
 ::: tempest_fastapi_sdk.db.enum_migrations.drop_enum_types_on_downgrade
 ::: tempest_fastapi_sdk.db.enum_migrations.type_bound_check_include_object
+::: tempest_fastapi_sdk.db.deletion_impact.deletion_impact
+::: tempest_fastapi_sdk.db.deletion_impact.DeletionImpact
 ::: tempest_fastapi_sdk.db.explain.explain_queries
 ::: tempest_fastapi_sdk.db.explain.ExplainReport
 ::: tempest_fastapi_sdk.db.explain.QueryPlan

@@ -76,6 +76,8 @@ from tempest_fastapi_sdk.db.connection import (
 )
 from tempest_fastapi_sdk.db.datetime_type import NaiveUtcDateTime as NaiveUtcDateTime
 from tempest_fastapi_sdk.db.datetime_type import UtcDateTime as UtcDateTime
+from tempest_fastapi_sdk.db.deletion_impact import DeletionImpact as DeletionImpact
+from tempest_fastapi_sdk.db.deletion_impact import deletion_impact as deletion_impact
 from tempest_fastapi_sdk.db.device_token_model import (
     BaseDeviceTokenModel as BaseDeviceTokenModel,
 )
@@ -418,6 +420,7 @@ __all__: list[str] = [
     "CreateEnumTypeOp",
     "CursorPageDict",
     "DatabaseBackup",
+    "DeletionImpact",
     "DestructiveMigrationError",
     "DialectInsert",
     "DropEnumCheckOp",
@@ -484,6 +487,7 @@ __all__: list[str] = [
     "create_enum_types_on_add_column",
     "current_pool_wait_ms",
     "current_query_stats",
+    "deletion_impact",
     "describe_database_error",
     "dialect_insert",
     "diff_snapshots",

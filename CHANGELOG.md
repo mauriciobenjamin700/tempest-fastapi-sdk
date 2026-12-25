@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`deletion_impact(session, Model, id)`** (#1282), em `tempest_fastapi_sdk.db`: conta por tabela o que a exclusão de um registro apaga (`deleted`), desvincula (`detached`) ou o que a impede (`blocking`, `blocked`), para a tela de confirmação. Tabela nova com chave entra na conta sem configuração, e cada linha é contada uma vez. O padrão responde pelo `BaseRepository.delete`, em que só o `ON DELETE` das chaves vale; `orm_cascade=True` responde pelo `session.delete` e pelo `delete_audited`, em que os `relationship()` agem primeiro. Linha com soft delete entra. Só lê: não dispara `flush` nem carrega entidade. Testes: `tests/db/test_deletion_impact.py` e `tests/db/test_deletion_impact_differential.py`, que exclui de verdade em esquemas gerados e compara, em SQLite e PostgreSQL 16 e 18. Receita: `docs/recipes/database/deletion-impact.md`.
+
 ## [1.11.0] — 2026-12-25
 
 ### Added

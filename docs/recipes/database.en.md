@@ -50,6 +50,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [8. Alembic migrations](database/migrations.md) | Use to bootstrap Alembic, generate and apply revisions, block drift in CI and migrate constraints from the old convention. |
 | [9. Detect slow queries](database/slow-queries.md) | Use to log queries above a threshold with `SlowQueryLogger` and count each request's queries with `QueryCounter`. |
 | [Adopt an existing schema](database/existing-schema.md) | Use to adopt the SDK on a database already in production: integer keys, naive UTC timestamps and tables without `is_active`, composing `BaseModel`'s mixins. |
+| [Deletion impact](database/deletion-impact.md) | Use to show, before confirming, what a delete removes, detaches or is refused by, with `deletion_impact`. |
 | [Pool metrics](database/pool-metrics.md) | Use to measure the SQLAlchemy pool with `PoolMetrics`: connections in use, overflow, wait for a connection, timeouts and hold time. |
 
 ## Recap
