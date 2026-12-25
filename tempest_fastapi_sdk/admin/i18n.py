@@ -18,6 +18,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, Final, Literal
 
+from tempest_fastapi_sdk.admin._i18n_json import JSON_MESSAGES_EN, JSON_MESSAGES_PT_BR
+
 AdminLocale = Literal["en", "pt-BR"]
 """A language the admin catalog ships."""
 
@@ -29,6 +31,7 @@ DEFAULT_ADMIN_LOCALE: Final[AdminLocale] = "en"
 
 ADMIN_MESSAGES: Final[Mapping[str, Mapping[str, str]]] = {
     "en": {
+        **JSON_MESSAGES_EN,
         "action.rows_selected.one": "{count} row(s) selected.",
         "action.rows_selected.other": "{count} row(s) selected.",
         "autocomplete.empty": "No matches",
@@ -135,11 +138,9 @@ ADMIN_MESSAGES: Final[Mapping[str, Mapping[str, str]]] = {
         "form.error.choice": "Choose one of the listed values for {label}.",
         "form.error.fk_missing": "Select a valid choice; that record does not exist.",
         "form.error.invalid": "Invalid value for {label}.",
-        "form.error.json": "Invalid JSON for {label}.",
         "form.error.required": "This field is required.",
         "form.error.upload_type": "Only {types} files are accepted.",
         "form.file_current": "Current: {value} — choose a file to replace.",
-        "form.json_hint": "JSON — must parse (e.g.",
         "form.multiselect_empty": "No records to choose from.",
         "form.multiselect_hint": "Hold Ctrl (Cmd on a Mac) to select more than one.",
         "form.none": "— none —",
@@ -477,6 +478,7 @@ ADMIN_MESSAGES: Final[Mapping[str, Mapping[str, str]]] = {
         ),
     },
     "pt-BR": {
+        **JSON_MESSAGES_PT_BR,
         "action.rows_selected.one": "{count} linha selecionada.",
         "action.rows_selected.other": "{count} linhas selecionadas.",
         "autocomplete.empty": "Nenhum resultado",
@@ -587,11 +589,9 @@ ADMIN_MESSAGES: Final[Mapping[str, Mapping[str, str]]] = {
         "form.error.choice": "Escolha um dos valores listados para {label}.",
         "form.error.fk_missing": "Escolha uma opção válida; esse registro não existe.",
         "form.error.invalid": "Valor inválido para {label}.",
-        "form.error.json": "JSON inválido para {label}.",
         "form.error.required": "Este campo é obrigatório.",
         "form.error.upload_type": "Só são aceitos arquivos {types}.",
         "form.file_current": "Atual: {value} — escolha um arquivo para substituir.",
-        "form.json_hint": "JSON — precisa ser válido (ex.:",
         "form.multiselect_empty": "Nenhum registro para escolher.",
         "form.multiselect_hint": "Segure Ctrl (Cmd no Mac) para escolher mais de um.",
         "form.none": "— nenhum —",

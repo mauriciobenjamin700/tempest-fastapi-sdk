@@ -325,6 +325,7 @@ def _build_editable_inline(
     *,
     can_create: bool,
     can_delete: bool,
+    locale: str,
 ) -> EditableInlineBlock:
     """Package one editable inline as an in-place formset block.
 
@@ -341,6 +342,7 @@ def _build_editable_inline(
         can_delete (bool): Whether the per-row delete box is rendered —
             the inline's and the child admin's ``can_delete`` and the
             principal's ``DELETE``.
+        locale (str): Language of the field errors.
 
     Returns:
         EditableInlineBlock: The template-ready editable inline block.
@@ -363,7 +365,9 @@ def _build_editable_inline(
                 child_admin, submitted=values, errors=errs, only=names
             )
         else:
-            fields = build_form_fields(child_admin, instance=child, only=names)
+            fields = build_form_fields(
+                child_admin, instance=child, only=names, locale=locale
+            )
         rows.append(
             {"key": key, "fields": _prefix_row_fields(key, fields), "is_new": False}
         )
@@ -405,7 +409,7 @@ def _format_audit_changes(action: str, changes: dict[str, Any]) -> list[dict[str
     ``{"before": {...}}`` for delete, and ``{field: {"before", "after"}}``
     for update. This flattens all three into
     ``[{"field", "before", "after"}, ...]`` so the template renders one
-    table regardless of action.
+    table regardless of action. A list or an object becomes its JSON text.
 
     Args:
         action (str): The audit action value (``create`` / ``update`` /
@@ -432,6 +436,10 @@ def _format_audit_changes(action: str, changes: dict[str, Any]) -> list[dict[str
                         "after": delta.get("after"),
                     }
                 )
+    for row in rows:
+        for side in ("before", "after"):
+            if isinstance(row[side], list | dict):
+                row[side] = json.dumps(row[side], ensure_ascii=False)
     return sorted(rows, key=lambda row: str(row["field"]))
 
 

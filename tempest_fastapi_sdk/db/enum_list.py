@@ -21,7 +21,9 @@ from __future__ import annotations
 import enum
 import functools
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any, ClassVar, Self, SupportsIndex, cast
 
 from sqlalchemy import JSON, Column, Table, event
@@ -32,6 +34,35 @@ from sqlalchemy.orm import Mapper
 from sqlalchemy.types import TypeDecorator, TypeEngine
 
 logger = logging.getLogger(__name__)
+
+_keep_unreadable: ContextVar[bool] = ContextVar(
+    "tempest_enum_list_keep_unreadable", default=False
+)
+"""Whether a read hands back what it cannot convert; the admin turns it on."""
+
+
+@contextmanager
+def unreadable_lists(*, keep: bool) -> Iterator[None]:
+    """Choose what a read does with a list its enum does not cover.
+
+    Internal to the admin, whose pages are where such a row gets fixed. With
+    ``keep``, every :class:`EnumList` read in this context gives an
+    :class:`UnreadableEnumList` instead of raising or dropping values. It is
+    a context variable because a column type sees neither the session nor the
+    execution options of the statement it converts for.
+
+    Args:
+        keep (bool): ``True`` to keep the stored value, ``False`` for the
+            strict read, also inside a block that keeps.
+
+    Yields:
+        None: The block that reads.
+    """
+    token = _keep_unreadable.set(keep)
+    try:
+        yield
+    finally:
+        _keep_unreadable.reset(token)
 
 
 class UnknownEnumValueError(ValueError):
@@ -181,11 +212,12 @@ class TrackedEnumList[EnumT: enum.Enum](MutableList[EnumT]):
         name = attribute or next(iter(self._parents.values()), None)
         return _to_members(cast("type[EnumT]", self.enum_class), values, name)
 
-    def json_values(self) -> list[object]:
+    def json_values(self) -> object:
         """Return what the database stores for this list.
 
         Returns:
-            list[object]: Each member's ``.value``.
+            object: A list with each member's ``.value``; for an
+            :class:`UnreadableEnumList`, the stored JSON, whatever it is.
         """
         return [member.value for member in self]
 
@@ -293,6 +325,68 @@ def _tracked_class(enum_class: type[enum.Enum]) -> type[TrackedEnumList[Any]]:
         f"Tracked{enum_class.__name__}List",
         (TrackedEnumList,),
         {"enum_class": enum_class, "__doc__": TrackedEnumList.__doc__},
+    )
+
+
+class UnreadableEnumList(TrackedEnumList[Any]):
+    """A stored value the enum does not cover, kept for the admin to show.
+
+    As a list it holds the members it could read and, in their places, the
+    stored values it could not; JSON that is not an array leaves it empty.
+    It is never written: binding one raises :attr:`reason`.
+
+    Attributes:
+        stored (object): The decoded JSON, as the row has it.
+        reason (UnknownEnumValueError | TypeError): What a strict read raises.
+    """
+
+    def __init__(
+        self, stored: object, reason: UnknownEnumValueError | TypeError
+    ) -> None:
+        """Keep a value and the error it gives.
+
+        Args:
+            stored (object): The decoded JSON.
+            reason (UnknownEnumValueError | TypeError): The error.
+        """
+        items = stored if isinstance(stored, list) else []
+        members = [_to_member(self.enum_class, item) for item in items]
+        list.__init__(
+            self,
+            [
+                item if member is None else member
+                for item, member in zip(items, members, strict=True)
+            ],
+        )
+        self.stored: object = stored
+        self.reason: UnknownEnumValueError | TypeError = reason
+
+    def json_values(self) -> object:
+        """Return the stored JSON.
+
+        Returns:
+            object: :attr:`stored`.
+        """
+        return self.stored
+
+
+@functools.cache
+def _unreadable_class(enum_class: type[enum.Enum]) -> type[UnreadableEnumList]:
+    """Return the :class:`UnreadableEnumList` subclass bound to an enum.
+
+    It is also a subclass of the enum's :func:`_tracked_class`, whose
+    ``coerce`` runs on every loaded value and lets its own instances through.
+
+    Args:
+        enum_class (type[enum.Enum]): The enum.
+
+    Returns:
+        type[UnreadableEnumList]: The same class for the same enum.
+    """
+    return type(
+        f"Unreadable{enum_class.__name__}List",
+        (UnreadableEnumList, _tracked_class(enum_class)),
+        {"__doc__": UnreadableEnumList.__doc__},
     )
 
 
@@ -461,6 +555,8 @@ class EnumList[EnumT: enum.Enum](TypeDecorator[list[EnumT]]):
         """
         if value is None:
             return None
+        if isinstance(value, UnreadableEnumList):
+            raise value.reason
         return [member.value for member in self.to_members(value)]
 
     def process_result_value(
@@ -484,8 +580,10 @@ class EnumList[EnumT: enum.Enum](TypeDecorator[list[EnumT]]):
             return None
         try:
             return self.to_members(value)
-        except UnknownEnumValueError as exc:
-            if not self.drop_unknown:
+        except (UnknownEnumValueError, TypeError) as exc:
+            if _keep_unreadable.get():
+                return _unreadable_class(self.enum_class)(value, exc)
+            if not self.drop_unknown or isinstance(exc, TypeError):
                 raise
             logger.warning("dropped on read — %s", exc)
         return [

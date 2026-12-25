@@ -191,6 +191,13 @@ message on the `tempest_fastapi_sdk.db.enum_list` logger.
     Reading does not change the row. But if you change the list and save it, the
     dropped value leaves the database: what is written is the list you hold.
 
+The admin panel is the exception: it opens the row with the array as the database
+has it and a warning, in the list, the detail, the edit form and the exports, with
+or without `drop_unknown`. The form saves only after you correct the list. Your
+actions, cards and `create_handler` still get the error. `validate_edit` and
+`readonly_fields_for`, however, receive the row the panel opened, with the raw
+value in the list.
+
 ### Migration
 
 Autogenerate spells the type out, with the import it needs, and the file runs as

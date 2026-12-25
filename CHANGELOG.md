@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **`tempest_fastapi_sdk.invitations`** (#1281): convite por e-mail com token de uso único, validade e aceite. `InvitationService.create` devolve o token em claro uma vez e o banco guarda só o SHA-256; `preview` mostra e-mail, validade e as chaves do `payload` que o serviço escolheu; `accept(token, provision=...)` marca o convite e roda a função do projeto na mesma transação, então dois aceites simultâneos criam uma conta só e a falha do `provision` mantém o convite pendente; `cancel` e `reissue` (token novo, o antigo para de funcionar) completam. `status` (`pending`, `accepted`, `cancelled`, `expired`) é calculado na leitura e filtra em SQL, sem job. Erros novos em `tempest_fastapi_sdk.exceptions`: `INVITATION_NOT_FOUND` (404), `INVITATION_ALREADY_ACCEPTED` (409), `INVITATION_CANCELLED` e `INVITATION_EXPIRED` (410). O e-mail é do projeto. Testes: `tests/invitations/`, com a disputa em PostgreSQL. Receita: `docs/recipes/invitations.md`.
-- **`EnumList`: coluna para uma lista de valores de enum** (#1283), em `tempest_fastapi_sdk.db`. `roles: Mapped[list[RoleEnum]] = mapped_column(EnumList(RoleEnum), default=list)` grava um array JSON com os `.value` (`JSONB` no PostgreSQL) e devolve membros do enum. `append`, `remove`, `sort` e as outras mudanças no lugar são gravadas sem `MutableList` à mão. Valor fora do enum levanta `UnknownEnumValueError`, com a coluna, o valor e o enum, na escrita e na leitura; `drop_unknown=True` descarta na leitura e registra um `WARNING`. A migration do autogenerate roda sem ajuste de import, e o admin edita, lista, exporta e importa a coluna. Receita: `docs/recipes/enum-columns.md`.
+- **`EnumList`: coluna para uma lista de valores de enum** (#1283), em `tempest_fastapi_sdk.db`. `roles: Mapped[list[RoleEnum]] = mapped_column(EnumList(RoleEnum), default=list)` grava um array JSON com os `.value` (`JSONB` no PostgreSQL) e devolve membros do enum. `append`, `remove`, `sort` e as outras mudanças no lugar são gravadas sem `MutableList` à mão. Valor fora do enum levanta `UnknownEnumValueError`, com a coluna, o valor e o enum, na escrita e na leitura; `drop_unknown=True` descarta na leitura e registra um `WARNING`. A migration do autogenerate roda sem ajuste de import, e o admin edita, lista, exporta e importa a coluna. Linha com valor que saiu do enum abre no admin com o array do banco e um aviso, e só é salva depois de corrigida. Receita: `docs/recipes/enum-columns.md`.
 
 ### Changed
 
@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `ui` e `ssr` funcionam na instalação base; antes, montar um componente sem o extra `[ssr]` levantava `ImportError`;
   - o piso do `tempestweb` sobe de `0.141.1` para `0.143.0`;
   - `tempest_fastapi_sdk.ssr` carrega cada nome no primeiro acesso, e o admin não carrega o `tempestweb`.
+
+### Fixed
+
+- **Admin: apagar a caixa de uma coluna `JSON` obrigatória ao editar é erro de campo.** Com `default=` no model, o form respondia sucesso e mantinha o valor antigo; agora pede `[]` ou `{}`. No criar, o default continua valendo. Teste: `tests/admin/test_enum_list_admin_stored.py`.
+- **Admin: lista e objeto no histórico saem como JSON**, e não como o `repr` do Python (`{'a': True}`).
+- **Admin: o erro de campo fica legível no tema escuro.** O contraste sobre o fundo do form passa de 2,74:1 para 6,41:1; no claro continua 6,47:1.
 
 ## [1.11.0] — 2026-12-25
 

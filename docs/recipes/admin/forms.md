@@ -521,7 +521,9 @@ textarea, **coluna `JSON`** → editor JSON monoespaçado (pretty-print ao
 abrir, `json.loads` + validação no submit — JSON inválido vira erro de
 campo, não uma string salva no lugar). Uma coluna
 [`EnumList`](../enum-columns.md#lista-de-valores-de-enum) usa o mesmo editor, com
-os valores (`["admin", "viewer"]`), e um valor fora do enum vira erro de campo. FK vira `<select>` (ou
+os valores (`["admin", "viewer"]`): a ajuda do campo lista os aceitos, e um valor
+fora do enum vira erro de campo. Ao editar, apagar a caixa de uma coluna JSON
+obrigatória também é erro: escreva `[]` ou `{}`. FK vira `<select>` (ou
 autocomplete, via `autocomplete_fields`), e `upload_fields` vira input de
 arquivo.
 

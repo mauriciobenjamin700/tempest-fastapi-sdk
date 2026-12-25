@@ -190,6 +190,12 @@ mensagem no logger `tempest_fastapi_sdk.db.enum_list`.
     Ler não muda a linha. Mas, se você alterar a lista e gravar, o valor
     descartado some do banco: grava-se a lista que você tem na mão.
 
+O painel admin é a exceção: ele abre a linha com o array como está no banco e um
+aviso, na lista, no detalhe, na edição e nos exports, com ou sem `drop_unknown`.
+O form só salva depois que você corrige a lista. As suas ações, cards e
+`create_handler` continuam recebendo o erro. Já o `validate_edit` e o
+`readonly_fields_for` recebem a linha que o painel abriu, com o valor cru na lista.
+
 ### Migration
 
 O autogenerate escreve o tipo por extenso, com o import que ele pede, e o

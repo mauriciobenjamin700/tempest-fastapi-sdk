@@ -82,7 +82,7 @@ def install_bulk_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
     _call_custom_action = ctx.call_custom_action
     _check_csrf = ctx.check_csrf
     _custom_action_form = ctx.custom_action_form
-    _db_session = ctx.db_session
+    _row_session = ctx.row_session
     _fk_scope_errors = ctx.fk_scope_errors
     _form_fields = ctx.form_fields
     _reload_expired = ctx.reload_expired
@@ -343,7 +343,7 @@ def install_bulk_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         slug: str,
         csrf_token: str = Form(...),
         action: str = Form(...),
-        db_session: AsyncSession = Depends(_db_session),
+        db_session: AsyncSession = Depends(_row_session),
         session: AdminSession = Depends(_require_session),
     ) -> Response:
         """Apply a bulk action (delete / activate / deactivate) to rows.

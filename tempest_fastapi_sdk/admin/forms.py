@@ -22,12 +22,13 @@ from pydantic import SecretStr, ValidationError
 from sqlalchemy import JSON
 from sqlalchemy import inspect as sa_inspect
 
-from tempest_fastapi_sdk.admin.display import humanize_field
+from tempest_fastapi_sdk.admin.display import enum_list_error, humanize_field
 from tempest_fastapi_sdk.admin.i18n import DEFAULT_ADMIN_LOCALE, admin_text
 from tempest_fastapi_sdk.db.enum_list import (
     EnumList,
     TrackedEnumList,
     UnknownEnumValueError,
+    UnreadableEnumList,
 )
 from tempest_fastapi_sdk.utils.password import PasswordUtils, check_password_policy
 
@@ -78,6 +79,9 @@ class FormField:
             means.
         accept (str | None): For a ``file`` widget, the ``accept=`` value
             (comma-joined ``AdminModel.upload_accept`` types).
+        accepted_values (list[str] | None): For the ``json`` widget of an
+            :class:`~tempest_fastapi_sdk.db.EnumList` column, the values the
+            list takes, each written as JSON; ``None`` for any other field.
     """
 
     name: str
@@ -93,6 +97,7 @@ class FormField:
     autocomplete_url: str | None = None
     display_label: str = ""
     accept: str | None = None
+    accepted_values: list[str] | None = None
 
 
 def _password_label(name: str) -> str:
@@ -329,6 +334,7 @@ def build_form_fields(
     fk_options: Mapping[str, list[tuple[str, str]]] | None = None,
     only: Collection[str] | None = None,
     creating: bool = False,
+    locale: str = DEFAULT_ADMIN_LOCALE,
 ) -> list[FormField]:
     """Build the ordered list of form fields for create/edit.
 
@@ -349,6 +355,8 @@ def build_form_fields(
         creating (bool): Whether this is the create form, which also takes
             the model's required secret columns
             (:meth:`AdminModel.insertable_secret_names`) as blank inputs.
+        locale (str): Language of the error shown on a list the row stores
+            and its enum does not cover.
 
     Returns:
         list[FormField]: Descriptors ready for the template.
@@ -405,6 +413,7 @@ def build_form_fields(
 
         value: Any = ""
         checked = False
+        error = errors.get(name)
         if is_password:
             value = ""
         elif is_upload:
@@ -432,6 +441,8 @@ def build_form_fields(
             elif widget == "time" and isinstance(current, _dt.time):
                 value = current.isoformat()[:5]
             elif widget == "json":
+                if isinstance(current, UnreadableEnumList) and error is None:
+                    error = enum_list_error(current.enum_class, current.reason, locale)
                 value = _json.dumps(
                     json_form_value(current), indent=2, default=str, sort_keys=True
                 )
@@ -450,11 +461,19 @@ def build_form_fields(
                 checked=checked,
                 step=step,
                 options=options,
-                error=errors.get(name),
+                error=error,
                 timezone=(admin.display_timezone if widget == "datetime" else None),
                 accept=(
                     ",".join(admin.upload_accept[name])
                     if is_upload and name in admin.upload_accept
+                    else None
+                ),
+                accepted_values=(
+                    [
+                        _json.dumps(member.value, ensure_ascii=False)
+                        for member in column.type.enum_class
+                    ]
+                    if isinstance(column.type, EnumList)
                     else None
                 ),
             )
@@ -561,8 +580,9 @@ def parse_submission(
         only (Collection[str] | None): Restrict parsing to this subset of
             field names (used by inline formsets); ``None`` parses all
             editable fields.
-        creating (bool): Whether the submission creates a row, which also
-            reads the model's required secret columns
+        creating (bool): Whether the submission creates a row, where a blank
+            JSON box takes the column default, and which also reads the
+            model's required secret columns
             (:meth:`AdminModel.insertable_secret_names`).
         locale (str): Language of the error messages
             (:data:`~tempest_fastapi_sdk.admin.i18n.ADMIN_LOCALES`).
@@ -572,7 +592,9 @@ def parse_submission(
         ``data`` holds coerced values for the fields that validated and
         ``errors`` maps field name → message for the ones that did not.
         Optional + blank fields are set to ``None`` when nullable, or
-        omitted so the column default applies.
+        omitted so the column default applies. A blank JSON box is an error
+        when an existing row is edited and the column takes no ``NULL``:
+        omitting it would keep the old value and still answer success.
 
     Notes:
         Upload fields are skipped here. They carry an ``UploadFile`` rather
@@ -606,7 +628,13 @@ def parse_submission(
         if isinstance(raw, str):
             raw = raw.strip()
         if raw in (None, ""):
-            if _is_optional(column):
+            if widget == "json" and not creating and not column.nullable:
+                errors[name] = (
+                    admin_text(locale, "form.error.enum_list_blank")
+                    if isinstance(column.type, EnumList)
+                    else admin_text(locale, "form.error.json_blank")
+                )
+            elif _is_optional(column):
                 if column.nullable:
                     data[name] = None
             else:
@@ -628,18 +656,8 @@ def parse_submission(
             if isinstance(column.type, EnumList):
                 try:
                     parsed = column.type.to_members(parsed)
-                except UnknownEnumValueError as exc:
-                    unknown = ", ".join(str(value) for value in exc.values)
-                    errors[name] = admin_text(
-                        locale,
-                        "form.error.invalid",
-                        label=f"{humanize_field(name)} ({unknown})",
-                    )
-                    continue
-                except TypeError:
-                    errors[name] = admin_text(
-                        locale, "form.error.invalid", label=humanize_field(name)
-                    )
+                except (UnknownEnumValueError, TypeError) as exc:
+                    errors[name] = enum_list_error(column.type.enum_class, exc, locale)
                     continue
             data[name] = parsed
             continue

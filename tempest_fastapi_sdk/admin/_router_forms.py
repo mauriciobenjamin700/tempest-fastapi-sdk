@@ -46,6 +46,7 @@ from tempest_fastapi_sdk.admin.forms import (
 from tempest_fastapi_sdk.admin.session import (
     AdminSession,
 )
+from tempest_fastapi_sdk.db.enum_list import unreadable_lists
 from tempest_fastapi_sdk.db.model import BaseModel
 from tempest_fastapi_sdk.exceptions import (
     AppException,
@@ -204,12 +205,13 @@ class AdminRouterFormsContext(AdminRouterRelationsContext[PrincipalT]):
             principal=principal,
         )
         try:
-            result = await _inserts_in_scope(
-                admin,
-                db_session,
-                principal,
-                partial(handler.handler, data, context),
-            )
+            with unreadable_lists(keep=False):
+                result = await _inserts_in_scope(
+                    admin,
+                    db_session,
+                    principal,
+                    partial(handler.handler, data, context),
+                )
         except (AppException, _RowOutOfScopeError, _CommittedOutOfScopeError) as exc:
             await db_session.rollback()
             await _reload_expired(db_session, principal)
@@ -352,10 +354,12 @@ class AdminRouterFormsContext(AdminRouterRelationsContext[PrincipalT]):
         try:
             if action.schema is None:
                 plain = cast("ActionHandler", action.handler)
-                result = await plain(context)
+                with unreadable_lists(keep=False):
+                    result = await plain(context)
             else:
                 with_input = cast("SchemaActionHandler", action.handler)
-                result = await with_input(data, context)
+                with unreadable_lists(keep=False):
+                    result = await with_input(data, context)
         except BaseException:
             await db_session.rollback()
             raise
@@ -423,6 +427,7 @@ class AdminRouterFormsContext(AdminRouterRelationsContext[PrincipalT]):
             fk_options=fk_options,
             creating=creating,
             only=only,
+            locale=self.site.locale,
         )
         for form_field in fields:
             options = fk_options.get(form_field.name)

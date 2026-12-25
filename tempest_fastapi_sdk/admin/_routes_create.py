@@ -86,7 +86,7 @@ def install_create_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
     """
     _already_processed = ctx.already_processed
     _check_csrf = ctx.check_csrf
-    _db_session = ctx.db_session
+    _row_session = ctx.row_session
     _fk_scope_errors = ctx.fk_scope_errors
     _form_fields = ctx.form_fields
     _handler_form = ctx.handler_form
@@ -112,7 +112,7 @@ def install_create_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
     async def create_form(
         request: Request,
         slug: str,
-        db_session: AsyncSession = Depends(_db_session),
+        db_session: AsyncSession = Depends(_row_session),
         session: AdminSession = Depends(_require_session),
     ) -> HTMLResponse:
         """Render the create form for a registered admin.
@@ -258,7 +258,7 @@ def install_create_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
     async def import_form(
         request: Request,
         slug: str,
-        db_session: AsyncSession = Depends(_db_session),
+        db_session: AsyncSession = Depends(_row_session),
         session: AdminSession = Depends(_require_session),
     ) -> HTMLResponse:
         """Render the CSV import page for an admin.
@@ -287,7 +287,7 @@ def install_create_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         slug: str,
         csrf_token: str = Form(...),
         file: UploadFile = File(...),
-        db_session: AsyncSession = Depends(_db_session),
+        db_session: AsyncSession = Depends(_row_session),
         session: AdminSession = Depends(_require_session),
     ) -> HTMLResponse:
         """Preview an uploaded CSV or ``.xlsx`` without writing anything.
@@ -446,7 +446,7 @@ def install_create_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         csrf_token: str = Form(...),
         payload: str = Form(...),
         submission_nonce: str = Form(...),
-        db_session: AsyncSession = Depends(_db_session),
+        db_session: AsyncSession = Depends(_row_session),
         session: AdminSession = Depends(_require_session),
     ) -> Response:
         """Commit a previewed CSV, all rows or none.
@@ -527,7 +527,7 @@ def install_create_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         request: Request,
         slug: str,
         csrf_token: str = Form(...),
-        db_session: AsyncSession = Depends(_db_session),
+        db_session: AsyncSession = Depends(_row_session),
         session: AdminSession = Depends(_require_session),
     ) -> Response:
         """Validate + persist a new row from the create form.

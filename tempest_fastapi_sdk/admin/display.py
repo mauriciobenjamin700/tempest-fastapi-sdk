@@ -13,6 +13,8 @@ the SQL console keep the exact representation.
 
 from __future__ import annotations
 
+import json
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from enum import Enum
@@ -20,9 +22,15 @@ from typing import Literal
 from uuid import UUID
 
 from tempest_fastapi_sdk.admin.i18n import DEFAULT_ADMIN_LOCALE, admin_text
-from tempest_fastapi_sdk.db.enum_list import TrackedEnumList
+from tempest_fastapi_sdk.db.enum_list import (
+    TrackedEnumList,
+    UnknownEnumValueError,
+    UnreadableEnumList,
+)
 
-CellKind = Literal["none", "bool", "datetime", "uuid", "enum", "number", "text"]
+CellKind = Literal[
+    "none", "bool", "datetime", "uuid", "enum", "number", "text", "invalid"
+]
 """What a cell is, so the template picks the styling."""
 
 UUID_PREFIX_LENGTH: int = 8
@@ -40,15 +48,18 @@ class CellView:
 
     Attributes:
         kind (CellKind): Drives the markup — ``"bool"`` and ``"enum"`` render
-            as badges, ``"uuid"`` in monospace, ``"none"`` as a muted dash.
+            as badges, ``"uuid"`` in monospace, ``"none"`` as a muted dash,
+            ``"invalid"`` as the stored JSON next to a warning.
         text (str): What the cell prints.
         title (str | None): The full value, for the ``title`` tooltip, when
-            :attr:`text` shortens it.
+            :attr:`text` shortens it; for ``"invalid"``, what is wrong with
+            the value.
         state (str | None): For ``"bool"``, ``"yes"`` or ``"no"``, so the
             badge is coloured by value.
         suffix (str | None): For an aware ``"datetime"``, its offset
             (``"UTC"``, ``"-03:00"``), printed muted after :attr:`text` so
-            the hour is never read in the wrong zone.
+            the hour is never read in the wrong zone. For ``"invalid"``,
+            the warning.
     """
 
     kind: CellKind
@@ -118,6 +129,49 @@ def offset_label(value: datetime) -> str | None:
     return f"{stamp[:3]}:{stamp[3:5]}"
 
 
+def json_list(values: Iterable[object]) -> str:
+    """Write values as JSON, separated by commas, for a message.
+
+    Args:
+        values (Iterable[object]): The values.
+
+    Returns:
+        str: Each distinct value once, in order, such as ``"read", null``.
+    """
+    written = (json.dumps(value, ensure_ascii=False) for value in values)
+    return ", ".join(dict.fromkeys(written))
+
+
+def enum_list_error(
+    enum_class: type[Enum], reason: UnknownEnumValueError | TypeError, locale: str
+) -> str:
+    """Say why a value does not fit an ``EnumList`` column, and what would.
+
+    Args:
+        enum_class (type[Enum]): The enum of the column.
+        reason (UnknownEnumValueError | TypeError): What the column raised.
+        locale (str): Language of the message.
+
+    Returns:
+        str: The refused values, or that a list is expected, followed by the
+        values the enum accepts.
+    """
+    values = [member.value for member in enum_class]
+    if isinstance(reason, UnknownEnumValueError):
+        return admin_text(
+            locale,
+            "form.error.enum_list_values",
+            values=json_list(reason.values),
+            accepted=json_list(values),
+        )
+    return admin_text(
+        locale,
+        "form.error.enum_list",
+        example=json.dumps(values[:1], ensure_ascii=False),
+        accepted=json_list(values),
+    )
+
+
 def cell_view(value: object, locale: str = DEFAULT_ADMIN_LOCALE) -> CellView:
     """Classify a value and pick what the cell prints.
 
@@ -142,6 +196,13 @@ def cell_view(value: object, locale: str = DEFAULT_ADMIN_LOCALE) -> CellView:
         )
     if isinstance(value, Enum):
         return CellView(kind="enum", text=humanize_field(str(value.name)))
+    if isinstance(value, UnreadableEnumList):
+        return CellView(
+            kind="invalid",
+            text=json.dumps(value.stored, ensure_ascii=False),
+            title=enum_list_error(value.enum_class, value.reason, locale),
+            suffix=admin_text(locale, "value.invalid"),
+        )
     if isinstance(value, TrackedEnumList):
         if not value:
             return CellView(kind="none", text="—")
@@ -212,9 +273,11 @@ __all__: list[str] = [
     "CellKind",
     "CellView",
     "cell_view",
+    "enum_list_error",
     "format_datetime",
     "format_number",
     "humanize_field",
+    "json_list",
     "offset_label",
     "short_identity",
 ]

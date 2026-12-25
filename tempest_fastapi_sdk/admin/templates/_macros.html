@@ -6,6 +6,7 @@
 {%- elif view.kind == 'uuid' -%}<code class="tempest-admin-value tempest-admin-value--uuid" title="{{ view.title }}">{{ view.title if full else view.text }}</code>
 {%- elif view.kind == 'datetime' -%}<time class="tempest-admin-value tempest-admin-value--datetime"{% if view.title %} datetime="{{ view.title }}" title="{{ view.title }}"{% endif %}>{{ view.text }}{% if view.suffix %} <small class="tempest-admin-value__tz">{{ view.suffix }}</small>{% endif %}</time>
 {%- elif view.kind == 'number' -%}<span class="tempest-admin-value tempest-admin-value--number">{{ view.text }}</span>
+{%- elif view.kind == 'invalid' -%}<span class="tempest-admin-value tempest-admin-value--invalid" title="{{ view.title }}">{{ view.text }} <small>{{ view.suffix }}</small></span>
 {%- else -%}{{ view.text }}
 {%- endif -%}
 {%- endmacro %}
