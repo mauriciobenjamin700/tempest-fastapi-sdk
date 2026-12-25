@@ -156,6 +156,12 @@ dizendo por quê).
   vez, e deixa o processo seguir — medido, o teardown artificial continuou
   pendurado depois do dump. Serve para diagnóstico, não para abortar.
 
+**Subprocesso lento não é subprocesso preso.** Teste que chama o `alembic` usa
+o `_alembic` de `tests/db/test_alembic_env.py`, que falha quando o filho fica
+120 s sem gastar CPU nem ler página do disco, ou passa de 60 s de CPU, e imprime
+as stacks dele. Sem memória, oito chamadas seguidas passam dos 300 s sem defeito
+nenhum, então esses arquivos marcam `timeout(900)` (#1189).
+
 Guard: `test_timeout_method_guard.py` roda a configuração deste repo contra
 um teardown que engole o primeiro abort e assere as duas metades — o método
 configurado encerra, o `signal` fica preso.
