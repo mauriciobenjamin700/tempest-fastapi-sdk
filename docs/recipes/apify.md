@@ -16,6 +16,11 @@ O SDK entrega o cliente assíncrono genérico `ApifyClient`, o mixin de settings
 `InstagramApifyScraper` com helpers puros de username/URL e o dublê
 `FakeApifyClient` para testes offline.
 
+!!! info "O cliente vem do `tempest-integrations`"
+    O núcleo mora no [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/), que o SDK instala e
+    reexporta. Fora do FastAPI, como em Django ou num script, importe de
+    `tempest_integrations.scraping.apify`.
+
 !!! info "Instalação"
     Nenhum extra novo. O cliente usa o `HTTPClient` do SDK sobre o `httpx`, que
     já vem instalado na base.

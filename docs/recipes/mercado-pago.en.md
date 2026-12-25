@@ -7,6 +7,11 @@ description: "Use to charge through Mercado Pago (Pix, card, Checkout Pro and Tr
 Pix, cards, boleto and in-person payments, with the whole surface already
 generated from the provider's own specification.
 
+!!! info "The client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.payment.mercado_pago`.
+
 ## Installing and connecting
 
 ```python
@@ -570,8 +575,8 @@ To test all of this locally, with simulated, signed notifications, see
 The document this SDK generates from comes from the provider: it is,
 byte for byte, the `spec3.yaml` of
 [`github.com/mercadopago/openapi`](https://github.com/mercadopago/openapi),
-the company's own specification repository. `make mercadopago-fetch` refreshes
-it.
+the company's own specification repository. The pinned copy lives in the
+[`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations) repository.
 
 But that document is **not complete**: measured 2026-08-30, it omits seven
 operations Mercado Pago's own SDK calls, and three operations it does carry
@@ -678,12 +683,8 @@ The five advanced payments operations stay `dict[str, Any]`: with the
 PolicyAgent — and so did an invented path under the same prefix, so the
 policy refuses before routing and there was no response to observe.
 
-To see the buckets:
-
-```bash
-make mercadopago-diff
-```
-
+To see the buckets, run `make mercadopago-diff` in the
+[`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations) repository.
 
 ## Recap
 

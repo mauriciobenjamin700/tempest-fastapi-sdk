@@ -27,6 +27,11 @@ Places API (New) v1? O SDK entrega o mesmo contrato nos dois caminhos:
 
 Nada exige extra adicional: `httpx` já faz parte da instalação base do SDK.
 
+!!! info "O cliente do Google Places vem do `tempest-integrations`"
+    O núcleo mora no [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/), que o SDK instala e
+    reexporta. Fora do FastAPI, como em Django ou num script, importe de
+    `tempest_integrations.places.google_places`.
+
 ## Busca por raio (`search_nearby`)
 
 Use `search_nearby` quando você tem um ponto de referência (por exemplo, a

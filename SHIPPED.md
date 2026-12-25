@@ -7042,3 +7042,28 @@ no SDK, porque monta em FastAPI. `geo` reexporta `RetryingGeocoder` e
 `tests/test_agents_reexport_guard.py` (`MOVED`) e
 `tests/test_geo_reexport_guard.py`. Testes: `tests/mcp/test_client.py`,
 `tests/geo/test_retrying_geocoder.py`.
+
+## O núcleo de `integrations` vem do `tempest-integrations` (#1237)
+
+Os clientes, schemas, adapters e verificadores de webhook de OpenPix, Mercado
+Pago, Stripe, zap-api (HTTP e WebSocket), RevenueCat, Google Places, gosom,
+Apify, LinkedIn e Google Drive, e os dublês deles em `testing/fakes`, são
+reexport do `tempest-integrations` 0.1.0, dependência base. Os caminhos de
+import são os mesmos e as exceções continuam as do SDK
+(`EXTRACTED_ERRORS["tempest_integrations"]`). No SDK ficam as dependências de
+webhook, os routers do Mercado Pago, do zap e do RevenueCat, o simulador do
+Mercado Pago, o `ZapInbox`, o `GoogleDriveUploadStorage` e o OAuth do Google
+Drive. `[google-drive]` e `[websocket]` apontam para `[google-drive]` e
+`[zap-ws]` do pacote.
+
+`make *-regen`, `*-fetch` e `*-diff`, os `scripts/regen_*.py` e os testes de
+drift saíram: a regeneração é no repositório do `tempest-integrations`. Em
+`scripts/` ficaram os dois overlays e em `vendor/` as specs que
+`tests/openapi/test_runtime_target.py` usa para testar o gerador.
+
+Vieram junto a correção do CNPJ com letras no Mercado Pago (#1258) e o fim da
+publicação repetida no LinkedIn quando a resposta se perde. Guards:
+`tests/test_integrations_reexport_guard.py` e
+`tests/test_extracted_errors_guard.py`. Testes:
+`tests/integrations/test_package_corrections.py` e
+`tests/exceptions/test_integration_errors_extracted.py`.

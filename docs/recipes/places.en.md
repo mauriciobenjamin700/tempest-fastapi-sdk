@@ -25,6 +25,11 @@ Places API (New) v1? The SDK exposes one contract across both providers:
 
 No extra dependency is needed: `httpx` is already in the SDK's base install.
 
+!!! info "The Google Places client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.places.google_places`.
+
 ## Radius search (`search_nearby`)
 
 Use `search_nearby` when you have a center coordinate (such as a user's

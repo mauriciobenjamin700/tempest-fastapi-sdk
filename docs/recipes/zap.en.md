@@ -9,6 +9,11 @@ description: "Use to send WhatsApp messages through the zap-api gateway with the
 and checked in, so you import it and use it without running codegen in your
 own service.
 
+!!! info "The client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.messaging.zap`.
+
 ```python
 import asyncio
 
@@ -344,23 +349,21 @@ asyncio.run(main())
     repository reproduces it**: the gateway is external, and there is no
     fixture or cassette here — the command above is the evidence, and it
     needs a gateway running. Declaring the schema on the gateway makes
-    `make zap-regen` expose it, and it becomes verifiable offline like the
+    the regeneration expose it, and it becomes verifiable offline like the
     rest.
 
 ## Regenerating
 
-The client is generated from `vendor/zap-openapi.yaml` and checked in.
-Hand-editing `schemas.py` or `client.py` is reverted by the next
-regeneration — and
-`tests/integrations/messaging/zap/test_generated_drift.py` fails before
-that.
+The client is generated from the gateway's OpenAPI document, in the
+[`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations) repository:
 
 ```bash
 make zap-fetch    # re-reads the document from the gateway (needs it up)
 make zap-regen    # regenerates from the vendored file, offline
 ```
 
-`zap-fetch` reads `ZAP_OPENAPI_URL`, or `http://127.0.0.1:3000` by default.
+The SDK re-exports the result, so a change arrives by raising the package's
+version. `zap-fetch` reads `ZAP_OPENAPI_URL`, or `http://127.0.0.1:3000` by default.
 Unlike OpenPix and Mercado Pago, there is **no canonical public URL** for
 this specification — it is ours, and it is served from wherever the gateway
 runs. That is why the vendored file is the authority, and why
@@ -377,4 +380,5 @@ runs. That is why the vendored file is the authority, and why
 - A non-JSON body arrives as `bytes`; media exists exactly once.
 - The webhook (inbound and status) is received with `make_zap_webhook_dependency`:
   [Receiving WhatsApp messages (zap-api)](zap-inbound.md).
-- `make zap-regen` is what edits the generated code, never you.
+- The client is generated in the `tempest-integrations` repository; the SDK
+  re-exports it.

@@ -35,6 +35,11 @@ What comes out of the box:
 No extra dependency is required: `httpx` and `csv` are already available in the
 base SDK installation.
 
+!!! info "The client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.places.gmaps_scraper`.
+
 ## When to use it (and when not to)
 
 Use this integration when you need an optional sidecar for local catalog

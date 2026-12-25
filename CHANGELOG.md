@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Peças de webhook sem FastAPI**, reexportadas do `tempest-integrations` (#1237). `ZapSignatureVerifier`, `parse_delivery` e `verify_signature` em `integrations.messaging.zap`; `OpenPixSignatureVerifier` e `parse_event` em `integrations.payment.openpix`; `parse_event` em `integrations.payment.mercado_pago`; `GoogleDriveSettingsProtocol` em `integrations.storage.google_drive`. Servem para conferir e ler um webhook fora de uma rota, como num consumidor de fila. `integrations.payment` passa a listar `mercado_pago` no `__all__`.
+
+### Changed
+
+- **Os clientes de `tempest_fastapi_sdk.integrations` e os dublês de provedor de `testing.fakes` vêm do [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/)** (#1237), dependência base nova (`>=0.1.0`). Os imports, as assinaturas e as exceções continuam os mesmos: `except GooglePlacesException` pega o que pegava, com o mesmo status e `code`. Dependências de webhook, routers, tabelas e simulador ficam no SDK. `[google-drive]` e `[websocket]` instalam as mesmas bibliotecas de antes, pelos extras do pacote. Guard: `tests/test_integrations_reexport_guard.py`.
+- **O `linkedin_http_client` manda cada requisição uma vez por padrão**, também em leitura e upload de imagem. Antes repetia até três vezes. Para repetir, passe `retry_policy=`.
+- **`ZapStream` levanta `ZapStreamFrameError` quando a mensagem não é JSON**; antes era `json.JSONDecodeError`. As duas são `ValueError`. Quem captura `JSONDecodeError` troca por `ZapStreamFrameError`. A conexão continua aberta.
+- **Os registros do Google Drive (`auth`, `client`) e do scraper gosom saem com logger `tempest_integrations.*`** em vez de `tempest_fastapi_sdk.integrations.*`: filtro ou nível configurado pelo nome antigo deixa de pegá-los.
+- **A mensagem de extra ausente do Google Drive e da verificação da OpenPix** manda instalar `tempest-integrations[google-drive]` e `tempest-integrations[openpix]`. `tempest-fastapi-sdk[google-drive]` continua servindo.
+- **O type-checker acusa nome que não existe** nos pacotes de `integrations` e em `testing.fakes`. Antes `from tempest_fastapi_sdk.integrations.payment.openpix import NaoExiste` passava e só falhava ao rodar.
+
+### Fixed
+
+- **CNPJ com letras no Mercado Pago** (#1258). O pagador de um Pix ou cartão com CNPJ alfanumérico ia para o provedor só com os dígitos, e com exatamente três letras saía como **CPF**. Agora `12.ABC.345/01DE-35` vai inteiro, com `type: CNPJ`; documento com letras que não valida vai sem `type`, e o provedor é quem recusa. Documento só de dígitos não muda. Teste: `tests/integrations/test_package_corrections.py`.
+- **Uma publicação no LinkedIn não sai mais três vezes quando a resposta se perde.** O `POST /rest/posts` era repetido depois de um timeout de leitura, e o LinkedIn não tem chave de idempotência. Agora sai uma vez e a `LinkedInApiException` traz `details["reason"] == "network_error"`: o resultado é desconhecido, confira antes de repetir. Teste: `tests/integrations/test_package_corrections.py`.
+- **Header ausente ou malformado chega como `False` nos verificadores chamados à mão.** `verify_signature` do Mercado Pago e da Stripe, `verify_authorization` do RevenueCat e o `webhook_verifier()` do zap levantavam `AttributeError` com `None`, e o do Mercado Pago `OverflowError` com um `ts` de centenas de dígitos. As dependências de rota já respondiam `401`.
+
 ## [1.10.0] — 2026-12-24
 
 ### Added

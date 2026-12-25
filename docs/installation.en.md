@@ -18,6 +18,8 @@ It also brings [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-
 
 Since 1.3.5 it also brings [`tempest-geo`](https://mauriciobenjamin700.github.io/tempest-geo/en/) (only `pydantic`, `httpx` and `tempest-common`), where the geolocation core lives: distance, routing, geocoding, live position, fleet traffic and the offline Brazil data, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.geo` re-exports the same objects from its usual paths and keeps the database mixins and the routers. The `[geo]` extra installs that same `tempest-geo`.
 
+It also brings [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/) (only `pydantic`, `httpx` and `tempest-common`), where the payment, WhatsApp, Places, Apify, LinkedIn, Google Drive and RevenueCat clients live, along with their fakes, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.integrations` and `tempest_fastapi_sdk.testing.fakes` re-export the same objects from their usual paths and keep the webhook dependencies, the routers and the tables.
+
 !!! tip "Use `uv` instead"
     `uv add tempest-fastapi-sdk` is faster and writes to `pyproject.toml` for you.
 
@@ -46,7 +48,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[pdf-read]` | `tempest-common[pdf-read]` (`pypdf`) | **Read** PDFs (extract text/pages); `[pdf]` is for **generating** them |
 | `[pdf-layout]` | `tempest-common[pdf-layout]` (`pdfplumber`) | Read PDFs **with layout and tables** (columns recovered, tables as grids); slower than `[pdf-read]` |
 | `[spreadsheet]` | `tempest-common[spreadsheet]` (`openpyxl`) | `.xlsx` spreadsheets: typed reading, writing and bulk import |
-| `[websocket]` | `websockets` | Protocol driver for `make_websocket_router` — without it the handshake 404s |
+| `[websocket]` | `websockets`, `tempest-integrations[zap-ws]` | Protocol driver for `make_websocket_router` and `ZapStream` — without it the handshake 404s |
 | `[email]` | `aiosmtplib`, `jinja2`, `email-validator` | `EmailUtils` (with `render_template` + Jinja2 templates) |
 | `[faces]` | `onnxruntime`, `pillow`, `numpy` | Face recognition on ONNX Runtime, no opencv and no torch: `FaceRecognizer` (detect/embed/compare), `compare_faces`. 16 MB models fetched by `ensure_models()`. **No system libraries** |
 | `[fastmcp]` | `fastmcp` | MCP in both directions: `mount_mcp` (a `FastMCP` server at `/mcp` behind `current_user`), `add_agent_tools`, `add_fastapi_routes`, `MCPToolset` (another MCP server's tools in an `Agent`, stdio and HTTP). Adds 47 packages to the base install (fastmcp 4.1.8), `httpx2` among them — and therefore **out of `[all]`** |
@@ -64,7 +66,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[genai-quant]` | `bitsandbytes` | 4/8-bit quantization for the local `[genai]` models |
 | `[genai-rag]` | `trafilatura`, `pymupdf`, `pgvector`, `httpx` | RAG ingestion: web scraping, PDF extraction, and pgvector embeddings |
 | `[geo]` | `tempest-geo` (already in the base) | geospatial helpers: `haversine_km`, `estimate_travel`, `NominatimBackend`/`OSRMBackend` (geocoding + routing), `GeoPointMixin` |
-| `[google-drive]` | `httpx`, `pyjwt`, `cryptography` | Google Drive upload backend through a service account: `GoogleDriveUploadStorage` (for `UploadUtils(backend=...)`), `GoogleDriveClient`, `ServiceAccountTokenProvider`, `GoogleDriveSettings` — [recipe](recipes/google-drive.md) |
+| `[google-drive]` | `tempest-integrations[google-drive]` (`pyjwt`, `cryptography`) | Google Drive upload backend through a service account: `GoogleDriveUploadStorage` (for `UploadUtils(backend=...)`), `GoogleDriveClient`, `ServiceAccountTokenProvider`, `GoogleDriveSettings` — [recipe](recipes/google-drive.md) |
 | `[http]` | `httpx` (already in the base package) | `HTTPClient` + `RetryPolicy` + circuit-breaker. The extra is optional: `HTTPClient` works on the base install, and declaring the extra only records the intent in the service's `pyproject.toml` |
 | `[image]` | `pillow`, `segno` | `strip_image_metadata`: re-encodes a user's photo in the same format without EXIF (GPS, device), XMP, IPTC, ICC and text chunks, with a pixel ceiling against decompression bombs; `ShareCardRenderer`: the 1200×630 PNG card of a link preview; `render_qr` and `ShareFrameRenderer`: a QR code with a logo and the frame to share (brings `segno`; card and frame need a TrueType font on the machine, `fonts-dejavu-core`) |
 | `[kurrentdb]` | `kurrentdbclient` (+ `grpcio`, `grpcio-tools`, `setuptools`, `protobuf`) | KurrentDB (formerly EventStoreDB) backend of the event store: `KurrentDBEventStore`. The SQL backend (`SqlEventStore`) needs no extra. Included in `[all]`. Weighs 34 MB in a clean venv (`kurrentdbclient` 1.3.6: `grpc` 18 MB, `grpc_tools` 7.9 MB, `setuptools` 3.9 MB), because the client asks for `grpcio[protobuf]`; `pip-audit` found no advisory in the 2026-11-12 resolution. [Recipe](recipes/event-sourcing.md) |

@@ -10,8 +10,8 @@ zap-api, o gateway de WhatsApp da casa: cliente, schemas e receiver de webhook.
 
 ---
 
-O cliente e os schemas são gerados de `vendor/zap-openapi.yaml` por
-`scripts/regen_zap.py`. A fábrica de `HTTPClient` (`http_client.py`) e o
+O cliente e os schemas são gerados do documento OpenAPI do gateway, no
+repositório do [`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations). A fábrica de `HTTPClient` (`http_client.py`) e o
 receiver de webhook (`webhooks.py`) são escritos à mão. As duas metades
 resolvem de forma lazy, então importar o namespace não constrói nenhum
 modelo.
