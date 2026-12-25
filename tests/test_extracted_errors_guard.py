@@ -25,9 +25,10 @@ A new extraction is covered without touching this file: its re-export
 modules are found by the ``tempest_*`` package they import from.
 
 Blind spots: an extracted module that raises an exception class directly,
-without ``make_error``; and a raise site that names the class through a
-variable (``make_error(error_class)`` in ``tempest_common.storage._errors``),
-which is covered only because its package is registered as a whole.
+without ``make_error`` or a ``make_<area>_error`` wrapper of it; and a raise
+site that names the class through a variable (``make_error(error_class)`` in
+``tempest_common.storage._errors``), which is covered only because its package
+is registered as a whole.
 """
 
 from __future__ import annotations
@@ -70,6 +71,9 @@ SDK: str = "tempest_fastapi_sdk"
 EXTRACTED_ROOT: re.Pattern[str] = re.compile(r"^tempest_(?!fastapi_sdk(?:\.|$))\w+")
 """Import roots that hold code extracted from the SDK."""
 
+ERROR_FACTORY: re.Pattern[str] = re.compile(r"\bmake_(?:\w+_)?error\(")
+"""``make_error(`` and the package wrappers over it (``make_host_error(``)."""
+
 NOT_YET_FREE: dict[str, str] = {
     "tempest_fastapi_sdk.api": (
         "the package __init__ imports the routers and the middlewares"
@@ -82,6 +86,9 @@ NOT_YET_FREE: dict[str, str] = {
     ),
     "tempest_fastapi_sdk.authz": (
         "the package __init__ imports the FastAPI permission checker"
+    ),
+    "tempest_fastapi_sdk.hostbridge": (
+        "the package __init__ imports the router and the agent app"
     ),
     "tempest_fastapi_sdk.privacy.storage": (
         "the package __init__ imports SubjectGraph, which reads SQLAlchemy metadata"
@@ -173,14 +180,14 @@ def _named_errors(module: str) -> set[type[TempestError]]:
         category. A call that names a variable is skipped.
     """
     source = _source(module)
-    if source is None or "make_error(" not in source:
+    if source is None or ERROR_FACTORY.search(source) is None:
         return set()
     errors: set[type[TempestError]] = set()
     namespace = vars(importlib.import_module(module))
     for node in ast.walk(ast.parse(source)):
         if not (isinstance(node, ast.Call) and node.args):
             continue
-        if ast.unparse(node.func).rpartition(".")[2] != "make_error":
+        if not ERROR_FACTORY.fullmatch(ast.unparse(node.func).rpartition(".")[2] + "("):
             continue
         named = node.args[0]
         if isinstance(named, ast.Attribute) and (
@@ -338,13 +345,21 @@ class TestReexports:
         modules = _sdk_modules()
         raisable = {
             module: {error.__name__ for error in _raisable(modules[f"{SDK}.{module}"])}
-            for module in ("utils.jwt", "storage.local_client", "genai.audio.stt")
+            for module in (
+                "utils.jwt",
+                "storage.local_client",
+                "genai.audio.stt",
+                "hostbridge.paths",
+            )
         }
         assert raisable["utils.jwt"] == {"ExpiredTokenError", "InvalidTokenError"}
         assert {"StorageIntegrityError", "InvalidSignedURLError"} <= raisable[
             "storage.local_client"
         ]
         assert raisable["genai.audio.stt"] == {"InvalidInputError"}
+        assert {"InvalidHostPathError", "HostCommandTimeoutError"} <= raisable[
+            "hostbridge.paths"
+        ]
 
     def test_lazy_registrations_do_not_load_a_framework(self) -> None:
         lazy = {

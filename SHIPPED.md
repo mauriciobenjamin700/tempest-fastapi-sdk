@@ -7053,3 +7053,15 @@ no SDK, porque monta em FastAPI. `geo` reexporta `RetryingGeocoder` e
 que não é mensagem gasta o limite de controle também no WebSocket, porque o
 router entrega o texto cru ao `RoomSession`. Guard:
 `tests/test_rooms_reexport_guard.py`. Teste: `tests/rooms/test_websocket.py`.
+
+## O núcleo de `hostbridge` vem do `tempest-hostbridge` (#1240)
+
+`hostbridge/bridge`, `config`, `paths`, `protocol`, `remote`, `schemas` e `shell`
+são reexport do `tempest-hostbridge`, dependência base. No SDK ficam `router.py`,
+`agent.py`, `factory.py`, a CLI e as nove exceções HTTP de `exceptions.py`, que
+herdam das homônimas do pacote e estão em `EXTRACTED_ERRORS`. Guards:
+`tests/test_hostbridge_reexport_guard.py` e
+`tests/test_extracted_errors_guard.py`, que passa a ler também os atalhos
+`make_<área>_error`. Status e `code` por rota:
+`tests/hostbridge/test_refusal_statuses.py`, com a criação de processo
+substituída, porque no WSL o `PATH` alcança o `shutdown.exe` do Windows.

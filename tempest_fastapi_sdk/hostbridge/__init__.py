@@ -47,6 +47,7 @@ standard library, FastAPI and httpx. Reading PDFs needs ``[pdf-read]``, and read
 them with layout and tables needs ``[pdf-layout]``.
 """
 
+from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
 from tempest_fastapi_sdk.hostbridge.agent import (
     MIN_AGENT_TOKEN_LENGTH as MIN_AGENT_TOKEN_LENGTH,
 )
@@ -166,6 +167,8 @@ from tempest_fastapi_sdk.hostbridge.shell import ps_single_quote as ps_single_qu
 from tempest_fastapi_sdk.hostbridge.shell import run_cmd as run_cmd
 from tempest_fastapi_sdk.hostbridge.shell import run_powershell as run_powershell
 from tempest_fastapi_sdk.hostbridge.shell import run_subprocess as run_subprocess
+
+register_extracted_errors("tempest_hostbridge", "tempest_common.pdf")
 
 __all__: list[str] = [
     "DEFAULT_COMMAND_TIMEOUT",

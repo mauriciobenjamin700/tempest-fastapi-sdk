@@ -104,7 +104,7 @@ It also brings [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-
 
 And it brings [`tempest-geo`](https://mauriciobenjamin700.github.io/tempest-geo/en/) (since 1.3.5; also what the `[geo]` extra installs): distance, routing, geocoding, live position, fleet traffic and the offline Brazil data, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.geo` re-exports the same objects from its usual paths and keeps the database mixins and the routers; a Django project can use `tempest-geo` directly.
 
-Since 1.11.0 it also brings [`tempest-rooms`](https://mauriciobenjamin700.github.io/tempest-rooms/en/): the game-room registry, protocol and TCP server, without FastAPI. `tempest_fastapi_sdk.rooms` re-exports the same objects from its usual paths and keeps the WebSocket endpoint.
+Since 1.11.0 it also brings [`tempest-rooms`](https://mauriciobenjamin700.github.io/tempest-rooms/en/): the game-room registry, protocol and TCP server, without FastAPI. `tempest_fastapi_sdk.rooms` re-exports the same objects from its usual paths and keeps the WebSocket endpoint. [`tempest-hostbridge`](https://mauriciobenjamin700.github.io/tempest-hostbridge/en/) (host files, commands, PDF and power, without FastAPI) comes the same way; `tempest_fastapi_sdk.hostbridge` keeps the router, the agent and the HTTP exceptions.
 
 The `tempest` command (`tempest new`, `tempest check`, `tempest db`, ...) is an extra, kept out of the base so a service does not ship `ruff` to production. `[cli]` is the development install (the whole CLI, quality gate included); `[cli-ops]` is the server install — `tempest doctor`, `db`, `shell`, `user`, `routes` and the project's own commands, without `tempest-cli` or `ruff`:
 

@@ -33,12 +33,12 @@ error envelope (so failures travel with their ``code``) and
 from __future__ import annotations
 
 from fastapi import Depends, FastAPI
+from tempest_hostbridge.protocol import HostBridgeProtocol
 
 from tempest_fastapi_sdk.api.dependencies.auth import make_token_dependency
 from tempest_fastapi_sdk.api.handlers import register_exception_handlers
 from tempest_fastapi_sdk.api.routers.health import make_health_router
 from tempest_fastapi_sdk.exceptions.i18n import DEFAULT_LOCALE, default_message_catalog
-from tempest_fastapi_sdk.hostbridge.protocol import HostBridgeProtocol
 from tempest_fastapi_sdk.hostbridge.router import make_hostbridge_router
 
 MIN_AGENT_TOKEN_LENGTH: int = 32

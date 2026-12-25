@@ -611,6 +611,7 @@ plugins:
               - tempest_agents
               - tempest_common
               - tempest_geo
+              - tempest_hostbridge
               - tempest_rooms
             show_source: false
             show_root_heading: true

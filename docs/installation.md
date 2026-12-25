@@ -20,6 +20,8 @@ Desde a 1.3.5 traz também o [`tempest-geo`](https://mauriciobenjamin700.github.
 
 Desde a 1.11.0 traz também o [`tempest-rooms`](https://mauriciobenjamin700.github.io/tempest-rooms/) (só o `tempest-common`), onde mora o núcleo das salas de jogo: registry, protocolo e servidor TCP. `tempest_fastapi_sdk.rooms` reexporta os mesmos objetos e mantém o endpoint WebSocket.
 
+Também desde a 1.11.0 vem o [`tempest-hostbridge`](https://mauriciobenjamin700.github.io/tempest-hostbridge/), com o controle do host (arquivos, comandos, PDF, energia) sem FastAPI. `tempest_fastapi_sdk.hostbridge` reexporta os mesmos objetos e mantém o router, o agente e as exceções HTTP.
+
 !!! tip "Use o `uv`"
     `uv add tempest-fastapi-sdk` é mais rápido e já escreve no `pyproject.toml` para você.
 

@@ -65,6 +65,7 @@ from pathlib import Path
 import pytest
 import tempest_common
 import tempest_geo
+import tempest_hostbridge
 import tempest_rooms
 
 PACKAGE_ROOT: Path = Path(__file__).resolve().parent.parent / "tempest_fastapi_sdk"
@@ -88,6 +89,9 @@ stores to its consumers' ``redis.asyncio.Redis``, and ``tempest-geo`` has
 no protocol-shape guard of its own, so dropping them from the walk would
 stop checking them.
 """
+
+HOSTBRIDGE_ROOT: Path = Path(tempest_hostbridge.__file__).resolve().parent
+"""The installed ``tempest-hostbridge``, walked too, for ``HostBridgeProtocol``."""
 
 ROOMS_ROOT: Path = Path(tempest_rooms.__file__).resolve().parent
 """The installed ``tempest-rooms``, walked too: ``RoomPeer`` moved there."""
@@ -271,6 +275,7 @@ def _walked_files() -> list[Path]:
     return [
         *sorted(PACKAGE_ROOT.rglob("*.py")),
         *sorted(GEO_ROOT.rglob("*.py")),
+        *sorted(HOSTBRIDGE_ROOT.rglob("*.py")),
         *sorted(ROOMS_ROOT.rglob("*.py")),
         *sorted((COMMON_ROOT / "metrics").rglob("*.py")),
         *sorted((COMMON_ROOT / "alerts").rglob("*.py")),
@@ -308,6 +313,7 @@ def _label(path: Path) -> str:
     for root in (
         PACKAGE_ROOT.parent,
         GEO_ROOT.parent,
+        HOSTBRIDGE_ROOT.parent,
         ROOMS_ROOT.parent,
         COMMON_ROOT.parent,
     ):

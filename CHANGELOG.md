@@ -21,6 +21,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - token recusado no `create` ou no `join` conta em `max_failed_joins`;
   - `NaN` e `Infinity` não são JSON e recebem `bad_request`;
   - os loggers passam a ser `tempest_rooms.registry` e `tempest_rooms.tcp`.
+- **O núcleo de `hostbridge` vem do `tempest-hostbridge`** (#1240, #1252), dependência base nova (`>=0.1.0`). `tempest_fastapi_sdk.hostbridge` e os submódulos `bridge`, `config`, `paths`, `protocol`, `remote`, `schemas` e `shell` reexportam os mesmos objetos; router, agente, `hostbridge_from_settings` e a CLI continuam no SDK. Nenhum import muda, e cada recusa mantém a classe, o status e o `code` (`tests/hostbridge/test_refusal_statuses.py`). O que muda no comportamento:
+  - limite menor que 1 no `HostBridgeConfig` levanta `ValueError`;
+  - `read_text` devolve o `\r\n` do arquivo em vez de trocá-lo por `\n`;
+  - `write_text` com um caractere que a codificação não tem deixa o arquivo como estava, em vez de esvaziá-lo;
+  - `delete` num link apaga o link, não o alvo, e o espaço nas pontas do caminho é preservado;
+  - caminho com byte NUL ou `~` de usuário inexistente responde `HOST_INVALID_PATH` (`400`);
+  - cancelar uma chamada mata o processo que ela iniciou;
+  - resposta do agente fora do formato esperado vira `HostBridgeRemoteError` (`502`).
+
+### Fixed
+
+- **Documentação do `hostbridge`**: escrever ou apagar em `/files` num agente `--read-only` responde `405`, não `404`; e o comando que passa do tempo é morto, mas um processo que ele deixou em segundo plano continua vivo.
 
 ## [1.10.0] — 2026-12-24
 
