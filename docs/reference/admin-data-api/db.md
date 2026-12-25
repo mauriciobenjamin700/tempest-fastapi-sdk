@@ -143,6 +143,8 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
 ::: tempest_fastapi_sdk.db.service_secret.SERVICE_SECRET_MIN_LENGTH
 ::: tempest_fastapi_sdk.db.service_secret.SERVICE_SECRET_NAME_MAX_LENGTH
 ::: tempest_fastapi_sdk.db.service_secret.ServiceSecretError
+::: tempest_fastapi_sdk.db.enum_list.EnumList
+::: tempest_fastapi_sdk.db.enum_list.UnknownEnumValueError
 ::: tempest_fastapi_sdk.db.enums.TempestEnum
 ::: tempest_fastapi_sdk.db.enums.enum_column
 ::: tempest_fastapi_sdk.db.enums.enum_values

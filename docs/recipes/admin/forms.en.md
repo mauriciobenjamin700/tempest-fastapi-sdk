@@ -521,7 +521,10 @@ The create/edit form picks the widget from the column type, no config:
 `datetime`/`date`/**`time`** → native inputs, long string → textarea,
 **`JSON` column** → a monospaced JSON editor (pretty-printed on open,
 `json.loads` + validation on submit — invalid JSON becomes a field
-error, not a string stored in its place). A FK becomes a `<select>` (or
+error, not a string stored in its place). An
+[`EnumList`](../enum-columns.md#a-list-of-enum-values) column uses the same editor,
+holding the values (`["admin", "viewer"]`), and a value outside the enum becomes
+a field error. A FK becomes a `<select>` (or
 autocomplete, via `autocomplete_fields`), and `upload_fields` become file
 inputs.
 

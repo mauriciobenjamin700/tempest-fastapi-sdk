@@ -82,6 +82,10 @@ from tempest_fastapi_sdk.db.device_token_model import (
 from tempest_fastapi_sdk.db.device_token_model import (
     make_device_token_model as make_device_token_model,
 )
+from tempest_fastapi_sdk.db.enum_list import EnumList as EnumList
+from tempest_fastapi_sdk.db.enum_list import (
+    UnknownEnumValueError as UnknownEnumValueError,
+)
 from tempest_fastapi_sdk.db.enum_migrations import (
     CreateEnumCheckOp as CreateEnumCheckOp,
 )
@@ -424,6 +428,7 @@ __all__: list[str] = [
     "DropEnumTypeOp",
     "DroppedFilterWarning",
     "EnumColumnRef",
+    "EnumList",
     "EnumTypeState",
     "ExplainDetailEnum",
     "ExplainReport",
@@ -466,6 +471,7 @@ __all__: list[str] = [
     "TimestampMixin",
     "TokenMatchEnum",
     "UUIDPrimaryKeyMixin",
+    "UnknownEnumValueError",
     "UnsupportedBackupBackendError",
     "UpsertSet",
     "UserId",

@@ -33,6 +33,7 @@ from tempest_fastapi_sdk.admin._router_records import (
 from tempest_fastapi_sdk.admin._router_views import InlineBlock, InlineCellRow
 from tempest_fastapi_sdk.admin.auth import PrincipalT
 from tempest_fastapi_sdk.admin.config import AdminModel
+from tempest_fastapi_sdk.admin.forms import json_form_value
 from tempest_fastapi_sdk.admin.impersonation import (
     ADMIN_IMPERSONATION_EVENT,
     ADMIN_IMPERSONATION_FAILED_EVENT,
@@ -43,6 +44,7 @@ from tempest_fastapi_sdk.admin.permissions import (
 from tempest_fastapi_sdk.admin.session import (
     AdminSession,
 )
+from tempest_fastapi_sdk.db.enum_list import EnumList
 from tempest_fastapi_sdk.db.model import BaseModel
 
 if TYPE_CHECKING:
@@ -123,9 +125,16 @@ class AdminRouterContext(AdminRouterFormsContext[PrincipalT]):
                 admin.display_tzinfo,
             )
             col = model_columns.get(column)
-            if col is not None and isinstance(col.type, JSON) and raw_value is not None:
+            if (
+                col is not None
+                and isinstance(col.type, JSON | EnumList)
+                and raw_value is not None
+            ):
                 raw_value = json.dumps(
-                    raw_value, indent=2, ensure_ascii=False, sort_keys=True
+                    json_form_value(raw_value),
+                    indent=2,
+                    ensure_ascii=False,
+                    sort_keys=True,
                 )
                 json_columns.add(column)
             fields.append((column, raw_value))

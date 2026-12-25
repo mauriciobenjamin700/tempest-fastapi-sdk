@@ -47,6 +47,7 @@ from sqlalchemy import JSON, String
 from sqlalchemy.inspection import inspect
 from sqlalchemy.orm import Mapped, mapped_column
 
+from tempest_fastapi_sdk.db.enum_list import TrackedEnumList
 from tempest_fastapi_sdk.db.model import BaseModel
 from tempest_fastapi_sdk.utils.client_ip import get_client_ip
 
@@ -266,8 +267,13 @@ def _jsonable(value: Any) -> Any:
     Returns:
         Any: ``value`` coerced to something ``json``/``JSON`` accepts —
         ``UUID``/``Decimal`` become ``str``, ``datetime``/``date`` use
-        ``isoformat()``, everything else is returned unchanged.
+        ``isoformat()``, an :class:`~tempest_fastapi_sdk.db.EnumList` value
+        becomes a new list of the stored values (the row's own list changes
+        in place, and would take the "before" snapshot with it), everything
+        else is returned unchanged.
     """
+    if isinstance(value, TrackedEnumList):
+        return value.json_values()
     if isinstance(value, UUID | Decimal):
         return str(value)
     isoformat = getattr(value, "isoformat", None)

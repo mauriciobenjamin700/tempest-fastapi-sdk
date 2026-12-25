@@ -18,6 +18,7 @@ from decimal import Decimal, InvalidOperation
 from enum import Enum
 from uuid import UUID
 
+from tempest_fastapi_sdk.db.enum_list import EnumList
 from tempest_fastapi_sdk.utils.datetime import to_utc
 
 _TRUE_STRINGS: frozenset[str] = frozenset({"true", "t", "1", "yes", "on"})
@@ -167,10 +168,18 @@ def coerce_to_column(column: object, value: object) -> object:
     Raises:
         ValueError: When a string does not spell a value of the column's
             type (``"abc"`` for an ``Integer``, ``"maybe"`` for a
-            ``Boolean``, ``"yesterday"`` for a ``DateTime``).
+            ``Boolean``, ``"yesterday"`` for a ``DateTime``), or when the
+            column is an :class:`~tempest_fastapi_sdk.db.EnumList` and the
+            value is not a list: one member compared against the whole
+            array matches no row.
     """
     if value is None:
         return value
+    column_type = getattr(column, "type", None)
+    if isinstance(column_type, EnumList) and not isinstance(value, list | tuple):
+        raise ValueError(
+            f"{value!r} is not a list of {column_type.enum_class.__name__}"
+        )
     python_type = column_python_type(column)
     if python_type is None:
         return value

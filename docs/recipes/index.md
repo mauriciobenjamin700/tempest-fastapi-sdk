@@ -521,7 +521,7 @@ aqui pra plugar cada capacidade conforme precisar.
 | **[CLI »](cli.md)** | `tempest new` / `db` (+ `seed`) / `user` / `secrets rotate` / `lint` / `fix` / `format` / `type` / `test` / `check` |
 | **[Cliente de integração (OpenAPI) »](openapi-client.md)** | `tempest openapi-client` — schemas Pydantic + client tipado a partir da spec de um terceiro |
 | **[Cliente de WebSocket (AsyncAPI) »](asyncapi-client.md)** | `tempest asyncapi-client` — cliente de socket tipado a partir de um documento AsyncAPI 3 |
-| **[Colunas de enum (seguras nos dois bancos) »](enum-columns.md)** | `Mapped[MeuEnum]` guardando o `value`, `ENUM` nativo no PostgreSQL e `CHECK` no SQLite, `enum_column()`, `op.replace_enum` + `sync_enum_types` para a migration que o autogenerate não vê |
+| **[Colunas de enum (seguras nos dois bancos) »](enum-columns.md)** | `Mapped[MeuEnum]` guardando o `value`, `ENUM` nativo no PostgreSQL e `CHECK` no SQLite, `enum_column()`, `EnumList` para lista de valores, `op.replace_enum` + `sync_enum_types` para a migration que o autogenerate não vê |
 | **[Comentários + avaliações »](reviews.md)** | `ReviewService`, `make_reviews_router`, notas 0–5 estrelas com agregação, comentários encadeados |
 | **[Compartilhar com prévia (Open Graph) »](share-preview.md)** | `make_share_router` (página com as tags Open Graph escapadas, prévia genérica para item indisponível, URL absoluta obrigatória), `ShareCardRenderer` (card PNG 1200×630 com a sua marca, `ETag`/`304` sem redesenho, `?v=` por versão), fonte no Docker |
 | **[Console SQL no admin »](admin-sql-console.md)** | `SqlShellService` + `SqlShellPolicy` (capacidades, tabelas permitidas/negadas, teto de linhas, `require_where`), análise real via `sqlglot`, auditoria de toda tentativa, página opt-in no admin |

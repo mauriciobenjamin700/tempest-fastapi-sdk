@@ -7245,3 +7245,24 @@ PostgreSQL e em SQLite, com um controle ingênuo que provisiona duas vezes;
 router pronto (a receita traz um), envio do e-mail e unicidade de pendente por
 e-mail, que um índice único não expressa porque convite vencido continuaria
 ocupando a vaga. Receita: `docs/recipes/invitations.md`.
+
+## Lista de valores de enum em uma coluna (#1283)
+
+`EnumList(RoleEnum)` em `tempest_fastapi_sdk.db` (`db/enum_list.py`): array
+JSON com os `.value`, `JSONB` no PostgreSQL porque `json` não tem operador de
+igualdade. O rastreio de mudança no lugar vem do próprio tipo (listener de
+`mapper_configured`, com uma subclasse de `MutableList` por enum), que também
+converte ou recusa o valor na linha que escreve. `UnknownEnumValueError` nomeia
+`tabela.coluna`, os valores e o enum; `drop_unknown=True` descarta só na
+leitura. `drop_unknown` não é keyword-only porque o SQLAlchemy deixa esses
+parâmetros fora da chave de cache do tipo. `render_enum_types` escreve
+`sa.JSON().with_variant(postgresql.JSONB(), "postgresql")` e acrescenta o
+import. O banco não confere os membros: sem `ENUM`, sem `CHECK`, sem migration
+quando o enum muda.
+
+No admin a coluna usa o editor JSON (multi-select perderia ordem e repetição);
+`snapshot_model` copia a lista, para o "antes" da auditoria não acompanhar a
+linha. Fora: operador portável de "contém este membro" (a receita mostra o do
+PostgreSQL). Testes: `tests/db/test_enum_list.py`,
+`tests/db/test_enum_list_migration.py` (SQLite e, com `docker`, PostgreSQL) e
+`tests/admin/test_enum_list_admin.py`.

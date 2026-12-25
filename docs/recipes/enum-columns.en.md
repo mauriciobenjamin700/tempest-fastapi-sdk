@@ -103,6 +103,165 @@ An explicit type always wins over the annotation map, so
 `mapped_column(sqlalchemy.Enum(...))` remains available for a column that
 needs the original behavior.
 
+## A list of enum values
+
+`Mapped[MyEnum]` holds one value per row. For a list (the roles an invite
+grants, the features of a plan), use `EnumList`:
+
+```python
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.core import BaseStrEnum
+from tempest_fastapi_sdk.db import EnumList
+
+
+class RoleEnum(BaseStrEnum):
+    ADMIN = "admin"
+    EDITOR = "editor"
+    VIEWER = "viewer"
+
+
+class InviteModel(BaseModel):
+    roles: Mapped[list[RoleEnum]] = mapped_column(EnumList(RoleEnum), default=list)
+    extra: Mapped[list[RoleEnum] | None] = mapped_column(EnumList(RoleEnum))
+
+
+def promote(invite: InviteModel) -> None:
+    """Add a role; the commit writes it, with no reassignment."""
+    invite.roles.append(RoleEnum.ADMIN)
+```
+
+The type-checker sees `list[RoleEnum]`, and a read hands back enum members, in
+the order and with the repetitions that were written. The database holds a JSON
+array of the `.value`s: `["viewer", "admin"]`.
+
+- **`append`, `remove`, `sort` and the other in-place changes are written.** The
+  type tracks them itself; no `MutableList` and no reassignment.
+- **`default=list` gives each row a new list.** A default with content
+  (`default=[RoleEnum.VIEWER]`) is copied too.
+- **`None` is SQL `NULL`**, when the column is `Mapped[list[RoleEnum] | None]`.
+- **A value is accepted on write as well** and becomes the member: it is what a
+  `BaseSchema` holds (`"admin"`, not `RoleEnum.ADMIN`).
+
+!!! info "`JSONB` on PostgreSQL, `JSON` elsewhere"
+    PostgreSQL's `json` type has no equality operator: `WHERE roles = ...`,
+    `DISTINCT` and `GROUP BY` fail with `could not identify an equality operator
+    for type json`. `jsonb` has one, takes a GIN index and keeps the array's
+    order.
+
+### A value that is not in the enum
+
+On write it is refused with `UnknownEnumValueError`, a `ValueError`: on
+assignment and on `append` for a mapped object, and on execution for a Core
+statement (wrapped there in SQLAlchemy's `StatementError`). Anything that is
+neither a list nor a tuple raises `TypeError`.
+
+On read, a value that left the enum raises the same error, with the table, the
+column, the value and the enum:
+
+```text
+invites.roles: 'owner' not in RoleEnum (accepted values: 'admin', 'editor', 'viewer')
+```
+
+To keep an old row from taking the listing down, ask for it to be dropped:
+
+```python
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.core import BaseStrEnum
+from tempest_fastapi_sdk.db import EnumList
+
+
+class RoleEnum(BaseStrEnum):
+    ADMIN = "admin"
+
+
+class InviteModel(BaseModel):
+    roles: Mapped[list[RoleEnum]] = mapped_column(
+        EnumList(RoleEnum, drop_unknown=True), default=list
+    )
+```
+
+The list comes without the value, and each read logs a `WARNING` with the same
+message on the `tempest_fastapi_sdk.db.enum_list` logger.
+
+!!! warning "Dropping lasts until the list is written again"
+    Reading does not change the row. But if you change the list and save it, the
+    dropped value leaves the database: what is written is the list you hold.
+
+### Migration
+
+Autogenerate spells the type out, with the import it needs, and the file runs as
+written on both databases:
+
+```python
+import sqlalchemy as sa
+from alembic import op
+from sqlalchemy.dialects import postgresql
+
+
+def upgrade() -> None:
+    """A new column on a table that already has rows."""
+    with op.batch_alter_table("invites", schema=None) as batch_op:
+        batch_op.add_column(
+            sa.Column(
+                "roles",
+                sa.JSON().with_variant(postgresql.JSONB(), "postgresql"),
+                server_default="[]",
+                nullable=False,
+            )
+        )
+```
+
+The `server_default="[]"` above comes from the model
+(`mapped_column(EnumList(RoleEnum), default=list, server_default="[]")`), and is
+what a required column needs on a table with rows.
+
+!!! warning "The database does not check the members"
+    There is no `ENUM` and no `CHECK` on this column. Adding a member needs no
+    migration, and removing one generates none either: update the old rows with
+    an `UPDATE` of your own, or use `drop_unknown=True`.
+
+!!! tip "Already had your own `TypeDecorator` over `JSON`?"
+    If it stored the `.value`s, the data fits. On PostgreSQL autogenerate writes
+    an `alter_column` from `json` to `jsonb`, which converts the rows; on SQLite
+    there is no difference.
+
+### Filtering
+
+`InviteModel.roles == [RoleEnum.ADMIN]` compares the whole list, in order. For
+"contains this role", on PostgreSQL:
+
+```python
+from sqlalchemy import Select, select, type_coerce
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.core import BaseStrEnum
+from tempest_fastapi_sdk.db import EnumList
+
+
+class RoleEnum(BaseStrEnum):
+    ADMIN = "admin"
+
+
+class InviteModel(BaseModel):
+    roles: Mapped[list[RoleEnum]] = mapped_column(EnumList(RoleEnum), default=list)
+
+
+def admins() -> Select[tuple[InviteModel]]:
+    """Invites that grant the admin role (PostgreSQL)."""
+    roles = type_coerce(InviteModel.roles, JSONB)
+    return select(InviteModel).where(roles.contains([RoleEnum.ADMIN.value]))
+```
+
+The repository's dict filter (`{"roles": ...}`) refuses a member or a list with
+`InvalidFilterValueException`: use the `where=` parameter with an expression like
+the one above.
+
 ## Changed the enum? That is a schema change
 
 And `alembic revision --autogenerate` **does not detect it on its own**,
@@ -485,6 +644,8 @@ def downgrade() -> None:
 - `Mapped[MyEnum]` is already safe: the `value` in the database, a native
   `ENUM` on PostgreSQL, a `CHECK` on SQLite, a collision-free type name.
 - `enum_column()` for when the column needs `default`, `index`, and so on.
+- `EnumList(MyEnum)` for a list: members on read, in-place changes written, a
+  value outside the enum refused, no `ENUM` and no `CHECK` in the database.
 - `OrderStatus` and `OrderStatusEnum` give the same type,
   `order_status_enum`; a renamed type becomes `op.rename_enum_type` on
   autogenerate.

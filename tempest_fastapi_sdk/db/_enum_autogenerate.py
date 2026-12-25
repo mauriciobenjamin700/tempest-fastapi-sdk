@@ -36,6 +36,7 @@ from tempest_fastapi_sdk.db._enum_introspection import (
 )
 from tempest_fastapi_sdk.db._enum_replace_ops import RenameEnumTypeOp, ReplaceEnumOp
 from tempest_fastapi_sdk.db.datetime_type import NaiveUtcDateTime, UtcDateTime
+from tempest_fastapi_sdk.db.enum_list import EnumList
 from tempest_fastapi_sdk.db.service_secret import SecretText
 
 _OMIT_FROM_MIGRATION: Final[Literal[False]] = cast("Literal[False]", None)
@@ -61,8 +62,8 @@ def render_enum_types(
     Alembic's default renders a type it does not know as a dotted path
     into this package — ``tempest_fastapi_sdk.db.…`` — which the
     generated migration never imports, so the file raises ``NameError``
-    (or ``F821`` under lint) the first time it runs. Two SDK types hit
-    that path:
+    (or ``F821`` under lint) the first time it runs. The SDK types that
+    hit that path:
 
     * :class:`TempestEnum` renders as ``sa.Enum`` with the members
       spelled out, which avoids the import **and** freezes the members
@@ -75,6 +76,10 @@ def render_enum_types(
       Python-side normalization they add is a runtime behaviour of the
       model, not of the schema, so a migration has no reason to carry
       it.
+    * :class:`~tempest_fastapi_sdk.db.EnumList` renders as ``sa.JSON()``
+      with a ``postgresql.JSONB()`` variant, and adds the import of
+      ``postgresql`` to the file through ``autogen_context.imports``. The
+      members stay out of it: the database does not check them.
 
     It also omits the ``CHECK`` constraint that an ``Enum`` (or a
     ``Boolean``) column carries because of its type — the one SQLAlchemy
@@ -114,6 +119,9 @@ def render_enum_types(
         return "sa.TIMESTAMP(timezone=False)"
     if isinstance(obj, SecretText):
         return "sa.Text()"
+    if isinstance(obj, EnumList):
+        autogen_context.imports.add("from sqlalchemy.dialects import postgresql")
+        return 'sa.JSON().with_variant(postgresql.JSONB(), "postgresql")'
     if not isinstance(obj, sa.Enum):
         return False
     values = ", ".join(repr(value) for value in obj.enums)
