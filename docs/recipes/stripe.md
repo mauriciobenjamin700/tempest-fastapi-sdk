@@ -203,8 +203,8 @@ header = sign_payload(body, "whsec_test", timestamp=1_770_000_000)
 
 `StripeEvent` é **gerado** da spec — do parâmetro `enabled_events` de
 `POST /v1/webhook_endpoints`, que é onde a Stripe enumera os tipos (o
-objeto `event` não os enumera). Um teste de drift falha se o arquivo for
-editado à mão.
+objeto `event` não os enumera). No repositório do `tempest-integrations`, onde
+ele é gerado, um teste de drift falha se o arquivo for editado à mão.
 
 ```python
 from tempest_fastapi_sdk.integrations.payment.stripe import StripeEvent
@@ -476,6 +476,7 @@ async def test_create_customer() -> None:
 - Dinheiro respeita moeda de zero e de três decimais.
 - Webhook verifica sobre `t.body`, com janela de replay, rotação de
   segredo e evento desconhecido que não derruba a rota.
-- 265 eventos como enum, gerados da spec com teste de drift.
+- 265 eventos como enum, gerados da spec no `tempest-integrations`, com teste
+  de drift.
 - Modelos finos com `extra="allow"` — o cliente é escrito à mão porque
   gerar a spec inteira custa 3,3 MB e 492 MB de RSS, medidos.

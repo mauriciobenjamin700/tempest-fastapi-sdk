@@ -367,7 +367,8 @@ version. `zap-fetch` reads `ZAP_OPENAPI_URL`, or `http://127.0.0.1:3000` by defa
 Unlike OpenPix and Mercado Pago, there is **no canonical public URL** for
 this specification — it is ours, and it is served from wherever the gateway
 runs. That is why the vendored file is the authority, and why
-`SPEC_SHA256` records which bytes this checkout generated from.
+`SPEC_SHA256` records which bytes the `tempest-integrations` checkout generated
+from.
 
 ## Recap
 

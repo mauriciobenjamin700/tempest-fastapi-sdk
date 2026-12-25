@@ -7207,7 +7207,7 @@ SQLite de arquivo, entre processos e, com `docker`, em PostgreSQL),
 Os clientes, schemas, adapters e verificadores de webhook de OpenPix, Mercado
 Pago, Stripe, zap-api (HTTP e WebSocket), RevenueCat, Google Places, gosom,
 Apify, LinkedIn e Google Drive, e os dublês deles em `testing/fakes`, são
-reexport do `tempest-integrations` 0.1.0, dependência base. Os caminhos de
+reexport do `tempest-integrations` 0.1.1, dependência base. Os caminhos de
 import são os mesmos e as exceções continuam as do SDK
 (`EXTRACTED_ERRORS["tempest_integrations"]`). No SDK ficam as dependências de
 webhook, os routers do Mercado Pago, do zap e do RevenueCat, o simulador do

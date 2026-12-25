@@ -624,9 +624,10 @@ assert cents_to_reais(1990) == Decimal("19.90")
 
 ## O que este pacote corrige na spec
 
-`vendor/openpix-openapi.json` é o documento que a Woovi publica, byte a byte —
-atualizar é um diff só do que **eles** mudaram. Tudo que a gente sabe que o
-documento erra vive em `scripts/openpix_overlay.py`, uma correção nomeada por
+O cliente é gerado no repositório do [`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations), e os dois arquivos desta seção são os
+de lá. `vendor/openpix-openapi.json` é o documento que a Woovi publica, byte a
+byte — atualizar é um diff só do que **eles** mudaram. Tudo que a gente sabe que
+o documento erra vive em `scripts/openpix_overlay.py`, uma correção nomeada por
 vez, cada uma com a evidência ao lado. São quatro famílias:
 
 **1. Unidade inteira.** 157 campos tipados `number` que são valor em centavo,

@@ -365,7 +365,8 @@ O `zap-fetch` lê de `ZAP_OPENAPI_URL`, ou de `http://127.0.0.1:3000` por
 default. Diferente do OpenPix e do Mercado Pago, **não existe URL pública
 canônica** para esta especificação — ela é nossa, e é servida de onde o
 gateway estiver. Por isso o arquivo vendorizado é a autoridade, e o
-`SPEC_SHA256` registra de quais bytes este checkout gerou.
+`SPEC_SHA256` registra de quais bytes o checkout do `tempest-integrations`
+gerou.
 
 ## Recapitulando
 

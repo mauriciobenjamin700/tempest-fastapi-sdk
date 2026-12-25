@@ -627,6 +627,8 @@ assert cents_to_reais(1990) == Decimal("19.90")
 
 ## What this package corrects in the spec
 
+The client is generated in the [`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations) repository, and both files in this section
+are the ones there.
 `vendor/openpix-openapi.json` is the document Woovi publishes, byte for byte —
 refreshing it is a diff of what **they** changed and nothing else. Everything
 we know the document gets wrong lives in `scripts/openpix_overlay.py`, one

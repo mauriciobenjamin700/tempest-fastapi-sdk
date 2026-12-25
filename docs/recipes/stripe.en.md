@@ -205,8 +205,9 @@ header = sign_payload(body, "whsec_test", timestamp=1_770_000_000)
 
 `StripeEvent` is **generated** from the specification — from the
 `enabled_events` parameter of `POST /v1/webhook_endpoints`, which is
-where Stripe enumerates the types (the `event` object does not). A drift
-test fails if the file is edited by hand.
+where Stripe enumerates the types (the `event` object does not). In the
+`tempest-integrations` repository, where it is generated, a drift test fails if
+the file is edited by hand.
 
 ```python
 from tempest_fastapi_sdk.integrations.payment.stripe import StripeEvent
@@ -482,8 +483,8 @@ async def test_create_customer() -> None:
 - Money respects zero-decimal and three-decimal currencies.
 - Webhooks verify over `t.body`, with a replay window, secret rotation,
   and an unknown event type that does not take the route down.
-- 265 events as an enum, generated from the specification with a drift
-  test.
+- 265 events as an enum, generated from the specification in
+  `tempest-integrations`, with a drift test.
 - Thin models with `extra="allow"` — the client is hand-written because
   generating the whole specification costs 3.3 MB and 492 MB of RSS,
   measured.

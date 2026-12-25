@@ -9,7 +9,7 @@ Gerada automaticamente a partir das docstrings do SDK via [`mkdocstrings`](https
 !!! info "Cobertura verificada, não prometida"
     `tests/test_reference_coverage.py` renderiza as páginas da referência e compara as âncoras emitidas com o `__all__` de cada módulo listado em `PUBLIC_MODULES`, então um símbolo novo nesses módulos que não chegue aqui quebra o `make check`.
 
-    **`tempest_fastapi_sdk.integrations.*` fica fora dessa lista**, e por isso fora da verificação: as integrações são código gerado de uma especificação de terceiro, com centenas de símbolos por provedor (686 só no OpenPix), e o que garante que elas não driftam é o drift test de cada uma, não esta página. Os módulos de integração documentados na referência estão porque alguém os escreveu à mão.
+    **`tempest_fastapi_sdk.integrations.*` fica fora dessa lista**, e por isso fora da verificação: as integrações são código gerado de uma especificação de terceiro, com centenas de símbolos por provedor (686 só no OpenPix), e o que garante que elas não driftam é o drift test de cada uma, no repositório do `tempest-integrations`, e aqui o `tests/test_integrations_reexport_guard.py`, não esta página. Os módulos de integração documentados na referência estão porque alguém os escreveu à mão.
 
     Fica de fora **de propósito**, com o motivo registrado no allowlist do teste, `Classifier` / `Detector` / `Segmenter` / `DetectClassify` / `DetectClassifyResults` / `fuse_detect_classify`: são reexports do `ort-vision-sdk` e pertencem à documentação daquele projeto. Os schemas e mappers que o SDK escreve em volta deles — `DetectClassifySchema`, `to_detect_classify_schemas` — são nossos e estão documentados na referência.
 
