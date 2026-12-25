@@ -21,7 +21,7 @@ from tests.tasks.test_scheduler_lease import wait_until
 
 pytestmark = pytest.mark.docker
 
-CONTAINER: str = "r112-agendador-redis"
+CONTAINER: str = "tempest-sdk-test-scheduler-lease"
 """Name of the Redis container this module starts and removes."""
 
 TTL_SECONDS: float = 3.0
