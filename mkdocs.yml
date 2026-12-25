@@ -149,6 +149,7 @@ plugins:
                   - "Minimum setup and `UserTokenModel`": recipes/auth-flow/setup.md
                   - "Re-send activation and recover a password": recipes/auth-flow/recovery.md
                   - "Settings: environment variables": recipes/auth-flow/settings.md
+                  - "Signing key in the database: `JWT_SECRET_SOURCE`": recipes/auth-flow/signing-key.md
                   - "Token delivery: bearer, cookie or both": recipes/auth-flow/token-delivery.md
                   - "Your product's error codes": recipes/auth-flow/errors.md
               - Background tasks (no broker): recipes/background-tasks.md
@@ -710,6 +711,7 @@ nav:
       - "Auth Firebase (ID token)": recipes/firebase-auth.md
       - Auth flow (signup/reset):
           - "Índice": recipes/auth-flow.md
+          - "Chave de assinatura no banco: `JWT_SECRET_SOURCE`": recipes/auth-flow/signing-key.md
           - "Cinco modos de operação e SMTP local": recipes/auth-flow/modes.md
           - "Códigos de erro do seu produto": recipes/auth-flow/errors.md
           - "E-mail desligado e SMTP fora do ar": recipes/auth-flow/email-failures.md

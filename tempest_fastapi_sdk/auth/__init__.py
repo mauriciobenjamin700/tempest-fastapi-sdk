@@ -228,6 +228,10 @@ from tempest_fastapi_sdk.auth.service import UserAuthService as UserAuthService
 from tempest_fastapi_sdk.auth.service import (
     revoke_user_refresh_tokens as revoke_user_refresh_tokens,
 )
+from tempest_fastapi_sdk.auth.signing_key import (
+    JWT_SERVICE_SECRET_NAME as JWT_SERVICE_SECRET_NAME,
+)
+from tempest_fastapi_sdk.auth.signing_key import bind_jwt_secret as bind_jwt_secret
 from tempest_fastapi_sdk.auth.token_delivery import (
     AuthCookieConfig as AuthCookieConfig,
 )
@@ -253,6 +257,7 @@ __all__: list[str] = [
     "AUTH_DEFAULT_DISPLAY_NAME",
     "DEFAULT_AUTH_LOCALE",
     "DEFAULT_FIREBASE_APP_NAME",
+    "JWT_SERVICE_SECRET_NAME",
     "LOCALE_QUERY_PARAM",
     "LOGIN_THROTTLED_MESSAGE",
     "LOGIN_THROTTLE_MAX_ATTEMPTS",
@@ -334,6 +339,7 @@ __all__: list[str] = [
     "WebAuthnRegisterCompleteSchema",
     "WebAuthnService",
     "apply_auth_cookies",
+    "bind_jwt_secret",
     "clear_auth_cookies",
     "default_display_name",
     "format_expires_at",

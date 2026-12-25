@@ -136,6 +136,13 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
 ::: tempest_fastapi_sdk.db.search.supports_full_text
 ::: tempest_fastapi_sdk.db.seed.SeedReport
 ::: tempest_fastapi_sdk.db.seed.seed_missing
+::: tempest_fastapi_sdk.db.service_secret.BaseServiceSecretModel
+::: tempest_fastapi_sdk.db.service_secret.make_service_secret_model
+::: tempest_fastapi_sdk.db.service_secret.resolve_service_secret
+::: tempest_fastapi_sdk.db.service_secret.SecretText
+::: tempest_fastapi_sdk.db.service_secret.SERVICE_SECRET_MIN_LENGTH
+::: tempest_fastapi_sdk.db.service_secret.SERVICE_SECRET_NAME_MAX_LENGTH
+::: tempest_fastapi_sdk.db.service_secret.ServiceSecretError
 ::: tempest_fastapi_sdk.db.enums.TempestEnum
 ::: tempest_fastapi_sdk.db.enums.enum_column
 ::: tempest_fastapi_sdk.db.enums.enum_values

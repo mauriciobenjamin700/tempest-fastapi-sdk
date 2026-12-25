@@ -360,6 +360,9 @@ assert tokens.is_bound
 Antes do `bind`, `encode` e `decode` levantam `RuntimeError` e `decode_or_none`
 devolve `None`. Chave vazia no `bind` é `ValueError`.
 
+Para gerar a chave no primeiro boot e guardá-la no banco, veja
+[Chave de assinatura no banco](auth-flow/signing-key.md).
+
 ## Payload de formulário: `form_encode`
 
 Algumas APIs (Stripe é a mais conhecida) recebem `application/x-www-form-urlencoded`

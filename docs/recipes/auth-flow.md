@@ -38,6 +38,7 @@ Use esta tabela para abrir só a subpágina da tarefa que você tem; elas estão
 | [Reenviar ativação e recuperar senha](auth-flow/recovery.md) | Use quando o e-mail de ativação não chegou, quando o usuário esqueceu a senha ou quer trocá-la logado. |
 | [Trocar e recuperar e-mail](auth-flow/email-change.md) | Use para trocar o e-mail logado, re-verificar o atual, recuperar a conta quando a caixa se perdeu e renovar a sessão com o refresh token. |
 | [Settings: variáveis de ambiente](auth-flow/settings.md) | Consulte as variáveis de ambiente do fluxo em grupos tipados: JWT, política de senha, e-mail, TTL, URLs, páginas, idioma, entrega de token e mais. |
+| [Chave de assinatura no banco: `JWT_SECRET_SOURCE`](auth-flow/signing-key.md) | Use para publicar sem `JWT_SECRET` no ambiente: a chave nasce no primeiro boot e fica no banco. Mostra como rotacioná-la. |
 | [Códigos de erro do seu produto](auth-flow/errors.md) | Use para trocar os códigos de erro do fluxo pelos do seu produto com `AuthExceptions`. |
 | [E-mails: anatomia, marca e templates](auth-flow/emails.md) | Use para entender como link, template e URL se encaixam, pôr a sua marca nos e-mails e sobrescrever os templates Jinja2. |
 | [Idioma dos e-mails, páginas e `/docs`](auth-flow/i18n.md) | Use para escolher o idioma padrão, guardar a preferência do usuário, traduzir você mesmo e definir o idioma da documentação das rotas. |

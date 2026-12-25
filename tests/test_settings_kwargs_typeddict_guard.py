@@ -84,6 +84,7 @@ from tempest_fastapi_sdk.settings import (
     DatabaseKwargs,
     DatabaseSettings,
     DeepSeekKwargs,
+    DeferredJWTKwargs,
     EmailAlertKwargs,
     EmailKwargs,
     EmailSettings,
@@ -140,7 +141,12 @@ from tempest_fastapi_sdk.storage import (
     BucketRoutedS3Client,
     LocalObjectStorageClient,
 )
-from tempest_fastapi_sdk.utils import EmailUtils, JWTUtils, UploadUtils
+from tempest_fastapi_sdk.utils import (
+    DeferredJWTUtils,
+    EmailUtils,
+    JWTUtils,
+    UploadUtils,
+)
 from tempest_fastapi_sdk.utils.http_client import HTTPClient
 from tempest_fastapi_sdk.webpush.dispatcher import WebPushDispatcher
 
@@ -175,6 +181,10 @@ KWARGS_TARGETS: dict[
     ),
     (RedisSettings, "redis_kwargs"): (RedisKwargs, (AsyncRedisManager.__init__,)),
     (JWTSettings, "jwt_kwargs"): (JWTKwargs, (JWTUtils.__init__,)),
+    (JWTSettings, "deferred_jwt_kwargs"): (
+        DeferredJWTKwargs,
+        (DeferredJWTUtils.__init__,),
+    ),
     (EmailSettings, "email_kwargs"): (EmailKwargs, (EmailUtils.__init__,)),
     (UploadSettings, "upload_kwargs"): (UploadKwargs, (UploadUtils.__init__,)),
     (WebPushSettings, "webpush_kwargs"): (
@@ -654,7 +664,12 @@ from tempest_fastapi_sdk.storage import (
     LocalObjectStorageClient,
     StorageBucketCredential,
 )
-from tempest_fastapi_sdk.utils import EmailUtils, JWTUtils, UploadUtils
+from tempest_fastapi_sdk.utils import (
+    DeferredJWTUtils,
+    EmailUtils,
+    JWTUtils,
+    UploadUtils,
+)
 from tempest_fastapi_sdk.utils.http_client import HTTPClient
 from tempest_fastapi_sdk.webpush.dispatcher import WebPushDispatcher
 

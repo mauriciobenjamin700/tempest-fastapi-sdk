@@ -6991,7 +6991,7 @@ Viram reexport, nos mesmos caminhos: `api/oauth.py` e os três `_oauth_*`,
 `WebhookSender`, o `make_auth_router`, o router e o serviço do Web Push, e as
 exceções OAuth, que passam a morar todas em `exceptions/oauth.py`. Entram em
 `utils`, por reexport, `IdTokenSigner` (`utils/id_signer.py`) e
-`DeferredJWTUtils`; a tabela de segredos da #1230 continua em aberto. O token do
+`DeferredJWTUtils` (a tabela de segredos da #1230 tem seção própria). O token do
 Google vai no corpo, um perfil sem id e um `2xx` malformado são `502`, header
 condicional ilegível é ignorado, e token, `endpoint` e `auth` ficam fora do
 `repr`. Testes: `tests/api/test_oauth_hostile_answers.py`,
@@ -7069,3 +7069,28 @@ engoliria a segunda queda; `AlertSourceEnum` não tem membro para dependência, 
 `source=` escolhe o do processo. Testes: `tests/core/test_dependency_monitor.py`
 e `tests/alerts/test_dependency_alerts.py`. Receitas:
 `docs/recipes/dependency-monitor.md` e `docs/recipes/alerts.md`.
+
+## Chave de assinatura provisionada no primeiro boot (#1230)
+
+`db/service_secret.py` traz `BaseServiceSecretModel` (tabela `service_secrets`:
+`name` único, `value` em texto puro), `make_service_secret_model` e
+`resolve_service_secret(db, model, name=, configured=)`: o valor configurado
+vence, salvo vazio ou placeholder; senão a linha; senão gera, insere e **relê**,
+então quem perde a corrida pelo `name` devolve a chave de quem ganhou. A função
+abre as próprias transações, por isso só devolve chave já commitada.
+`auth/signing_key.py` traz `bind_jwt_secret`, que lê `JWT_SECRET_SOURCE`
+(`env`, o padrão, ou `database`) e entrega a chave ao `DeferredJWTUtils`.
+
+Com `database` o guard de produção aceita o placeholder, e o `JWTSettings` o
+apaga de `JWT_SECRET`: sem isso, todo código que ainda lê o campo (a sessão do
+admin, no template do `tempest new`) assinaria com um valor público.
+`jwt_kwargs()` e o `UserAuthService` sem `jwt=` recusam nesse estado.
+
+`SecretText` é o tipo da coluna: `SecretStr` no Python, `sa.Text()` na migration,
+e parâmetro mascarado no `echo` e no `StatementError`. O erro do insert é
+descartado, porque o PostgreSQL cita a linha recusada inteira. Ponto cego: o
+logger `sqlalchemy.engine` em `DEBUG` imprime a linha lida, antes de qualquer
+tipo. Fora: chave tardia no `make_admin_router`, que ainda recebe
+`secret_key` na montagem. Testes: `tests/db/test_service_secret.py` (corrida em
+SQLite de arquivo, entre processos e, com `docker`, em PostgreSQL),
+`tests/auth/test_signing_key.py` e `tests/settings/test_jwt_secret_source.py`.
