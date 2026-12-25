@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`subscription_state` e `SubscriptionState`** (#1194), em `tempest_fastapi_sdk.integrations.subscriptions.revenuecat`, reexportados do `tempest-integrations`: leem a resposta de `RevenueCatClient.get_subscriber` e dizem o que o cliente tem agora (ativo ou não, até quando, se renova, trial, carência, reembolso e sandbox). Serve para reconciliar a assinatura cujo webhook se perdeu. Testes: `tests/integrations/subscriptions/revenuecat/test_state.py`. Receita: `docs/recipes/revenuecat.md`, seção "O estado de agora".
+
+### Changed
+
+- **`tempest-integrations>=0.2.0`** (antes, `>=0.1.1`), também em `[websocket]` e `[google-drive]`. `PixCharge` ganha o campo `maybe_open_at`, uma lista vazia por padrão: a rota que devolve o `PixCharge` inteiro passa a mostrar `"maybe_open_at": []` no JSON e no OpenAPI.
+
 ## [1.11.0] — 2026-12-25
 
 ### Added

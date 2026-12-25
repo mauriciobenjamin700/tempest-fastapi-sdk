@@ -30,6 +30,8 @@ RevenueCat: assinaturas in-app da App Store e do Google Play.
 ::: tempest_fastapi_sdk.integrations.subscriptions.revenuecat.snapshot.normalize
 ::: tempest_fastapi_sdk.integrations.subscriptions.revenuecat.snapshot.SubscriptionSnapshot
 ::: tempest_fastapi_sdk.integrations.subscriptions.revenuecat.snapshot.SubscriptionStatusEnum
+::: tempest_fastapi_sdk.integrations.subscriptions.revenuecat.snapshot.subscription_state
+::: tempest_fastapi_sdk.integrations.subscriptions.revenuecat.snapshot.SubscriptionState
 ::: tempest_fastapi_sdk.integrations.subscriptions.revenuecat.schemas.RevenueCatWebhook
 ::: tempest_fastapi_sdk.integrations.subscriptions.revenuecat.schemas.RevenueCatEvent
 ::: tempest_fastapi_sdk.integrations.subscriptions.revenuecat.schemas.RevenueCatExperiment
