@@ -193,6 +193,7 @@ plugins:
                   - "9. Detect slow queries": recipes/database/slow-queries.md
                   - "Adopt an existing schema": recipes/database/existing-schema.md
                   - "Pool metrics": recipes/database/pool-metrics.md
+              - "Dependency monitor (DependencyMonitor)": recipes/dependency-monitor.md
               - Discount coupons: recipes/coupons.md
               - Downloads: recipes/downloads.md
               - Enum columns (safe on both databases): recipes/enum-columns.md
@@ -932,6 +933,7 @@ nav:
       - "Upload resumível (tus)": recipes/resumable-upload.md
       - Uploads (backends): recipes/uploads.md
       - Utilitários: recipes/utilities.md
+      - "Vigia de dependências (DependencyMonitor)": recipes/dependency-monitor.md
       - "Visão computacional (ONNX)": recipes/vision.md
       - "Voz hospedada (STT e TTS remotos)": recipes/genai-hosted/speech.md
       - Web Push: recipes/webpush.md

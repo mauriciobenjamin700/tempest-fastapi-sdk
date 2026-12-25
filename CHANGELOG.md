@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`DependencyMonitor`: vigia que avisa quando o banco ou o Redis cai e quando volta** (#1204), em `tempest_fastapi_sdk.core`. Roda sozinho, no processo, os mesmos `checks` do `make_health_router`: uma linha `CRITICAL` na queda, uma `WARNING` na volta e nada no meio. Os checks rodam em paralelo com `timeout_s`; check, callback ou logger que falha não encerra o vigia; e nem a linha nem o `DependencyChange` entregue a `on_down`/`on_up` leva a mensagem da exceção. `start()`, `await stop()` e `async with` seguem o contrato das outras sondas. `make_dependency_alert(notifier)`, em `tempest_fastapi_sdk.alerts`, é o callback que manda a queda e a volta por e-mail. Testes: `tests/core/test_dependency_monitor.py` e `tests/alerts/test_dependency_alerts.py`. Receita: `docs/recipes/dependency-monitor.md`.
+
 ### Fixed
 
 - **Rota publicada por MCP com `{param:path}` voltou a aceitar barra no `fastmcp` 4.2.10 ou mais novo** (#1262). O extra `[fastmcp]` não tem teto, então quem instala hoje recebia `Path parameter 'key' cannot contain slashes`. O `add_fastapi_routes` liga a opção `allow_path_slashes` só quando uma rota escolhida declara `:path` e o `fastmcp` instalado a conhece. Ela vale para todos os parâmetros de uma vez, então o SDK continua recusando `/`, `\` e `%2F` nos que não declararam `:path`. Testes: `tests/mcp/test_route_paths.py` e, contra a 4.1.0 e a 4.2.9, `tests/mcp/test_fastmcp_matrix.py`. Receita: `docs/recipes/mcp.md`.

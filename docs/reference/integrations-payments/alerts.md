@@ -24,6 +24,8 @@ Alertas por e-mail de falha crítica: 5xx da API, crash do app e task ou consumi
 ::: tempest_fastapi_sdk.alerts.builders.app_error_alert
 ::: tempest_fastapi_sdk.alerts.builders.dead_letter_alert
 ::: tempest_fastapi_sdk.alerts.dead_letter.AlertingDeadLetterSink
+::: tempest_fastapi_sdk.alerts.builders.make_dependency_alert
+::: tempest_fastapi_sdk.alerts.builders.dependency_alert
 ::: tempest_fastapi_sdk.alerts.builders.fingerprint_of
 ::: tempest_fastapi_sdk.alerts.builders.frames_of
 ::: tempest_fastapi_sdk.alerts.builders.route_of

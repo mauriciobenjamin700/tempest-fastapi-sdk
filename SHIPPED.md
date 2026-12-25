@@ -7050,3 +7050,22 @@ no SDK, porque monta em FastAPI. `geo` reexporta `RetryingGeocoder` e
 `tests/test_agents_reexport_guard.py` (`MOVED`) e
 `tests/test_geo_reexport_guard.py`. Testes: `tests/mcp/test_client.py`,
 `tests/geo/test_retrying_geocoder.py`.
+
+## `DependencyMonitor`: vigia de dependências (#1204)
+
+`DependencyMonitor(checks, interval_s=60, timeout_s=3, on_down=, on_up=)` em
+`tempest_fastapi_sdk/core/dependency_monitor.py` roda os `checks` do
+`make_health_router` numa task do processo e registra só a mudança (`CRITICAL`
+na queda, `WARNING` na volta, logger `tempest.dependency_monitor`). Checks em
+paralelo, cada um cancelado em `timeout_s`; o que ignora o cancelamento não é
+iniciado de novo e não segura o `stop()`. Nada leva a mensagem da exceção: o
+motivo é o nome do tipo, e a exceção que o check levanta depois de cancelado é
+lida para o asyncio não a escrever no log. `DependencyChange` é o que os
+callbacks recebem. Atende ao `BackgroundCollector` do `PerformanceMetrics`. O
+módulo não importa framework: pode mudar para o `tempest-common`.
+`dependency_alert` e `make_dependency_alert` (`alerts/builders.py`) mandam a
+mudança pelo `AlertNotifier`, com um fingerprint por ocorrência, porque a janela
+engoliria a segunda queda; `AlertSourceEnum` não tem membro para dependência, e
+`source=` escolhe o do processo. Testes: `tests/core/test_dependency_monitor.py`
+e `tests/alerts/test_dependency_alerts.py`. Receitas:
+`docs/recipes/dependency-monitor.md` e `docs/recipes/alerts.md`.
