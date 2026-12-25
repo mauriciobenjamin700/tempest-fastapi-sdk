@@ -7309,3 +7309,17 @@ falha prova que não há cobrança; na ambígua ele para e levanta
 tradução. Fora: teste contra a API real dos provedores. Testes:
 `tests/integrations/payment/test_routing_fallbacks.py` e
 `tests/integrations/subscriptions/revenuecat/test_state.py`.
+
+## Impacto de uma exclusão (#1282)
+
+`deletion_impact(session, Model, id, *, orm_cascade=False)` em
+`tempest_fastapi_sdk.db` devolve `DeletionImpact` com `deleted`, `detached` e
+`blocking` (tabela para contagem) e `blocked`. Lê os vínculos entre as linhas
+por chave primária (`db/_deletion_links.py`), o que o unit of work faz antes
+do banco (`db/_deletion_orm.py`) e refaz o `DELETE` em memória na ordem do
+catálogo (`db/_deletion_replay.py`), porque é a ordem que decide se um
+`RESTRICT`/`NO ACTION` recusa uma linha que o cascade também apaga. Fora:
+contagem separada de soft delete, rótulo de exibição, trigger do usuário,
+outros bancos. Receita `recipes/database/deletion-impact.md`. Testes:
+`tests/db/test_deletion_impact.py` e
+`tests/db/test_deletion_impact_differential.py`.
