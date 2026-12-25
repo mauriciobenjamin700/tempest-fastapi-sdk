@@ -328,6 +328,7 @@ plugins:
               - Status transitions: recipes/status-transitions.md
               - Storage (S3): recipes/storage.md
               - Storage on local disk: recipes/local-storage.md
+              - Streaks (days in a row): recipes/streak.md
               - Stripe (cards + subscriptions): recipes/stripe.md
               - System checks (check-config): recipes/system-checks.md
               - tempestweb frontend + SDK: recipes/tempestweb-frontend.md
@@ -448,6 +449,7 @@ plugins:
                   - "geo": reference/web-ui-utils/geo.md
                   - "hostbridge": reference/web-ui-utils/hostbridge.md
                   - "ssr": reference/web-ui-utils/ssr.md
+                  - "streak": reference/web-ui-utils/streak.md
                   - "testing": reference/web-ui-utils/testing.md
                   - "testing.fakes": reference/web-ui-utils/testing-fakes.md
                   - "ui": reference/web-ui-utils/ui.md
@@ -906,6 +908,7 @@ nav:
       - "Salas de jogo online (WebSocket)": recipes/game-rooms-websocket.md
       - Segurança: recipes/security.md
       - "Sentry (segredo fora do evento)": recipes/sentry.md
+      - "Sequência de dias (streak)": recipes/streak.md
       - "Server-Sent Events (SSE)": recipes/sse.md
       - "Serviço completo (settings, auth, upload, teste)": recipes/full-service.md
       - Sessões server-side: recipes/sessions.md
@@ -1030,6 +1033,7 @@ nav:
           - "geo": reference/web-ui-utils/geo.md
           - "hostbridge": reference/web-ui-utils/hostbridge.md
           - "ssr": reference/web-ui-utils/ssr.md
+          - "streak": reference/web-ui-utils/streak.md
           - "testing": reference/web-ui-utils/testing.md
           - "testing.fakes": reference/web-ui-utils/testing-fakes.md
           - "ui": reference/web-ui-utils/ui.md

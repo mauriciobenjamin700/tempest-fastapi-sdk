@@ -7104,3 +7104,11 @@ o `safe_exc_info` (traceback, aceito pelo `exc_info=` do `LogUtils`), o
 `api`, não de `core`: é esse módulo que registra os erros do FastAPI e do
 SQLAlchemy. Testes: `tests/api/test_describe_exception.py`. Receita:
 `docs/recipes/logging.md`.
+
+## Sequência de dias com perdão mensal (#1195)
+
+`tempest_fastapi_sdk/streak/` reexporta `tempest_common.streak`: `StreakState` e as
+funções puras `advance_streak`, `effective_streak`, `forgive_missed_days`,
+`replay_streak` e `calendar_days_between`. O perdão é um contador por `month_key`,
+cobrado do mês do dia perdido. Tabela, pontos, níveis e medalhas ficam no serviço.
+Testes: `tests/streak/test_streak.py`. Receita: `docs/recipes/streak.md`.

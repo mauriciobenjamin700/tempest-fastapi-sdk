@@ -114,6 +114,7 @@ REEXPORTS: dict[str, str] = {
     "tempest_fastapi_sdk.share.page": "tempest_common.share.page",
     "tempest_fastapi_sdk.share.qr": "tempest_common.share.qr",
     "tempest_fastapi_sdk.share.schemas": "tempest_common.share.schemas",
+    "tempest_fastapi_sdk.streak.state": "tempest_common.streak",
     "tempest_fastapi_sdk.metrics.sink": "tempest_common.metrics.sink",
     "tempest_fastapi_sdk.metrics.latency": "tempest_common.metrics.latency",
     "tempest_fastapi_sdk.metrics.redis_latency": "tempest_common.metrics.redis_latency",
