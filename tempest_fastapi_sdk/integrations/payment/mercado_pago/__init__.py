@@ -582,7 +582,8 @@ __all__: list[str] = [
 ]
 """Every public name, generated and hand-written.
 
-Rewritten by ``scripts/regen_mercado_pago.py``. A wildcard under
+It repeats the ``__all__`` of the package plus the FastAPI dependency, which
+``tests/test_integrations_reexport_guard.py`` checks. A wildcard under
 ``TYPE_CHECKING`` makes the generated symbols visible to a type-checker but
 does **not** mark them re-exported, so listing them here is what lets a
 consumer import them under basedpyright and Pylance strict.

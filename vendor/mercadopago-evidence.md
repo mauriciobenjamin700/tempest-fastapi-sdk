@@ -1,5 +1,9 @@
 # mercadopago-evidence.md — o que foi medido na integração do Mercado Pago
 
+> A geração do cliente e os comandos `make` citados aqui moram no
+> [`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations).
+> Este arquivo fica pela evidência que as receitas e os testes do SDK citam.
+
 Medições de **2026-08-28**, com a seção 1 corrigida em **2026-08-30**.
 Procedência em [`PROVENANCE.md`](PROVENANCE.md).
 

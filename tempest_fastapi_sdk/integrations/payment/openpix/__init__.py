@@ -916,10 +916,9 @@ __all__: list[str] = [
 ]
 """The whole surface: the thin layer plus every generated name.
 
-Written by ``scripts/regen_openpix.py`` — the list is the union of
-``_HAND_WRITTEN``, ``client.__all__`` and ``schemas.__all__``, and
-``tests/integrations/payment/openpix/test_generated_drift.py`` fails when it
-drifts from that.
+The list is the union of ``_HAND_WRITTEN``, ``client.__all__`` and
+``schemas.__all__``; ``tests/test_integrations_reexport_guard.py`` fails when a
+name the package exports is missing.
 
 It lists the generated names because a strict type-checker rejects them
 otherwise. Measured with basedpyright against the installed wheel: a

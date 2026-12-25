@@ -275,9 +275,6 @@ router. The other direction is structural rather than a saving — ``router``
 builds its verifier with :func:`webhook_verifier` and its dependency with
 :func:`make_zap_webhook_dependency`, so importing the factory imports
 ``webhooks``, and through it the generated schemas.
-
-``scripts/regen_zap.py`` reads the keys of this mapping to compute the
-``__all__`` the generated modules have to be published with.
 """
 
 _HAND_WRITTEN_MODULES: tuple[str, ...] = tuple(dict.fromkeys(_HAND_WRITTEN.values()))

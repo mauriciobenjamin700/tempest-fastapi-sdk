@@ -26,7 +26,9 @@ from openpix_overlay import (  # noqa: E402
     MISTYPED_POINTERS,
     apply,
 )
-from regen_openpix import SPEC_PATH  # noqa: E402
+
+SPEC_PATH: Path = REPO_ROOT / "vendor" / "openpix-openapi.json"
+"""The document Woovi publishes, as vendored for the generator's tests."""
 
 
 def _document(properties: dict[str, Any]) -> dict[str, Any]:

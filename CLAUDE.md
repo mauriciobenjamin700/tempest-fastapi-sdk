@@ -379,7 +379,8 @@ nome que a raiz da 0.x exportava volta a resolver).
   barato passou batido — o docstring do módulo, no **mesmo arquivo**, nomeava a
   origem corretamente trinta linhas acima da frase que a negava; ao corrigir
   prosa, `grep` o assunto no repositório inteiro antes de acreditar na frase à
-  sua frente. Guard: `tests/integrations/payment/mercado_pago/test_provenance.py`
+  sua frente. Guard: o `test_provenance.py` do
+  Mercado Pago, hoje na suíte do `tempest-integrations`
   — [`LESSONS.md`](LESSONS.md#404-em-nome-adivinhado-não-é-evidência-de-ausência-v02760).
 - **Aviso de depreciação de dependência é modo de falha, não ruído**
   (v0.275.0). `StarletteDeprecationWarning` herda de **`UserWarning`**, não de

@@ -10,10 +10,10 @@ annotation marks ``python`` have no call site anywhere in ``mercadopago``
 3.5.0 — which is the latest release on PyPI, so this is not a stale pin.
 The annotation states intent; the sdist is the code that ships.
 
-Offline by construction, like ``test_provenance.py``: nothing here goes to
-the network. Re-measuring against what the provider serves today is
-``make mercadopago-diff``, which prints any recorded disagreement that has
-appeared or disappeared.
+Offline by construction: nothing here goes to the network. Re-measuring against
+what the provider serves today is ``make mercadopago-diff`` in the
+``tempest-integrations`` repository, which prints any recorded disagreement
+that has appeared or disappeared.
 """
 
 from __future__ import annotations
@@ -129,23 +129,3 @@ class TestTheAnnotationIsNotTheAuthority:
             overlay.normalise(m, p)  # type: ignore[attr-defined]
             for m, p in overlay.OFFICIAL_SDK_CALLS  # type: ignore[attr-defined]
         }
-
-
-class TestTheDiffScriptReportsIt:
-    """The network re-measurement is wired into the target that has network."""
-
-    def test_the_diff_script_imports_the_recorded_set(self) -> None:
-        """``make mercadopago-diff`` compares against what is recorded."""
-        source = (_repo_root() / "scripts" / "mercadopago_diff.py").read_text(
-            encoding="utf-8"
-        )
-        assert "SDK_COVERAGE_DISAGREEMENTS" in source
-        assert "def report_sdk_coverage(" in source
-
-    def test_new_and_vanished_entries_are_both_reported(self) -> None:
-        """Drift in either direction has to surface, not just additions."""
-        source = (_repo_root() / "scripts" / "mercadopago_diff.py").read_text(
-            encoding="utf-8"
-        )
-        assert "NEW — not recorded in the overlay" in source
-        assert "recorded disagreements that are gone" in source

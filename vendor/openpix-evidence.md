@@ -1,5 +1,9 @@
 # openpix-evidence.md — o que foi medido no documento da OpenPix
 
+> A geração do cliente e os comandos `make` citados aqui moram no
+> [`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations).
+> Este arquivo fica pela evidência que as receitas e os testes do SDK citam.
+
 A evidência por trás de `scripts/openpix_overlay.py` e do refresh da
 v0.260.0. Toda linha aqui saiu de um comando que rodou; nenhuma saiu de
 leitura de código.
