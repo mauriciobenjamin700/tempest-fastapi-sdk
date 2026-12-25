@@ -114,6 +114,18 @@ from tempest_fastapi_sdk.exceptions.integration import (
 from tempest_fastapi_sdk.exceptions.integration import (
     ZapSendFailedException as ZapSendFailedException,
 )
+from tempest_fastapi_sdk.exceptions.invitations import (
+    InvitationAlreadyAcceptedException as InvitationAlreadyAcceptedException,
+)
+from tempest_fastapi_sdk.exceptions.invitations import (
+    InvitationCancelledException as InvitationCancelledException,
+)
+from tempest_fastapi_sdk.exceptions.invitations import (
+    InvitationExpiredException as InvitationExpiredException,
+)
+from tempest_fastapi_sdk.exceptions.invitations import (
+    InvitationNotFoundException as InvitationNotFoundException,
+)
 from tempest_fastapi_sdk.exceptions.jwt import (
     ExpiredTokenException as ExpiredTokenException,
 )
@@ -344,6 +356,10 @@ __all__: list[str] = [
     "InvalidSignedURLException",
     "InvalidStatusTransitionException",
     "InvalidTokenException",
+    "InvitationAlreadyAcceptedException",
+    "InvitationCancelledException",
+    "InvitationExpiredException",
+    "InvitationNotFoundException",
     "LegalDocumentNotFoundException",
     "LegalVersionOutdatedException",
     "LinkedInApiException",
