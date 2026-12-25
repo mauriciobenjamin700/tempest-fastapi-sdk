@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from pydantic import BaseModel
+from tempest_integrations.testing._control import _Steerable
 
 from tempest_fastapi_sdk.genai.moderation import ModerationResult
 from tempest_fastapi_sdk.genai.ollama._constants import ThinkLevel
@@ -24,7 +25,6 @@ from tempest_fastapi_sdk.genai.tool_streaming import (
     StreamTextDelta,
     StreamToolCalls,
 )
-from tempest_fastapi_sdk.testing.fakes._control import _Steerable
 
 
 class FakeTextBackend(_Steerable):

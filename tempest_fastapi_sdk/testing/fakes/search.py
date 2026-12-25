@@ -8,8 +8,9 @@ returns.
 
 from __future__ import annotations
 
+from tempest_integrations.testing._control import _Steerable
+
 from tempest_fastapi_sdk.genai.rag.schemas import SearchResult
-from tempest_fastapi_sdk.testing.fakes._control import _Steerable
 
 
 class FakeWebSearchBackend(_Steerable):

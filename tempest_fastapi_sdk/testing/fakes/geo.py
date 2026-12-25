@@ -24,8 +24,7 @@ from tempest_geo.schemas import (
     RouteThroughResult,
     TravelEstimate,
 )
-
-from tempest_fastapi_sdk.testing.fakes._control import _Steerable
+from tempest_integrations.testing._control import _Steerable
 
 
 class FakeGeocodingBackend(_Steerable):

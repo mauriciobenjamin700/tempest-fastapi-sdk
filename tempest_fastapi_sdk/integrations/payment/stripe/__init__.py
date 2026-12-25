@@ -40,7 +40,7 @@ Four pieces, and each exists because getting it wrong costs money:
     ``/v1/prices`` alone reaches 864 of the 1440 component schemas. So the
     response models here are thin and keep unknown fields
     (``extra="allow"``), and the request side is a mapping. The numbers,
-    and how to re-run them, are in ``scripts/regen_stripe.py``.
+    and how to re-run them, are in the ``tempest-integrations`` repository.
 
 !!! warning "A verified webhook is a filter, not an authorization"
     The signature proves the delivery came from Stripe. It does not prove
@@ -186,32 +186,34 @@ The event enum has 265 members, and ``webhooks`` imports FastAPI.
 """
 
 
-def __getattr__(name: str) -> Any:
-    """Resolve lazy exports (``StripeEvent`` and webhook helpers) on first access.
+if not TYPE_CHECKING:
 
-    Args:
-        name (str): The attribute requested.
+    def __getattr__(name: str) -> Any:
+        """Resolve lazy exports (``StripeEvent`` and webhook helpers) on first access.
 
-    Returns:
-        Any: The requested attribute.
+        Args:
+            name (str): The attribute requested.
 
-    Raises:
-        AttributeError: For any other name, matching normal module
-            behaviour.
-    """
-    if name == "StripeEvent":
-        from tempest_fastapi_sdk.integrations.payment.stripe import events
+        Returns:
+            Any: The requested attribute.
 
-        value = getattr(events, name)
-        globals()[name] = value
-        return value
-    if name in _LAZY_WEBHOOK_NAMES:
-        from tempest_fastapi_sdk.integrations.payment.stripe import webhooks
+        Raises:
+            AttributeError: For any other name, matching normal module
+                behaviour.
+        """
+        if name == "StripeEvent":
+            from tempest_fastapi_sdk.integrations.payment.stripe import events
 
-        value = getattr(webhooks, name)
-        globals()[name] = value
-        return value
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+            value = getattr(events, name)
+            globals()[name] = value
+            return value
+        if name in _LAZY_WEBHOOK_NAMES:
+            from tempest_fastapi_sdk.integrations.payment.stripe import webhooks
+
+            value = getattr(webhooks, name)
+            globals()[name] = value
+            return value
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def __dir__() -> list[str]:

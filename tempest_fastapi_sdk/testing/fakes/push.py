@@ -10,12 +10,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from tempest_integrations.testing._control import _Steerable
+
 from tempest_fastapi_sdk.push.schemas import (
     PushDevice,
     PushPayloadSchema,
     PushPlatformEnum,
 )
-from tempest_fastapi_sdk.testing.fakes._control import _Steerable
 
 
 @dataclass(frozen=True, slots=True)

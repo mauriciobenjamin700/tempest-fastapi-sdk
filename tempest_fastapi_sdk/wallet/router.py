@@ -21,13 +21,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
+from tempest_integrations.payment.base import PayoutProvider
 
 from tempest_fastapi_sdk.api.dependencies._session import session_provider_for
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
 from tempest_fastapi_sdk.db.pages import OffsetPageDict
-from tempest_fastapi_sdk.integrations.payment.base import (
-    PayoutProvider,
-)
 from tempest_fastapi_sdk.schemas.pagination import (
     DEFAULT_MAX_PAGE_SIZE,
     BasePaginationSchema,

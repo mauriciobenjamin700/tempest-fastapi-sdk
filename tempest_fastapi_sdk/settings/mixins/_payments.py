@@ -75,7 +75,7 @@ class OpenPixSettings(BaseAppSettings):
             HTTPClientKwargs: ``base_url`` resolved from the environment, plus
             the ``Authorization`` header carrying the AppID.
         """
-        from tempest_fastapi_sdk.integrations.payment.openpix.environment import (
+        from tempest_integrations.payment.openpix.environment import (
             OpenPixEnvironmentEnum,
         )
 
@@ -167,7 +167,7 @@ class MercadoPagoSettings(BaseAppSettings):
             a violation: :meth:`mercado_pago_kwargs` falls back to
             ``DEFAULT_BASE_URL`` for it, so the token goes to the provider.
         """
-        from tempest_fastapi_sdk.integrations.payment.mercado_pago.environment import (
+        from tempest_integrations.payment.mercado_pago.environment import (
             DEFAULT_BASE_URL,
         )
 
@@ -202,7 +202,7 @@ class MercadoPagoSettings(BaseAppSettings):
         pointed at ``tempest mercado-pago fake-api`` fail on every call until
         it set a placeholder token the fake-api never reads.
         """
-        from tempest_fastapi_sdk.integrations.payment.mercado_pago.environment import (
+        from tempest_integrations.payment.mercado_pago.environment import (
             DEFAULT_BASE_URL,
         )
 
@@ -293,7 +293,7 @@ class RevenueCatSettings(BaseAppSettings):
 
                 client = RevenueCatClient(HTTPClient(**settings.revenuecat_kwargs()))
         """
-        from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.client import (
+        from tempest_integrations.subscriptions.revenuecat.client import (
             REVENUECAT_API_BASE_URL,
         )
 

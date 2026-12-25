@@ -1,9 +1,9 @@
 """zap-api — the in-house WhatsApp gateway.
 
-Everything below ``client`` and ``schemas`` is generated from
-``vendor/zap-openapi.yaml`` by ``scripts/regen_zap.py`` and checked in.
-Editing either file by hand is caught by
-``tests/integrations/messaging/zap/test_generated_drift.py``.
+The client, the schemas and the webhook parsing live in
+``tempest-integrations``, whose repository generates the first two from the
+gateway's OpenAPI document. This package re-exports the same objects and adds
+the inbox, the routers and the FastAPI dependency.
 
 .. code-block:: python
 
@@ -196,6 +196,9 @@ if TYPE_CHECKING:
         ZapOutboundKindEnum as ZapOutboundKindEnum,
     )
     from tempest_fastapi_sdk.integrations.messaging.zap.webhooks import (
+        ZapSignatureVerifier as ZapSignatureVerifier,
+    )
+    from tempest_fastapi_sdk.integrations.messaging.zap.webhooks import (
         ZapStatusCallback as ZapStatusCallback,
     )
     from tempest_fastapi_sdk.integrations.messaging.zap.webhooks import (
@@ -209,6 +212,12 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.integrations.messaging.zap.webhooks import (
         make_zap_webhook_dependency as make_zap_webhook_dependency,
+    )
+    from tempest_fastapi_sdk.integrations.messaging.zap.webhooks import (
+        parse_delivery as parse_delivery,
+    )
+    from tempest_fastapi_sdk.integrations.messaging.zap.webhooks import (
+        verify_signature as verify_signature,
     )
     from tempest_fastapi_sdk.integrations.messaging.zap.webhooks import (
         webhook_verifier as webhook_verifier,
@@ -241,6 +250,7 @@ _HAND_WRITTEN: dict[str, str] = {
     "ZapJidServerEnum": "webhooks",
     "ZapOutboundKindEnum": "webhooks",
     "ZapShouldReplyPredicate": "router",
+    "ZapSignatureVerifier": "webhooks",
     "ZapStatusCallback": "webhooks",
     "ZapStatusHandler": "router",
     "ZapWebhookAckSchema": "router",
@@ -250,6 +260,8 @@ _HAND_WRITTEN: dict[str, str] = {
     "make_zap_inbox_router": "router",
     "make_zap_webhook_dependency": "webhooks",
     "make_zap_webhook_router": "router",
+    "parse_delivery": "webhooks",
+    "verify_signature": "webhooks",
     "webhook_verifier": "webhooks",
     "zap_http_client": "http_client",
 }
@@ -303,33 +315,35 @@ def _generated_names() -> dict[str, str]:
     return mapping
 
 
-def __getattr__(name: str) -> Any:
-    """Resolve a generated or hand-written name, or a submodule, on first access.
+if not TYPE_CHECKING:
 
-    Args:
-        name (str): The attribute being looked up.
+    def __getattr__(name: str) -> Any:
+        """Resolve a generated or hand-written name, or a submodule, on first access.
 
-    Returns:
-        Any: The class, function, constant, client or submodule.
+        Args:
+            name (str): The attribute being looked up.
 
-    Raises:
-        AttributeError: If no submodule of this package defines ``name``.
-    """
-    from importlib import import_module
+        Returns:
+            Any: The class, function, constant, client or submodule.
 
-    if name in (*_GENERATED_MODULES, *_HAND_WRITTEN_MODULES):
-        module = import_module(f"{__name__}.{name}")
-        globals()[name] = module
-        return module
+        Raises:
+            AttributeError: If no submodule of this package defines ``name``.
+        """
+        from importlib import import_module
 
-    module_name: str | None = _HAND_WRITTEN.get(name)
-    if module_name is None:
-        module_name = _generated_names().get(name)
-    if module_name is None:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    value = getattr(import_module(f"{__name__}.{module_name}"), name)
-    globals()[name] = value
-    return value
+        if name in (*_GENERATED_MODULES, *_HAND_WRITTEN_MODULES):
+            module = import_module(f"{__name__}.{name}")
+            globals()[name] = module
+            return module
+
+        module_name: str | None = _HAND_WRITTEN.get(name)
+        if module_name is None:
+            module_name = _generated_names().get(name)
+        if module_name is None:
+            raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        value = getattr(import_module(f"{__name__}.{module_name}"), name)
+        globals()[name] = value
+        return value
 
 
 def __dir__() -> list[str]:
@@ -395,6 +409,7 @@ __all__: list[str] = [
     "ZapJidServerEnum",
     "ZapOutboundKindEnum",
     "ZapShouldReplyPredicate",
+    "ZapSignatureVerifier",
     "ZapStatusCallback",
     "ZapStatusHandler",
     "ZapStatusOutcomeEnum",
@@ -408,6 +423,8 @@ __all__: list[str] = [
     "make_zap_inbox_router",
     "make_zap_webhook_dependency",
     "make_zap_webhook_router",
+    "parse_delivery",
+    "verify_signature",
     "webhook_verifier",
     "zap_http_client",
 ]

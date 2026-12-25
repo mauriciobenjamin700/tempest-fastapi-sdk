@@ -24,6 +24,8 @@ Example:
 
 from typing import TYPE_CHECKING, Any
 
+from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
+
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.testing.fakes.apify import (
         ApifyActorCall as ApifyActorCall,
@@ -118,6 +120,8 @@ if TYPE_CHECKING:
         sign_zap_webhook as sign_zap_webhook,
     )
 
+register_extracted_errors("tempest_integrations", "tempest_common.storage")
+
 _EXPORTS: dict[str, str] = {
     "ApifyActorCall": "apify",
     "FakeApifyClient": "apify",
@@ -154,25 +158,27 @@ _EXPORTS: dict[str, str] = {
 }
 
 
-def __getattr__(name: str) -> Any:
-    """Import a fake's module the first time the fake is asked for.
+if not TYPE_CHECKING:
 
-    Args:
-        name (str): The attribute being looked up.
+    def __getattr__(name: str) -> Any:
+        """Import a fake's module the first time the fake is asked for.
 
-    Returns:
-        Any: The requested fake.
+        Args:
+            name (str): The attribute being looked up.
 
-    Raises:
-        AttributeError: When this package exports no such name.
-    """
-    module_name = _EXPORTS.get(name)
-    if module_name is None:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    from importlib import import_module
+        Returns:
+            Any: The requested fake.
 
-    module = import_module(f"{__name__}.{module_name}")
-    return getattr(module, name)
+        Raises:
+            AttributeError: When this package exports no such name.
+        """
+        module_name = _EXPORTS.get(name)
+        if module_name is None:
+            raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        from importlib import import_module
+
+        module = import_module(f"{__name__}.{module_name}")
+        return getattr(module, name)
 
 
 def __dir__() -> list[str]:

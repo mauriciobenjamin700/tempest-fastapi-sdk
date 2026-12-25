@@ -1,56 +1,39 @@
 """Verify an OpenPix webhook and hand the route a typed event.
 
-The SDK already ships :class:`RSAWebhookSignatureVerifier`, and the
-generated integration already ships the event enum. Nobody ties the two
-together, so every service that receives an OpenPix webhook re-derives the
-same three facts: which header carries the signature, which public key
-verifies it, and what the ``event`` string means. This module supplies all
-three and returns a parsed event.
+Re-exported from :mod:`tempest_integrations.payment.openpix.webhooks`
+(``tempest-integrations``): every name below is the object defined there,
+except :func:`make_openpix_webhook_dependency` and
+:func:`webhook_verifier`, which build on FastAPI.
 """
 
 from __future__ import annotations
 
-import base64
-import json
 from collections.abc import Awaitable, Callable
-from typing import Any
 
 from fastapi import Request
+from tempest_integrations.payment.openpix.webhooks import (
+    OPENPIX_WEBHOOK_PUBLIC_KEY as OPENPIX_WEBHOOK_PUBLIC_KEY,
+)
+from tempest_integrations.payment.openpix.webhooks import (
+    OPENPIX_WEBHOOK_SIGNATURE_HEADER as OPENPIX_WEBHOOK_SIGNATURE_HEADER,
+)
+from tempest_integrations.payment.openpix.webhooks import (
+    OpenPixSignatureVerifier as OpenPixSignatureVerifier,
+)
+from tempest_integrations.payment.openpix.webhooks import (
+    OpenPixWebhookEvent as OpenPixWebhookEvent,
+)
+from tempest_integrations.payment.openpix.webhooks import (
+    decode_public_key as decode_public_key,
+)
+from tempest_integrations.payment.openpix.webhooks import parse_event as parse_event
 
 from tempest_fastapi_sdk.api.webhooks import RSAWebhookSignatureVerifier
 from tempest_fastapi_sdk.exceptions import UnauthorizedException
-from tempest_fastapi_sdk.integrations.payment.openpix._webhook_event import (
-    OpenPixWebhookEvent as OpenPixWebhookEvent,
-)
-from tempest_fastapi_sdk.integrations.payment.openpix.events import OpenPixEventEnum
 
-OPENPIX_WEBHOOK_SIGNATURE_HEADER: str = "x-webhook-signature"
-"""Header carrying the base64 RSA signature over the raw request body."""
 
-OPENPIX_WEBHOOK_PUBLIC_KEY: str = """\
------BEGIN PUBLIC KEY-----
-MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC/+NtIkjzevvqD+I3MMv3bLXDt
-pvxBjY4BsRrSdca3rtAwMcRYYvxSnd7jagVLpctMiOxQO8ieUCKLSWHpsMAjO/zZ
-WMKbqoG8MNpi/u3fp6zz0mcHCOSqYsPUUG19buW8bis5ZZ2IZgBObWSpTvJ0cnj6
-HKBAA82Jln+lGwS1MwIDAQAB
------END PUBLIC KEY-----
-"""
-"""OpenPix's published webhook public key, PEM-decoded.
-
-The provider publishes it base64-encoded on the webhook-signature page; it
-is stored decoded here so the PEM is readable and reviewable in the diff.
-It is global to OpenPix, not per-account.
-
-!!! warning "This key is RSA-1024"
-    Verified on import into ``cryptography``: 1024 bits, exponent 65537.
-    That is below the 2048-bit floor NIST has recommended since 2013, and
-    it caps how much the signature can prove. **Treat a valid signature as
-    evidence the delivery came from OpenPix, not as authorization to move
-    money.** Before acting on a charge-completed event, re-read the charge
-    from the API — the signature is a filter on inbound noise, the API read
-    is the fact. Nothing here can raise the key's strength; the mitigation
-    is not trusting it beyond what it is.
-"""
+class _OpenPixVerifier(RSAWebhookSignatureVerifier, OpenPixSignatureVerifier):
+    """The package's verifier with the SDK's ``dependency()`` on it."""
 
 
 def webhook_verifier(
@@ -69,13 +52,15 @@ def webhook_verifier(
 
     Returns:
         RSAWebhookSignatureVerifier: A verifier over ``sha256`` — the
-        algorithm OpenPix documents (``sha256WithRSAEncryption``).
+        algorithm OpenPix documents (``sha256WithRSAEncryption``). It is
+        also an :class:`OpenPixSignatureVerifier`, so ``verify`` refuses a
+        ``None`` header.
 
     This supplies constants rather than forwarding arguments: the key and
     the header name are the whole point, and they are what every consumer
     would otherwise copy out of a docs page by hand.
     """
-    return RSAWebhookSignatureVerifier(
+    return _OpenPixVerifier(
         public_key_pem,
         algorithm="sha256",
         header_name=header_name,
@@ -131,59 +116,18 @@ def make_openpix_webhook_dependency(
         signature = request.headers.get(active.header_name)
         if not signature or not active.verify(body, signature):
             raise UnauthorizedException(error_message)
-
-        payload: dict[str, Any] = {}
-        try:
-            decoded = json.loads(body)
-        except (ValueError, RecursionError):
-            decoded = None
-        if isinstance(decoded, dict):
-            payload = decoded
-
-        event_name = str(payload.get("event", ""))
-        known = OpenPixEventEnum.has_value(event_name)
-        return OpenPixWebhookEvent(
-            event_name=event_name,
-            event=OpenPixEventEnum.from_value(event_name) if known else None,
-            payload=payload,
-            body=body,
-        )
+        return parse_event(body)
 
     return dependency
-
-
-def decode_public_key(encoded: str) -> str:
-    """Decode the base64 public key exactly as OpenPix publishes it.
-
-    Args:
-        encoded (str): The base64 blob copied from the provider's docs.
-
-    Returns:
-        str: The PEM text, ready for :func:`webhook_verifier`.
-
-    Raises:
-        ValueError: If the blob is not valid base64, or does not decode to
-            a PEM public key — a truncated copy-paste otherwise fails much
-            later, as a signature mismatch on a real delivery.
-
-    The provider prints the key base64-encoded rather than as PEM, so
-    rotating it means decoding a blob. Doing that at the call site is one
-    line of ``base64`` that everyone writes slightly differently.
-    """
-    try:
-        pem = base64.b64decode(encoded, validate=True).decode("utf-8")
-    except (ValueError, UnicodeDecodeError) as error:
-        raise ValueError(f"not a base64-encoded PEM key: {error}") from error
-    if not ("-----BEGIN PUBLIC KEY-----" in pem and "-----END PUBLIC KEY-----" in pem):
-        raise ValueError("decoded value is not a PEM public key")
-    return pem
 
 
 __all__: list[str] = [
     "OPENPIX_WEBHOOK_PUBLIC_KEY",
     "OPENPIX_WEBHOOK_SIGNATURE_HEADER",
+    "OpenPixSignatureVerifier",
     "OpenPixWebhookEvent",
     "decode_public_key",
     "make_openpix_webhook_dependency",
+    "parse_event",
     "webhook_verifier",
 ]

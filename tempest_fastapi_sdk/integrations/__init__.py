@@ -6,10 +6,13 @@ Everything under here talks to somebody else's API. The grouping is by
 that swaps providers changes one import segment instead of hunting through a
 flat namespace.
 
-Each integration is a subpackage that ships the provider's whole surface —
-generated from their OpenAPI specification and checked in — next to the
-hand-written pieces the specification does not describe. Nothing here is
-imported by ``import tempest_fastapi_sdk``; reach for the provider you use.
+The clients, the schemas and the webhook checks live in
+``tempest-integrations``, which works without a web framework; the paths here
+re-export the same objects. What this package adds is the edge: FastAPI
+dependencies, routers, the simulator and SQLAlchemy tables. Importing it
+registers the SDK's exceptions, so a client raises the class
+``register_exception_handlers`` answers. Nothing here is imported by
+``import tempest_fastapi_sdk``; reach for the provider you use.
 
 .. code-block:: python
 
@@ -28,6 +31,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
+
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.integrations import messaging as messaging
     from tempest_fastapi_sdk.integrations import payment as payment
@@ -36,6 +41,8 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.integrations import social as social
     from tempest_fastapi_sdk.integrations import storage as storage
     from tempest_fastapi_sdk.integrations import subscriptions as subscriptions
+
+register_extracted_errors("tempest_integrations", "tempest_common.storage")
 
 __all__: list[str] = [
     "messaging",

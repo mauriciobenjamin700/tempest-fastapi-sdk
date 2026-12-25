@@ -215,6 +215,44 @@ EXTRACTED_ERRORS: Mapping[str, Mapping[str, str]] = {
             "tempest_fastapi_sdk.exceptions.tus:TusInvalidHeaderException"
         ),
     },
+    "tempest_integrations": {
+        "tempest_integrations.errors:ApifyRequestError": (
+            "tempest_fastapi_sdk.exceptions.integration:ApifyRequestException"
+        ),
+        "tempest_integrations.errors:GmapsScraperJobError": (
+            "tempest_fastapi_sdk.exceptions.integration:GmapsScraperJobError"
+        ),
+        "tempest_integrations.errors:GoogleDriveAuthRevokedError": (
+            "tempest_fastapi_sdk.exceptions.integration:GoogleDriveAuthRevokedException"
+        ),
+        "tempest_integrations.errors:GoogleDriveError": (
+            "tempest_fastapi_sdk.exceptions.integration:GoogleDriveException"
+        ),
+        "tempest_integrations.errors:GooglePlacesError": (
+            "tempest_fastapi_sdk.exceptions.integration:GooglePlacesException"
+        ),
+        "tempest_integrations.errors:LinkedInApiError": (
+            "tempest_fastapi_sdk.exceptions.integration:LinkedInApiException"
+        ),
+        "tempest_integrations.errors:LinkedInForbiddenError": (
+            "tempest_fastapi_sdk.exceptions.integration:LinkedInForbiddenException"
+        ),
+        "tempest_integrations.errors:LinkedInRateLimitError": (
+            "tempest_fastapi_sdk.exceptions.integration:LinkedInRateLimitException"
+        ),
+        "tempest_integrations.errors:LinkedInUnauthorizedError": (
+            "tempest_fastapi_sdk.exceptions.integration:LinkedInUnauthorizedException"
+        ),
+        "tempest_integrations.errors:PayoutRejectedError": (
+            "tempest_fastapi_sdk.exceptions.wallet:PayoutRejectedException"
+        ),
+        "tempest_integrations.errors:PixRefundExceedsBalanceError": (
+            "tempest_fastapi_sdk.exceptions.payment:PixRefundExceedsBalanceException"
+        ),
+        "tempest_integrations.errors:PixRefundReferenceConflictError": (
+            "tempest_fastapi_sdk.exceptions.payment:PixRefundReferenceConflictException"
+        ),
+    },
 }
 """Extracted package → its framework-free errors → the SDK class of each.
 

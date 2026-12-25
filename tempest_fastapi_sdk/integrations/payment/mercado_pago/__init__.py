@@ -20,10 +20,9 @@ not describe.
     )
     client: MercadoPagoClient = MercadoPagoClient(http)
 
-The generated half is **checked in, not written by hand**:
-``scripts/regen_mercado_pago.py`` produces it from the pinned specification
-in ``vendor/mercadopago-openapi.yaml``, and a drift test fails if the files
-on disk differ from what that script produces.
+The code lives in ``tempest-integrations``, whose repository generates it from
+the pinned specification. This package re-exports the same objects and adds the
+FastAPI edge.
 
 Two halves, and it is worth knowing which is which:
 
@@ -118,6 +117,9 @@ if TYPE_CHECKING:
         make_mercado_pago_webhook_dependency as make_mercado_pago_webhook_dependency,
     )
     from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
+        parse_event as parse_event,
+    )
+    from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
         parse_signature_header as parse_signature_header,
     )
     from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
@@ -141,6 +143,7 @@ _HAND_WRITTEN: tuple[str, ...] = (
     "format_amount",
     "from_cents",
     "make_mercado_pago_webhook_dependency",
+    "parse_event",
     "parse_signature_header",
     "sign_manifest",
     "to_cents",
@@ -160,6 +163,7 @@ _LAZY_WEBHOOK_NAMES: frozenset[str] = frozenset(
         "SignatureHeader",
         "build_manifest",
         "make_mercado_pago_webhook_dependency",
+        "parse_event",
         "parse_signature_header",
         "sign_manifest",
         "verify_signature",
@@ -195,43 +199,45 @@ def _generated_names() -> dict[str, str]:
     return mapping
 
 
-def __getattr__(name: str) -> Any:
-    """Resolve a generated name, or a generated submodule, on first access.
+if not TYPE_CHECKING:
 
-    Args:
-        name (str): The attribute being looked up.
+    def __getattr__(name: str) -> Any:
+        """Resolve a generated name, or a generated submodule, on first access.
 
-    Returns:
-        Any: The generated class, client, constant or submodule.
+        Args:
+            name (str): The attribute being looked up.
 
-    Raises:
-        AttributeError: If no generated module defines ``name``.
+        Returns:
+            Any: The generated class, client, constant or submodule.
 
-    The 332 schema classes are resolved through this hook rather than
-    imported at module level: the list is regenerated from the
-    specification, and importing them eagerly would build every model on
-    ``import``. The cost is that a **typo** also loads the generated
-    modules before failing — paid once, on an access that was going to
-    raise anyway.
-    """
-    from importlib import import_module
+        Raises:
+            AttributeError: If no generated module defines ``name``.
 
-    if name in _GENERATED_MODULES or name == "webhooks":
-        module = import_module(f"{__name__}.{name}")
-        globals()[name] = module
-        return module
+        The 332 schema classes are resolved through this hook rather than
+        imported at module level: the list is regenerated from the
+        specification, and importing them eagerly would build every model on
+        ``import``. The cost is that a **typo** also loads the generated
+        modules before failing — paid once, on an access that was going to
+        raise anyway.
+        """
+        from importlib import import_module
 
-    if name in _LAZY_WEBHOOK_NAMES:
-        value = getattr(import_module(f"{__name__}.webhooks"), name)
+        if name in _GENERATED_MODULES or name == "webhooks":
+            module = import_module(f"{__name__}.{name}")
+            globals()[name] = module
+            return module
+
+        if name in _LAZY_WEBHOOK_NAMES:
+            value = getattr(import_module(f"{__name__}.webhooks"), name)
+            globals()[name] = value
+            return value
+
+        module_name = _generated_names().get(name)
+        if module_name is None:
+            raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        value = getattr(import_module(f"{__name__}.{module_name}"), name)
         globals()[name] = value
         return value
-
-    module_name = _generated_names().get(name)
-    if module_name is None:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    value = getattr(import_module(f"{__name__}.{module_name}"), name)
-    globals()[name] = value
-    return value
 
 
 def __dir__() -> list[str]:
@@ -568,6 +574,7 @@ __all__: list[str] = [
     "format_amount",
     "from_cents",
     "make_mercado_pago_webhook_dependency",
+    "parse_event",
     "parse_signature_header",
     "sign_manifest",
     "to_cents",

@@ -8,13 +8,10 @@ from typing import Final
 import httpx
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
-
-from tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api import (
+from tempest_integrations.testing.mercado_pago.orders_api import (
     FakeMercadoPagoOrdersAPI,
 )
-from tempest_fastapi_sdk.testing.fakes.mercado_pago.state import (
-    SqliteOrdersStateStore,
-)
+from tempest_integrations.testing.mercado_pago.state import SqliteOrdersStateStore
 
 FAKE_CONTROL_PREFIX: Final[str] = "/_fake"
 """Path prefix of the control routes :func:`make_fake_orders_app` adds.

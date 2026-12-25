@@ -19,16 +19,13 @@ from uuid import UUID, uuid4
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
+from tempest_integrations.payment.base import PayoutProvider, PayoutRequest
 
 from tempest_fastapi_sdk.db.pages import OffsetPageDict
 from tempest_fastapi_sdk.exceptions.wallet import (
     InsufficientBalanceException,
     PayoutRejectedException,
     PayoutUncertainException,
-)
-from tempest_fastapi_sdk.integrations.payment.base import (
-    PayoutProvider,
-    PayoutRequest,
 )
 from tempest_fastapi_sdk.utils.datetime import utcnow
 from tempest_fastapi_sdk.utils.regex import PixKeyType

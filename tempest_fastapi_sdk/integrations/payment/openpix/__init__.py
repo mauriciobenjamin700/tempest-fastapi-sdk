@@ -21,11 +21,9 @@ the webhook signature.
     )
     client: OpenPixClient = OpenPixClient(http)
 
-The generated half is **checked in, not written by hand**:
-``scripts/regen_openpix.py`` produces it from the pinned specification in
-``vendor/openpix-openapi.json``, and a test fails if the files on disk drift
-from what that script produces. Editing them directly is how checked-in
-generated code rots.
+The code lives in ``tempest-integrations``, whose repository generates it from
+the pinned specification. This package re-exports the same objects and adds the
+FastAPI dependency.
 
 Two halves, and it is worth knowing which is which:
 
@@ -80,6 +78,9 @@ if TYPE_CHECKING:  # pragma: no cover - import-time cost is the point
         OPENPIX_WEBHOOK_SIGNATURE_HEADER as OPENPIX_WEBHOOK_SIGNATURE_HEADER,
     )
     from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
+        OpenPixSignatureVerifier as OpenPixSignatureVerifier,
+    )
+    from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
         OpenPixWebhookEvent as OpenPixWebhookEvent,
     )
     from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
@@ -87,6 +88,9 @@ if TYPE_CHECKING:  # pragma: no cover - import-time cost is the point
     )
     from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
         make_openpix_webhook_dependency as make_openpix_webhook_dependency,
+    )
+    from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
+        parse_event as parse_event,
     )
     from tempest_fastapi_sdk.integrations.payment.openpix.webhooks import (
         webhook_verifier as webhook_verifier,
@@ -97,10 +101,12 @@ _HAND_WRITTEN: tuple[str, ...] = (
     "OPENPIX_WEBHOOK_SIGNATURE_HEADER",
     "OpenPixEnvironmentEnum",
     "OpenPixEventEnum",
+    "OpenPixSignatureVerifier",
     "OpenPixWebhookEvent",
     "cents_to_reais",
     "decode_public_key",
     "make_openpix_webhook_dependency",
+    "parse_event",
     "reais_to_cents",
     "to_cents",
     "webhook_verifier",
@@ -112,9 +118,11 @@ _LAZY_WEBHOOK_NAMES: frozenset[str] = frozenset(
     {
         "OPENPIX_WEBHOOK_PUBLIC_KEY",
         "OPENPIX_WEBHOOK_SIGNATURE_HEADER",
+        "OpenPixSignatureVerifier",
         "OpenPixWebhookEvent",
         "decode_public_key",
         "make_openpix_webhook_dependency",
+        "parse_event",
         "webhook_verifier",
     }
 )
@@ -148,43 +156,45 @@ def _generated_names() -> dict[str, str]:
     return mapping
 
 
-def __getattr__(name: str) -> Any:
-    """Resolve a generated name, or a generated submodule, on first access.
+if not TYPE_CHECKING:
 
-    Args:
-        name (str): The attribute being looked up.
+    def __getattr__(name: str) -> Any:
+        """Resolve a generated name, or a generated submodule, on first access.
 
-    Returns:
-        Any: The generated class, client, constant or submodule.
+        Args:
+            name (str): The attribute being looked up.
 
-    Raises:
-        AttributeError: If no generated module defines ``name``.
+        Returns:
+            Any: The generated class, client, constant or submodule.
 
-    The 373 schema classes are resolved through this hook rather than
-    imported at module level: the list is regenerated from the
-    specification, and importing them eagerly would build every model on
-    ``import``. The cost is that a **typo** also loads the generated
-    modules before failing — paid once, on an access that was going to
-    raise anyway.
-    """
-    from importlib import import_module
+        Raises:
+            AttributeError: If no generated module defines ``name``.
 
-    if name in _GENERATED_MODULES or name == "webhooks":
-        module = import_module(f"{__name__}.{name}")
-        globals()[name] = module
-        return module
+        The 373 schema classes are resolved through this hook rather than
+        imported at module level: the list is regenerated from the
+        specification, and importing them eagerly would build every model on
+        ``import``. The cost is that a **typo** also loads the generated
+        modules before failing — paid once, on an access that was going to
+        raise anyway.
+        """
+        from importlib import import_module
 
-    if name in _LAZY_WEBHOOK_NAMES:
-        value = getattr(import_module(f"{__name__}.webhooks"), name)
+        if name in _GENERATED_MODULES or name == "webhooks":
+            module = import_module(f"{__name__}.{name}")
+            globals()[name] = module
+            return module
+
+        if name in _LAZY_WEBHOOK_NAMES:
+            value = getattr(import_module(f"{__name__}.webhooks"), name)
+            globals()[name] = value
+            return value
+
+        module_name = _generated_names().get(name)
+        if module_name is None:
+            raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        value = getattr(import_module(f"{__name__}.{module_name}"), name)
         globals()[name] = value
         return value
-
-    module_name = _generated_names().get(name)
-    if module_name is None:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    value = getattr(import_module(f"{__name__}.{module_name}"), name)
-    globals()[name] = value
-    return value
 
 
 def __dir__() -> list[str]:
@@ -503,6 +513,7 @@ __all__: list[str] = [
     "OpenPixClient",
     "OpenPixEnvironmentEnum",
     "OpenPixEventEnum",
+    "OpenPixSignatureVerifier",
     "OpenPixWebhookEvent",
     "Pagination",
     "PaginationErrorsItem",
@@ -898,6 +909,7 @@ __all__: list[str] = [
     "cents_to_reais",
     "decode_public_key",
     "make_openpix_webhook_dependency",
+    "parse_event",
     "reais_to_cents",
     "to_cents",
     "webhook_verifier",

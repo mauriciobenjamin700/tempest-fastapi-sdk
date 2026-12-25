@@ -1,5 +1,7 @@
 """Wallet and payout exceptions raised by :mod:`tempest_fastapi_sdk.wallet`."""
 
+from tempest_integrations.errors import PayoutRejectedError
+
 from tempest_fastapi_sdk.exceptions.base import AppException
 
 
@@ -15,7 +17,7 @@ class InsufficientBalanceException(AppException):
     code: str = "WALLET_INSUFFICIENT_BALANCE"
 
 
-class PayoutRejectedException(AppException):
+class PayoutRejectedException(AppException, PayoutRejectedError):  # noqa: N818
     """Raised when the payout provider definitively refused the transfer.
 
     Definitive means the money did not leave: the provider answered with a
