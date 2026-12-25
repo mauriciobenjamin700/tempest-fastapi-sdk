@@ -6983,6 +6983,7 @@ dependencies = [
     { name = "tempest-agents" },
     { name = "tempest-common" },
     { name = "tempest-geo" },
+    { name = "tempest-integrations" },
 ]
 
 [package.optional-dependencies]
@@ -7128,9 +7129,7 @@ geo = [
     { name = "tempest-geo" },
 ]
 google-drive = [
-    { name = "cryptography" },
-    { name = "httpx" },
-    { name = "pyjwt" },
+    { name = "tempest-integrations", extra = ["google-drive"] },
 ]
 http = [
     { name = "httpx" },
@@ -7258,6 +7257,7 @@ webpush = [
     { name = "pywebpush" },
 ]
 websocket = [
+    { name = "tempest-integrations", extra = ["zap-ws"] },
     { name = "websockets" },
 ]
 
@@ -7351,7 +7351,6 @@ requires-dist = [
     { name = "click", marker = "extra == 'cli'", specifier = ">=8.5.0" },
     { name = "click", marker = "extra == 'cli-ops'", specifier = ">=8.5.0" },
     { name = "cryptography", marker = "extra == 'all'", specifier = ">=50.0.1" },
-    { name = "cryptography", marker = "extra == 'google-drive'", specifier = ">=50.0.1" },
     { name = "cryptography", marker = "extra == 'oidc'", specifier = ">=50.0.1" },
     { name = "cryptography", marker = "extra == 'webpush'", specifier = ">=50.0.1" },
     { name = "email-validator", specifier = ">=2.3.0" },
@@ -7368,7 +7367,6 @@ requires-dist = [
     { name = "firebase-admin", marker = "extra == 'firebase'", specifier = ">=7.5.0" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "httpx", marker = "extra == 'all'", specifier = ">=0.28.1" },
-    { name = "httpx", marker = "extra == 'google-drive'", specifier = ">=0.28.1" },
     { name = "httpx", marker = "extra == 'http'", specifier = ">=0.28.1" },
     { name = "itsdangerous", marker = "extra == 'admin'", specifier = ">=2.2.0" },
     { name = "itsdangerous", marker = "extra == 'all'", specifier = ">=2.2.0" },
@@ -7413,7 +7411,6 @@ requires-dist = [
     { name = "pydantic-settings", specifier = ">=2.15.0" },
     { name = "pyjwt", marker = "extra == 'all'", specifier = ">=2.13.0" },
     { name = "pyjwt", marker = "extra == 'auth'", specifier = ">=2.13.0" },
-    { name = "pyjwt", marker = "extra == 'google-drive'", specifier = ">=2.13.0" },
     { name = "pyjwt", marker = "extra == 'oidc'", specifier = ">=2.13.0" },
     { name = "pyotp", marker = "extra == 'all'", specifier = ">=2.10.0" },
     { name = "pyotp", marker = "extra == 'mfa'", specifier = ">=2.10.0" },
@@ -7480,6 +7477,9 @@ requires-dist = [
     { name = "tempest-geo", specifier = ">=0.3.0" },
     { name = "tempest-geo", marker = "extra == 'all'", specifier = ">=0.3.0" },
     { name = "tempest-geo", marker = "extra == 'geo'", specifier = ">=0.3.0" },
+    { name = "tempest-integrations", specifier = ">=0.1.0" },
+    { name = "tempest-integrations", extras = ["google-drive"], marker = "extra == 'google-drive'", specifier = ">=0.1.0" },
+    { name = "tempest-integrations", extras = ["zap-ws"], marker = "extra == 'websocket'", specifier = ">=0.1.0" },
     { name = "tempestweb", marker = "extra == 'all'", specifier = ">=0.141.1" },
     { name = "tempestweb", marker = "extra == 'ssr'", specifier = ">=0.141.1" },
     { name = "typer", marker = "extra == 'all'", specifier = ">=0.27.2" },
@@ -7574,6 +7574,29 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/0e/36/4c14c58c9443c36f6d7123d9e76537dd3c15162a4c849b8aa59bb21ca3e6/tempest_geo-0.3.0.tar.gz", hash = "sha256:a26f62d07a4da575d42cbc5d7c9862ea243b314ba8e1314e84970f520bf08ede", size = 524096, upload-time = "2026-12-25T00:21:33.427Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/bc/f8/a4e030a6cc8f55029b0c94567acdd44c92e1c91222422599b7f088f67b03/tempest_geo-0.3.0-py3-none-any.whl", hash = "sha256:8768c0a0f0d25a7419cf7da283eecedc7fb04c60df11e4d3d522ac94f17c06e1", size = 266567, upload-time = "2026-12-25T00:21:31.745Z" },
+]
+
+[[package]]
+name = "tempest-integrations"
+version = "0.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic", extra = ["email"] },
+    { name = "tempest-common" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/6c/29/78c759a73ff8f0075e33a01dddc86f1b6b4822646ad3b8245d830ec3eb0c/tempest_integrations-0.1.0.tar.gz", hash = "sha256:9803276785c58d4b28b9678838391a71bc029396e5a0aed3dd83759e01a0a174", size = 982242, upload-time = "2026-12-25T10:44:58.732Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c2/59/81e4468e9706ae01118fd25e0012b404df9ccd253a9038903440017f2013/tempest_integrations-0.1.0-py3-none-any.whl", hash = "sha256:ba3fb43d8b69406b5e15dc726d52f07ad7f6981019678413bbf01d4cc4215669", size = 412672, upload-time = "2026-12-25T10:44:53.8Z" },
+]
+
+[package.optional-dependencies]
+google-drive = [
+    { name = "cryptography" },
+    { name = "pyjwt" },
+]
+zap-ws = [
+    { name = "websockets" },
 ]
 
 [[package]]
