@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Limite de conexões e TLS no servidor TCP de salas** (#1239): `serve_game_rooms_tcp` ganha `max_connections=`, `max_connections_per_host=` e `ssl=`, todos `None` por padrão, e `TCPRoomPeer` ganha `drain_timeout=`. Receita: `docs/recipes/game-rooms-tcp.md`.
+- **Limite de mensagens de controle por conexão nas salas** (#1239): `RoomPolicy(control_messages_per_second=120.0, control_burst=240)`. Vale no TCP e no WebSocket, e conta também o frame que não é uma mensagem (JSON inválido, sem `type`). Acima do limite, a conexão recebe `rate_limited` no máximo uma vez por segundo e o resto é descartado. Teste: `tests/rooms/test_websocket.py`.
+
+### Changed
+
+- **O núcleo de `rooms` vem do `tempest-rooms`** (#1239, #1252), dependência base nova (`>=0.1.0`), que só depende do `tempest-common`. `tempest_fastapi_sdk.rooms` e os submódulos `registry`, `session`, `tcp`, `policy`, `errors` e `snapshots` reexportam os mesmos objetos; o endpoint WebSocket continua no SDK. Nenhum import muda. O que muda no comportamento:
+  - `serve_game_rooms_tcp(heartbeat_seconds=0)` levanta `ValueError`; antes o servidor mandava `ping` sem parar;
+  - o `close()` do servidor TCP encerra também as conexões abertas; antes o `wait_closed()` esperava o último jogador sair;
+  - no TCP, um convidado em IPv6 é contado pela rede `/64`, não pelo endereço inteiro;
+  - token recusado no `create` ou no `join` conta em `max_failed_joins`;
+  - `NaN` e `Infinity` não são JSON e recebem `bad_request`;
+  - os loggers passam a ser `tempest_rooms.registry` e `tempest_rooms.tcp`.
+
 ## [1.10.0] — 2026-12-24
 
 ### Added

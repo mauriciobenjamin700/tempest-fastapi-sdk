@@ -7042,3 +7042,14 @@ no SDK, porque monta em FastAPI. `geo` reexporta `RetryingGeocoder` e
 `tests/test_agents_reexport_guard.py` (`MOVED`) e
 `tests/test_geo_reexport_guard.py`. Testes: `tests/mcp/test_client.py`,
 `tests/geo/test_retrying_geocoder.py`.
+
+## O núcleo de `rooms` vem do `tempest-rooms` (#1239)
+
+`rooms/registry`, `session`, `tcp`, `policy`, `errors`, `snapshots` e o privado
+`_delivery` são reexport do `tempest-rooms`, dependência base. No SDK fica
+`rooms/websocket.py`: `make_game_room_router`, `WebSocketRoomPeer`,
+`make_jwt_room_identity_resolver` e `peer_address`. `RoomError` nunca foi
+`AppException`, então não há registro de exceção para as salas. O frame de texto
+que não é mensagem gasta o limite de controle também no WebSocket, porque o
+router entrega o texto cru ao `RoomSession`. Guard:
+`tests/test_rooms_reexport_guard.py`. Teste: `tests/rooms/test_websocket.py`.

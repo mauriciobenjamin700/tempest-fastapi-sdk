@@ -21,14 +21,10 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Query, WebSocket, status
 from starlette.websockets import WebSocketDisconnect, WebSocketState
+from tempest_rooms.errors import UnauthorizedError
+from tempest_rooms.registry import IdentityResolver, RoomIdentity, RoomRegistry
+from tempest_rooms.session import RoomSession, hello_message, ping_message
 
-from tempest_fastapi_sdk.rooms.errors import UnauthorizedError
-from tempest_fastapi_sdk.rooms.registry import (
-    IdentityResolver,
-    RoomIdentity,
-    RoomRegistry,
-)
-from tempest_fastapi_sdk.rooms.session import RoomSession, hello_message, ping_message
 from tempest_fastapi_sdk.settings import WebSocketSettings
 from tempest_fastapi_sdk.utils.token_types import ACCESS_TOKEN_TYPE
 from tempest_fastapi_sdk.websockets._token_lifetime import token_deadline

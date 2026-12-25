@@ -18,6 +18,8 @@ Traz também o [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-
 
 Desde a 1.3.5 traz também o [`tempest-geo`](https://mauriciobenjamin700.github.io/tempest-geo/) (só `pydantic`, `httpx` e o `tempest-common`), onde mora o núcleo de geolocalização: distância, rotas, geocoding, posição ao vivo, trânsito da frota e os dados offline do Brasil, sem FastAPI nem SQLAlchemy. `tempest_fastapi_sdk.geo` reexporta os mesmos objetos nos caminhos de sempre e mantém os mixins de banco e os routers. O extra `[geo]` instala o mesmo `tempest-geo`.
 
+Desde a 1.11.0 traz também o [`tempest-rooms`](https://mauriciobenjamin700.github.io/tempest-rooms/) (só o `tempest-common`), onde mora o núcleo das salas de jogo: registry, protocolo e servidor TCP. `tempest_fastapi_sdk.rooms` reexporta os mesmos objetos e mantém o endpoint WebSocket.
+
 !!! tip "Use o `uv`"
     `uv add tempest-fastapi-sdk` é mais rápido e já escreve no `pyproject.toml` para você.
 

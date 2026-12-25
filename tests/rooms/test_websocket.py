@@ -265,3 +265,21 @@ class TestJwtIdentity:
         resolve = make_jwt_room_identity_resolver(tokens)
         assert await resolve(tokens.encode(claims)) is None
         assert await resolve("not-a-jwt") is None
+
+
+class TestControlLimit:
+    """A frame that is not a message spends the connection's control limit."""
+
+    @pytest.mark.parametrize("frame", ["not json", "[]", '{"type": 7}', "[" * 900])
+    def test_invalid_frames_are_limited(self, frame: str) -> None:
+        policy = RoomPolicy(control_messages_per_second=0.001, control_burst=2)
+        with (
+            _client(RoomRegistry(policy)) as client,
+            client.websocket_connect("/rooms/ws") as ws,
+        ):
+            ws.receive_json()
+            for _ in range(5):
+                ws.send_text(frame)
+            codes = [_until(ws, "error")["code"] for _ in range(3)]
+
+            assert codes == ["bad_request", "bad_request", "rate_limited"]

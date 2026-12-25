@@ -104,10 +104,6 @@ _PROTOCOL_WEBAUTHN: str = (
     "WebAuthnChallengeStore é Protocol implementado pelo consumidor; o "
     "estado é o dict opaco do fido2"
 )
-_ROOMS_MESSAGE: str = (
-    "mensagem enviada por RoomPeer.send_json(dict[str, Any]); TypedDict"
-    " não é atribuível a dict[str, Any]"
-)
 _ROUTE_HANDLER: str = (
     "handler de rota interno à factory: a anotação de retorno vira "
     "response_model no FastAPI, trocar muda o OpenAPI"
@@ -345,8 +341,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     (
         "tempest_fastapi_sdk/reviews/router.py::make_reviews_router.list_comments"
     ): _ROUTE_HANDLER,
-    "tempest_fastapi_sdk/rooms/session.py::hello_message": _ROOMS_MESSAGE,
-    "tempest_fastapi_sdk/rooms/session.py::ping_message": _ROOMS_MESSAGE,
     (
         "tempest_fastapi_sdk/storage/tus/router.py::_TusRoute.get_route_handler"
     ): _UPSTREAM_TUS,

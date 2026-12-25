@@ -30,6 +30,12 @@ A autoridade continua nos clientes: uma simulação em lockstep que todos rodam
 Jomasio). Para quem não fala WebSocket, a mesma sala está em
 [Salas de jogo online (TCP)](game-rooms-tcp.md).
 
+!!! info "O núcleo vem do `tempest-rooms`"
+    Desde a 1.11.0 o registry, o protocolo e o servidor TCP moram no
+    [`tempest-rooms`](https://mauriciobenjamin700.github.io/tempest-rooms/), que
+    o SDK instala e reexporta: estes imports servem os mesmos objetos. Um
+    servidor só de TCP, sem FastAPI, usa o pacote direto.
+
 ## O servidor
 
 ```python
@@ -400,8 +406,9 @@ do cliente (o `ws.client.host` no WebSocket, o `peername` no TCP).
 | `max_rooms_per_owner` | `8` | Salas abertas por dono, contando as que esperam a janela de reconexão; além disso, `create` responde `too_many_rooms` |
 | `max_failed_joins` | `5` | `join` com código que não existe por conexão; o próximo `join` responde `too_many_attempts` e a conexão fecha com `4429` (`TOO_MANY_ATTEMPTS_CLOSE_CODE`) |
 | `max_failed_joins_per_owner` | `20` | `join` falhos por dono em `failed_join_window_seconds` (`60`), somando todas as conexões dele; além disso, todo `join` do dono responde `too_many_attempts` até a janela acabar |
+| `control_messages_per_second` / `control_burst` | `120` / `240` | Mensagens de controle por conexão (`create`, `join`, `echo`…) e frames inválidos; além disso, `rate_limited` e os seguintes são descartados |
 
-`None` desliga cada limite. Os casos estão em
+`None` desliga cada limite por dono e o `max_failed_joins`. Os casos estão em
 `tests/rooms/test_abuse_limits.py`.
 
 !!! warning "Atrás de proxy, o endereço é o do proxy"

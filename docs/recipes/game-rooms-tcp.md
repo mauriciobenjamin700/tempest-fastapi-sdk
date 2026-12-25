@@ -15,6 +15,12 @@ Leia a receita do WebSocket primeiro: as mensagens (`create`, `join`,
 `resume`, `send`, `welcome`, `player_left`…), os slots, o anfitrião, a
 reconexão e os limites são os mesmos. Aqui só muda o transporte.
 
+!!! info "O núcleo vem do `tempest-rooms`"
+    Desde a 1.11.0 o registry, o protocolo e o servidor TCP moram no
+    [`tempest-rooms`](https://mauriciobenjamin700.github.io/tempest-rooms/), que
+    o SDK instala e reexporta: estes imports servem os mesmos objetos. Um
+    servidor só de TCP, sem FastAPI, usa o pacote direto.
+
 ## Por que frames, e não bytes soltos
 
 TCP é um fluxo de bytes sem fronteira de mensagem, e o `NetProto` do
@@ -88,7 +94,7 @@ O que ele faz em cada conexão:
   algoritmo de Nagle seguraria esse frame esperando mais dados;
 - manda `{"type": "ping"}` a cada `heartbeat_seconds` (15 s por padrão);
   qualquer frame que o cliente mande conta como sinal de vida, e
-  `{"type": "pong"}` é engolido;
+  `{"type": "pong"}` não tem resposta;
 - fecha quem fica em silêncio por `heartbeat_timeout_seconds` (45 s), sem
   aviso — o lugar dele espera o `resume`, como no WebSocket;
 - TCP cru não tem código de fechamento, então quando o servidor encerra a
@@ -226,11 +232,17 @@ precisa para montar o `FRAME`. Um frame de tipo `0` é controle: trate
 `{"type":"pong"}` quando o jogo estiver parado no menu) e `close` (outra
 conexão assumiu o lugar: não tente o `resume` de novo).
 
-!!! warning "TCP cru não tem TLS"
-    O servidor TCP fala em claro. Pela internet, ponha na frente um proxy TCP
-    que termine TLS (nginx `stream` com `ssl`, ou HAProxy) e conecte o app
-    com `SSLSocket`, ou prefira o [WebSocket](game-rooms-websocket.md) com
-    `wss://`, que passa por qualquer proxy HTTP.
+!!! warning "Sem `ssl=`, o TCP vai em claro"
+    Pela internet, passe um `ssl.SSLContext` em
+    `serve_game_rooms_tcp(..., ssl=contexto)` ou ponha na frente um proxy TCP
+    que termine TLS (nginx `stream` com `ssl`, ou HAProxy), e conecte o app
+    com `SSLSocket`. O [WebSocket](game-rooms-websocket.md) com `wss://` passa
+    por qualquer proxy HTTP.
+
+!!! tip "Quantas conexões cabem"
+    `max_connections=` e `max_connections_per_host=` limitam as conexões
+    abertas ao mesmo tempo, no total e por endereço. O padrão, `None`, não
+    limita.
 
 ## Conta e reconexão
 
@@ -242,7 +254,7 @@ conexão assumiu o lugar: não tente o `resume` de novo).
   por WebSocket — medido: um jogador TCP que caiu retomou o slot pelo
   WebSocket.
 - **Limites por dono:** sem conta, o dono de uma sala e de um `join` falho
-  é o endereço do `peername`. `max_rooms_per_owner`, `max_failed_joins` e
+  é o endereço do `peername` (em IPv6, a rede `/64` dele). `max_rooms_per_owner`, `max_failed_joins` e
   `max_failed_joins_per_owner` valem igual ao WebSocket; a conexão que
   esgota os `join` falhos recebe `too_many_attempts` e depois
   `{"type": "close", "code": 4429}`. Detalhes em
@@ -264,6 +276,6 @@ fim de stream.
 - Cada mensagem vai num frame `[u32 tamanho][u8 tipo][payload]`: tipo `0` é
   controle JSON, tipo `1` é relay binário com o slot na frente.
 - Mesmo `registry` = mesmas salas: TCP e WebSocket jogam juntos.
-- `TCP_NODELAY`, ping do servidor e queda por silêncio vêm prontos; TLS fica
-  com um proxy TCP na frente.
+- `TCP_NODELAY`, ping do servidor e queda por silêncio vêm prontos; TLS entra
+  por `ssl=` ou por um proxy TCP na frente.
 - `encode_frame` / `read_frame` montam um cliente de teste em poucas linhas.

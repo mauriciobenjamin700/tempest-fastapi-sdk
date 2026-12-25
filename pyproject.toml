@@ -41,6 +41,7 @@ dependencies = [
     "tempest-agents>=0.6.1",
     "tempest-common>=0.7.1",
     "tempest-geo>=0.3.0",
+    "tempest-rooms>=0.1.0",
 ]
 
 [project.optional-dependencies]
