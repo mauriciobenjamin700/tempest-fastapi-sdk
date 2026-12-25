@@ -7050,3 +7050,11 @@ no SDK, porque monta em FastAPI. `geo` reexporta `RetryingGeocoder` e
 (texto em branco vira `None`) e o `CollapsedStrField` (aparado, um espaço só
 entre as palavras). Testes: `tests/utils/test_fields.py`. Receita:
 `docs/recipes/fields.md`.
+
+## Máscara de exibição (#1199)
+
+`tempest_fastapi_sdk.utils` reexporta do `tempest-common` o `mask_email`, o
+`mask_person_name` e o `mask_ip` (`utils/masking.py`), ao lado do
+`mask_cpf_cnpj`. Servem para um valor conhecido que uma pessoa precisa
+reconhecer; texto livre é da `RedactionPolicy`. Testes:
+`tests/utils/test_masking.py`. Receita: `docs/recipes/utilities.md`.

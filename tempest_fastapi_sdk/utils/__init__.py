@@ -232,6 +232,15 @@ if TYPE_CHECKING:
         uf_choices as uf_choices,
     )
     from tempest_fastapi_sdk.utils.log import LogUtils as LogUtils
+    from tempest_fastapi_sdk.utils.masking import (
+        mask_email as mask_email,
+    )
+    from tempest_fastapi_sdk.utils.masking import (
+        mask_ip as mask_ip,
+    )
+    from tempest_fastapi_sdk.utils.masking import (
+        mask_person_name as mask_person_name,
+    )
     from tempest_fastapi_sdk.utils.media_types import (
         DOCX_MEDIA_TYPE as DOCX_MEDIA_TYPE,
     )
@@ -762,6 +771,9 @@ __all__: list[str] = [
     "list_states",
     "login_throttle_key",
     "mask_cpf_cnpj",
+    "mask_email",
+    "mask_ip",
+    "mask_person_name",
     "modify_dict",
     "normalize_car_plate",
     "normalize_cep",

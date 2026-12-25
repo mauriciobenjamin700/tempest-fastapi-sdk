@@ -1,5 +1,5 @@
 ---
-description: "Use to find small base-SDK helpers; covers `utcnow`/`to_utc`, `get_client_ip`, opaque tokens, `generate_password`, `sign_path`, `form_encode` and color contrast."
+description: "Use to find small base-SDK helpers; covers `utcnow`/`to_utc`, `get_client_ip`, display masks, opaque tokens, `generate_password`, `sign_path`, `form_encode` and color contrast."
 ---
 
 # Utilities
@@ -165,6 +165,85 @@ for value in ["203.0.113.7", " 203.0.113.7 ", "203.0.113.7, 10.0.0.1", "::ffff:1
     3.13 onwards, as `::ffff:1.2.3.4`. Two replicas on different versions
     would count the same client in two rate-limit buckets. `parse_client_ip`
     returns the dotted form on both.
+
+## Display mask
+
+The public page that checks a ticket needs the door staff to recognize the
+holder, and does not need the full name. A mask shows just enough to recognize
+and hides the rest:
+
+```python
+from tempest_fastapi_sdk.utils import (
+    mask_cpf_cnpj,
+    mask_email,
+    mask_ip,
+    mask_person_name,
+)
+
+print(mask_person_name("Maria Benedita dos Santos"))  # Maria B. S.
+print(mask_email("ana@example.com"))  # a***@example.com
+print(mask_email("ana@example.com", mask_domain=True))  # a***@e***.com
+print(mask_cpf_cnpj("52998224725"))  # ***.***.247-25
+print(mask_cpf_cnpj("12.ABC.345/01DE-35"))  # **.***.***/01DE-35
+print(mask_ip("203.0.113.45"))  # 203.0.113.0/24
+```
+
+Pass `mask_domain=True` when the domain identifies the person too, as a family
+or a small company domain does.
+
+Empty, `None` or a value that is not that kind of data becomes `***`. None of
+the four raises or returns the original:
+
+```python
+from tempest_fastapi_sdk.utils import (
+    mask_cpf_cnpj,
+    mask_email,
+    mask_ip,
+    mask_person_name,
+)
+
+print(mask_email("ana without the at sign"))  # ***
+print(mask_person_name("52998224725 Silva"))  # ***
+print(mask_cpf_cnpj("52998224724"))  # ***
+print(mask_ip(None))  # ***
+print(mask_person_name("Maria"))  # M***
+```
+
+A CPF with a wrong check digit disappears too: if it is not a document, nobody
+knows what the characters left visible would be. A one-word name becomes its
+initial, because it may be a login.
+
+### Mask or `RedactionPolicy`?
+
+| | Mask | [`RedactionPolicy`](logging.md#personal-data-out-of-every-line-redacttrue) |
+| --- | --- | --- |
+| Input | **one value** you know the kind of | free text, `dict`, log record, Sentry event |
+| Output | a recognizable piece | `[REDACTED]`, nothing of the original |
+| Use it in | a screen, a receipt, an admin listing, a log line somebody will correlate | logs, Sentry and alerts: what leaves the process without going through a person |
+
+They work together. Mask the field you want to see in the log line, and leave
+the policy on for whatever slips through; it does not touch what is already
+masked:
+
+```python
+from tempest_fastapi_sdk.core import BrazilianRedactionPolicy
+from tempest_fastapi_sdk.utils import mask_cpf_cnpj, mask_email
+
+policy: BrazilianRedactionPolicy = BrazilianRedactionPolicy()
+line: str = f"payout to {mask_email('ana@example.com')} ({mask_cpf_cnpj('52998224725')})"
+
+print(policy.redact_text(line))  # payout to a***@example.com (***.***.247-25)
+print(policy.redact_text("payout to ana@example.com"))  # payout to [REDACTED]
+```
+
+!!! warning "A mask is not anonymization"
+    `Maria B. S.` in a list of ten people still identifies someone. And a
+    password, a token or a verification code has no piece that is safe to show:
+    those belong to `RedactionPolicy`.
+
+!!! info "The masks come from `tempest-common`"
+    Defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/masking/)
+    and re-exported here, as the same objects.
 
 ## Opaque tokens: `generate_opaque_token` / `verify_opaque_token`
 
@@ -443,6 +522,8 @@ dark.
   mutating.
 - `get_client_ip` / `get_client_ip_from_scope`: one trusted header, opt-in,
   and only when it carries exactly one IP; `parse_client_ip` is the rule.
+- `mask_email`, `mask_person_name`, `mask_cpf_cnpj`, `mask_ip`: a recognizable
+  piece of a known value; free text belongs to `RedactionPolicy`.
 - `generate_opaque_token()`: plaintext once, hash in the database,
   constant-time verification.
 - `generate_password()`: a password the policy always accepts, by

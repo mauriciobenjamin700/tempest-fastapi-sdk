@@ -1,5 +1,5 @@
 ---
-description: "Use para achar helpers pequenos do SDK base; contém `utcnow`/`to_utc`, `get_client_ip`, tokens opacos, `generate_password`, `sign_path`, `form_encode` e contraste de cor."
+description: "Use para achar helpers pequenos do SDK base; contém `utcnow`/`to_utc`, `get_client_ip`, máscara de exibição, tokens opacos, `generate_password`, `sign_path`, `form_encode` e contraste de cor."
 ---
 
 # Utilitários diversos
@@ -164,6 +164,84 @@ for value in ["203.0.113.7", " 203.0.113.7 ", "203.0.113.7, 10.0.0.1", "::ffff:1
     `::ffff:102:304`; o 3.13 em diante, como `::ffff:1.2.3.4`. Duas réplicas
     em versões diferentes contariam o mesmo cliente em dois baldes de rate
     limit. `parse_client_ip` devolve a forma pontuada nas duas.
+
+## Máscara de exibição
+
+A página pública que confere um ingresso precisa que a portaria reconheça o
+titular, e não precisa do nome completo dele. A máscara mostra o bastante para
+reconhecer e esconde o resto:
+
+```python
+from tempest_fastapi_sdk.utils import (
+    mask_cpf_cnpj,
+    mask_email,
+    mask_ip,
+    mask_person_name,
+)
+
+print(mask_person_name("Maria Benedita dos Santos"))  # Maria B. S.
+print(mask_email("ana@example.com"))  # a***@example.com
+print(mask_email("ana@example.com", mask_domain=True))  # a***@e***.com
+print(mask_cpf_cnpj("52998224725"))  # ***.***.247-25
+print(mask_cpf_cnpj("12.ABC.345/01DE-35"))  # **.***.***/01DE-35
+print(mask_ip("203.0.113.45"))  # 203.0.113.0/24
+```
+
+Passe `mask_domain=True` quando o domínio também identifica a pessoa, como o de
+uma família ou de uma empresa pequena.
+
+Vazio, `None` ou um valor que não é aquele dado vira `***`. Nenhuma das quatro
+levanta exceção nem devolve o original:
+
+```python
+from tempest_fastapi_sdk.utils import (
+    mask_cpf_cnpj,
+    mask_email,
+    mask_ip,
+    mask_person_name,
+)
+
+print(mask_email("ana sem arroba"))  # ***
+print(mask_person_name("52998224725 Silva"))  # ***
+print(mask_cpf_cnpj("52998224724"))  # ***
+print(mask_ip(None))  # ***
+print(mask_person_name("Maria"))  # M***
+```
+
+O CPF com dígito verificador errado também some: se não é um documento, ninguém
+sabe o que são os caracteres que ficariam à mostra. Nome de uma palavra só vira
+a inicial, porque pode ser um login.
+
+### Máscara ou `RedactionPolicy`?
+
+| | Máscara | [`RedactionPolicy`](logging.md#dado-pessoal-fora-de-toda-linha-redacttrue) |
+| --- | --- | --- |
+| Entrada | **um valor** que você sabe o que é | texto livre, `dict`, registro de log, evento do Sentry |
+| Saída | um pedaço reconhecível | `[REDACTED]`, nada do original |
+| Use em | tela, recibo, listagem do admin, linha de log que alguém vai correlacionar | log, Sentry e alerta: o que sai do processo sem passar por uma pessoa |
+
+As duas convivem. Mascare o campo que você quer ver na linha de log e deixe a
+política ligada para o que escapar; ela não mexe no que já está mascarado:
+
+```python
+from tempest_fastapi_sdk.core import BrazilianRedactionPolicy
+from tempest_fastapi_sdk.utils import mask_cpf_cnpj, mask_email
+
+policy: BrazilianRedactionPolicy = BrazilianRedactionPolicy()
+line: str = f"saque de {mask_email('ana@example.com')} ({mask_cpf_cnpj('52998224725')})"
+
+print(policy.redact_text(line))  # saque de a***@example.com (***.***.247-25)
+print(policy.redact_text("saque de ana@example.com"))  # saque de [REDACTED]
+```
+
+!!! warning "Máscara não é anonimização"
+    `Maria B. S.` numa lista de dez pessoas ainda identifica alguém. E senha,
+    token e código de verificação não têm pedaço seguro para mostrar: esses são
+    da `RedactionPolicy`.
+
+!!! info "As máscaras vêm do `tempest-common`"
+    Definidas no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/masking/)
+    e reexportadas aqui, como os mesmos objetos.
 
 ## Tokens opacos: `generate_opaque_token` / `verify_opaque_token`
 
@@ -439,6 +517,8 @@ Fundo claro (`True`) pede texto escuro. Cor que não é hex (`rebeccapurple`,
 - `modify_dict(data, exclude=, include=)`: filtra e estende sem mutar.
 - `get_client_ip` / `get_client_ip_from_scope`: um header confiável, opt-in,
   e só quando ele traz exatamente um IP; `parse_client_ip` é a regra.
+- `mask_email`, `mask_person_name`, `mask_cpf_cnpj`, `mask_ip`: um pedaço
+  reconhecível de um valor conhecido; texto livre é da `RedactionPolicy`.
 - `generate_opaque_token()`: plaintext uma vez, hash no banco, verificação em
   tempo constante.
 - `generate_password()`: senha que a política aceita sempre, por construção.

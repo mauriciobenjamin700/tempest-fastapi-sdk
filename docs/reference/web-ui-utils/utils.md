@@ -143,6 +143,9 @@ Utilitários: validação BR, senha, HTTP client, retry, upload, datas e formata
 ::: tempest_fastapi_sdk.utils.locations.ChoiceBR
 ::: tempest_fastapi_sdk.utils.locations.CityNameField
 ::: tempest_fastapi_sdk.utils.locations.UFField
+::: tempest_fastapi_sdk.utils.masking.mask_email
+::: tempest_fastapi_sdk.utils.masking.mask_ip
+::: tempest_fastapi_sdk.utils.masking.mask_person_name
 ::: tempest_fastapi_sdk.utils.metrics.CPUMetrics
 ::: tempest_fastapi_sdk.utils.metrics.DiskMetrics
 ::: tempest_fastapi_sdk.utils.metrics.GPUMetrics

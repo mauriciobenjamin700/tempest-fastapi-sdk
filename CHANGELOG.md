@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`mask_email`, `mask_person_name` e `mask_ip`** (#1199), em `tempest_fastapi_sdk.utils`, ao lado do `mask_cpf_cnpj`, reexportados do `tempest-common`: `a***@example.com` (ou `a***@e***.com`, com `mask_domain=True`), `Maria B. S.` e `203.0.113.0/24`. Vazio, `None` ou um valor que não é aquele dado vira `***`, sem exceção. A máscara é para **um valor conhecido** que uma pessoa precisa reconhecer; texto livre, log e Sentry continuam com a `RedactionPolicy`, que não mexe no valor já mascarado. Testes: `tests/utils/test_masking.py`. Receita: `docs/recipes/utilities.md`, seção "Máscara de exibição".
 - **`OptionalTextField` e `CollapsedStrField`** em `tempest_fastapi_sdk.utils`, reexportados do `tempest-common`: tipos de campo para texto vindo de formulário. No primeiro, texto em branco vira `None`, na criação e na atribuição; no segundo, o texto é aparado e fica com um espaço só entre as palavras. `min_length` e `max_length` medem o texto já normalizado. O limite do `OptionalTextField` vai no `= Field(...)`: dentro do `Annotated`, um valor em branco levanta `TypeError`. Testes: `tests/utils/test_fields.py`. Receita: `docs/recipes/fields.md`, seção "Texto de formulário".
 
 ### Fixed

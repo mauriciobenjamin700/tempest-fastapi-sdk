@@ -54,6 +54,7 @@ REEXPORTS: dict[str, str] = {
     "tempest_fastapi_sdk.utils.totp": "tempest_common.security.totp",
     "tempest_fastapi_sdk.utils.currency": "tempest_common.money.currency",
     "tempest_fastapi_sdk.wallet.money": "tempest_common.money.fees",
+    "tempest_fastapi_sdk.utils.masking": "tempest_common.redaction.masking",
     "tempest_fastapi_sdk.utils.media_types": "tempest_common.media.media_types",
     "tempest_fastapi_sdk.utils.fields": "tempest_common.fields.types",
     "tempest_fastapi_sdk.schemas.response": "tempest_common.schemas.response",
