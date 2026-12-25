@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] — 2026-12-25
+
 ### Added
 
 - **`tempest_fastapi_sdk.streak`** (#1195): a sequência de dias (streak) com perdão mensal, em funções puras reexportadas do `tempest-common`: `StreakState`, `advance_streak`, `effective_streak`, `forgive_missed_days`, `replay_streak` e `calendar_days_between`. Dia repetido ou atrasado não muda nada, e `replay_streak` dá o mesmo estado em qualquer ordem. O perdão é um contador por mês (`{"2026-08": 1}`, a chave do `month_key`), cobrado do mês do dia perdido. Testes: `tests/streak/test_streak.py`. Receita: `docs/recipes/streak.md`, com a tabela que guarda o estado e a conversão de outro formato de perdão.
