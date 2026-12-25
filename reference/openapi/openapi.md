@@ -8,6 +8,9 @@ Gerar schemas Pydantic e um cliente HTTP tipado a partir de um documento OpenAPI
 
 - [`tempest_fastapi_sdk.openapi.generate.generate_integration`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/openapi/openapi/#tempest_fastapi_sdk.openapi.generate.generate_integration)
 - [`tempest_fastapi_sdk.openapi.generate.GenerationResult`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/openapi/openapi/#tempest_fastapi_sdk.openapi.generate.GenerationResult)
+- [`tempest_fastapi_sdk.openapi.runtime.ClientRuntimeEnum`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/openapi/openapi/#tempest_fastapi_sdk.openapi.runtime.ClientRuntimeEnum)
+- [`tempest_fastapi_sdk.openapi.runtime.ClientRuntimeEnum.SDK`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/openapi/openapi/#tempest_fastapi_sdk.openapi.runtime.ClientRuntimeEnum.SDK)
+- [`tempest_fastapi_sdk.openapi.runtime.ClientRuntimeEnum.COMMON`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/openapi/openapi/#tempest_fastapi_sdk.openapi.runtime.ClientRuntimeEnum.COMMON)
 - [`tempest_fastapi_sdk.openapi.generate.default_output_dir`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/openapi/openapi/#tempest_fastapi_sdk.openapi.generate.default_output_dir)
 - [`tempest_fastapi_sdk.openapi.loader.load_spec`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/openapi/openapi/#tempest_fastapi_sdk.openapi.loader.load_spec)
 - [`tempest_fastapi_sdk.openapi.loader.SpecError`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/openapi/openapi/#tempest_fastapi_sdk.openapi.loader.SpecError)

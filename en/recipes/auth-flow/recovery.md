@@ -32,8 +32,8 @@ curl -X POST localhost:8000/auth/activation/request \
 }
 ```
 
-`activation_url` shows up only when you deliver the link yourself —
-`AUTH_RETURN_TOKEN_IN_RESPONSE=True`, or no `EmailUtils` wired. In
+`activation_url` shows up only when you deliver the link yourself, with
+`AUTH_RETURN_TOKEN_IN_RESPONSE=True` in development. In
 production it comes back `null` and the link travels by email, in whatever
 language [i18n](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/i18n.md#email-and-page-language-i18n) resolves.
 
@@ -140,13 +140,15 @@ curl -X POST localhost:8000/auth/password-reset/confirm \
     - `request` **never** errors on a missing email — always **202**.
 
 !!! note "Dev mode: link in the body (no SMTP)"
-    Without the `[email]` extra, or with `AUTH_RETURN_TOKEN_IN_RESPONSE=True`,
-    the `reset_url` comes back **in the `request` body** instead of by
-    email — you can drive the whole flow with no inbox. In production it
-    stays `null`: under `ENV=production` (`EnvironmentSettings` composed)
-    the flag refuses to boot, and a `UserAuthService` without `email=`
-    answers **503** `INTEGRATION_DISABLED` to every flow that would carry
-    a link — the link never goes back to whoever only typed the address.
+    With `AUTH_RETURN_TOKEN_IN_RESPONSE=True`, the `reset_url` comes back
+    **in the `request` body** instead of by email — you can drive the whole
+    flow with no inbox. Only the flag does that: a `UserAuthService` without
+    `email=` answers the same **202** with `reset_url: null` and logs a
+    server-side warning that the link was not delivered, without the token.
+    In production (`ENV` other than `development` and `test`, or unset) the
+    link never comes back: the flag refuses to boot when `Settings` composes
+    `EnvironmentSettings`, and without `email=` every flow that would carry
+    a link answers **503** `INTEGRATION_DISABLED`.
 
 !!! tip "Accounts that do not use emailed links *(v0.316.0+)*"
     `UserAuthService(refuses_email_link=...)` closes this flow (and the

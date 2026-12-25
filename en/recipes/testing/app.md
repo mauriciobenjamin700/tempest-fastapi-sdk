@@ -370,3 +370,65 @@ class TestUsersAPI:
 
 !!! note "About the `code` field on the error envelope"
     The SDK serializes every `AppException` as `{detail, code, details}`. The exact `code` value depends on the domain subclass **your project** defines — `UserNotFoundError(NotFoundException, code="USER_NOT_FOUND")` is just a tutorial convention. See tutorial §5 to create your own subclasses.
+
+## Check the documentation against the routes
+
+Use it when the docs name routes, or when the OpenAPI text lives in `api/docs/`: both
+go stale without anyone noticing. Two asserts read the app and the packages:
+
+```python
+# tests/unit/architecture/test_api_docs.py
+from pathlib import Path
+
+from tempest_fastapi_sdk.testing import (
+    assert_documented_routes,
+    assert_endpoint_docs,
+)
+
+from src.api import docs, routers
+from src.api.app import create_app
+
+ROOT: Path = Path(__file__).resolve().parents[3]
+"""The project root, where the documentation files live."""
+
+
+def test_every_route_in_the_docs_exists() -> None:
+    """Cenário: every ``METHOD /path`` of the README and ``docs/``.
+
+    Esperado: the app serves them all.
+    """
+    files = [ROOT / "README.md", *ROOT.glob("docs/**/*.md")]
+    assert_documented_routes(create_app(), files, allow=["GET /admin/*"])
+
+
+def test_every_handler_has_a_doc() -> None:
+    """Cenário: the handlers of ``src.api.routers``.
+
+    Esperado: each one has its ``EndpointDoc``, and none is left over.
+    """
+    assert_endpoint_docs(routers, docs)
+```
+
+In a `tempest new` project whose `docs/api.md` names `GET /orders/{id}`, a route that
+does not exist, the first test fails like this:
+
+```text
+AssertionError: 1 documented route(s) the app does not serve:
+docs/api.md:8: GET /orders/{id}
+```
+
+**`assert_documented_routes(app, files, allow=...)`** looks each `METHOD /path` up in
+`app.openapi()`: loose, in backticks or in the cells of a table. `{id}` matches a
+parameter of any name, and so do `<id>`, `:id`, a number and a UUID. A page outside
+the schema (`include_in_schema=False`) goes into `allow`, with `*` as a wildcard. When
+a similar route exists, the message names it: `POST /users/login (did you mean POST
+/api/users/login?)`.
+
+**`assert_endpoint_docs(routers, docs)`** pairs the handler `create_order` with the
+constant `CREATE_ORDER`, in any module of the docs package. It reports the handler
+without a constant, the constant without a handler, and the route that spreads another
+one's doc. [`RTR006`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/cli/lint-layers.md) only reads the decorator.
+
+!!! check "A test that read nothing fails"
+    A glob that matches no file, docs without a single route and a routers package
+    without handlers raise `AssertionError`: passing there would prove nothing.

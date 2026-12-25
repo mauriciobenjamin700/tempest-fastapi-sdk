@@ -340,7 +340,7 @@ não extrai nada do request à mão, e não decide o que fazer com um `False`:
   `data.id` / `x-request-id` que a assinatura cobria e o request não trouxe →
   **401** (`{"detail": "Invalid Mercado Pago webhook signature", "code":
   "UNAUTHORIZED", "details": {}}`), **antes** do seu handler.
-- Segredo vazio recusa tudo — "nenhum segredo configurado" não vira rota
+- Segredo vazio (ou só espaços) recusa tudo — "nenhum segredo configurado" não vira rota
   aberta.
 - Tópico que este SDK não nomeia **não** derruba a rota: `event` vira
   `MercadoPagoEventEnum.UNKNOWN` e `topic` guarda a string. Corpo que não é JSON

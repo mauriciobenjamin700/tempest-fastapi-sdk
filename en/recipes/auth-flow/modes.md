@@ -65,9 +65,10 @@ Open `http://localhost:8025` (Mailhog) or `http://localhost:5000` (smtp4dev) to 
 
 ### Mode C — dev without SMTP (link in body)
 
-No SMTP container at all. Signup returns the activation link in the JSON body:
+No SMTP container at all. Signup returns the activation link in the JSON body. The flag is what turns this on: `email=None` alone answers `activation_url: null` and logs a warning.
 
 ```bash
+ENV=development
 AUTH_AUTO_ACTIVATE=false
 AUTH_RETURN_TOKEN_IN_RESPONSE=true
 AUTH_ACTIVATION_URL_TEMPLATE=http://localhost:5173/activate?token={token}

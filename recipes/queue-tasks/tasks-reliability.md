@@ -223,7 +223,7 @@ Por padrão, cada linha do `DbDeadLetterSink` guarda:
 
 | Coluna | Conteúdo |
 | --- | --- |
-| `error` | A mensagem da exceção depois do `redact_database_errors` (o `DETAIL` do Postgres, com o valor da linha, sai) e da `RedactionPolicy` padrão (e-mail, `Bearer`, JWT, `token=`/`password=`…). |
+| `error` | A mensagem da exceção depois do `redact_rejected_values` (o `DETAIL` do Postgres, com o valor da linha, e o `input_value` da validação saem) e da `RedactionPolicy` padrão (e-mail, `Bearer`, JWT, `token=`/`password=`…). |
 | `traceback` | Os frames em `arquivo:linha in função`, o mais interno por último — nunca linha de código nem variável local. Aparece no detalhe do painel. |
 | `args` / `kwargs` | A chamada inteira, para o **requeue** poder rodá-la de novo. |
 | `requeueable` | `True` quando `args`/`kwargs` são a chamada inteira. |

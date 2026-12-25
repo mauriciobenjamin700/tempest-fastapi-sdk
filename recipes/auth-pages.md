@@ -56,6 +56,7 @@ auth_service = UserAuthService(
     token_model=UserTokenModel,
     auth_settings=AuthSettings(
         AUTH_ACTIVATION_URL_TEMPLATE="http://localhost:8000/activate/{token}",
+        AUTH_RETURN_TOKEN_IN_RESPONSE=True,
     ),
     jwt_settings=JWTSettings(
         JWT_SECRET=SecretStr("change-me-to-32-or-more-characters"),
@@ -112,12 +113,12 @@ async def home(user: UserModel = current_user) -> dict[str, str]:
     tabela que já existe. Veja
     [Migrations »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/migrations.md#3-sincronize-o-schema-no-lifespan).
 
-Rode com `uv run uvicorn app:app` e abra `http://localhost:8000/`. O que acontece, medido com o `TestClient`:
+Rode com `ENV=development uv run uvicorn app:app` e abra `http://localhost:8000/`. O `AUTH_RETURN_TOKEN_IN_RESPONSE=True` mostra o link de ativação na página porque este exemplo não manda e-mail; é só para desenvolvimento. O que acontece, medido com o `TestClient`:
 
 ```text
 GET  /                      → 303 /login?next=/
 GET  /signup                → 200 (formulário)
-POST /signup                → 200 "Confira seu e-mail" (com email=None, o link aparece na página)
+POST /signup                → 200 "Confira seu e-mail" (com AUTH_RETURN_TOKEN_IN_RESPONSE, o link aparece na página)
 GET  /activate/{token}      → 303 /   + cookie de sessão
 GET  /                      → 200 {"hello": "ana@example.com"}
 POST /logout                → 303 /login
@@ -287,8 +288,8 @@ Cada item abaixo tem teste em `tests/auth/test_auth_pages.py`.
 
     O `make_auth_pages_router` registra o `session_auth.revoke_all` no
     `UserAuthService` (`add_session_revoker`), então redefinir a senha —
-    e também trocar a senha ou o e-mail, ou os resets de MFA — derruba os
-    cookies de sessão que as páginas abriram. Um cookie copiado antes do
+    e também trocar a senha ou o e-mail, os resets de MFA ou o logout com
+    `all_sessions` — derruba os cookies de sessão que as páginas abriram. Um cookie copiado antes do
     reset para de funcionar junto com a senha antiga.
 
 ## Testando

@@ -834,6 +834,11 @@ differently:
     with the machine; what does not move is the ratio between them — code
     that only calls `to_cents` never pays the first access.
 
+    Importing `OpenPixClient` loads neither FastAPI nor SQLAlchemy, so a
+    worker that only calls the API does not pay for them. What loads FastAPI
+    is the webhook dependency, and the SDK exceptions, at the moment the
+    client raises one.
+
 ## Recap
 
 1. **One `HTTPClient` per process**, created in the lifespan, with the AppID in

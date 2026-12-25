@@ -6,14 +6,14 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Use para recusar corpo grande com 413 antes do parse, responder 304 com ETag sem misturar requisições autenticadas e manter o no-store de rota protegida.">
+        <meta name="description" content="Use para recusar corpo grande com 413 antes do parse, responder 304 com ETag sem misturar requisições autenticadas e pôr private/Vary na resposta que depende de quem lê.">
       
       
       
         <link rel="canonical" href="https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/http/body-cache/">
       
       
-        <link rel="prev" href="../jwt/">
+        <link rel="prev" href="../client-ip/">
       
       
         <link rel="next" href="../extras/">
@@ -996,6 +996,18 @@
       
         
           
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
         
       
         
@@ -2862,6 +2874,8 @@
       
         
       
+        
+      
     
     
     
@@ -3026,6 +3040,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../client-ip/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IP do visitante atrás de proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -3097,6 +3139,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Limite de tamanho do body (BodySizeLimitMiddleware)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#um-teto-por-rota-overrides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Um teto por rota (overrides)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3135,6 +3194,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resposta-que-depende-de-quem-le-privateresponsemiddleware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resposta que depende de quem lê (PrivateResponseMiddleware)
+      
+    </span>
+  </a>
   
 </li>
       
@@ -3397,6 +3467,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../notifications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Central de notificações
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../chat/" class="md-nav__link">
         
   
@@ -3467,10 +3565,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_30" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_31" >
         
           
-          <label class="md-nav__link" for="__nav_5_30" id="__nav_5_30_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_31" id="__nav_5_31_label" tabindex="">
             
   
   
@@ -3488,8 +3586,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_30_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_30">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_31_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_31">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4046,6 +4144,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../coupons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cupom de desconto
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../lifespan-dependencies/" class="md-nav__link">
         
   
@@ -4082,6 +4208,34 @@
     
   
     Deploy seguro (migrations + shutdown)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../legal-documents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentos legais e aceite (LGPD)
   
 
     
@@ -4297,6 +4451,34 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../../sse-events/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eventos SSE com payload tipado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
     
     
       
@@ -4328,10 +4510,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_48" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_52" >
         
           
-          <label class="md-nav__link" for="__nav_5_48" id="__nav_5_48_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_52" id="__nav_5_52_label" tabindex="">
             
   
   
@@ -4349,8 +4531,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_48_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_48">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_52_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_52">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4637,10 +4819,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_52" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_56" >
         
           
-          <label class="md-nav__link" for="__nav_5_52" id="__nav_5_52_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_56" id="__nav_5_56_label" tabindex="">
             
   
   
@@ -4658,8 +4840,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_52_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_52">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_56_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_56">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5294,10 +5476,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_64" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_68" >
         
           
-          <label class="md-nav__link" for="__nav_5_64" id="__nav_5_64_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_68" id="__nav_5_68_label" tabindex="">
             
   
   
@@ -5315,8 +5497,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_64_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_64">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_68_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_68">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6387,10 +6569,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_86" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_90" >
         
           
-          <label class="md-nav__link" for="__nav_5_86" id="__nav_5_86_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_90" id="__nav_5_90_label" tabindex="">
             
   
   
@@ -6408,8 +6590,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_86_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_86">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_90_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_90">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6930,10 +7112,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_94" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_98" >
         
           
-          <label class="md-nav__link" for="__nav_5_94" id="__nav_5_94_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_98" id="__nav_5_98_label" tabindex="">
             
   
   
@@ -6951,8 +7133,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_94_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_94">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_98_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_98">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8209,6 +8391,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../background-tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tarefas em segundo plano (sem broker)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../realtime/" class="md-nav__link">
         
   
@@ -8265,10 +8475,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_126" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
         
           
-          <label class="md-nav__link" for="__nav_5_126" id="__nav_5_126_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
             
   
   
@@ -8286,8 +8496,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_126_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_126">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_131">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8460,6 +8670,34 @@
     
   
     Transações (commit e savepoint)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../status-transitions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transições de status
   
 
     
@@ -8898,6 +9136,8 @@
   
     
     
+      
+        
       
         
       
@@ -9456,6 +9696,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/admin-data-api/sync/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    sync
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9472,6 +9740,8 @@
   
     
     
+      
+        
       
         
       
@@ -9579,6 +9849,34 @@
     
   
     artifacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/documents-files/legal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    legal
   
 
     
@@ -10395,6 +10693,8 @@
       
         
       
+        
+      
     
     
     
@@ -10513,6 +10813,34 @@
     
   
     app_errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/integrations-payments/coupons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    coupons
   
 
     
@@ -11045,6 +11373,8 @@
       
         
       
+        
+      
     
     
     
@@ -11219,6 +11549,34 @@
     
   
     mcp
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/realtime-messaging/notifications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    notifications
   
 
     
@@ -12951,7 +13309,7 @@
 
 
 <h1 id="limite-de-body-e-cache-http-etag-304">Limite de body e cache HTTP (ETag / 304)<a class="headerlink" href="#limite-de-body-e-cache-http-etag-304" title="Permanent link">&para;</a></h1>
-<p>Use para recusar corpo grande com 413 antes do parse e responder 304 com ETag sem misturar requisições autenticadas.</p>
+<p>Use para recusar corpo grande com 413 antes do parse, responder 304 com ETag sem misturar requisições autenticadas e pôr <code>private</code>/<code>Vary</code> na resposta que depende de quem lê.</p>
 <p>Parte da receita <a href="../">Camada HTTP</a>.</p>
 <h2 id="limite-de-tamanho-do-body-bodysizelimitmiddleware">Limite de tamanho do body (<code>BodySizeLimitMiddleware</code>)<a class="headerlink" href="#limite-de-tamanho-do-body-bodysizelimitmiddleware" title="Permanent link">&para;</a></h2>
 <p>Um upload de 2 GB num endpoint que espera JSON derruba o worker antes de
@@ -12965,9 +13323,10 @@ isso na porta:</p>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">BodySizeLimitMiddleware</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">max_bytes</span><span class="o">=</span><span class="mi">2</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">,</span>             <span class="c1"># 2 MiB pra qualquer request</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">exclude_paths</span><span class="o">=</span><span class="p">(</span><span class="s2">"/api/files/upload"</span><span class="p">,),</span>  <span class="c1"># rota de upload tem limite próprio</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">max_bytes</span><span class="o">=</span><span class="mi">2</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">,</span>                           <span class="c1"># 2 MiB pra qualquer request</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">overrides</span><span class="o">=</span><span class="p">{</span><span class="s2">"/api/files/upload"</span><span class="p">:</span> <span class="mi">200</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">},</span>  <span class="c1"># 200 MiB só no upload</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">error_message</span><span class="o">=</span><span class="s2">"Arquivo maior que o permitido."</span><span class="p">,</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span>
 </span></code></pre></div>
 <p>São <strong>duas</strong> checagens:</p>
 <ol>
@@ -12976,9 +13335,23 @@ isso na porta:</p>
 <li><strong>Streaming</strong> — em upload <code>chunked</code> (sem <code>Content-Length</code>), o middleware
    conta os bytes das mensagens <code>http.request</code> e aborta ao cruzar o teto.</li>
 </ol>
-<p>A resposta é o envelope canônico do SDK:
-<code>{"detail": "Request body too large.", "code": "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": 1048576}}</code>
-com HTTP 413.</p>
+<p>A resposta é o envelope canônico do SDK, com HTTP 413 e o teto que recusou o
+request:
+<code>{"detail": "Arquivo maior que o permitido.", "code": "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": 2097152}}</code>.
+<code>error_message=</code> e <code>error_code=</code> trocam os dois primeiros campos; sem eles, o
+<code>detail</code> é <code>"Request body too large."</code>.</p>
+<h3 id="um-teto-por-rota-overrides">Um teto por rota (<code>overrides</code>)<a class="headerlink" href="#um-teto-por-rota-overrides" title="Permanent link">&para;</a></h3>
+<p>Use <code>overrides</code> <em>(v1.10.0+)</em> quando uma rota precisa de um teto <strong>diferente</strong>,
+maior ou menor. Cada chave é um prefixo de path e o valor é o teto em bytes:</p>
+<ul>
+<li>o prefixo mais longo que casa vence, em qualquer ordem;</li>
+<li><code>0</code> tira o teto daquele prefixo, como <code>max_bytes=0</code> tira o geral. Com
+  <code>max_bytes=0</code>, só os <code>overrides</code> valem;</li>
+<li>path em <code>exclude_paths</code> fica sem teto mesmo que um <code>overrides</code> case com ele.</li>
+</ul>
+<p>Isentar a rota de upload com <code>exclude_paths</code> a deixa <strong>sem teto nenhum</strong> aqui.
+Prefira <code>overrides</code>; <code>exclude_paths</code> serve para a rota que aplica o próprio
+limite.</p>
 <p>No caso do streaming (e do <code>Content-Length</code> mentiroso, que cai na mesma
 contagem), o middleware responde <code>413</code> e entrega <code>http.disconnect</code> à app, então
 um handler que lê o corpo (<code>await request.body()</code>) recebe <code>ClientDisconnect</code>.
@@ -13118,23 +13491,76 @@ limit</strong>, e <code>exempt_paths=("/health",)</code> viraria isenção de
 <p class="admonition-title"><code>Cache-Control</code> padrão é <code>private</code></p>
 <p>O default emitido é <code>private, max-age=&lt;max_age&gt;</code>. O middleware não tem como saber se o corpo de uma rota é personalizado, e um <code>public</code> errado ali faz um proxy compartilhado servir a resposta de um usuário pra outro. Passe <code>cache_control="public, max-age=…"</code> <strong>de propósito</strong>, num router que só serve conteúdo compartilhado.</p>
 </div>
+<h2 id="resposta-que-depende-de-quem-le-privateresponsemiddleware">Resposta que depende de quem lê (<code>PrivateResponseMiddleware</code>)<a class="headerlink" href="#resposta-que-depende-de-quem-le-privateresponsemiddleware" title="Permanent link">&para;</a></h2>
+<p>Use quando a mesma URL responde coisas diferentes conforme o usuário — um
+<code>is_favorite</code> por leitor, um preço por cliente. Um cache compartilhado na frente
+da app não pode guardar essa resposta, e o cache do browser precisa saber qual
+header escolhe a variante: <code>Cache-Control: private</code> e <code>Vary: Authorization</code>.</p>
+<p>Escrever os dois na <code>Response</code> injetada só vale no <code>2xx</code>: o handler de exceção
+monta outra resposta, e o <code>404</code> da mesma rota sai sem eles. Em vez disso, marque
+o <strong>request</strong>, na dependency que resolve o leitor:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># src/api/app.py</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">Depends</span><span class="p">,</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">Request</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">NotFoundException</span><span class="p">,</span> <span class="n">register_exception_handlers</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">PrivateResponseMiddleware</span><span class="p">,</span> <span class="n">mark_private_response</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">PrivateResponseMiddleware</span><span class="p">)</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="n">register_exception_handlers</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_reader</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">    </span><span class="sd">"""Resolve who is reading, marking the response as theirs."""</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>    <span class="n">mark_private_response</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>    <span class="k">return</span> <span class="n">request</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"authorization"</span><span class="p">)</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/products/</span><span class="si">{product_id}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_product</span><span class="p">(</span>
+</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>    <span class="n">product_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>    <span class="n">reader</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_reader</span><span class="p">),</span>
+</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]:</span>
+</span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a><span class="w">    </span><span class="sd">"""Return a product as this reader sees it."""</span>
+</span><span id="__span-5-24"><a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a>    <span class="k">if</span> <span class="n">product_id</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+</span><span id="__span-5-25"><a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a>        <span class="k">raise</span> <span class="n">NotFoundException</span><span class="p">(</span><span class="n">message</span><span class="o">=</span><span class="s2">"Produto não encontrado"</span><span class="p">)</span>
+</span><span id="__span-5-26"><a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"is_favorite"</span><span class="p">:</span> <span class="n">reader</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
+</span></code></pre></div>
+<p><code>GET /products/1</code> e <code>GET /products/2</code> saem os dois com <code>Cache-Control: private</code>
+e <code>Vary: Authorization</code>. O mesmo vale para o <code>422</code> e, com
+<code>register_exception_handlers</code>, para o <code>500</code> de exceção não tratada; rota que não
+marcou o request sai sem nada (<code>tests/api/test_private_response.py</code>).</p>
+<ul>
+<li><strong>Marque antes de recusar.</strong> Uma dependency que levanta <code>401</code> antes de chamar
+  <code>mark_private_response</code> deixa o <code>401</code> sem os headers.</li>
+<li><strong>Token em cookie.</strong> Quando o request não traz <code>Authorization</code> e traz cookie, o
+  <code>Vary</code> sai <code>Authorization, Cookie</code>. Serviço que entrega o token por cookie deve
+  passar <code>vary=("Authorization", "Cookie")</code>: assim a resposta do visitante que
+  ainda não tem cookie também varia por ele.</li>
+<li><strong>O que a rota escreveu é fundido.</strong> <code>no-store</code> e <code>private</code> ficam como estão;
+  <code>public</code> e <code>s-maxage</code> saem; <code>max-age</code> continua.</li>
+<li><strong>Junto do <code>ResponseCacheMiddleware</code>,</strong> adicione o <code>PrivateResponseMiddleware</code>
+  <strong>antes</strong> dele: o cache enxerga o <code>private</code> e nunca guarda a resposta marcada,
+  que também sai sem <code>ETag</code>. Adicionado depois, ela mantém <code>ETag</code>/<code>304</code>, e só os
+  headers de credencial decidem o que entra no store.</li>
+</ul>
 <h2 id="header-de-dependency-em-rota-que-devolve-response">Header de dependency em rota que devolve <code>Response</code><a class="headerlink" href="#header-de-dependency-em-rota-que-devolve-response" title="Permanent link">&para;</a></h2>
 <p>Use quando uma rota atrás de <code>make_token_dependency</code>, <code>make_rate_limit_dependency</code> ou <code>make_csrf_token_dependency</code> devolve uma <code>Response</code> própria (<code>JSONResponse</code>, <code>StreamingResponse</code>, <code>RedirectResponse</code>…). Essas dependencies escrevem header na <code>Response</code> que o FastAPI injeta nelas, e o FastAPI só copia esses headers para a resposta final quando a rota devolve <strong>dados</strong>. Com uma <code>Response</code> própria eles somem: o <code>Cache-Control: no-store</code> do <code>make_token_dependency</code>, o <code>RateLimit-*</code> do limite por rota e o <code>Set-Cookie</code> do token CSRF. Sem o <code>no-store</code>, um cache na frente da app pode guardar a resposta protegida por segredo e servi-la a quem não tem o segredo.</p>
 <p><code>DependencyHeadersMiddleware</code> põe esses headers na resposta que de fato sai:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># src/api/app.py</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">Depends</span><span class="p">,</span> <span class="n">FastAPI</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi.responses</span><span class="w"> </span><span class="kn">import</span> <span class="n">JSONResponse</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">DependencyHeadersMiddleware</span><span class="p">,</span> <span class="n">make_token_dependency</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">DependencyHeadersMiddleware</span><span class="p">)</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/internal/report"</span><span class="p">,</span> <span class="n">dependencies</span><span class="o">=</span><span class="p">[</span><span class="n">Depends</span><span class="p">(</span><span class="n">make_token_dependency</span><span class="p">(</span><span class="s2">"s3cr3t"</span><span class="p">))])</span>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">report</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">JSONResponse</span><span class="p">:</span>
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">    </span><span class="sd">"""Return the report as a response built by hand."""</span>
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>    <span class="k">return</span> <span class="n">JSONResponse</span><span class="p">({</span><span class="s2">"ok"</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># src/api/app.py</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">Depends</span><span class="p">,</span> <span class="n">FastAPI</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi.responses</span><span class="w"> </span><span class="kn">import</span> <span class="n">JSONResponse</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">DependencyHeadersMiddleware</span><span class="p">,</span> <span class="n">make_token_dependency</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">DependencyHeadersMiddleware</span><span class="p">)</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/internal/report"</span><span class="p">,</span> <span class="n">dependencies</span><span class="o">=</span><span class="p">[</span><span class="n">Depends</span><span class="p">(</span><span class="n">make_token_dependency</span><span class="p">(</span><span class="s2">"s3cr3t"</span><span class="p">))])</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">report</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">JSONResponse</span><span class="p">:</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="w">    </span><span class="sd">"""Return the report as a response built by hand."""</span>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>    <span class="k">return</span> <span class="n">JSONResponse</span><span class="p">({</span><span class="s2">"ok"</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
 </span></code></pre></div>
 <p>Medido com <code>httpx.ASGITransport</code> (<code>tests/api/test_dependency_headers.py</code>): sem o middleware, <code>GET /internal/report</code> com o token certo sai <strong>sem</strong> <code>Cache-Control</code>; com ele, sai com <code>no-store</code>, e o <code>401</code> de um token errado também. Vale igual para <code>StreamingResponse</code>: o middleware só acrescenta header na mensagem de início, e o corpo passa como veio. Rota que devolve dados continua com um <code>no-store</code> só: o middleware não repete um par nome/valor que a resposta já tem. Um <code>Cache-Control</code> que a rota escreveu com outro valor fica, e o <code>no-store</code> vai ao lado — um cache que vê <code>no-store</code> em qualquer um deles não guarda.</p>
 <p>A posição do middleware na pilha não importa. Uma dependency sua que escreve header na <code>Response</code> injetada ganha o mesmo tratamento chamando <code>carry_dependency_headers(request, response)</code>; sem o middleware instalado essa chamada não faz nada.</p>
@@ -13178,7 +13604,7 @@ limit</strong>, e <code>exempt_paths=("/health",)</code> viraria isenção de
       <nav class="md-footer__inner md-grid" aria-label="Rodapé" >
         
           
-          <a href="../jwt/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: Dependências JWT bearer, usuário atual e role">
+          <a href="../client-ip/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: IP do visitante atrás de proxy">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -13188,7 +13614,7 @@ limit</strong>, e <code>exempt_paths=("/health",)</code> viraria isenção de
                 Anterior
               </span>
               <div class="md-ellipsis">
-                Dependências JWT bearer, usuário atual e role
+                IP do visitante atrás de proxy
               </div>
             </div>
           </a>

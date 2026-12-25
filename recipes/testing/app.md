@@ -367,3 +367,65 @@ class TestUsersAPI:
 
 !!! note "O `code` na resposta de erro"
     O SDK serializa toda `AppException` no envelope `{detail, code, details}`. O valor exato de `code` depende da subclasse de domínio que **o projeto** define — `UserNotFoundError(NotFoundException, code="USER_NOT_FOUND")` é só uma convenção do tutorial. Veja o passo 5 do tutorial pra criar suas próprias subclasses.
+
+## Conferir a documentação contra as rotas
+
+Use quando a doc cita rota, ou quando o texto do OpenAPI mora em `api/docs/`: os
+dois envelhecem sem ninguém notar. Dois asserts leem o app e os pacotes:
+
+```python
+# tests/unit/architecture/test_api_docs.py
+from pathlib import Path
+
+from tempest_fastapi_sdk.testing import (
+    assert_documented_routes,
+    assert_endpoint_docs,
+)
+
+from src.api import docs, routers
+from src.api.app import create_app
+
+ROOT: Path = Path(__file__).resolve().parents[3]
+"""A raiz do projeto, de onde saem os arquivos de documentação."""
+
+
+def test_every_route_in_the_docs_exists() -> None:
+    """Cenário: os ``METHOD /path`` do README e de ``docs/``.
+
+    Esperado: o app serve todos.
+    """
+    files = [ROOT / "README.md", *ROOT.glob("docs/**/*.md")]
+    assert_documented_routes(create_app(), files, allow=["GET /admin/*"])
+
+
+def test_every_handler_has_a_doc() -> None:
+    """Cenário: os handlers de ``src.api.routers``.
+
+    Esperado: cada um tem o seu ``EndpointDoc``, e nenhum sobra.
+    """
+    assert_endpoint_docs(routers, docs)
+```
+
+Num projeto do `tempest new` com um `docs/api.md` que cita `GET /orders/{id}`, uma
+rota que não existe, o primeiro teste falha assim:
+
+```text
+AssertionError: 1 documented route(s) the app does not serve:
+docs/api.md:8: GET /orders/{id}
+```
+
+**`assert_documented_routes(app, files, allow=...)`** procura cada `METHOD /path`
+no `app.openapi()`: escrito solto, com crase ou em célula de tabela. `{id}` casa com
+parâmetro de qualquer nome, e `<id>`, `:id`, um número ou um UUID também. Uma página
+fora do schema (`include_in_schema=False`) entra no `allow`, com `*` como curinga.
+Quando existe rota parecida, a mensagem diz qual: `POST /users/login (did you mean
+POST /api/users/login?)`.
+
+**`assert_endpoint_docs(routers, docs)`** casa o handler `create_order` com a
+constante `CREATE_ORDER`, em qualquer módulo do pacote de docs. Ele acusa o handler
+sem constante, a constante sem handler e a rota que espalha a doc de outra. A
+[`RTR006`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/cli/lint-layers.md) só olha o decorator.
+
+!!! check "O teste que não leu nada falha"
+    Um glob que não casa arquivo, uma doc sem nenhuma rota e um pacote de routers sem
+    handler levantam `AssertionError`: passar ali não provaria nada.

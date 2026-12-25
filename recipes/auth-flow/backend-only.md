@@ -36,10 +36,15 @@ from fastapi import Depends, FastAPI
 from tempest_fastapi_sdk import AsyncDatabaseManager
 from tempest_fastapi_sdk.auth import AuthUserSchema, UserAuthService, make_auth_router
 from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
-from tempest_fastapi_sdk.settings import AuthSettings, DatabaseSettings, JWTSettings
+from tempest_fastapi_sdk.settings import (
+    AuthSettings,
+    DatabaseSettings,
+    EnvironmentSettings,
+    JWTSettings,
+)
 
 
-class Settings(DatabaseSettings, JWTSettings, AuthSettings):
+class Settings(EnvironmentSettings, DatabaseSettings, JWTSettings, AuthSettings):
     """Settings lidas do ambiente (e do `.env`)."""
 
 
@@ -112,10 +117,10 @@ if __name__ == "__main__":
 
 Três linhas fazem o trabalho desta seção:
 
-- **`email=None`** — sem `EmailUtils`, o link de ativação volta **no corpo**
-  do `signup` (campo `activation_url`). Não precisa de
-  `AUTH_RETURN_TOKEN_IN_RESPONSE=true`: com `email=None` o link aparece
-  mesmo assim, e é o único lugar onde ele aparece.
+- **`email=None`** — sem `EmailUtils`, nenhum e-mail sai. O link de
+  ativação volta **no corpo** do `signup` (campo `activation_url`) porque o
+  passo 2 liga `AUTH_RETURN_TOKEN_IN_RESPONSE=true`. Sem a flag, o campo vem
+  `null` e o servidor só registra um aviso no log.
 - **`db.create_tables()`** — cria `users` e `user_tokens` no SQLite
   (`./app.db`, o default do `DATABASE_URL`). Bom para dev; em produção o
   schema vem do Alembic, como em [UserTokenModel concreto](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/auth-flow/setup.md#usertokenmodel-concreto).
@@ -126,10 +131,16 @@ Três linhas fazem o trabalho desta seção:
 
 ```bash
 # .env
+ENV=development
 AUTH_BACKEND_LINKS=true
+AUTH_RETURN_TOKEN_IN_RESPONSE=true
 AUTH_ACTIVATION_URL_TEMPLATE=http://127.0.0.1:8000/auth/activate/{token}
 AUTH_PASSWORD_RESET_URL_TEMPLATE=http://127.0.0.1:8000/auth/password-reset/{token}
 ```
+
+`AUTH_RETURN_TOKEN_IN_RESPONSE=true` devolve o link a quem fez a requisição,
+seja quem for: é conveniência de desenvolvimento, e `ENV=production` recusa
+subir com ela ligada.
 
 `AUTH_BACKEND_LINKS=true` liga o [Modo E](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/auth-flow/modes.md#modo-e-backend-only-v0320): o
 backend passa a montar `GET /auth/activate/{token}`, uma página HTML que
@@ -430,8 +441,8 @@ Repare no `assert signup.json()["activation_url"] is None`: com um
 
 **Recap.**
 
-- Sem frontend, o link vai no corpo do `signup` enquanto `email=None`; com
-  e-mail real, só no e-mail.
+- Sem frontend e sem e-mail, `AUTH_RETURN_TOKEN_IN_RESPONSE=true` põe o link
+  no corpo do `signup`, só em desenvolvimento; com e-mail real, só no e-mail.
 - `POST /auth/activate/{token}` ativa e já devolve o par JWT; `GET` no mesmo
   path é a página HTML do Modo E, que pede login depois.
 - `AUTH_ACTIVATION_URL_TEMPLATE` aponta para quem vai abrir o link: o

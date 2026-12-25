@@ -339,6 +339,43 @@ async def charge(client: VendorClient) -> None:
 | `--schemas-only` | Do not generate `client.py` |
 | `--force` / `-f` | Overwrite what already exists |
 | `--no-format` | Skip the `ruff format` + `ruff check --fix` pass over the result |
+| `--runtime` | Which package the generated code imports from: `sdk` (default) or `common` |
+
+### A client for a package that does not depend on the SDK
+
+The generated code imports `HTTPClient`, `BaseSchema` and the base enums from
+`tempest-fastapi-sdk`. In a service that is right: it already depends on the
+SDK. In a **package** you publish, it would make every consumer install FastAPI
+just to talk to the vendor.
+
+`--runtime common` generates the same client on top of `tempest-common`, which
+brings no web framework:
+
+```bash
+tempest openapi-client https://api.vendor.com/openapi.json \
+    --name vendor \
+    --out vendor_client \
+    --runtime common
+```
+
+Only the imports change:
+
+| Name | `sdk` | `common` |
+| --- | --- | --- |
+| `HTTPClient`, `form_encode` | `tempest_fastapi_sdk.utils` | `tempest_common.http` |
+| `BaseSchema` | `tempest_fastapi_sdk` | `tempest_common.schemas` |
+| `BaseStrEnum`, `BaseIntEnum` | `tempest_fastapi_sdk.core` | `tempest_common.enums` |
+
+The refresh command written in the generated `__init__.py` already carries the
+flag, and the package lists `tempest-common` in its own dependencies
+(`tempest-fastapi-sdk` stays in the dev group, to run the generator). From
+Python it is `generate_integration(..., runtime=ClientRuntimeEnum.COMMON)`.
+
+!!! warning "A form-encoded write needs `tempest-common>=0.7.1`"
+    `form_encode` only enters the client when the specification has an
+    `application/x-www-form-urlencoded` operation, and it reached
+    `tempest-common` in 0.7.1. On 0.6.0, importing the generated client fails
+    with `ImportError`.
 
 ### A specification behind authentication
 

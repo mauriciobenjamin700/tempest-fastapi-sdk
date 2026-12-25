@@ -54,7 +54,7 @@ ALERT_APP_MIN_SEVERITY=fatal
 
 | Variable | Default | What it controls |
 | --- | --- | --- |
-| `ALERT_ENABLED` | `false` | Turns everything on. On with no recipient (empty `ALERT_EMAILS` and no `admin_recipients`), the alert is dropped with a `WARNING` on the `tempest_fastapi_sdk.alerts` logger — nothing more. Off, every call is a no-op and `disabled_integrations()` lists `"alerts"`. |
+| `ALERT_ENABLED` | `false` | Turns everything on. On with no recipient (empty `ALERT_EMAILS` and no `admin_recipients`), the alert is dropped with a `WARNING` on the `tempest_common.alerts` logger — nothing more. Off, every call is a no-op and `disabled_integrations()` lists `"alerts"`. |
 | `ALERT_EMAILS` | `[]` | Fixed recipients. |
 | `ALERT_WINDOW_SECONDS` | `900` | After one alert, the same defect stays silent this long. |
 | `ALERT_MAX_PER_WINDOW` | `20` | Ceiling of e-mails per window across every defect of one source (API and app count separately). |
@@ -385,7 +385,7 @@ when every request fails.
 No headers, no query string, no request body, no IP, no `user_id`, no
 `device_id`, no task argument, no queue message body, no source line, no
 traceback local. The exception message goes
-through `redact_database_errors` and
+through `redact_rejected_values` and
 [`BrazilianRedactionPolicy`](#cpf-cnpj-and-phone) (e-mail,
 `Bearer`, JWT, `token=`/`password=`…, CPF, CNPJ and phone), and the route is
 the template, not the path with the id.
@@ -471,7 +471,7 @@ order 12345678901 not found
 ## Nothing here breaks the response
 
 An SMTP, Redis or recipient-query failure is logged on
-`tempest_fastapi_sdk.alerts` and swallowed. The client still gets the same
+`tempest_common.alerts` and swallowed. The client still gets the same
 `500` with the same envelope — tested with the fake mailer set to refuse the
 send.
 

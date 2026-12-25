@@ -100,8 +100,9 @@ class UserRepository(BaseRepository[UserModel]):
 
 !!! tip "Per-repository error messages"
     The kwargs `not_found_message`, `create_conflict_message`,
-    `update_conflict_message`, `bulk_create_conflict_message` and
-    `bulk_update_conflict_message` customize the exception text. Without
+    `update_conflict_message`, `bulk_create_conflict_message`,
+    `bulk_update_conflict_message` and `delete_conflict_message` customize
+    the exception text. Without
     them, the SDK generates messages from `Model.__name__` — the whole
     class name, suffix included: `"UserModel not found"`,
     `"Conflict creating UserModel"`.
@@ -147,8 +148,10 @@ class UserRepository(BaseRepository[UserModel]):
 
     Resolution runs most-specific-first — `create_conflict_exception` if given,
     else `conflict_exception`, else `ConflictException` — so a single kwarg
-    (`conflict_exception=`) covers every write, or each write can carry its
-    own:
+    (`conflict_exception=`) covers every insert and update, or each write can
+    carry its own. Deletes are the exception: they only translate with
+    `delete_conflict_exception` (see
+    [below](#deleting-a-row-that-is-still-referenced)):
 
     | Kwarg | Covers |
     | --- | --- |
@@ -156,7 +159,8 @@ class UserRepository(BaseRepository[UserModel]):
     | `update_conflict_exception` | `update`, `update_audited` |
     | `bulk_create_conflict_exception` | `add_all`, `bulk_create_values`, `bulk_upsert` |
     | `bulk_update_conflict_exception` | `update_many`, `bulk_update`, `update_returning` |
-    | `conflict_exception` | fallback for all four |
+    | `conflict_exception` | fallback for the four above |
+    | `delete_conflict_exception` | `delete`, `delete_many`, `delete_batch`, `delete_audited` — no fallback |
 
     The class is instantiated as `cls(message=...)`, the same contract
     `not_found_exception` already has, so it must accept a `message` keyword.
@@ -164,6 +168,63 @@ class UserRepository(BaseRepository[UserModel]):
     satisfies both. Every kwarg is optional: omit them and the behavior is
     exactly what it was (the generic `ConflictException`). Available from
     0.169.0.
+
+### Deleting a row that is still referenced
+
+Use `delete_conflict_exception` when an `ON DELETE RESTRICT` (or `NO ACTION`)
+foreign key points at the table and deleting a row in use should answer a 409
+with your domain's code instead of a raw `IntegrityError`:
+
+```python
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tempest_fastapi_sdk import BaseRepository, ConflictException
+
+from src.db.models import CategoryModel
+
+
+class CategoryInUseException(ConflictException):
+    """Raised when a category still has products."""
+
+    code: str = "CATEGORY_IN_USE"
+
+
+class CategoryRepository(BaseRepository[CategoryModel]):
+    """Data access for categories."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        """Initialize the repository.
+
+        Args:
+            session (AsyncSession): The async database session.
+        """
+        super().__init__(
+            session,
+            model=CategoryModel,
+            delete_conflict_exception=CategoryInUseException,
+        )
+```
+
+`repository.delete(id)` on a category with products now raises
+`CategoryInUseException`, and so do `delete_many`, `delete_batch`,
+`delete_audited` and the `TenantScopedRepository`, which takes the same kwarg.
+Four details:
+
+- **Only a reference to the row becomes a conflict.** Any other violation
+  (`NOT NULL` or `CHECK` from a trigger, a pending insert with a broken key) is
+  still an `IntegrityError`. On SQLite, so is a `DEFERRED` key refused at `COMMIT`
+  with another write pending: the message does not say which of the two failed.
+- **`delete_audited` deletes through the ORM**, which on a plain `relationship()`
+  sets the children's key to `NULL` first. If the key is `NOT NULL`, you get the
+  conflict; if it is nullable, the children lose their parent and the delete goes
+  through. With `passive_deletes="all"` they always block it.
+- **Without the kwarg nothing changes.** The `IntegrityError` goes up as it
+  always did, even with `conflict_exception=` set, which does not cover
+  deletes.
+- **The transaction is rolled back before the exception is raised**, and the
+  rollback expires every instance of the session. Reading `category.name` after
+  the 409 fails with `MissingGreenlet`: keep what you need before the delete, or
+  use `await session.refresh(category)`.
 
 ## Which constraint refused — `parse_integrity_error`
 
@@ -226,7 +287,7 @@ shortcut for the single-column case.
     `table` of a unique comes from `table_name`; a bare message, without the
     driver exception behind it, still leaves it `None`, because the sentence
     does not say it and splitting the constraint name on a convention would
-    be a guess. The `sqlstate` (`23505`, `23503`, `23502`, `23514`) also
+    be a guess. The `sqlstate` (`23505`, `23503`, `23001`, `23502`, `23514`) also
     classifies a violation whose sentence the server translated: with
     `lc_messages=de_DE.utf8`, on both SQLAlchemy versions, a unique came back
     `unique` with constraint and table, and with `columns=()`, because the
@@ -365,6 +426,92 @@ asyncio.run(main())
 mappers. 404 only on single lookups; collections return `[]`.
 `soft_delete` flips the `is_active` flag; `SoftDeleteMixin` (section 6)
 adds a `deleted_at` timestamp when you need temporal auditing.
+
+## Counting by status, zeros included — `count_by`
+
+Use it when a panel shows how many rows are in each status, the empty ones
+included. A bare `GROUP BY` leaves the empty status out, and whoever reads the
+answer has to handle the missing key:
+
+```python
+import asyncio
+
+from sqlalchemy.orm import Mapped
+
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+from tempest_fastapi_sdk.core import BaseStrEnum
+
+
+class OrderStatusEnum(BaseStrEnum):
+    """Where an order is."""
+
+    PENDING = "pending"
+    PAID = "paid"
+    CANCELED = "canceled"
+
+
+class OrderModel(BaseModel):
+    """One order."""
+
+    __tablename__ = "order"
+
+    status: Mapped[OrderStatusEnum]
+
+
+async def main() -> None:
+    """Count two orders by status."""
+    db = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+    await db.connect()
+    await db.create_tables()
+    async with db.get_session_context() as session:
+        repository = BaseRepository(session, model=OrderModel)
+        await repository.add_all(
+            [
+                OrderModel(status=OrderStatusEnum.PENDING),
+                OrderModel(status=OrderStatusEnum.PENDING),
+                OrderModel(status=OrderStatusEnum.PAID),
+            ]
+        )
+        counts = await repository.count_by(OrderModel.status, OrderStatusEnum)
+        for status, total in counts.items():
+            print(status.value, total)
+    await db.disconnect()
+
+
+asyncio.run(main())
+```
+
+```text
+pending 2
+paid 1
+canceled 0
+```
+
+The result is a dict with **every** member of the enum, in declaration order,
+from a single query. `filters=` and `where=` work as in `count`, and on a
+`TenantScopedRepository` the count is the tenant's alone. The column may be a
+native enum or a plain `String`/`Integer`: rows are matched by the member's
+value.
+
+A stored value that is no member of the enum (a retired status, or `NULL`)
+raises `ValueError` naming the value and how many rows hold it, because the
+returned total would be incomplete. If those rows really may stay out, say so:
+
+```python
+from tempest_fastapi_sdk import BaseRepository
+
+from src.core.enums import OrderStatusEnum
+from src.db.models import OrderModel
+
+
+async def known_only(
+    repository: BaseRepository[OrderModel],
+) -> dict[OrderStatusEnum, int]:
+    """Count only the rows whose status the enum knows."""
+    return await repository.count_by(
+        OrderModel.status, OrderStatusEnum, unknown="ignore"
+    )
+```
 
 ## Eager-loading relationships with `with_`
 

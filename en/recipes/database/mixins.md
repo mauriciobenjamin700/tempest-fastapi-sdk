@@ -94,6 +94,11 @@ class UserService(BaseService[UserRepository, UserResponse]):
     when the project turns on the bundled MFA flow. Details in
     [MFA (TOTP / 2FA) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/mfa.md).
 
+!!! info "Last activity too"
+    `LastActiveMixin` adds `last_active_at` to the user model, written by
+    `current_user_dependency(track_activity=...)` at most once per interval.
+    Details in [Getting the `current_user`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/current-user.md).
+
 ## Locale — the user's preferred language
 
 `LocaleColumnMixin` adds a `locale` column (BCP-47, e.g. `"pt-BR"`,

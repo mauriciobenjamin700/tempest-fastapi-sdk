@@ -129,6 +129,83 @@ touching any other endpoint; `allow_signup=` overrides per router; and the
 route leaves the OpenAPI schema along with it, which the manual filter never
 delivered.
 
+## Flows the service does not offer — `exclude=`
+
+The same goes for the rest of the flow. A service that changes passwords and
+e-mail addresses only from its panel does not need `/auth/password-reset/*` or
+`/auth/email-change/*` reachable. Say what stays out by the **name of the
+flow**, never by path:
+
+```python
+# src/api/app.py
+
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.auth import AuthFlowEnum, UserAuthService, make_auth_router
+
+from src.core.settings import settings
+from src.db.models import UserModel, UserTokenModel
+
+app = FastAPI()
+
+db = AsyncDatabaseManager(settings.DATABASE_URL)
+
+auth_service = UserAuthService(
+    db=db,
+    user_model=UserModel,
+    token_model=UserTokenModel,
+    auth_settings=settings,
+    jwt_settings=settings,
+    email=None,
+)
+
+app.include_router(
+    make_auth_router(
+        auth_service,
+        session_factory=db.session_dependency,
+        exclude={AuthFlowEnum.PASSWORD_RESET, AuthFlowEnum.EMAIL_CHANGE},
+    ),
+)
+```
+
+Every route of a flow leaves together, from the application (`404`) and from
+`/openapi.json`, the `AUTH_BACKEND_LINKS` pages included:
+
+| `AuthFlowEnum` | Routes that leave |
+|---|---|
+| `ACTIVATION` | `/activate/{token}`, `/activation/request` |
+| `PASSWORD_RESET` | `/password-reset/request`, `/password-reset/confirm`, `/password-reset/{token}` |
+| `PASSWORD_CHANGE` | `/password-change` |
+| `EMAIL_VERIFY` | `/email-verify/request`, `/email-verify/confirm`, `/email-verify/{token}` |
+| `EMAIL_CHANGE` | `/email-change/request`, `/email-change/confirm`, `/email-change/{token}` |
+| `EMAIL_RECOVERY` | `/email-recovery/request` |
+| `MFA` | `/mfa/*` |
+| `WEBAUTHN` | `/webauthn/*` |
+| `OAUTH` | `/oauth/*` |
+
+`/login`, `/refresh`, `/logout` and `/me` are always mounted, and signup has its
+own switch (`AUTH_SIGNUP_ENABLED` / `allow_signup=`, above). The
+`UserAuthService` methods behind an excluded flow keep working for a route of
+yours, and `make_auth_pages_router` does not read this parameter.
+
+!!! warning "What construction refuses or warns about"
+    - A name that is no flow raises `ValueError` with the valid ones: a typo
+      does not become a route you believe is gone.
+    - Dropping `EMAIL_CHANGE` with `AUTH_EMAIL_RECOVERY_ENABLED=true` raises
+      `RuntimeError`: the recovery link is confirmed at
+      `/email-change/confirm`. Exclude `EMAIL_RECOVERY` too, or keep both.
+    - Dropping `MFA` with `AUTH_MFA_ENABLED=true` logs a `WARNING`: the login of
+      whoever already enrolled TOTP still answers `mfa_required`, with no route
+      for the second step. The same warning goes out for dropping `ACTIVATION`
+      while signup is mounted and `AUTH_AUTO_ACTIVATE=false`, since the new
+      account waits for a link nobody opens.
+
+**Recap.** `exclude=` removes whole flows by `AuthFlowEnum`, from the
+application and from the OpenAPI schema. Without the parameter nothing changes.
+Measured in `tests/auth/test_flow_exclusion.py`, which checks the routes of each
+flow with every optional group on.
+
 ## Account created by the administrator, no e-mail *(v0.364.0+)*
 
 Closing sign-up solves half of a closed system. The other half is the

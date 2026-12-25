@@ -102,26 +102,26 @@ exception contract.
 | `__init__` imports relatively; elsewhere, import the package | `from .x import Y` / `from src.services import X` | `IMP001`, `IMP002` |
 | `__init__.py` only re-exports | `from .x import Y as Y` + `__all__`; assembly in `router.py`, `factory.py`, `runner.py` | `INIT001` |
 | A resource is a process singleton in one place | `api/dependencies/resources.py` (`db`, `get_session`, `get_*`) | — (scaffold convention) |
-| Providers per layer; a router never sees `AsyncSession` | `api/dependencies/controllers.py` calls the `build_*` | `RTR001`, `DI001`–`DI003` |
+| Providers per layer; a router never sees `AsyncSession` | `api/dependencies/controllers.py` calls the `build_*` | `RTR001`, `LAY004`, `DI001`–`DI003` |
 | A controller inherits the SDK's base | `BaseController[Service]` (one service) or `Controller` (several, or none) | — (scaffold convention) |
 | Login and signup come from the SDK | `UserAuthService` + `make_auth_router(..., prefix="/api/auth")` | — (no gate) |
 | `/api` set in one place | `routers/api.py` → `build_api_router()` | `RTR003`, `RTR004` |
 | A domain router is a `TempestAPIRouter` | `TempestAPIRouter(prefix=...)`, never `fastapi.APIRouter` | `RTR005` |
 | OpenAPI text out of the router | `api/docs/<router>.py`, one `EndpointDoc` per handler | `RTR006` |
-| Exceptions: one module per status, contract in the class body | `core/exceptions/{bad_request,unauthorized,forbidden,not_found,conflict}.py` | `tests/unit/core/test_exceptions_contract.py` |
+| Exceptions: one module per status, contract in the class body | `core/exceptions/{bad_request,unauthorized,forbidden,not_found,conflict}.py` | `tests/unit/core/test_exceptions_contract.py`; `SEC001`–`SEC003` |
 | Frozen exception contract | status, `code`, message and `field` of each class | `tests/unit/core/test_exceptions_contract.py` |
 | Prose and constants out of the module that uses them | `core/constants/` + `core/constants/messages/{errors,successes}.py` | — (scaffold convention) |
 | `Protocol`, alias, `NamedTuple`, enum | `core/types/<domain>.py`, `core/enums/<domain>.py` | `LAY001` (outside the layer); `ENUM001` (suffix) |
 | Database | `db/configs/{connection,migrations,names}.py` | — (scaffold convention) |
-| Mapping in the repository | `map_to_response` | `REPO001` (partial) |
+| Mapping and paging in the repository | `map_to_response`, `paginate` | `REPO001` (partial), `REPO003`, `REPO004` |
 | Graph assembled outside the request | `scripts/composition.py` (`build_*`) | `DI003` (`from_session`) |
 | Every schema field documented | `Field(title=..., description=..., examples=...)` | `lint-schemas` + `tests/unit/architecture/test_schemas.py` |
 | Every route declares what it raises | `@raises(...)` below the route decorator | `openapi-errors` + `tests/unit/architecture/test_openapi_errors.py` |
-| Tests | `Cenário:`/`Esperado:`, checking something; `tests/{unit,integration}/<area>/` | `TST001`–`TST004` |
+| Tests | `Cenário:`/`Esperado:`, checking something; `tests/{unit,integration}/<area>/` | `TST001`–`TST005` |
 | Guards in the suite itself | `tests/unit/architecture/` | `test_layers.py`, `test_openapi_errors.py`, `test_schemas.py` |
 | Warnings fail from the first commit | `layers_strict = true` under `[tool.tempest]` | `tempest check` |
 
-The `LAY`, `STR`, `IMP`, `INIT`, `SIZE`, `DI`, `RTR003`–`RTR006` and `TST` codes are
+The `LAY`, `REPO002`–`REPO004`, `STR`, `IMP`, `INIT`, `SIZE`, `DI`, `RTR003`–`RTR006`, `SEC` and `TST` codes are
 **warnings**: they only fail `tempest check` with `layers_strict = true`,
 which the generated `pyproject.toml` already turns on. The table of every
 code, with each one's real output, is in
@@ -522,6 +522,29 @@ and `response_description` are optional. Each key is the parameter of the
 same name of `APIRouter.get`/`post`/`put`/`patch`/`delete`, so mypy checks
 the spread: an unknown key or a wrongly typed value is a type error
 (`tests/api/test_endpoint_doc.py` runs mypy over both cases).
+
+A router built by an SDK factory has no decorator of yours to spread into. Pass
+the same texts by handler name, right after the factory *(v1.10.0+)*:
+
+```python
+# src/api/routers/health.py
+from fastapi import APIRouter
+
+from tempest_fastapi_sdk.api import EndpointDoc, apply_endpoint_docs, make_health_router
+
+LIVENESS: EndpointDoc = {
+    "summary": "Check that the process is up",
+    "description": "Answers 200 while the process is serving. Public.",
+}
+
+router: APIRouter = make_health_router()
+apply_endpoint_docs(router, {"liveness": LIVENESS})
+```
+
+A handler left out of the map keeps the SDK's text. A name that does not exist
+raises `KeyError` with the list of the ones that do, and nothing is changed: that
+is how you find out about a handler renamed in the SDK
+(`tests/api/test_apply_endpoint_docs.py`).
 
 !!! tip "A project with `src/api/docs/base.py`"
     A service generated before `EndpointDoc` shipped in the SDK has a local

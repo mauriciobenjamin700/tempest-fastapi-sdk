@@ -71,6 +71,7 @@ Salas multiplayer online: um servidor de relay para jogos, sobre WebSocket ou TC
 - [`tempest_fastapi_sdk.rooms.tcp.FRAME_JSON`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/rooms/#tempest_fastapi_sdk.rooms.tcp.FRAME_JSON)
 - [`tempest_fastapi_sdk.rooms.tcp.FRAME_BINARY`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/rooms/#tempest_fastapi_sdk.rooms.tcp.FRAME_BINARY)
 - [`tempest_fastapi_sdk.rooms.tcp.DEFAULT_MAX_FRAME_BYTES`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/rooms/#tempest_fastapi_sdk.rooms.tcp.DEFAULT_MAX_FRAME_BYTES)
+- [`tempest_fastapi_sdk.rooms.tcp.DEFAULT_MAX_READ_BYTES`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/rooms/#tempest_fastapi_sdk.rooms.tcp.DEFAULT_MAX_READ_BYTES)
 - [`tempest_fastapi_sdk.rooms.errors.RoomError`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/rooms/#tempest_fastapi_sdk.rooms.errors.RoomError)
 - [`tempest_fastapi_sdk.rooms.errors.RoomNotFoundError`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/rooms/#tempest_fastapi_sdk.rooms.errors.RoomNotFoundError)
 - [`tempest_fastapi_sdk.rooms.errors.RoomFullError`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/rooms/#tempest_fastapi_sdk.rooms.errors.RoomFullError)

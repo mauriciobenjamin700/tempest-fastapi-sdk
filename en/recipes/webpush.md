@@ -558,7 +558,7 @@ Output:
     string counts as a value), so the
     old code opens the right page again unchanged. When both carry different
     values, the top-level `url` wins and a warning goes to the
-    `tempest_fastapi_sdk.webpush.schemas` logger. For new code, pass `url=`
+    `tempest_common.webpush.schemas` logger. For new code, pass `url=`
     directly.
 
 ### Where a dispatch goes

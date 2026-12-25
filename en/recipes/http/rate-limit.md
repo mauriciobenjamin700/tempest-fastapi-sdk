@@ -28,6 +28,42 @@ def create_app() -> FastAPI:
     ...
 ```
 
+### Limiting only some routes
+
+Use `only_paths` and `only_methods` *(v1.10.0+)* when the limit belongs to one
+route — a public `POST` for error reports, say — and the rest of the traffic must
+not share its budget:
+
+```python
+# src/api/app.py
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk.api import RateLimitMiddleware
+
+app: FastAPI = FastAPI()
+app.add_middleware(
+    RateLimitMiddleware,
+    max_requests=30,
+    window_seconds=60.0,
+    only_paths=("/api/app-errors",),
+    only_methods=("POST",),
+    name="app-errors",
+)
+```
+
+- A request has to match **both** to be limited. Out of scope it passes without
+  being counted and without a `RateLimit-*` header; the `OPTIONS` of a CORS
+  preflight stays out because only `POST` is in `only_methods`.
+- `only_paths` compares by **equality**, like `exempt_paths`: `/api/app-errors/1`
+  is out of scope in the example above.
+- `exempt_paths` and `exempt_prefixes` beat the scope: a path in both is not
+  limited.
+- `name` is required with `only_paths` or `only_methods` (`ValueError` without
+  it) and prefixes the counter key. That is what lets two instances use the same
+  store without adding up in one counter.
+
+It works the same with `policy=` (`tests/api/test_rate_limit_scope.py`).
+
 ### Limit per user / tenant / API key
 
 By default the key is the client IP. To limit **per principal** (authenticated user, tenant, API key), pass a `key_func`. The SDK ships ready-made factories:

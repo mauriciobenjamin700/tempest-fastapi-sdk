@@ -53,7 +53,7 @@ ALERT_APP_MIN_SEVERITY=fatal
 
 | Variável | Default | O que controla |
 | --- | --- | --- |
-| `ALERT_ENABLED` | `false` | Liga tudo. Ligado sem destinatário (`ALERT_EMAILS` vazio e sem `admin_recipients`), o alerta é descartado com um `WARNING` no log `tempest_fastapi_sdk.alerts` — nada mais. Desligado, toda chamada é no-op e `disabled_integrations()` lista `"alerts"`. |
+| `ALERT_ENABLED` | `false` | Liga tudo. Ligado sem destinatário (`ALERT_EMAILS` vazio e sem `admin_recipients`), o alerta é descartado com um `WARNING` no log `tempest_common.alerts` — nada mais. Desligado, toda chamada é no-op e `disabled_integrations()` lista `"alerts"`. |
 | `ALERT_EMAILS` | `[]` | Destinatários fixos. |
 | `ALERT_WINDOW_SECONDS` | `900` | Depois de um alerta, o mesmo defeito fica quieto por esse tempo. |
 | `ALERT_MAX_PER_WINDOW` | `20` | Teto de e-mails por janela somando todos os defeitos de uma origem (API e app contam separado). |
@@ -379,7 +379,7 @@ request falha.
 Nem headers, nem query string, nem corpo do request, nem IP, nem `user_id`,
 nem `device_id`, nem argumento de task, nem corpo de mensagem da fila, nem
 linha de código, nem variável local do traceback. A
-mensagem da exceção passa por `redact_database_errors` e pela
+mensagem da exceção passa por `redact_rejected_values` e pela
 [`BrazilianRedactionPolicy`](#cpf-cnpj-e-telefone) (e-mail,
 `Bearer`, JWT, `token=`/`password=`…, CPF, CNPJ e telefone), e a rota é o
 template, não o caminho com o id.
@@ -467,7 +467,7 @@ A mesma política serve ao log: `configure_logging(redact=BrazilianRedactionPoli
 ## Nada aqui derruba a resposta
 
 Falha de SMTP, de Redis ou da consulta de destinatários é logada em
-`tempest_fastapi_sdk.alerts` e engolida. O cliente continua recebendo o mesmo
+`tempest_common.alerts` e engolida. O cliente continua recebendo o mesmo
 `500` com o mesmo envelope — testado com o mailer falso configurado para
 recusar o envio.
 

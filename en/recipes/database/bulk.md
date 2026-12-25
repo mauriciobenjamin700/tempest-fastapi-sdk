@@ -64,6 +64,12 @@ asyncio.run(main())
     `NotImplementedError` — fall back to a `SELECT FOR UPDATE` + `UPDATE`
     loop.
 
+!!! tip "Update only the rows you may touch"
+    `conflict_where=OrderModel.owner_id == user_id` becomes the `WHERE` of
+    `DO UPDATE`. An existing row that fails the condition is left untouched and
+    does not come back in `returning="rows"` nor `"ids"`. This is how
+    [offline sync](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/offline-sync.md) refuses an `id` of another account.
+
 ## Idempotent insert (ON CONFLICT DO NOTHING)
 
 Sometimes the conflict **is the expected case**. Picture a routine that

@@ -14,7 +14,16 @@ This page shows what you see when you use a deprecated name, how to turn the war
 - Every CHANGELOG entry that breaks compatibility (prose marked **Quebra**) carries a **Migração:** line saying what to change in your code.
 
 !!! info "1.0.0 removed everything 0.x deprecated"
-    During 0.x nothing left: every removal version was 1.0.0. 1.0.0 deleted at once the root names outside the core, the `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP` aliases, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` and the `MINIO_*` variables. In the same release it renamed the MinIO names to S3 (`AsyncMinIOClient` → `AsyncS3Client`, `[minio]` → `[s3]` and the rest) with no alias — table in [MinIO → S3](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md#minio-s3). What to change in each case is in the [1.0 migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md). No name is deprecated today.
+    During 0.x nothing left: every removal version was 1.0.0. 1.0.0 deleted at once the root names outside the core, the `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP` aliases, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` and the `MINIO_*` variables. In the same release it renamed the MinIO names to S3 (`AsyncMinIOClient` → `AsyncS3Client`, `[minio]` → `[s3]` and the rest) with no alias — table in [MinIO → S3](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md#minio-s3). What to change in each case is in the [1.0 migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md). What is deprecated today is [in the table below](#deprecated-today).
+
+## Deprecated today
+
+The names that still work and warn, with the version that removes them. All of them are imported from `tempest_fastapi_sdk.core`:
+
+| Old name | Use | Since | Removed in |
+| --- | --- | --- | --- |
+| `OAUTH_CALLBACK_QUERY_KEYS` | `CREDENTIAL_QUERY_KEYS` | 1.10.0 | 2.0.0 |
+| `OAUTH_CALLBACK_QUERY_PATTERN` | `CREDENTIAL_QUERY_PATTERN` | 1.10.0 | 2.0.0 |
 
 ## What you see
 

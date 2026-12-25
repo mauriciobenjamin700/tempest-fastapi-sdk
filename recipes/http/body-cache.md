@@ -1,6 +1,6 @@
 # Limite de body e cache HTTP (ETag / 304)
 
-Use para recusar corpo grande com 413 antes do parse e responder 304 com ETag sem misturar requisições autenticadas.
+Use para recusar corpo grande com 413 antes do parse, responder 304 com ETag sem misturar requisições autenticadas e pôr `private`/`Vary` na resposta que depende de quem lê.
 
 Parte da receita [Camada HTTP](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/http.md).
 
@@ -19,8 +19,9 @@ app: FastAPI = FastAPI()
 
 app.add_middleware(
     BodySizeLimitMiddleware,
-    max_bytes=2 * 1024 * 1024,             # 2 MiB pra qualquer request
-    exclude_paths=("/api/files/upload",),  # rota de upload tem limite próprio
+    max_bytes=2 * 1024 * 1024,                           # 2 MiB pra qualquer request
+    overrides={"/api/files/upload": 200 * 1024 * 1024},  # 200 MiB só no upload
+    error_message="Arquivo maior que o permitido.",
 )
 ```
 
@@ -31,9 +32,25 @@ São **duas** checagens:
 2. **Streaming** — em upload `chunked` (sem `Content-Length`), o middleware
    conta os bytes das mensagens `http.request` e aborta ao cruzar o teto.
 
-A resposta é o envelope canônico do SDK:
-`{"detail": "Request body too large.", "code": "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": 1048576}}`
-com HTTP 413.
+A resposta é o envelope canônico do SDK, com HTTP 413 e o teto que recusou o
+request:
+`{"detail": "Arquivo maior que o permitido.", "code": "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": 2097152}}`.
+`error_message=` e `error_code=` trocam os dois primeiros campos; sem eles, o
+`detail` é `"Request body too large."`.
+
+### Um teto por rota (`overrides`)
+
+Use `overrides` *(v1.10.0+)* quando uma rota precisa de um teto **diferente**,
+maior ou menor. Cada chave é um prefixo de path e o valor é o teto em bytes:
+
+- o prefixo mais longo que casa vence, em qualquer ordem;
+- `0` tira o teto daquele prefixo, como `max_bytes=0` tira o geral. Com
+  `max_bytes=0`, só os `overrides` valem;
+- path em `exclude_paths` fica sem teto mesmo que um `overrides` case com ele.
+
+Isentar a rota de upload com `exclude_paths` a deixa **sem teto nenhum** aqui.
+Prefira `overrides`; `exclude_paths` serve para a rota que aplica o próprio
+limite.
 
 No caso do streaming (e do `Content-Length` mentiroso, que cai na mesma
 contagem), o middleware responde `413` e entrega `http.disconnect` à app, então
@@ -192,6 +209,64 @@ Com `cache_credentialed=True` um digest dos headers de credencial entra na chave
 
 !!! warning "`Cache-Control` padrão é `private`"
     O default emitido é `private, max-age=<max_age>`. O middleware não tem como saber se o corpo de uma rota é personalizado, e um `public` errado ali faz um proxy compartilhado servir a resposta de um usuário pra outro. Passe `cache_control="public, max-age=…"` **de propósito**, num router que só serve conteúdo compartilhado.
+
+## Resposta que depende de quem lê (`PrivateResponseMiddleware`)
+
+Use quando a mesma URL responde coisas diferentes conforme o usuário — um
+`is_favorite` por leitor, um preço por cliente. Um cache compartilhado na frente
+da app não pode guardar essa resposta, e o cache do browser precisa saber qual
+header escolhe a variante: `Cache-Control: private` e `Vary: Authorization`.
+
+Escrever os dois na `Response` injetada só vale no `2xx`: o handler de exceção
+monta outra resposta, e o `404` da mesma rota sai sem eles. Em vez disso, marque
+o **request**, na dependency que resolve o leitor:
+
+```python
+# src/api/app.py
+from fastapi import Depends, FastAPI, Request
+
+from tempest_fastapi_sdk import NotFoundException, register_exception_handlers
+from tempest_fastapi_sdk.api import PrivateResponseMiddleware, mark_private_response
+
+app: FastAPI = FastAPI()
+app.add_middleware(PrivateResponseMiddleware)
+register_exception_handlers(app)
+
+
+async def get_reader(request: Request) -> str | None:
+    """Resolve who is reading, marking the response as theirs."""
+    mark_private_response(request)
+    return request.headers.get("authorization")
+
+
+@app.get("/products/{product_id}")
+async def get_product(
+    product_id: int,
+    reader: str | None = Depends(get_reader),
+) -> dict[str, bool]:
+    """Return a product as this reader sees it."""
+    if product_id != 1:
+        raise NotFoundException(message="Produto não encontrado")
+    return {"is_favorite": reader is not None}
+```
+
+`GET /products/1` e `GET /products/2` saem os dois com `Cache-Control: private`
+e `Vary: Authorization`. O mesmo vale para o `422` e, com
+`register_exception_handlers`, para o `500` de exceção não tratada; rota que não
+marcou o request sai sem nada (`tests/api/test_private_response.py`).
+
+- **Marque antes de recusar.** Uma dependency que levanta `401` antes de chamar
+  `mark_private_response` deixa o `401` sem os headers.
+- **Token em cookie.** Quando o request não traz `Authorization` e traz cookie, o
+  `Vary` sai `Authorization, Cookie`. Serviço que entrega o token por cookie deve
+  passar `vary=("Authorization", "Cookie")`: assim a resposta do visitante que
+  ainda não tem cookie também varia por ele.
+- **O que a rota escreveu é fundido.** `no-store` e `private` ficam como estão;
+  `public` e `s-maxage` saem; `max-age` continua.
+- **Junto do `ResponseCacheMiddleware`,** adicione o `PrivateResponseMiddleware`
+  **antes** dele: o cache enxerga o `private` e nunca guarda a resposta marcada,
+  que também sai sem `ETag`. Adicionado depois, ela mantém `ETag`/`304`, e só os
+  headers de credencial decidem o que entra no store.
 
 ## Header de dependency em rota que devolve `Response`
 

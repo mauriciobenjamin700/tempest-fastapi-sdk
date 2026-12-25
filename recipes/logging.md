@@ -460,7 +460,7 @@ já loga em `ERROR` antes de levantar.
     `log_level`: é ele que precisa do traceback e do `500.log`.
 
 
-## O banco cita o valor — `redact_database_errors`
+## O banco e a validação citam o valor — `redact_rejected_values`
 
 Um `IntegrityError` que ninguém tratou chega ao catch-all, e o traceback que
 vai para o log termina no `str()` da exceção. No Postgres, esse texto é a
@@ -479,11 +479,11 @@ bloco de parâmetros que o SQLAlchemy anexa, mas o `DETAIL` é texto do
 servidor, repassado pelo driver, e fica. O CPF que o cliente mandou ia para o
 `error.log`, o `500.log`, o `GET /logs` e o painel `/admin/logs`.
 
-Por isso os três handlers de 5xx aplicam `redact_database_errors` antes de
+Por isso os três handlers de 5xx aplicam `redact_rejected_values` antes de
 logar, por default. Com o mesmo erro, a última linha do traceback vira:
 
 ```text
-tempest_fastapi_sdk.api.redaction.RedactedError: sqlalchemy.exc.IntegrityError: unique violation; constraint=p_cpf_key; table=p; columns=cpf; driver=sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.IntegrityError; database message withheld from the log
+tempest_common.redaction.exceptions.RedactedError: sqlalchemy.exc.IntegrityError: unique violation; constraint=p_cpf_key; table=p; columns=cpf; driver=sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.IntegrityError; database message withheld from the log
 ```
 
 As duas saídas acima foram capturadas de um Postgres 16 real, com o
@@ -503,27 +503,25 @@ menos o `driver=`, que termina em
   `on_server_error` recebe a exceção original — o Sentry que você pluga ali
   continua vendo tudo, e decidir o que ele guarda é escolha sua.
 
-Um 500 sem erro de banco na cadeia loga exatamente como antes: a função
-devolve o mesmo objeto.
+A validação tem o mesmo problema. Um schema montado **dentro** do servidor que
+recusa um campo é defeito seu: o cliente recebe o envelope 500, e o `str()` da
+exceção imprime `input_value='<a senha>'`. O log fica com `loc`, `msg` e
+`type`; `input` e `ctx`, que carregam o valor, saem *(v1.10.0+)*:
 
-O caminho **tratado** tinha o mesmo vazamento: ao converter o
-`IntegrityError` em `409`, o `BaseRepository` escrevia um `warning` com o
-texto do driver. Hoje ele escreve `IntegrityError on User.add: unique
-violation; constraint=...; table=...; columns=...`, montado por
-`describe_database_error` — a mesma função que dá o resumo acima, pública
-para o seu próprio `except IntegrityError`.
-
-```python
-from fastapi import FastAPI
-
-from tempest_fastapi_sdk import register_exception_handlers
-
-app: FastAPI = FastAPI()
-
-register_exception_handlers(app)
+```text
+tempest_common.redaction.exceptions.RedactedError: pydantic_core._pydantic_core.ValidationError: SignupSchema: 1 validation error; password: String should have at most 5 characters [string_too_long]
 ```
 
-É só isso: o default já protege. Para logar a exceção crua — num ambiente
+Vale para o `ValidationError` do pydantic e os três do FastAPI, também em
+`__cause__`, `__context__` e `ExceptionGroup`, e quando a exceção de cima copiou o texto
+(`f"falhou: {erro}"`). Um 500 sem nenhum dos dois loga como antes: volta o mesmo objeto.
+
+O caminho **tratado** tinha o mesmo vazamento: ao converter o `IntegrityError` em
+`409`, o `BaseRepository` escrevia um `warning` com o texto do driver. Hoje ele escreve
+`IntegrityError on User.add: unique violation; constraint=...; table=...; columns=...`, montado
+por `describe_database_error`, pública para o seu próprio `except IntegrityError`.
+
+O default do `register_exception_handlers` já protege. Para logar a exceção crua — num ambiente
 local, lendo o `DETAIL` de propósito —, passe `redact_exception=None`. Para
 uma política própria, passe qualquer callable
 `(BaseException) -> BaseException`:
@@ -532,7 +530,7 @@ uma política própria, passe qualquer callable
 from fastapi import FastAPI
 
 from tempest_fastapi_sdk import register_exception_handlers
-from tempest_fastapi_sdk.api import redact_database_errors
+from tempest_fastapi_sdk.api import redact_rejected_values
 
 
 class PaymentGatewayError(Exception):
@@ -540,10 +538,10 @@ class PaymentGatewayError(Exception):
 
 
 def redact(error: BaseException) -> BaseException:
-    """Esconde o gateway além do banco."""
+    """Esconde o gateway além do banco e da validação."""
     if isinstance(error, PaymentGatewayError):
         return RuntimeError("payment gateway failed; message withheld")
-    return redact_database_errors(error)
+    return redact_rejected_values(error)
 
 
 app: FastAPI = FastAPI()
@@ -555,6 +553,9 @@ register_exception_handlers(app, redact_exception=redact)
     A exceção do driver (o `UniqueViolationError` do asyncpg, e o adapter do
     SQLAlchemy em volta dele) sai da cadeia, porque o texto dela é a mesma
     frase do servidor. O tipo dela continua no resumo, como `driver=...`.
+
+    Mensagem de validador seu que repete um valor da entrada sai como `message withheld: it
+    repeats the input`. A que mostra só **um pedaço** do valor passa: não ponha o valor nela.
 
 ## Dado pessoal fora de toda linha — `redact=True`
 
@@ -670,7 +671,7 @@ pelo `logging_kwargs()`.
 ## `exc_info` em todos os níveis, e o nome que o `LogRecord` não cede
 
 `debug`, `info`, `warning`, `error` e `critical` aceitam `exc_info` como
-parâmetro nomeado — `bool` ou `"auto"`:
+parâmetro nomeado — `bool`, `"auto"` ou a própria exceção:
 
 ```python
 from tempest_fastapi_sdk.utils import LogUtils
@@ -1155,11 +1156,11 @@ de path chega ao middleware com o token na URL — recusar o request no handler
 **não** desfaz o log.
 
 As URLs com credencial que o **próprio SDK** emite já saem escondidas por
-padrão, sem configuração: o segmento de token de `/activate/{token}`,
+padrão, sem configuração (só no que o SDK escreve — o access log do uvicorn imprime a URL inteira, veja [Log do uvicorn](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/websocket.md#log-do-uvicorn)): o segmento de token de `/activate/{token}`,
 `/password-reset/{token}`, `/email-change/{token}` e `/email-verify/{token}` (o
 link do e-mail com `AUTH_BACKEND_LINKS=True` segue resgatável após a visita), o
 valor de todo parâmetro `signature=` ou `*token=` da query, como o `signature`
-de uma URL assinada, e *(v1.7.0+)* o `code` e o `state` do callback OAuth. A
+de uma URL assinada, *(v1.7.0+)* o `code` e o `state` do callback OAuth e *(v1.10.0+)* o `ticket` do stream SSE, com o nome que você der a ele em `ticket_param=` ou `query_param=`. A
 linha sai como `GET /auth/password-reset/[REDACTED] 200`. Quem faz isso é
 `redact_request_url`, ligado por padrão (`redact_capability_urls=True`);
 desligue só se todo mundo que lê o log também pode resgatar esses links.
@@ -1169,7 +1170,7 @@ desligue só se todo mundo que lê o log também pode resgatar esses links.
 | `register_exception_handlers` (500, `AppException`, `HTTPException`, validação, falha do `on_server_error`) | `path` do `extra=` e a mensagem, em `error.log` / `500.log` | não desliga |
 | `SlowRequestMiddleware`, `LatencyMiddleware`, `setup_tracing`, `init_sentry` | `SlowRequestSample.path`; o `path` do exemplar de latência (guardado pelo `RedisLatencyStore`, copiado pelo `LatencyRollup`); os atributos `http.target`, `http.url` e `url.*` do span; spans (`before_send_span`, 3.x) e transações (`before_send_transaction`, 2.x) do Sentry, com a política do `before_send` | `redact_capability_urls=False`; no `init_sentry`, passe o hook em `**options` |
 
-Segredo seu na URL passa pelo `redact`, no path e na query, **depois** disso:
+Parâmetro de query seu que carrega credencial: `register_credential_query_keys("invite_key")` (de `tempest_fastapi_sdk.core`), uma vez, e ele sai `[REDACTED]` em todos esses lugares. Já segredo no **path** passa pelo `redact`, **depois** disso:
 
 ```python
 # src/api/app.py
@@ -1235,9 +1236,9 @@ atacante — e o log passaria a atribuir requests ao endereço que ele quis. Vej
   um `grep` — é isso que separa log estruturado de log bonito.
 - `make_logs_router` monta `GET /logs` paginado sobre esses arquivos, mais
   recentes primeiro, para ler sem acesso ao disco do container.
-- O traceback de um 5xx não carrega o texto do banco: `redact_database_errors`
-  troca o `DETAIL` que cita o valor por constraint e colunas, e o
-  `on_server_error` segue recebendo a exceção original.
+- O traceback de um 5xx não carrega o valor que o banco ou a validação recusou:
+  `redact_rejected_values` o troca por constraint e colunas, ou por `loc`, `msg` e
+  `type`, e o `on_server_error` segue recebendo a exceção original.
 - Todo nível aceita `exc_info` (`bool` ou `"auto"`); campo estruturado que
   colide com atributo do `LogRecord` é recusado na chamada, com `TypeError`.
 - Com `redact=True` (ou uma `RedactionPolicy`), todo handler redige e-mail,

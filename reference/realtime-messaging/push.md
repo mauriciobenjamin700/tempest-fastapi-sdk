@@ -17,6 +17,7 @@ Push unificado: uma API para navegador e celular, com o model de token de dispos
 - [`tempest_fastapi_sdk.push.dispatcher.PushDispatcher.send`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/push/#tempest_fastapi_sdk.push.dispatcher.PushDispatcher.send)
 - [`tempest_fastapi_sdk.push.dispatcher.PushError`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/push/#tempest_fastapi_sdk.push.dispatcher.PushError)
 - [`tempest_fastapi_sdk.push.dispatcher.PushDeviceGoneError`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/push/#tempest_fastapi_sdk.push.dispatcher.PushDeviceGoneError)
+- [`tempest_fastapi_sdk.push.dispatcher.PushErrorCodeEnum`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/push/#tempest_fastapi_sdk.push.dispatcher.PushErrorCodeEnum)
 - [`tempest_fastapi_sdk.push.transports.webpush.WebPushTransport`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/push/#tempest_fastapi_sdk.push.transports.webpush.WebPushTransport)
 - [`tempest_fastapi_sdk.push.transports.webpush.WebPushTransport.send`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/push/#tempest_fastapi_sdk.push.transports.webpush.WebPushTransport.send)
 - [`tempest_fastapi_sdk.push.transports.fcm.FCMTransport`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/push/#tempest_fastapi_sdk.push.transports.fcm.FCMTransport)

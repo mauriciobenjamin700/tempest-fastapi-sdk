@@ -124,6 +124,11 @@ The scope does not depend on which method you call:
   `update`, `update_many`, `update_audited` and `delete_audited` refuse an
   instance of another tenant (the repository's not-found exception) and
   an instance whose `tenant_id` was changed (`ValueError`).
+- **Delete** — `delete` and `delete_batch` only reach ids of this tenant and
+  join an open `transaction()` block like every other write: the block owns the
+  commit. With `delete_conflict_exception=`, deleting a row a foreign key still
+  references becomes your domain's 409 (see
+  [Repository](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/repository.md#deleting-a-row-that-is-still-referenced)).
 
 !!! warning "Raw queries are your responsibility"
     A subclass that builds its own `select(...)` without going through

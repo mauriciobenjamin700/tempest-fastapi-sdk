@@ -637,6 +637,18 @@ model mostra. Todas leem o mesmo conjunto, `hidden_field_names()`, que é
     painel. Um model seu declara as próprias com
     `__secret_columns__: ClassVar[frozenset[str]] = frozenset({"api_key"})`.
 
+!!! tip "Contador que só o código escreve"
+    Um contador no formulário guarda o valor de quando a página abriu, e salvar
+    desfaz o que aconteceu nesse meio-tempo. Declare a coluna no model com
+    `__readonly_columns__: ClassVar[frozenset[str]] = frozenset({"uses"})`: todo
+    `AdminModel` dele passa a mostrá-la e a não aceitar valor para ela, como se
+    ela estivesse em `readonly_fields`. A declaração se soma à da classe base. O
+    cupom do SDK usa isso no `redeemed_count`.
+
+    Se a coluna é `NOT NULL` sem default, o form de criação não tem como
+    preenchê-la, e criar responde `Conflict creating <Model>`. É o caso da tabela
+    que só o código escreve: registre com `can_create=False`.
+
 A configuração que se contradiz falha na construção do `AdminModel`, no
 boot, em vez de renderizar o segredo:
 

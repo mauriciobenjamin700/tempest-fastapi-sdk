@@ -28,3 +28,4 @@ Uma página por módulo; cada uma renderiza a API pública dele a partir das doc
 | [`services, controllers`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/services-controllers.md) | As classes base da camada de serviço e de controller, e o mixin de serviço com arquivo armazenado. |
 | [`sessions`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/sessions.md) | Sessão do lado do servidor: store, serviço, middleware e router. |
 | [`settings`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings.md) | `BaseAppSettings`, os mixins de settings compostos e as credenciais tipadas. |
+| [`sync`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/sync.md) | Sync offline-first de registros com dono: push idempotente, pull por watermark e tombstone, com as quatro rotas prontas. |

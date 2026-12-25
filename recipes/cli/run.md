@@ -300,3 +300,52 @@ async def seed(session: AsyncSession) -> int:
 ```
 
 Quando o callable devolve um `int`, a CLI mostra a contagem: `Seeded via src.db.seeds:seed (2 rows).`
+
+#### Catálogo que pode rodar de novo — `seed_missing`
+
+O exemplo acima falha na segunda execução se `name` for único. E um seed que faz
+upsert desfaz o que alguém editou no painel. Para catálogo inicial (categorias,
+planos, papéis), insira só o que falta:
+
+```python
+from sqlalchemy.ext.asyncio import AsyncSession
+from tempest_fastapi_sdk.db import SeedReport, seed_missing
+
+from src.db.models import CategoryModel
+
+
+async def seed(session: AsyncSession) -> SeedReport:
+    """Cria as categorias que faltam; as que existem ficam como estão."""
+    return await seed_missing(
+        session,
+        CategoryModel,
+        rows=[{"name": "Livros"}, {"name": "Games"}],
+        key="name",
+        case_insensitive=True,
+    )
+```
+
+A CLI imprime o relatório devolvido. Rodando duas vezes:
+
+```text
+CategoryModel: 2 created, 0 already present
+  + Livros, Games
+Seeded via src.db.seeds:seed.
+
+CategoryModel: 0 created, 2 already present
+Seeded via src.db.seeds:seed.
+```
+
+- **A linha que já existe não é tocada**, mesmo com as outras colunas diferentes.
+- **`key`** aceita um nome de coluna ou vários (`key=("kind", "region")`), e as
+  chaves gravadas são lidas numa query só, da tabela inteira: use para catálogo,
+  não para tabela de milhões de linhas.
+- **`case_insensitive=True`** compara texto sem diferenciar maiúscula. Use quando o
+  índice único da tabela é sobre `lower(name)`: na comparação exata, `Sertanejo`
+  tentaria entrar ao lado de `SERTANEJO` e o índice derrubaria o seed inteiro.
+- **A chave é comparada como vai ser gravada**: um `@validates` que normaliza o
+  texto, o tipo da coluna e o fuso que o SQLite descarta entram na conta, então a
+  segunda execução encontra a linha da primeira.
+- **Não commita**: quem abriu a sessão decide, e `tempest db seed` commita no fim.
+
+Um seed de várias tabelas devolve uma lista de relatórios, e a CLI imprime todos.

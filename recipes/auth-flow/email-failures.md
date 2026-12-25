@@ -94,10 +94,17 @@ consumir o token, que segue valendo quando o e-mail voltar). Login,
 refresh, logout e MFA seguem normais.
 
 !!! info "Quando o e-mail desligado não recusa nada"
-    Sem mailer (`email=None`) ou com `AUTH_RETURN_TOKEN_IN_RESPONSE=true`
-    o link viaja no corpo da resposta, então não há e-mail a mandar e o
-    fluxo segue como sempre. O mesmo vale para o cadastro com
+    Com `AUTH_RETURN_TOKEN_IN_RESPONSE=true` (desenvolvimento) o link
+    viaja no corpo da resposta, então não há e-mail a mandar e o fluxo
+    segue como sempre. O mesmo vale para o cadastro com
     `AUTH_AUTO_ACTIVATE=true`: a conta nasce ativa e não precisa de link.
+
+!!! warning "Sem mailer (`email=None`) e sem a flag, o link não vai a lugar nenhum"
+    Com `ENV=development` ou `test`, as rotas respondem como se o e-mail
+    tivesse saído, sem o link no corpo, e o logger
+    `tempest_fastapi_sdk.auth.service` registra um `WARNING` com o fluxo,
+    nunca com o token. Em qualquer outro ambiente (ou sem `ENV`) a
+    resposta é o mesmo `503 INTEGRATION_DISABLED` acima.
 
 !!! tip "A recusa vem antes da busca"
     Em `/password-reset/request` e `/email-recovery/request` o `503` sai

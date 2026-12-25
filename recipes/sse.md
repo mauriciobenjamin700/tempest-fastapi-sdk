@@ -836,7 +836,7 @@ async function openEvents(accessToken) {
     access token, que carrega o canal no claim `ch` e vive **60 segundos**.
     Toda dependency bearer do SDK (`current_user_dependency`,
     `make_bearer_token_dependency`) recusa esse `typ`, então um ticket
-    copiado de um log abre **aquele** stream por um minuto e não chama mais
+    copiado de um log (o do SDK o esconde; o [do uvicorn, não](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/websocket.md#log-do-uvicorn)) abre **aquele** stream por um minuto e não chama mais
     nada — nem compra outro ticket. Não é de uso único: dentro desse minuto
     ele abre o stream quantas vezes for apresentado. Medido em `tests/sse/test_router.py`
     (`TestTicketIsNotASession`, `TestTicketIssuance`,
@@ -1034,6 +1034,7 @@ Pontos de alinhamento:
 - `publish(data, event=, id=, retry=)` cobre os 4 campos do spec; `data` não-string vira JSON.
 - Heartbeat: `heartbeat_seconds` decide **quando**, `heartbeat_event` decide **o quê**. Default é comentário (invisível ao EventSource); passe um `ServerSentEvent` (ou callable, resolvido por batimento) pra um `ping` que o cliente escuta; `None` em `heartbeat_seconds` desliga.
 - Broadcast = `SSEBroker`; `broker.response(channel)` faz register + response + unregister; publique de controllers/tasks/filas com `broker.publish(channel, ...)`; multi-worker = passe um client Redis + suba `broker.run()` no lifespan.
+- Contrato por evento (schema, rotas admin, OpenAPI e AsyncAPI) = [`SSEEventCatalog`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/sse-events.md).
 - Aviso global = `broker.broadcast(...)`: um evento para todos os canais, inclusive nos outros workers (canal reservado `__broadcast__`, já alcançado pelo `PSUBSCRIBE` existente). `local_channels()` lista os canais vivos deste worker.
 - Auth: `auth_service.sse_router(broker)` — `POST /sse/ticket` com a sessão, `GET /sse/stream?ticket=` com o ticket (`typ="stream"`, 60 s, não vale em nenhuma outra rota). Header e cookie também abrem o stream; `?access_token=` só com `allow_access_token_query=True`, para migrar.
 - `tempest-react-sdk` `createEventStream`/`useEventStream` consome com reconnect; `namedEvents` ↔ `publish(event=)`.

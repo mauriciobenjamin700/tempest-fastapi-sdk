@@ -14,7 +14,16 @@ Esta página mostra o que você vê quando usa um nome depreciado, como transfor
 - Toda entrada do CHANGELOG que quebra compatibilidade (prosa marcada com **Quebra**) traz uma linha **Migração:** dizendo o que trocar no seu código.
 
 !!! info "A 1.0.0 removeu tudo que a 0.x depreciou"
-    Durante a 0.x nada saiu: toda versão de remoção era a 1.0.0. A 1.0.0 apagou de uma vez os nomes da raiz fora do núcleo, os apelidos `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP`, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` e as variáveis `MINIO_*`. Na mesma release ela renomeou os nomes MinIO para S3 (`AsyncMinIOClient` → `AsyncS3Client`, `[minio]` → `[s3]` e os outros) sem apelido — tabela em [MinIO → S3](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-0.md#minio-s3). O que trocar em cada caso está no [Guia de migração 1.0](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-0.md). Nenhum nome está depreciado hoje.
+    Durante a 0.x nada saiu: toda versão de remoção era a 1.0.0. A 1.0.0 apagou de uma vez os nomes da raiz fora do núcleo, os apelidos `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP`, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` e as variáveis `MINIO_*`. Na mesma release ela renomeou os nomes MinIO para S3 (`AsyncMinIOClient` → `AsyncS3Client`, `[minio]` → `[s3]` e os outros) sem apelido — tabela em [MinIO → S3](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-0.md#minio-s3). O que trocar em cada caso está no [Guia de migração 1.0](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-0.md). O que está depreciado hoje está [na tabela abaixo](#depreciado-hoje).
+
+## Depreciado hoje
+
+Os nomes que ainda funcionam e avisam, com a versão em que saem. Todos são importados de `tempest_fastapi_sdk.core`:
+
+| Nome antigo | Use | Desde | Sai na |
+| --- | --- | --- | --- |
+| `OAUTH_CALLBACK_QUERY_KEYS` | `CREDENTIAL_QUERY_KEYS` | 1.10.0 | 2.0.0 |
+| `OAUTH_CALLBACK_QUERY_PATTERN` | `CREDENTIAL_QUERY_PATTERN` | 1.10.0 | 2.0.0 |
 
 ## O que você vê
 

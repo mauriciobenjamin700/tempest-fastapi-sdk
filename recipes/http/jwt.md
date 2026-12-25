@@ -111,7 +111,7 @@ async def update_perms(user_id: UUID) -> None:
     ...
 ```
 
-`soft=True` retorna `None` em vez de levantar em tokens ausentes/inválidos — útil para endpoints que funcionam tanto autenticados quanto anônimos. `subject_claim` é `"sub"` por padrão, mas pode ser qualquer claim custom (`"user_id"`, `"uid"`, ...). As dependências de role aceitam uma string ou uma lista de strings no claim do JWT; `require_all=True` exige cada role/permissão listada, `False` (default para roles, sobrescrito para permissões) exige qualquer uma.
+`soft=True` retorna `None` em vez de levantar em tokens ausentes/inválidos — útil para o endpoint que precisa responder mesmo com a sessão morta. `optional=True` retorna `None` só quando **nenhum** token veio; token vencido ou inválido continua `401` ([tabela comparando os modos](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/auth-flow/current-user.md#3-auth-opcional-optionaltrue-ou-softtrue)). `subject_claim` é `"sub"` por padrão, mas pode ser qualquer claim custom (`"user_id"`, `"uid"`, ...). As dependências de role aceitam uma string ou uma lista de strings no claim do JWT; `require_all=True` exige cada role/permissão listada, `False` (default para roles, sobrescrito para permissões) exige qualquer uma.
 
 
 ## `JWTUtils` criado no `create_app`

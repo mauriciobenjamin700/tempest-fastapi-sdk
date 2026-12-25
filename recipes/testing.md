@@ -20,7 +20,7 @@ Cada tema mora numa subpágina; a ordem abaixo é o caminho de leitura recomenda
 
 | Subpágina | O que resolve |
 | --- | --- |
-| [App, login e fakes](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/testing/app.md) | Subir o app no teste, login de verdade, LLM fake numa rota e o envelope de erro. |
+| [App, login e fakes](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/testing/app.md) | Subir o app no teste, login de verdade, LLM fake numa rota, o envelope de erro e a documentação contra as rotas. |
 | [Banco, helpers e factories](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/testing/database.md) | Repository contra SQLite, os helpers de `testing`, sessões que se sobrepõem e as factories de model. |
 | [A suíte em paralelo](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/testing/parallel.md) | A suíte espalhada pelos núcleos com o `tempest test`, um banco por worker, e o teste que só falha ali. |
 

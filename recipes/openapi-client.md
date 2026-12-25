@@ -336,6 +336,42 @@ async def cobrar(client: TerceiroClient) -> None:
 | `--schemas-only` | Não gerar `client.py` |
 | `--force` / `-f` | Sobrescrever o que já existe |
 | `--no-format` | Não rodar `ruff format` + `ruff check --fix` no resultado |
+| `--runtime` | De qual pacote o código gerado importa: `sdk` (default) ou `common` |
+
+### Cliente para um pacote que não depende do SDK
+
+O código gerado importa `HTTPClient`, `BaseSchema` e os enums base do
+`tempest-fastapi-sdk`. Num serviço está certo: ele já depende do SDK. Num
+**pacote** que você publica, isso obrigaria o consumidor a instalar o FastAPI só
+para falar com o terceiro.
+
+`--runtime common` gera o mesmo cliente sobre o `tempest-common`, que não traz
+framework web:
+
+```bash
+tempest openapi-client https://api.terceiro.com/openapi.json \
+    --name terceiro \
+    --out terceiro_client \
+    --runtime common
+```
+
+Só os imports mudam:
+
+| Nome | `sdk` | `common` |
+| --- | --- | --- |
+| `HTTPClient`, `form_encode` | `tempest_fastapi_sdk.utils` | `tempest_common.http` |
+| `BaseSchema` | `tempest_fastapi_sdk` | `tempest_common.schemas` |
+| `BaseStrEnum`, `BaseIntEnum` | `tempest_fastapi_sdk.core` | `tempest_common.enums` |
+
+O comando de atualização escrito no `__init__.py` gerado já sai com a flag, e o
+pacote declara `tempest-common` nas dependências dele (o `tempest-fastapi-sdk`
+fica só no grupo de dev, para rodar o gerador). Pela API é
+`generate_integration(..., runtime=ClientRuntimeEnum.COMMON)`.
+
+!!! warning "Escrita form-encoded pede `tempest-common>=0.7.1`"
+    O `form_encode` só entra no cliente quando a especificação tem operação
+    `application/x-www-form-urlencoded`, e chegou ao `tempest-common` na 0.7.1.
+    Com a 0.6.0, o import do cliente gerado falha com `ImportError`.
 
 ### Especificação atrás de autenticação
 

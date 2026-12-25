@@ -17,8 +17,12 @@ Validadores de documentos (CPF, CNPJ, CEP) e normalizador/validador de telefone 
 | `is_valid_phone_br` | `(str) -> bool` | Formato de telefone BR: `+55` opcional, DDD opcional, nono dígito opcional. Aceita fixo. |
 | `is_valid_mobile_phone_br` | `(str) -> bool` | Só celular: DDD + 9 dígitos começando em `9`. Recusa fixo. |
 | `parse_phone_br` | `(str)` para `PhoneNumberBR` ou `None` | Quebra em DDD, número, `is_mobile` e E.164. `None` no que a ANATEL não atribui. |
-| `normalize_cpf`, `normalize_cnpj`, `normalize_cpf_cnpj`, `normalize_phone_br` | `(str) -> str` | Remove a máscara deixando só dígitos; levanta `ValueError` se inválido. |
+| `normalize_cpf`, `normalize_cnpj`, `normalize_cpf_cnpj`, `normalize_phone_br` | `(str) -> str` | Remove a máscara; levanta `ValueError` se inválido. Sobram só dígitos, menos no CNPJ alfanumérico: `12.abc.345/01de-35` vira `12ABC34501DE35`. |
 | `normalize_mobile_phone_br` | `(str) -> str` | Sempre os 11 dígitos da forma nacional; levanta `ValueError` em fixo. |
+| `cnpj_check_digits`, `generate_cnpj` | `(str) -> str`, `(*, alphanumeric=False, rng=None) -> str` | Os dois dígitos verificadores de uma base de 12 posições; um CNPJ válido para teste, numérico ou alfanumérico. |
+| `format_cpf_cnpj`, `mask_cpf_cnpj` | `(str) -> str` | `12ABC34501DE35` vira `12.ABC.345/01DE-35`; a máscara mostra só o fim, `**.***.***/01DE-35` ou `***.***.247-25`. |
+| `is_valid_car_plate`, `normalize_car_plate`, `CarPlateField`, `CAR_PLATE_PATTERN` | validador, normalizador, tipo e regex | Placa Mercosul e antiga: `abc-1d23` vira `ABC1D23`. |
+| `validate_pix_key` | `(str, PixKeyType \| None) -> str` | Normaliza a chave Pix e confere o tipo declarado; chave de outro tipo levanta `ValueError`. |
 | `only_digits` | `(str) -> str` | Remove todo caractere que não é dígito. |
 | `CPFField`, `CNPJField`, `CPFOrCNPJField`, `PhoneBRField`, `MobilePhoneBRField` | `Annotated[str, AfterValidator(...)]` | Tipos de campo Pydantic plug-and-play — validam + normalizam automaticamente. |
 

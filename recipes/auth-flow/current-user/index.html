@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Use para injetar o usuário autenticado nas suas rotas via `current_user_dependency()`; contém ordem header/cookie/query, `soft=True` e guards no service.">
+        <meta name="description" content="Use para injetar o usuário autenticado nas suas rotas via `current_user_dependency()`; contém ordem header/cookie/query, `optional=True`, `soft=True` e guards no service.">
       
       
       
@@ -1272,6 +1272,18 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -2177,10 +2189,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-auth-opcional-softtrue" class="md-nav__link">
+  <a href="#3-auth-opcional-optionaltrue-ou-softtrue" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Auth opcional — soft=True
+        3. Auth opcional — optional=True ou soft=True
       
     </span>
   </a>
@@ -2192,6 +2204,17 @@
     <span class="md-ellipsis">
       
         4. Guards imperativos — checagem dentro do service / controller
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-ultima-atividade-da-conta-track_activity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Última atividade da conta — track_activity=
       
     </span>
   </a>
@@ -2951,6 +2974,8 @@
       
         
       
+        
+      
     
     
     
@@ -3100,6 +3125,34 @@
     
   
     Dependências JWT bearer, usuário atual e role
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../http/client-ip/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IP do visitante atrás de proxy
   
 
     
@@ -3380,6 +3433,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../notifications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Central de notificações
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../chat/" class="md-nav__link">
         
   
@@ -3450,10 +3531,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_30" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_31" >
         
           
-          <label class="md-nav__link" for="__nav_5_30" id="__nav_5_30_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_31" id="__nav_5_31_label" tabindex="">
             
   
   
@@ -3471,8 +3552,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_30_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_30">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_31_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_31">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4029,6 +4110,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../coupons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cupom de desconto
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../lifespan-dependencies/" class="md-nav__link">
         
   
@@ -4065,6 +4174,34 @@
     
   
     Deploy seguro (migrations + shutdown)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../legal-documents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentos legais e aceite (LGPD)
   
 
     
@@ -4280,6 +4417,34 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../../sse-events/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eventos SSE com payload tipado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
     
     
       
@@ -4311,10 +4476,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_48" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_52" >
         
           
-          <label class="md-nav__link" for="__nav_5_48" id="__nav_5_48_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_52" id="__nav_5_52_label" tabindex="">
             
   
   
@@ -4332,8 +4497,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_48_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_48">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_52_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_52">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4620,10 +4785,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_52" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_56" >
         
           
-          <label class="md-nav__link" for="__nav_5_52" id="__nav_5_52_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_56" id="__nav_5_56_label" tabindex="">
             
   
   
@@ -4641,8 +4806,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_52_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_52">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_56_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_56">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5277,10 +5442,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_64" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_68" >
         
           
-          <label class="md-nav__link" for="__nav_5_64" id="__nav_5_64_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_68" id="__nav_5_68_label" tabindex="">
             
   
   
@@ -5298,8 +5463,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_64_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_64">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_68_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_68">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6370,10 +6535,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_86" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_90" >
         
           
-          <label class="md-nav__link" for="__nav_5_86" id="__nav_5_86_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_90" id="__nav_5_90_label" tabindex="">
             
   
   
@@ -6391,8 +6556,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_86_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_86">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_90_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_90">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6913,10 +7078,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_94" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_98" >
         
           
-          <label class="md-nav__link" for="__nav_5_94" id="__nav_5_94_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_98" id="__nav_5_98_label" tabindex="">
             
   
   
@@ -6934,8 +7099,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_94_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_94">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_98_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_98">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8192,6 +8357,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../background-tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tarefas em segundo plano (sem broker)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../realtime/" class="md-nav__link">
         
   
@@ -8248,10 +8441,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_126" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_131" >
         
           
-          <label class="md-nav__link" for="__nav_5_126" id="__nav_5_126_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_131" id="__nav_5_131_label" tabindex="">
             
   
   
@@ -8269,8 +8462,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_126_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_126">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_131_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_131">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8443,6 +8636,34 @@
     
   
     Transações (commit e savepoint)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../status-transitions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transições de status
   
 
     
@@ -8881,6 +9102,8 @@
   
     
     
+      
+        
       
         
       
@@ -9439,6 +9662,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/admin-data-api/sync/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    sync
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9455,6 +9706,8 @@
   
     
     
+      
+        
       
         
       
@@ -9562,6 +9815,34 @@
     
   
     artifacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/documents-files/legal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    legal
   
 
     
@@ -10378,6 +10659,8 @@
       
         
       
+        
+      
     
     
     
@@ -10496,6 +10779,34 @@
     
   
     app_errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/integrations-payments/coupons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    coupons
   
 
     
@@ -11028,6 +11339,8 @@
       
         
       
+        
+      
     
     
     
@@ -11202,6 +11515,34 @@
     
   
     mcp
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/realtime-messaging/notifications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    notifications
   
 
     
@@ -12934,7 +13275,7 @@
 
 
 <h1 id="pegar-o-current_user-da-requisicao">Pegar o <code>current_user</code> da requisição<a class="headerlink" href="#pegar-o-current_user-da-requisicao" title="Permanent link">&para;</a></h1>
-<p>Use para injetar o usuário autenticado nas suas rotas, com auth opcional (<code>soft=True</code>) e guards dentro do service.</p>
+<p>Use para injetar o usuário autenticado nas suas rotas, com auth opcional (<code>optional=True</code> ou <code>soft=True</code>) e guards dentro do service.</p>
 <p>Parte da receita <a href="../">Bundled auth flow (signup / activate / login / reset)</a>.</p>
 <p><code>make_auth_router</code> <strong>emite</strong> o JWT pair (login/activate devolvem <code>access_token</code> + <code>refresh_token</code>). Mas e depois? Quando o frontend manda <code>Authorization: Bearer &lt;access_token&gt;</code> nas <strong>suas próprias</strong> rotas, você precisa de uma dependency que decodifica o token e resolve o usuário.</p>
 <p>Desde a v0.49.0, o próprio <code>UserAuthService</code> constrói essa dependency — <code>current_user_dependency()</code>. Ela:</p>
@@ -12943,15 +13284,16 @@
 <li>Decodifica e verifica o JWT com <strong>o mesmo <code>JWTUtils</code> que o service usou pra assinar</strong> — sem segundo segredo pra manter sincronizado.</li>
 <li>Pega o <code>sub</code> (id do usuário) do payload, abre uma sessão a partir do <code>db=</code> e devolve o <code>UserModel</code> persistido.</li>
 <li>Recusa a conta desativada com <code>403</code> <em>(v0.305.0+)</em> — ver abaixo.</li>
-<li>Responde <code>401</code> quando o <code>sub</code> não acha conta — conta apagada depois de o token ser emitido <em>(v0.344.0+; antes era <code>404</code>, que o front não lê como "sessão encerrada")</em>. Com <code>soft=True</code>, devolve <code>None</code>.</li>
+<li>Responde <code>401</code> quando o <code>sub</code> não acha conta — conta apagada depois de o token ser emitido <em>(v0.344.0+; antes era <code>404</code>, que o front não lê como "sessão encerrada")</em>. Com <code>soft=True</code>, devolve <code>None</code>; com <code>optional=True</code>, continua <code>401</code>.</li>
 </ol>
 <h2 id="1-declare-a-dependency-uma-vez">1. Declare a dependency uma vez<a class="headerlink" href="#1-declare-a-dependency-uma-vez" title="Permanent link">&para;</a></h2>
-<p>O service já tem <code>user_model</code>, <code>JWTUtils</code> e a sessão — então não precisa escrever <code>load_user</code> à mão. Junte as duas variantes no <code>src/api/dependencies/auth.py</code>:</p>
+<p>O service já tem <code>user_model</code>, <code>JWTUtils</code> e a sessão — então não precisa escrever <code>load_user</code> à mão. Junte as variantes no <code>src/api/dependencies/auth.py</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># src/api/dependencies/auth.py</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.api.dependencies.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">auth_service</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">get_current_user</span> <span class="o">=</span> <span class="n">auth_service</span><span class="o">.</span><span class="n">current_user_dependency</span><span class="p">()</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">get_current_user_or_none</span> <span class="o">=</span> <span class="n">auth_service</span><span class="o">.</span><span class="n">current_user_dependency</span><span class="p">(</span><span class="n">soft</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">get_viewer</span> <span class="o">=</span> <span class="n">auth_service</span><span class="o">.</span><span class="n">current_user_dependency</span><span class="p">(</span><span class="n">optional</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">get_current_user_or_none</span> <span class="o">=</span> <span class="n">auth_service</span><span class="o">.</span><span class="n">current_user_dependency</span><span class="p">(</span><span class="n">soft</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
 <div class="admonition info">
 <p class="admonition-title">Requer <code>db=</code> no <code>UserAuthService</code></p>
@@ -13098,40 +13440,117 @@ default — o que fazia a página ler coluna expirada e responder <strong>500</s
 toca no banco. Com o <code>session_factory</code> do <code>AsyncDatabaseManager</code>
 (<code>expire_on_commit=False</code>) não há query extra nenhuma.</p>
 </div>
-<h2 id="3-auth-opcional-softtrue">3. Auth opcional — <code>soft=True</code><a class="headerlink" href="#3-auth-opcional-softtrue" title="Permanent link">&para;</a></h2>
-<p>Para rotas que funcionam logado <strong>e</strong> anônimo (ex.: feed público que personaliza se houver login), use a variante <code>soft</code> — ela devolve <code>None</code> em vez de levantar:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">APIRouter</span><span class="p">,</span> <span class="n">Depends</span>
+<h2 id="3-auth-opcional-optionaltrue-ou-softtrue">3. Auth opcional — <code>optional=True</code> ou <code>soft=True</code><a class="headerlink" href="#3-auth-opcional-optionaltrue-ou-softtrue" title="Permanent link">&para;</a></h2>
+<p>Os dois modos atendem logado <strong>e</strong> anônimo. A diferença é o que acontece com quem <strong>mandou</strong> um token que não vale mais:</p>
+<table>
+<thead>
+<tr>
+<th>A request traz</th>
+<th>padrão</th>
+<th><code>optional=True</code></th>
+<th><code>soft=True</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nenhum token</td>
+<td><code>401 UNAUTHORIZED</code></td>
+<td><code>None</code></td>
+<td><code>None</code></td>
+</tr>
+<tr>
+<td>token válido</td>
+<td>usuário</td>
+<td>usuário</td>
+<td>usuário</td>
+</tr>
+<tr>
+<td>token vencido</td>
+<td><code>401 TOKEN_EXPIRED</code></td>
+<td><code>401 TOKEN_EXPIRED</code></td>
+<td><code>None</code></td>
+</tr>
+<tr>
+<td>token inválido</td>
+<td><code>401 INVALID_TOKEN</code></td>
+<td><code>401 INVALID_TOKEN</code></td>
+<td><code>None</code></td>
+</tr>
+<tr>
+<td>token de conta desativada</td>
+<td><code>403 ACCOUNT_INACTIVE</code></td>
+<td><code>403 ACCOUNT_INACTIVE</code></td>
+<td><code>None</code></td>
+</tr>
+<tr>
+<td>token de conta apagada</td>
+<td><code>401 UNAUTHORIZED</code></td>
+<td><code>401 UNAUTHORIZED</code></td>
+<td><code>None</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>optional=True</code></strong> é o modo da rota pública cuja resposta muda conforme quem pergunta: o visitante recebe a versão pública, o dono recebe a completa, e o dono com a sessão vencida recebe <code>401</code> — o sinal para o app renovar o token. Com <code>soft=True</code> ele receberia a versão pública com <code>200</code>; uma tela de edição preenchida com ela gravaria os campos que faltaram como vazios.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">uuid</span><span class="w"> </span><span class="kn">import</span> <span class="n">UUID</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.api.dependencies.auth</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_current_user_or_none</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.db.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">UserModel</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.schemas</span><span class="w"> </span><span class="kn">import</span> <span class="n">PostResponseSchema</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.services</span><span class="w"> </span><span class="kn">import</span> <span class="n">FeedService</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">feed_service</span> <span class="o">=</span> <span class="n">FeedService</span><span class="p">()</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">APIRouter</span><span class="p">,</span> <span class="n">Depends</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.api.dependencies.auth</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_viewer</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.db.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">UserModel</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.schemas</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProfileResponseSchema</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.services</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProfileService</span>
 </span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">router</span> <span class="o">=</span> <span class="n">APIRouter</span><span class="p">()</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">profile_service</span> <span class="o">=</span> <span class="n">ProfileService</span><span class="p">()</span>
 </span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="nd">@router</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/feed"</span><span class="p">)</span>
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">feed</span><span class="p">(</span>
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>    <span class="n">current</span><span class="p">:</span> <span class="n">UserModel</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_current_user_or_none</span><span class="p">),</span>
-</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">PostResponseSchema</span><span class="p">]:</span>
-</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="w">    </span><span class="sd">"""Feed público; personaliza o ranking quando há usuário logado."""</span>
-</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>    <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>        <span class="k">return</span> <span class="k">await</span> <span class="n">feed_service</span><span class="o">.</span><span class="n">public</span><span class="p">()</span>
-</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>    <span class="k">return</span> <span class="k">await</span> <span class="n">feed_service</span><span class="o">.</span><span class="n">personalized</span><span class="p">(</span><span class="n">current</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="n">router</span> <span class="o">=</span> <span class="n">APIRouter</span><span class="p">()</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="nd">@router</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/profiles/</span><span class="si">{profile_id}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">profile</span><span class="p">(</span>
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>    <span class="n">profile_id</span><span class="p">:</span> <span class="n">UUID</span><span class="p">,</span>
+</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>    <span class="n">viewer</span><span class="p">:</span> <span class="n">UserModel</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_viewer</span><span class="p">),</span>
+</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ProfileResponseSchema</span><span class="p">:</span>
+</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a><span class="w">    </span><span class="sd">"""Perfil público; o dono vê também os campos privados."""</span>
+</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>    <span class="n">is_owner</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">viewer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">viewer</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">profile_id</span>
+</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>    <span class="k">return</span> <span class="k">await</span> <span class="n">profile_service</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">profile_id</span><span class="p">,</span> <span class="n">include_private</span><span class="o">=</span><span class="n">is_owner</span><span class="p">)</span>
 </span></code></pre></div>
+<p><strong><code>soft=True</code></strong> é o modo da rota que precisa responder mesmo com a sessão morta: receber o relatório de erro do app, ou um feed que só personaliza a ordem quando dá:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">APIRouter</span><span class="p">,</span> <span class="n">Depends</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.api.dependencies.auth</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_current_user_or_none</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.db.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">UserModel</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.schemas</span><span class="w"> </span><span class="kn">import</span> <span class="n">PostResponseSchema</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.services</span><span class="w"> </span><span class="kn">import</span> <span class="n">FeedService</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">feed_service</span> <span class="o">=</span> <span class="n">FeedService</span><span class="p">()</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="n">router</span> <span class="o">=</span> <span class="n">APIRouter</span><span class="p">()</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="nd">@router</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/feed"</span><span class="p">)</span>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">feed</span><span class="p">(</span>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>    <span class="n">current</span><span class="p">:</span> <span class="n">UserModel</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_current_user_or_none</span><span class="p">),</span>
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">PostResponseSchema</span><span class="p">]:</span>
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="w">    </span><span class="sd">"""Feed público; personaliza o ranking quando há usuário logado."""</span>
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>    <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>        <span class="k">return</span> <span class="k">await</span> <span class="n">feed_service</span><span class="o">.</span><span class="n">public</span><span class="p">()</span>
+</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>    <span class="k">return</span> <span class="k">await</span> <span class="n">feed_service</span><span class="o">.</span><span class="n">personalized</span><span class="p">(</span><span class="n">current</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Os dois modos não combinam</p>
+<p><code>soft=True</code> e <code>optional=True</code> juntos levantam <code>ValueError</code> na montagem: diante de um token vencido, um devolve <code>None</code> e o outro responde <code>401</code>. A tabela acima está coberta em <code>tests/auth/test_optional_current_user.py</code>, com o token no header e no cookie.</p>
+</div>
 <div class="admonition tip">
 <p class="admonition-title">Role e permission são o próximo passo</p>
 <p>Quando a rota precisa de <strong>papel</strong> (<code>admin</code>) ou <strong>permissão</strong> (<code>users:write</code>) e não só "estar logado", troque por <code>make_role_dependency</code> / <code>make_permission_dependency</code>. Veja a <a href="../../http/">receita HTTP »</a> — mesma <code>JWTUtils</code>, mesmo padrão de <code>Depends</code>.</p>
 </div>
 <h2 id="4-guards-imperativos-checagem-dentro-do-service-controller">4. Guards imperativos — checagem dentro do service / controller<a class="headerlink" href="#4-guards-imperativos-checagem-dentro-do-service-controller" title="Permanent link">&para;</a></h2>
 <p>As deps acima gateiam a <strong>rota</strong> (antes do handler rodar). Mas e quando você já tem o user em mãos, mais fundo na pilha (service, controller), e quer só <strong>assertar</strong> uma condição antes de continuar? Desde a v0.50.0 o SDK traz três guards prontos — sem reescrever <code>if user is None: raise ...</code> em todo serviço:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.auth</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">require_active</span><span class="p">,</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="n">require_admin</span><span class="p">,</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="n">require_authenticated</span><span class="p">,</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.auth</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    <span class="n">require_active</span><span class="p">,</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="n">require_admin</span><span class="p">,</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="n">require_authenticated</span><span class="p">,</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="p">)</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -13160,22 +13579,54 @@ toca no banco. Com o <code>session_factory</code> do <code>AsyncDatabaseManager<
 </tbody>
 </table>
 <p>O detalhe que importa: cada um <strong>devolve o user já estreitado</strong> — sem <code>None</code> e com o tipo concreto preservado — então o resto da função para de ver <code>| None</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.auth</span><span class="w"> </span><span class="kn">import</span> <span class="n">require_admin</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.db.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">UserModel</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="k">class</span><span class="w"> </span><span class="nc">ReportService</span><span class="p">:</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">delete_all</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="n">UserModel</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">        </span><span class="sd">"""Só admin apaga relatórios."""</span>
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>        <span class="n">admin</span><span class="p">:</span> <span class="n">UserModel</span> <span class="o">=</span> <span class="n">require_admin</span><span class="p">(</span><span class="n">current</span><span class="p">)</span>  <span class="c1"># 401/403, ou devolve tipado</span>
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">repository</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="n">admin</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>   <span class="c1"># `admin` não é mais `| None`</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.auth</span><span class="w"> </span><span class="kn">import</span> <span class="n">require_admin</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.db.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">UserModel</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="k">class</span><span class="w"> </span><span class="nc">ReportService</span><span class="p">:</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">delete_all</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">current</span><span class="p">:</span> <span class="n">UserModel</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">        </span><span class="sd">"""Só admin apaga relatórios."""</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>        <span class="n">admin</span><span class="p">:</span> <span class="n">UserModel</span> <span class="o">=</span> <span class="n">require_admin</span><span class="p">(</span><span class="n">current</span><span class="p">)</span>  <span class="c1"># 401/403, ou devolve tipado</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">repository</span><span class="o">.</span><span class="n">purge</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="n">admin</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>   <span class="c1"># `admin` não é mais `| None`</span>
 </span></code></pre></div>
-<p>Combina direto com o <code>current_user_dependency(soft=True)</code>: a rota passa <code>UserModel | None</code>, e o guard decide no service.</p>
+<p>Combina direto com o <code>current_user_dependency(optional=True)</code>: a rota passa <code>UserModel | None</code>, e o guard decide no service.</p>
 <div class="admonition tip">
 <p class="admonition-title">Já tem o <code>auth_service</code>? Use os mirrors estáticos</p>
 <p>Os mesmos guards existem como staticmethods em <code>UserAuthService</code> — <code>auth_service.require_admin(current)</code> — pra quando você já injeta o service e não quer um import extra. Mesma semântica, mesma exceção.</p>
 </div>
+<h2 id="5-ultima-atividade-da-conta-track_activity">5. Última atividade da conta — <code>track_activity=</code><a class="headerlink" href="#5-ultima-atividade-da-conta-track_activity" title="Permanent link">&para;</a></h2>
+<p>O <code>last_login_at</code> não diz quando a pessoa usou o sistema: com refresh token, ela abre o app todo dia com um login de semanas atrás. Misture o <code>LastActiveMixin</code> no model e diga a precisão que você precisa:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># src/db/models/user.py</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseUserModel</span><span class="p">,</span> <span class="n">LastActiveMixin</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="k">class</span><span class="w"> </span><span class="nc">UserModel</span><span class="p">(</span><span class="n">LastActiveMixin</span><span class="p">,</span> <span class="n">BaseUserModel</span><span class="p">):</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">    </span><span class="sd">"""Usuários, com a data do último uso em ``last_active_at``."""</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">"users"</span>
+</span></code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># src/api/dependencies/auth.py</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.api.dependencies.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">auth_service</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="n">get_current_user</span> <span class="o">=</span> <span class="n">auth_service</span><span class="o">.</span><span class="n">current_user_dependency</span><span class="p">(</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>    <span class="n">track_activity</span><span class="o">=</span><span class="n">timedelta</span><span class="p">(</span><span class="n">minutes</span><span class="o">=</span><span class="mi">5</span><span class="p">),</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="p">)</span>
+</span></code></pre></div>
+<p>A coluna nova pede uma migration. A partir daí, a primeira request de cada conta em cada intervalo grava <code>user.last_active_at</code>; as outras não escrevem nada. A condição está no <code>WHERE</code> do <code>UPDATE</code>, então duas réplicas não regravam um valor ainda recente: cada processo lembra até 10.000 contas e manda um <code>UPDATE</code> por conta e intervalo, e só um deles acha a linha vencida.</p>
+<ul>
+<li><strong>Desligado por padrão.</strong> Sem <code>track_activity</code>, o mixin só declara a coluna.</li>
+<li><strong>Não mexe no trabalho da request.</strong> A escrita tem a própria sessão, no <code>db=</code> do service, e acontece antes de o usuário ser carregado. O <code>updated_at</code> não anda.</li>
+<li><strong>Falhar não derruba a request.</strong> O logger <code>tempest_fastapi_sdk.auth.activity</code> registra um <code>WARNING</code>, a request segue e a conta é tentada de novo 30 segundos depois. A espera pela escrita é cortada em 2 segundos.</li>
+<li><strong>Conta só a pessoa.</strong> Sessão de <a href="../../admin/permissions/">impersonação do admin</a> não conta, nem conta que a dependency recusa. As rotas do próprio <code>make_auth_router</code> usam uma dependency própria, sem rastreio.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">SQLite: resolva o usuário antes de outra dependency ler o banco</p>
+<p>No SQLite, uma segunda conexão que grava com a transação da request já aberta faz a escrita da <strong>request</strong> falhar com <code>database is locked</code>. Se outra dependency usou a sessão antes, o SDK pula o registro e avisa no log. No PostgreSQL isso não se aplica.</p>
+</div>
+<p>Medido em <code>tests/auth/test_track_activity.py</code>: 5 requests em sequência e 8 simultâneas geram um <code>UPDATE</code> cada, com o usuário carregado inteiro e o trabalho não commitado da request preservado.</p>
 
 
 

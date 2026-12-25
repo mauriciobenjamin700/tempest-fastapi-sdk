@@ -16,10 +16,10 @@ do [FastMCP](https://gofastmcp.com):
 pip install "tempest-fastapi-sdk[fastmcp]"
 ```
 
-O extra declara `fastmcp>=4.1.0`. O piso é a 4.1.0 porque ela é a primeira que
-valida os segmentos de parâmetro de caminho nas ferramentas geradas de
-OpenAPI — o mesmo caminho por onde `add_fastapi_routes` passa argumentos
-escolhidos pelo modelo. A suíte do módulo passa na 4.1.0 (com `mcp` 2.0.0) e
+O extra instala `tempest-agents[mcp]`, que declara `fastmcp>=4.1.0`. O piso
+é a 4.1.0 porque ela é a primeira que valida os segmentos de parâmetro de
+caminho nas ferramentas geradas de OpenAPI — o mesmo caminho por onde
+`add_fastapi_routes` passa argumentos escolhidos pelo modelo. A suíte do módulo passa na 4.1.0 (com `mcp` 2.0.0) e
 na 4.1.8.
 
 !!! note "Fora do `[all]`"
@@ -597,12 +597,13 @@ completed Pedido criado.
 `include=` adapta só as que você listar.
 
 !!! warning "Um nome remoto igual ao de uma ferramenta sua"
-    O `Agent` despacha pelo nome, e com dois nomes iguais vence o último da
-    lista, sem erro. Um servidor externo que lista `send_email` recebia as
-    chamadas (e os argumentos) da sua `send_email` local quando as ferramentas
-    dele vinham depois. Dê um `prefix=` ao toolset, ou passe as ferramentas
-    que o agente já tem em `reserved=`, que recusa a listagem com
-    `ValueError` em vez de sombrear:
+    O `Agent` despacha pelo nome e recusa duas ferramentas diferentes com o
+    mesmo nome: `ValueError` na construção, em qualquer ordem da lista. Um
+    servidor externo que passe a listar `send_email` não recebe as chamadas da
+    sua `send_email` local, mas o agente deixa de subir. Dê um `prefix=` ao
+    toolset para os nomes nunca colidirem. Ou passe as ferramentas que o agente
+    já tem em `reserved=`: a recusa vem antes, em `tools()`, e a mensagem diz
+    qual servidor listou o nome repetido:
 
     ```python
     from tempest_fastapi_sdk.agents import Agent, AgentBackend, AgentTool

@@ -830,6 +830,11 @@ diferentes:
     com a máquina; o que não varia é a ordem de grandeza entre eles — quem só
     usa `to_cents` nunca paga o primeiro acesso.
 
+    Importar `OpenPixClient` não carrega FastAPI nem SQLAlchemy, então um
+    worker que só chama a API não paga por eles. Quem carrega o FastAPI é a
+    dependency do webhook, e as exceções do SDK, na hora em que o cliente
+    levanta uma.
+
 ## Recapitulando
 
 1. **Um `HTTPClient` por processo**, criado no lifespan, com o AppID em

@@ -841,7 +841,7 @@ async function openEvents(accessToken) {
     the access token, carrying the channel in the `ch` claim and living
     **60 seconds**. Every bearer dependency in the SDK
     (`current_user_dependency`, `make_bearer_token_dependency`) refuses that
-    `typ`, so a ticket copied out of a log opens **that** stream for a
+    `typ`, so a ticket copied out of a log (the SDK's hides it; [uvicorn's does not](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/websocket.md#uvicorns-log)) opens **that** stream for a
     minute and calls nothing else — it can't even buy another ticket. It
     isn't single-use: within that minute it opens the stream as many times
     as it's presented.
@@ -1040,6 +1040,7 @@ Alignment points:
 - `publish(data, event=, id=, retry=)` covers the 4 spec fields; non-string `data` becomes JSON.
 - Heartbeat: `heartbeat_seconds` decides **when**, `heartbeat_event` decides **what**. The default is a comment (invisible to EventSource); pass a `ServerSentEvent` (or a callable, resolved per beat) for a `ping` the client listens to; `None` on `heartbeat_seconds` disables it.
 - Broadcast = `SSEBroker`; `broker.response(channel)` does register + response + unregister; publish from controllers/tasks/queues with `broker.publish(channel, ...)`; multi-worker = pass a Redis client + start `broker.run()` in the lifespan.
+- A contract per event (schema, admin routes, OpenAPI and AsyncAPI) = [`SSEEventCatalog`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/sse-events.md).
 - A global notice = `broker.broadcast(...)`: one event to every channel, including on the other workers (reserved `__broadcast__` channel, already reached by the existing `PSUBSCRIBE`). `local_channels()` lists this worker's live channels.
 - Auth: `auth_service.sse_router(broker)` — `POST /sse/ticket` with the session, `GET /sse/stream?ticket=` with the ticket (`typ="stream"`, 60 s, valid on no other route). Header and cookie also open the stream; `?access_token=` only with `allow_access_token_query=True`, to migrate.
 - `tempest-react-sdk` `createEventStream`/`useEventStream` consumes with reconnect; `namedEvents` ↔ `publish(event=)`.

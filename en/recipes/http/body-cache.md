@@ -1,6 +1,6 @@
 # Body size limit and HTTP cache (ETag / 304)
 
-Use to refuse a large body with 413 before parsing and answer 304 with ETag without mixing authenticated requests.
+Use to refuse a large body with 413 before parsing, answer 304 with ETag without mixing authenticated requests and mark a per-reader response `private` with `Vary`.
 
 Part of the [HTTP layer](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/http.md) recipe.
 
@@ -19,8 +19,9 @@ app: FastAPI = FastAPI()
 
 app.add_middleware(
     BodySizeLimitMiddleware,
-    max_bytes=2 * 1024 * 1024,             # 2 MiB for any request
-    exclude_paths=("/api/files/upload",),  # the upload route caps itself
+    max_bytes=2 * 1024 * 1024,                           # 2 MiB for any request
+    overrides={"/api/files/upload": 200 * 1024 * 1024},  # 200 MiB for uploads only
+    error_message="File larger than allowed.",
 )
 ```
 
@@ -33,9 +34,25 @@ There are **two** checks:
    counts the bytes of the `http.request` messages and aborts once the cap is
    crossed.
 
-The response is the SDK's canonical envelope:
-`{"detail": "Request body too large.", "code": "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": 1048576}}`
-with HTTP 413.
+The response is the SDK's canonical envelope, with HTTP 413 and the cap that
+refused the request:
+`{"detail": "File larger than allowed.", "code": "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": 2097152}}`.
+`error_message=` and `error_code=` replace the first two fields; without them,
+`detail` is `"Request body too large."`.
+
+### One cap per route (`overrides`)
+
+Use `overrides` *(v1.10.0+)* when a route needs a **different** cap, higher or
+lower. Each key is a path prefix and the value is the cap in bytes:
+
+- the longest matching prefix wins, in any order;
+- `0` lifts the cap of that prefix, as `max_bytes=0` lifts the general one. With
+  `max_bytes=0`, only the `overrides` apply;
+- a path in `exclude_paths` has no cap even when an `overrides` entry matches it.
+
+Exempting the upload route with `exclude_paths` leaves it with **no cap at all**
+here. Prefer `overrides`; `exclude_paths` is for the route that enforces its own
+limit.
 
 In the streaming case (and with a lying `Content-Length`, which falls into the
 same count), the middleware answers `413` and hands `http.disconnect` to the
@@ -196,6 +213,64 @@ With `cache_credentialed=True` a digest of the credential headers joins the key,
 
 !!! warning "`Cache-Control` defaults to `private`"
     The emitted default is `private, max-age=<max_age>`. The middleware cannot know whether a route's body is personalized, and a wrong `public` there makes a shared proxy serve one user's response to another. Pass `cache_control="public, max-age=…"` **deliberately**, on a router that only serves shared content.
+
+## A response that depends on who reads it (`PrivateResponseMiddleware`)
+
+Use it when the same URL answers different things depending on the user — an
+`is_favorite` per reader, a price per customer. A shared cache in front of the
+app must not store that response, and the browser cache has to know which header
+selects the variant: `Cache-Control: private` and `Vary: Authorization`.
+
+Writing both on the injected `Response` covers the `2xx` only: the exception
+handler builds another response, and the `404` of the same route leaves without
+them. Mark the **request** instead, in the dependency that resolves the reader:
+
+```python
+# src/api/app.py
+from fastapi import Depends, FastAPI, Request
+
+from tempest_fastapi_sdk import NotFoundException, register_exception_handlers
+from tempest_fastapi_sdk.api import PrivateResponseMiddleware, mark_private_response
+
+app: FastAPI = FastAPI()
+app.add_middleware(PrivateResponseMiddleware)
+register_exception_handlers(app)
+
+
+async def get_reader(request: Request) -> str | None:
+    """Resolve who is reading, marking the response as theirs."""
+    mark_private_response(request)
+    return request.headers.get("authorization")
+
+
+@app.get("/products/{product_id}")
+async def get_product(
+    product_id: int,
+    reader: str | None = Depends(get_reader),
+) -> dict[str, bool]:
+    """Return a product as this reader sees it."""
+    if product_id != 1:
+        raise NotFoundException(message="Product not found")
+    return {"is_favorite": reader is not None}
+```
+
+`GET /products/1` and `GET /products/2` both leave with `Cache-Control: private`
+and `Vary: Authorization`. So do the `422` and, with
+`register_exception_handlers`, the `500` of an unhandled exception; a route that
+did not mark the request gets nothing (`tests/api/test_private_response.py`).
+
+- **Mark before refusing.** A dependency that raises `401` before calling
+  `mark_private_response` leaves the `401` without the headers.
+- **Token in a cookie.** When the request has no `Authorization` and does send a
+  cookie, `Vary` reads `Authorization, Cookie`. A service that delivers the token
+  by cookie should pass `vary=("Authorization", "Cookie")`, so the response to a
+  visitor with no cookie yet varies on it too.
+- **What the route wrote is merged.** `no-store` and `private` stay as they are;
+  `public` and `s-maxage` are dropped; `max-age` is kept.
+- **Next to `ResponseCacheMiddleware`,** add `PrivateResponseMiddleware`
+  **before** it: the cache sees `private` and never stores the marked response,
+  which also leaves without an `ETag`. Added after, it keeps its `ETag`/`304`,
+  and only the credential headers decide what enters the store.
 
 ## Dependency headers on a route that returns a `Response`
 

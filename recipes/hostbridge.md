@@ -61,6 +61,12 @@ antes de checar, com `wslpath` quando ele existe.
     bug clássico: `/mnt/c/Users/me/../../../etc/passwd` começa com uma base
     permitida e termina fora dela.
 
+`allowed_base_paths` é uma tupla, mesmo com uma pasta só: `("/srv/files",)`, com
+a vírgula. Sem ela o Python lê uma string, e a config é recusada com `TypeError`
+em vez de liberar `/`, a primeira letra. Uma entrada vazia, como a que sobra de
+uma variável de ambiente não definida, é recusada com `ValueError`: ela liberaria
+o diretório atual.
+
 ## As configurações, vindas do ambiente
 
 Em um serviço, o lugar dessas opções é o `Settings`. Componha o mixin e

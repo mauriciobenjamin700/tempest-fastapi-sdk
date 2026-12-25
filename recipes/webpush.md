@@ -556,7 +556,7 @@ Saída:
     `data["url"]` em texto para o `url` de topo quando o `url` não foi
     passado (ou veio `None`; string vazia conta como valor), então o código antigo volta a abrir a página certa sem mudar.
     Se os dois vierem com valores diferentes, vale o `url` de topo e um
-    aviso sai no logger `tempest_fastapi_sdk.webpush.schemas`. Para código
+    aviso sai no logger `tempest_common.webpush.schemas`. Para código
     novo, passe `url=` direto.
 
 ### Para onde o envio vai

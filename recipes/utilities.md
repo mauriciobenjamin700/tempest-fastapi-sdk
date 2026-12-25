@@ -312,6 +312,50 @@ válida
 Servir arquivo do disco com URL assinada já pronta está em
 [Storage em disco local](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/local-storage.md).
 
+## Id assinado para QR code: `IdTokenSigner`
+
+O QR code de um check-in ou o link "confirmar presença" leva o id de um
+registro. `IdTokenSigner` junta ao `UUID` a prova de que foi o servidor que o
+escreveu, sem tabela de token:
+
+```python
+from uuid import UUID, uuid4
+
+from tempest_fastapi_sdk.utils import IdTokenSigner
+
+signer: IdTokenSigner = IdTokenSigner("segredo-da-aplicacao", "check-in")
+ticket_id: UUID = uuid4()
+token: str = signer.sign(ticket_id)
+
+assert signer.verify(token) == ticket_id
+assert signer.verify(token[:-1]) is None
+```
+
+O segundo argumento é o uso: um token de `"check-in"` não passa num signer de
+outro contexto com o mesmo segredo. O mesmo id dá sempre o mesmo token, então o
+QR code pode ser redesenhado em vez de guardado. O token não expira e o id é
+legível por quem o tem: depois do `verify`, busque o registro e confira o estado
+dele.
+
+## Chave do JWT que chega depois: `DeferredJWTUtils`
+
+Um router captura o `JWTUtils` quando a aplicação é montada, antes de o banco ou
+o cofre que guarda a chave poder ser lido. `DeferredJWTUtils` é um `JWTUtils` sem
+chave até o `bind`:
+
+```python
+from tempest_fastapi_sdk.utils import DeferredJWTUtils
+
+tokens: DeferredJWTUtils = DeferredJWTUtils(issuer="pedidos")
+assert tokens.decode_or_none("x") is None
+
+tokens.bind("uma-chave-com-pelo-menos-32-bytes!!")
+assert tokens.is_bound
+```
+
+Antes do `bind`, `encode` e `decode` levantam `RuntimeError` e `decode_or_none`
+devolve `None`. Chave vazia no `bind` é `ValueError`.
+
 ## Payload de formulário: `form_encode`
 
 Algumas APIs (Stripe é a mais conhecida) recebem `application/x-www-form-urlencoded`
@@ -395,5 +439,7 @@ Fundo claro (`True`) pede texto escuro. Cor que não é hex (`rebeccapurple`,
   tempo constante.
 - `generate_password()`: senha que a política aceita sempre, por construção.
 - `sign_path` / `verify_path`: link que expira, preso a um `purpose`.
+- `IdTokenSigner(segredo, contexto)`: `UUID` assinado para QR code e link.
+- `DeferredJWTUtils`: `JWTUtils` cuja chave chega no `bind`.
 - `form_encode`: dict aninhado em notação de colchete, sem mandar `None`.
 - `is_light`: texto escuro ou claro sobre uma cor qualquer.

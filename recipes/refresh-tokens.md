@@ -183,12 +183,27 @@ async def logout(refresh_token: str) -> None:
 ```
 
 - `all_sessions=False` (default) — revoga só a **família** do token (aquele login).
-- `all_sessions=True` — revoga **todos** os refresh tokens do usuário (deslogar de todo lugar).
+- `all_sessions=True` — revoga **todos** os refresh tokens do usuário e encerra as sessões registradas no serviço (deslogar de todo lugar).
+
+Na entrega por cookie o corpo é opcional e leva só o `all_sessions`; o refresh token vem do cookie `HttpOnly`. Veja [Entrega de token](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/auth-flow/token-delivery.md).
 
 O endpoint é **idempotente**: token desconhecido ou já revogado ainda retorna `204` e nunca vaza se o token existia.
 
-!!! note "Ausente no modo stateless"
-    Sem `refresh_token_model` o `/auth/logout` **não é montado** — um JWT stateless não pode ser revogado, então o endpoint não faria sentido.
+!!! note "Sem `refresh_token_model`"
+    Na entrega `bearer` o `/auth/logout` **não é montado**: um JWT stateless não pode ser revogado. Na entrega por cookie ele continua lá, para limpar os cookies e, com `all_sessions`, encerrar as sessões registradas no serviço.
+
+### Sessões que não são refresh token
+
+O cookie opaco do [`SessionAuth`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/sessions.md), um stream SSE e um WebSocket não têm linha na tabela de refresh tokens. Quem os abre registra no serviço uma função que os encerra, e `all_sessions=True` chama cada uma, como já fazem o reset e a troca de senha:
+
+| Quem abriu a sessão | Registro |
+| --- | --- |
+| [`make_auth_pages_router`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/auth-pages.md) | automático |
+| [`sse_router`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/sse.md) com `SSEBroker` e o `channel_for` padrão | automático |
+| [`WebSocketHub`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/websocket.md) | `service.add_session_revoker(hub.disconnect_user)` |
+| `SessionAuth` montado por você, `make_session_router` incluso | `service.add_session_revoker(session_auth.revoke_all)` |
+
+Se uma dessas funções falhar (o Redis das sessões fora do ar, por exemplo), as outras rodam mesmo assim, os refresh tokens são revogados e commitados, e só então o erro sobe: a resposta é `500`, não um `204` que esconderia uma sessão ainda aberta. Repetir o mesmo pedido com o mesmo token termina o serviço. No logout por cookie, os cookies ficam no navegador justamente para isso.
 
 ---
 
@@ -228,7 +243,7 @@ async def issue(
 | --- | --- |
 | `issue_token_pair(session, user, *, family_id=None)` | Emite `(access, refresh)`. Opaco+persistido quando há model; JWT stateless quando não. |
 | `refresh_tokens(session, *, refresh_token)` | Rotaciona. Detecta reuso → revoga família. Retorna `(user, access, refresh)`. |
-| `revoke_refresh_token(session, *, refresh_token, all_sessions=False)` | Logout. Revoga a família (ou tudo). Idempotente. |
+| `revoke_refresh_token(session, *, refresh_token, all_sessions=False)` | Logout. Revoga a família (ou tudo, com as sessões registradas). Idempotente. |
 
 !!! tip "issue_jwt_pair ainda existe"
     O `issue_jwt_pair(user)` síncrono (stateless puro) continua disponível pra back-compat. Em modo DB-backed prefira `issue_token_pair`, que recebe a `session` e persiste a linha.

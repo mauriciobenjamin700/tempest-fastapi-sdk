@@ -61,6 +61,12 @@ before checking, through `wslpath` where it exists.
     classic bug: `/mnt/c/Users/me/../../../etc/passwd` starts inside an
     allowed base and ends outside it.
 
+`allowed_base_paths` is a tuple even for a single folder: `("/srv/files",)`, with
+the comma. Without it Python reads one string, and the config is refused with
+`TypeError` instead of allowing `/`, its first letter. An empty entry, such as
+the one an unset environment variable leaves behind, is refused with
+`ValueError`: it would allow the current directory.
+
 ## Configuration from the environment
 
 In a service, these options belong on `Settings`. Compose the mixin and

@@ -124,6 +124,11 @@ O escopo não depende de qual método você chama:
   `update`, `update_many`, `update_audited` e `delete_audited` recusam
   instância de outro tenant (a exceção de não encontrado do repositório)
   e instância cujo `tenant_id` foi trocado (`ValueError`).
+- **Delete** — `delete` e `delete_batch` só alcançam id deste tenant e entram
+  no bloco `transaction()` aberto, como os demais: o commit é do bloco. Com
+  `delete_conflict_exception=`, apagar uma linha ainda referenciada por uma
+  foreign key vira o 409 do seu domínio (veja
+  [Repository](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/database/repository.md#apagar-um-registro-ainda-referenciado)).
 
 !!! warning "Queries cruas são responsabilidade sua"
     Uma subclasse que monta o próprio `select(...)` sem passar por

@@ -56,6 +56,32 @@ One table for both worlds: a browser row keeps `p256dh` / `auth`; a
 mobile row leaves those `NULL` and puts the FCM registration token in
 `token`.
 
+??? info "My users have an integer primary key"
+    `user_id_column` builds the foreign key either way: `UUID` (the
+    default) or `int`. With `int` the column is `BIGINT`, which PostgreSQL
+    accepts pointing at an `INTEGER` or a `BIGINT` primary key. The
+    `# type: ignore` is there because the base annotates `Mapped[UUID]`.
+
+    ```python
+    # src/db/models/device.py
+    from sqlalchemy.orm import Mapped
+
+    from tempest_fastapi_sdk.db import BaseDeviceTokenModel, user_id_column
+
+
+    class DeviceModel(BaseDeviceTokenModel):
+        """One device of a user with an integer key."""
+
+        __tablename__ = "device_tokens"
+
+        user_id: Mapped[int] = user_id_column(  # type: ignore[assignment]
+            "users", user_id_type=int
+        )
+    ```
+
+    The service takes the key's type as its second parameter:
+    `DeviceService[DeviceModel, int]`. Without it, it stays `UUID`.
+
 ### 2. The transports
 
 ```python
@@ -192,8 +218,8 @@ class PushDispatcher(Protocol):
 
     platforms: frozenset[str]
 
-    async def send(self, device: PushDevice, payload: PushPayloadSchema) -> None:
-        """Deliver the payload to the device."""
+    async def send(self, device: PushDevice, payload: PushPayloadSchema) -> str | None:
+        """Deliver the payload and return the message id, when there is one."""
         ...
 ```
 
@@ -201,6 +227,10 @@ It is a `Protocol`, in the same shape `UploadStorage` uses for storage:
 the service depends on the contract, never on a concrete backend. A test
 passes a fake transport without inheriting anything; a new provider
 (direct APNs, Huawei Push) plugs in without touching the service.
+
+The `str` is the id the provider gave the accepted message; a provider
+that issues none returns `None`. A transport annotated `-> None` is still
+valid.
 
 Everything interesting — fan-out, pruning, partial failure — is the
 **service**'s job, not the transport's. That is what keeps the two halves
@@ -234,17 +264,22 @@ way:
 | Web Push | `p256dh` off the P-256 curve or `auth` that is not base64url; IPv6-literal endpoint or one with `user:password@` (`py_vapid` does not sign its `aud`) | `PushDeviceGoneError` → row deleted (#1041) |
 | FCM | `UnregisteredError` | `PushDeviceGoneError` → row deleted |
 | FCM | `SenderIdMismatchError` (token from another project) | `PushDeviceGoneError` → row deleted |
+| FCM | `InvalidArgumentError` with the sentence "The registration token is not a valid FCM registration token" | `PushDeviceGoneError` → row deleted (#1192) |
 | FCM | credential refused by Google (`RefreshError` for `invalid_grant`, a revoked key, a skewed clock) | `PushError` → row **kept**: the service is at fault, not the device (#1042) |
 | Either | any other failure | `PushError` → row **kept**, retried next time |
 
-!!! danger "FCM's `InvalidArgumentError` does **not** prune — deliberately"
+!!! danger "FCM's `InvalidArgumentError` prunes only when the sentence blames the token"
     FCM raises `InvalidArgumentError` both for a bad token and for a
     **malformed payload**, and the exception type does not separate the
-    two. Treating it as "dead device" would delete the user's entire
-    fleet the first time a notification body is wrong. The opposite choice
-    costs one failed attempt per fan-out until the client re-registers —
-    the cheaper mistake of the two. This deliberately diverges from the
-    original proposal in issue #157.
+    two. Treating the type as "dead device" would delete the user's entire
+    fleet the first time a notification body is wrong. `firebase-admin`
+    keeps the sentence of the answer, and only the one saying the
+    registration token is not valid prunes; any other keeps the row, at the
+    cost of one failed attempt per fan-out until the client re-registers.
+
+    The structured detail (`fieldViolations` on `message.token`) is **not**
+    used: FCM has been reported answering it for a
+    [valid token with a payload problem](https://github.com/firebase/firebase-admin-node/issues/1224).
 
 ### One device failing never aborts the others
 
@@ -286,6 +321,27 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
+#### Why did this device not receive it?
+
+Each item of `result.results` is a `PushResult` with what the provider
+answered:
+
+| Outcome | `delivered` | `pruned` | `error_code` | `status_code` |
+| --- | --- | --- | --- | --- |
+| Accepted | `True` | `False` | `None` | `None` |
+| Dead token (FCM) | `False` | `True` | `UNREGISTERED` | `404` |
+| Malformed token (FCM) | `False` | `True` | `INVALID_ARGUMENT` | `400` |
+| Invalid payload (FCM) | `False` | `False` | `INVALID_ARGUMENT` | `400` |
+| Dead subscription (Web Push) | `False` | `True` | `None` | `404` / `410` |
+| Any other refusal (Web Push) | `False` | `False` | `None` | the HTTP status |
+| Google credential refused, or VAPID claims that cannot be signed | `False` | `False` | `CREDENTIAL_REFUSED` | `None` |
+| No answer: DNS, connection, timeout | `False` | `False` | `NETWORK_ERROR` | `None` |
+
+On acceptance, `message_id` carries the id FCM issued
+(`projects/<project>/messages/<id>`); Web Push issues none, so there it
+stays `None`. When no provider answered, `error_code` is a
+`PushErrorCodeEnum` value; otherwise it is the provider's own word.
+
 !!! tip "A device token never reaches a log line"
     A registration token is a credential: whoever holds it can notify that
     device. Everything the result exposes — and everything the SDK logs —
@@ -299,6 +355,13 @@ A service that wired **only** Web Push and has iOS rows in the database
 does not delete them: the device is alive, the wiring is missing. They
 come back under `skipped`, and start being delivered the day an
 `FCMTransport` is added.
+
+### Keeping what happened
+
+`PushFanoutResult` is gone when the call returns. To answer "why did it not
+arrive?" next week, build the service with `delivery_log=` and each device
+becomes a line in a table, masked, with the reason. The recipe is in
+[Notification center](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/notifications.md#push-alone-without-the-center).
 
 ### Narrowing the fan-out
 
@@ -429,9 +492,10 @@ the same: mobile push is discarded. Only a direct call to
   for browsers and phones.
 - Unified pruning: 404/410 and `UNREGISTERED` / `SenderIdMismatch` delete
   the row; any other failure keeps it and retries. FCM's
-  `InvalidArgument` does **not** prune, so a bad payload cannot wipe the
-  fleet.
+  `InvalidArgument` prunes only when the answer blames the token, so a bad
+  payload cannot wipe the fleet.
 - One device failing never aborts the others; `PushFanoutResult` reports
-  who delivered, who was pruned, who failed and who had no transport.
+  who delivered, who was pruned, who failed and who had no transport,
+  with `message_id`, `error_code` and `status_code` per device.
 - Tokens never appear in logs or responses — only the masked hash.
 - `tempest_fastapi_sdk.webpush` is unchanged; `push` is an addition.

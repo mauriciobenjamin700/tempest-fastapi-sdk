@@ -126,7 +126,7 @@ Validade dos tokens **de uso único** (ativação / reset) — distintos dos JWT
 
 | Env var | Tipo | Default | O que faz |
 |---------|------|---------|-----------|
-| `AUTH_ACTIVATION_URL_TEMPLATE` | `str` | `http://localhost:3000/activate?token={token}` | Link de ativação que vai no e-mail (ou no corpo do `signup`, quando não há e-mail); `{token}` é substituído. Aponta para **quem vai abrir o link** — frontend, backend ou app. Tabela por modo logo abaixo. |
+| `AUTH_ACTIVATION_URL_TEMPLATE` | `str` | `http://localhost:3000/activate?token={token}` | Link de ativação que vai no e-mail (ou no corpo do `signup`, com `AUTH_RETURN_TOKEN_IN_RESPONSE=true`); `{token}` é substituído. Aponta para **quem vai abrir o link** — frontend, backend ou app. Tabela por modo logo abaixo. |
 | `AUTH_PASSWORD_RESET_URL_TEMPLATE` | `str` | `http://localhost:3000/reset-password?token={token}` | Idem, para reset. |
 | `AUTH_ACTIVATION_TEMPLATE` | `str` | `activation.html` | Nome do arquivo Jinja2 do **HTML do e-mail** de ativação, resolvido no `template_dir` do `EmailUtils`. |
 | `AUTH_PASSWORD_RESET_TEMPLATE` | `str` | `password_reset.html` | Idem, para reset. |
