@@ -94,6 +94,12 @@ A hierarquia `AppException`, as exceções por domínio e os handlers que as vir
 ::: tempest_fastapi_sdk.exceptions.wallet.ManualPayoutReceiptMissingException
 ::: tempest_fastapi_sdk.exceptions.wallet.PayoutRejectedException
 ::: tempest_fastapi_sdk.exceptions.wallet.PayoutUncertainException
+::: tempest_fastapi_sdk.exceptions.payment.PixCreateException
+::: tempest_fastapi_sdk.exceptions.payment.PixCreateRejectedException
+::: tempest_fastapi_sdk.exceptions.payment.PixCreateUnavailableException
+::: tempest_fastapi_sdk.exceptions.payment.PixCreateInvalidException
+::: tempest_fastapi_sdk.exceptions.payment.PixCreateUncertainException
+::: tempest_fastapi_sdk.exceptions.payment.PixCreateExhaustedException
 ::: tempest_fastapi_sdk.exceptions.payment.PixRefundExceedsBalanceException
 ::: tempest_fastapi_sdk.exceptions.payment.PixRefundReferenceConflictException
 ::: tempest_fastapi_sdk.exceptions.eventsourcing.WrongExpectedVersionException

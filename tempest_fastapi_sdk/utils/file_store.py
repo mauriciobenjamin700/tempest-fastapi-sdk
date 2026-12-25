@@ -3,21 +3,23 @@
 :class:`FileStoreUtils` bundles the three pieces a service usually wires by
 hand — :class:`~tempest_fastapi_sdk.utils.upload.UploadUtils` (validate +
 persist), :class:`~tempest_fastapi_sdk.utils.download.DownloadUtils` (serve
-bytes through the API) and the presigned-URL helpers of
-:class:`~tempest_fastapi_sdk.storage.AsyncS3Client` — behind one object that
-targets a single storage backend.
+bytes through the API) and the presigned-URL helpers of the object-storage
+client — behind one object that targets a single storage backend.
 
 The backend is picked once from ``source``:
 
 * a directory path (``str``/``Path``) -> local disk
   (:class:`~tempest_fastapi_sdk.utils.LocalUploadStorage`), or
 * an :class:`~tempest_fastapi_sdk.storage.AsyncS3Client` -> S3
-  (:class:`~tempest_fastapi_sdk.utils.S3UploadStorage`).
+  (:class:`~tempest_fastapi_sdk.utils.S3UploadStorage`), or
+* a :class:`~tempest_fastapi_sdk.storage.LocalObjectStorageClient`, or any
+  other :class:`~tempest_fastapi_sdk.storage.ObjectStorageClient` -> that
+  client (:class:`~tempest_fastapi_sdk.storage.ObjectUploadStorage`).
 
 A single :class:`~tempest_fastapi_sdk.utils.UploadStorage` backend is built and
 injected into the internal ``UploadUtils`` (so save/delete/exists share it),
-while the download half receives the same ``source`` — for S3 that is the
-very same client instance, so the connection pool is shared, not duplicated.
+while the download half receives the same ``source`` — with a client that is
+the very same instance, so its connection pool is shared, not duplicated.
 
 Requires the ``[upload]`` extra for local disk, the ``[s3]`` extra for
 S3. Both are imported lazily, so ``import tempest_fastapi_sdk`` keeps
@@ -40,7 +42,7 @@ if TYPE_CHECKING:
     from starlette.requests import Request
     from starlette.responses import Response
 
-    from tempest_fastapi_sdk.storage.s3_client import AsyncS3Client
+    from tempest_fastapi_sdk.storage import AsyncS3Client, ObjectStorageClient
     from tempest_fastapi_sdk.utils.storage_backends import UploadStorage
 
 
@@ -49,26 +51,30 @@ class FileStoreUtils:
 
     Composes an :class:`~tempest_fastapi_sdk.utils.upload.UploadUtils` and a
     :class:`~tempest_fastapi_sdk.utils.download.DownloadUtils` over one
-    storage backend, plus presign shortcuts for the S3 backend. Use it
+    storage backend, plus presign shortcuts for a storage client. Use it
     when a service both persists and serves the same files and you want one
     configured object instead of three.
 
     The individual pieces stay reachable for escape hatches:
-    :attr:`uploader`, :attr:`downloader`, :attr:`backend` and
-    :attr:`client`.
+    :attr:`uploader`, :attr:`downloader`, :attr:`backend`,
+    :attr:`object_client` and :attr:`client`.
 
     Attributes:
         uploader (UploadUtils): Validation + persistence half.
         downloader (DownloadUtils): Read + serve half.
         backend (UploadStorage): The shared storage backend
-            (``LocalUploadStorage`` or ``S3UploadStorage``).
-        client (AsyncS3Client | None): The S3 client when
-            S3-backed, otherwise ``None`` (local disk).
+            (``LocalUploadStorage``, ``S3UploadStorage`` or
+            ``ObjectUploadStorage``).
+        object_client (ObjectStorageClient | None): The storage client the
+            store was built with, whichever it is; ``None`` for a directory.
+        client (AsyncS3Client | None): The same client when it is an
+            ``AsyncS3Client``, for the calls only S3 has; otherwise
+            ``None``.
     """
 
     def __init__(
         self,
-        source: str | Path | AsyncS3Client,
+        source: str | Path | ObjectStorageClient,
         *,
         max_size_bytes: int | None = None,
         allowed_extensions: set[str] | None = None,
@@ -79,10 +85,13 @@ class FileStoreUtils:
         """Build the facade, selecting the backend from ``source``.
 
         Args:
-            source (str | Path | AsyncS3Client): A directory path for
-                local disk, or an ``AsyncS3Client`` for S3. To
-                target a non-default bucket, set the client's
-                ``default_bucket`` — both halves read it.
+            source (str | Path | ObjectStorageClient): A directory path for
+                local disk, or a storage client: ``AsyncS3Client``,
+                ``LocalObjectStorageClient`` or another that satisfies the
+                protocol. To target a non-default bucket, set the client's
+                ``default_bucket`` — both halves read it. The bucket must
+                exist on S3: call ``ensure_bucket()`` on the client when
+                the service starts.
             max_size_bytes (int | None): Reject uploads larger than this.
                 ``None`` disables the size check.
             allowed_extensions (set[str] | None): Whitelist of file
@@ -98,18 +107,21 @@ class FileStoreUtils:
             ImportError: When the required extra (``[upload]`` for local,
                 ``[s3]`` for S3) is not installed.
         """
-        from tempest_fastapi_sdk.utils.storage_backends import (
-            LocalUploadStorage,
-            S3UploadStorage,
+        from tempest_fastapi_sdk.utils._upload_backend import (
+            is_s3_client,
+            upload_backend_for,
         )
+        from tempest_fastapi_sdk.utils.storage_backends import LocalUploadStorage
 
         backend: UploadStorage
+        self.client: AsyncS3Client | None = None
+        self.object_client: ObjectStorageClient | None = None
         if isinstance(source, (str, Path)):
-            self.client: AsyncS3Client | None = None
             backend = LocalUploadStorage(source)
         else:
-            self.client = source
-            backend = S3UploadStorage(source)
+            self.object_client = source
+            self.client = source if is_s3_client(source) else None
+            backend = upload_backend_for(source)
 
         self.backend: UploadStorage = backend
         self.uploader: UploadUtils = UploadUtils(
@@ -222,10 +234,11 @@ class FileStoreUtils:
 
         Returns:
             bool: ``True`` if the object existed and was deleted, ``False``
-            when it was already missing.
+            when it was already missing. With an ``AsyncS3Client`` it is
+            always ``True``: S3 answers both cases the same way.
 
         Raises:
-            InvalidFileTypeException: Local backend, when ``key`` resolves
+            InvalidFileTypeException: Local directory, when ``key`` resolves
                 outside the base directory (path traversal attempt).
         """
         return await self.uploader.delete(key)
@@ -257,7 +270,7 @@ class FileStoreUtils:
 
         Args:
             key (str): File path (local, relative to the base dir) or object
-                key (S3).
+                key (storage client).
             subdir (str): Optional sub-directory / key prefix.
             filename (str | None): Name presented to the client. Defaults to
                 the basename of ``key``.
@@ -265,8 +278,8 @@ class FileStoreUtils:
             as_attachment (bool): ``True`` forces a download; ``False`` asks
                 for ``inline``, granted only to a type in
                 :data:`~tempest_fastapi_sdk.utils.download.INLINE_SAFE_MEDIA_TYPES`.
-            request (Request | None): The incoming request. S3 mode needs
-                it to answer ``Range`` with ``206`` and validators with
+            request (Request | None): The incoming request. A storage
+                client needs it to answer ``Range`` with ``206`` and validators with
                 ``304`` (see :meth:`AsyncS3Client.download_response`);
                 local mode ignores it, because ``FileResponse`` already reads
                 ``Range`` from the ASGI scope.
@@ -277,13 +290,14 @@ class FileStoreUtils:
 
         Returns:
             Response: A ``FileResponse`` (local) or ``StreamingResponse``
-            (S3) ready to return from a router.
+            (storage client) ready to return from a router.
 
         Raises:
             NotFoundException: Local mode, when the path escapes the base
                 directory or the file is missing.
-            StorageObjectNotFoundException: S3 mode, when the object is
-                missing (a :class:`FileNotFoundError`).
+            StorageObjectNotFoundException: Storage client, when the object
+                is missing, or when a ``LocalObjectStorageClient`` refuses
+                the key (``../x``). It is a :class:`FileNotFoundError`.
         """
         return await self.downloader.download(
             key,
@@ -328,7 +342,7 @@ class FileStoreUtils:
 
         Raises:
             NotFoundException: If the file cannot be located.
-            RuntimeError: When this store is S3-backed — use
+            RuntimeError: When this store was built with a storage client — use
                 :meth:`download` instead.
         """
         return self.downloader.file_response(
@@ -394,7 +408,7 @@ class FileStoreUtils:
         Raises:
             NotFoundException: If the path escapes the base directory, does
                 not exist, or is not a regular file.
-            RuntimeError: When this store is S3-backed — use
+            RuntimeError: When this store was built with a storage client — use
                 :meth:`download` instead.
         """
         return self.downloader.resolve(relative_path, subdir=subdir)
@@ -406,7 +420,7 @@ class FileStoreUtils:
         bucket: str | None = None,
         expires: timedelta = timedelta(hours=1),
     ) -> str | None:
-        """Return a presigned GET URL, or ``None`` for the local backend.
+        """Return a presigned GET URL, or ``None`` for a local directory.
 
         Args:
             key (str): The object key.
@@ -416,11 +430,11 @@ class FileStoreUtils:
 
         Returns:
             str | None: A signed download URL, or ``None`` when the backend
-            cannot mint one (local disk).
+            cannot mint one (a local directory).
         """
-        if self.client is None:
+        if self.object_client is None:
             return None
-        return await self.client.presigned_get_url(
+        return await self.object_client.presigned_get_url(
             key,
             bucket=bucket,
             expires=expires,
@@ -433,10 +447,10 @@ class FileStoreUtils:
         bucket: str | None = None,
         expires: timedelta = timedelta(minutes=15),
     ) -> str | None:
-        """Return a presigned PUT URL, or ``None`` for the local backend.
+        """Return a presigned PUT URL, or ``None`` for a local directory.
 
-        Lets the client upload directly to S3 without streaming the
-        bytes through the API.
+        Lets the client upload directly to the store without streaming the
+        bytes through ``save``.
 
         Args:
             key (str): The object key to upload to.
@@ -446,11 +460,11 @@ class FileStoreUtils:
 
         Returns:
             str | None: A signed upload URL, or ``None`` when the backend
-            cannot mint one (local disk).
+            cannot mint one (a local directory).
         """
-        if self.client is None:
+        if self.object_client is None:
             return None
-        return await self.client.presigned_put_url(
+        return await self.object_client.presigned_put_url(
             key,
             bucket=bucket,
             expires=expires,

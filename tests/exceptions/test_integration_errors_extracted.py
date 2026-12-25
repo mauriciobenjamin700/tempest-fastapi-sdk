@@ -28,6 +28,12 @@ from tempest_fastapi_sdk.exceptions import (
     LinkedInRateLimitException,
     LinkedInUnauthorizedException,
     PayoutRejectedException,
+    PixCreateException,
+    PixCreateExhaustedException,
+    PixCreateInvalidException,
+    PixCreateRejectedException,
+    PixCreateUnavailableException,
+    PixCreateUncertainException,
     PixRefundExceedsBalanceException,
     PixRefundReferenceConflictException,
 )
@@ -119,6 +125,66 @@ CASES: list[Any] = [
         "LINKEDIN_RATE_LIMITED",
         {"upstream_status": 429, "reason": "rate_limited", "retry_after": 30.0},
         id="linkedin-rate-limit",
+    ),
+    pytest.param(
+        lambda: errors.PixCreateError.build("openpix", "o1", upstream_status=418),
+        lambda: PixCreateException.build("openpix", "o1", upstream_status=418),
+        502,
+        "PIX_CREATE_FAILED",
+        {"provider": "openpix", "reference": "o1", "upstream_status": 418},
+        id="pix-create-base",
+    ),
+    pytest.param(
+        lambda: errors.PixCreateExhaustedError.build(
+            "openpix", "o1", upstream_status=418
+        ),
+        lambda: PixCreateExhaustedException.build("openpix", "o1", upstream_status=418),
+        503,
+        "PIX_CREATE_EXHAUSTED",
+        {"provider": "openpix", "reference": "o1", "upstream_status": 418},
+        id="pix-create-exhausted",
+    ),
+    pytest.param(
+        lambda: errors.PixCreateInvalidError.build(
+            "openpix", "o1", upstream_status=418
+        ),
+        lambda: PixCreateInvalidException.build("openpix", "o1", upstream_status=418),
+        422,
+        "PIX_CREATE_INVALID",
+        {"provider": "openpix", "reference": "o1", "upstream_status": 418},
+        id="pix-create-invalid",
+    ),
+    pytest.param(
+        lambda: errors.PixCreateRejectedError.build(
+            "openpix", "o1", upstream_status=418
+        ),
+        lambda: PixCreateRejectedException.build("openpix", "o1", upstream_status=418),
+        502,
+        "PIX_CREATE_REJECTED",
+        {"provider": "openpix", "reference": "o1", "upstream_status": 418},
+        id="pix-create-rejected",
+    ),
+    pytest.param(
+        lambda: errors.PixCreateUnavailableError.build(
+            "openpix", "o1", upstream_status=418
+        ),
+        lambda: PixCreateUnavailableException.build(
+            "openpix", "o1", upstream_status=418
+        ),
+        503,
+        "PIX_CREATE_UNAVAILABLE",
+        {"provider": "openpix", "reference": "o1", "upstream_status": 418},
+        id="pix-create-unavailable",
+    ),
+    pytest.param(
+        lambda: errors.PixCreateUncertainError.build(
+            "openpix", "o1", upstream_status=418
+        ),
+        lambda: PixCreateUncertainException.build("openpix", "o1", upstream_status=418),
+        502,
+        "PIX_CREATE_UNCERTAIN",
+        {"provider": "openpix", "reference": "o1", "upstream_status": 418},
+        id="pix-create-uncertain",
     ),
     pytest.param(
         lambda: errors.PixRefundExceedsBalanceError.build(

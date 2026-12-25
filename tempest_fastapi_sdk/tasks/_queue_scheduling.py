@@ -13,6 +13,8 @@ from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
+from tempest_common.redaction import safe_exc_info
+
 from tempest_fastapi_sdk.metrics.sink import FanOutSink, MetricSink
 from tempest_fastapi_sdk.tasks._queue_hooks import _ResourceHook
 from tempest_fastapi_sdk.tasks._queue_support import _require_taskiq
@@ -530,6 +532,12 @@ class _TaskQueueSchedulingMixin:
         stands down. Losing the lease stops the loop before the next
         tick, because the point is that two loops never overlap.
 
+        A lease store that fails is an answer, not the end of this task: the
+        replica stands down and asks again on the next poll. Letting the
+        error out ended every replica's supervisor in one Redis restart, and
+        no schedule ran again until the processes did. Only the first
+        failure in a row is logged as a warning.
+
         Every iteration checks whether this task has been asked to stop,
         instead of trusting the ``CancelledError`` to arrive. A dependency
         can swallow it: on CPython 3.11, ``asyncio.wait_for`` returns the
@@ -550,19 +558,25 @@ class _TaskQueueSchedulingMixin:
                 stopped and the lease released.
         """
         loop_task: asyncio.Task[None] | None = None
+        failing = False
         current = asyncio.current_task()
         try:
             while True:
                 if current is not None and current.cancelling():
                     raise asyncio.CancelledError
-                if loop_task is None:
-                    if await lock.acquire():
-                        loop_task = await self.start_scheduler()
-                        logger.info("scheduler lease acquired; running schedules")
-                elif not await lock.renew():
-                    logger.warning("scheduler lease lost; stopping the schedule")
-                    loop_task.cancel()
-                    await self.stop_scheduler()
+                try:
+                    loop_task = await self._lease_round(lock, loop_task, poll_seconds)
+                    failing = False
+                except Exception as error:
+                    logger.log(
+                        logging.DEBUG if failing else logging.WARNING,
+                        "the scheduler lease could not be checked; not scheduling "
+                        "here, asking again every %.1fs",
+                        poll_seconds,
+                        exc_info=safe_exc_info(error),
+                    )
+                    failing = True
+                    await _stand_down(lock, loop_task, poll_seconds)
                     loop_task = None
                 await asyncio.sleep(poll_seconds)
         except asyncio.CancelledError:
@@ -570,3 +584,118 @@ class _TaskQueueSchedulingMixin:
                 loop_task.cancel()
             await lock.release()
             raise
+
+    async def _lease_round(
+        self,
+        lock: SchedulerLock,
+        loop_task: asyncio.Task[None] | None,
+        timeout: float,
+    ) -> asyncio.Task[None] | None:
+        """Ask the lease once, and start or stop the loop accordingly.
+
+        The call to the lease is bounded. A renewal that hangs, which is what
+        a cut network looks like, would otherwise keep this loop running past
+        the TTL, while another replica takes the lease and starts its own.
+
+        A loop that died gives the lease up as well. Renewing it would keep
+        every replica from scheduling, this one included.
+
+        Args:
+            lock (SchedulerLock): The lease to hold.
+            loop_task (asyncio.Task[None] | None): The loop running here.
+            timeout (float): Seconds one call to the lease may take.
+
+        Returns:
+            asyncio.Task[None] | None: The loop running here from now on.
+
+        Raises:
+            TimeoutError: When the lease did not answer in time.
+            Exception: Whatever the lease, or starting the loop, raised.
+        """
+        if loop_task is None:
+            async with asyncio.timeout(timeout):
+                granted = await lock.acquire()
+            if not granted:
+                return None
+            loop_task = await self.start_scheduler()
+            logger.info("scheduler lease acquired; running schedules")
+            return loop_task
+        if loop_task.done():
+            logger.warning(
+                "the scheduler loop ended by itself; giving the lease up and "
+                "asking for it again",
+            )
+            await _stand_down(lock, loop_task, timeout)
+            return None
+        async with asyncio.timeout(timeout):
+            renewed = await lock.renew()
+        if renewed:
+            return loop_task
+        logger.warning("scheduler lease lost; stopping the schedule")
+        await _stop_loop(loop_task, timeout)
+        return None
+
+
+async def _stop_loop(loop_task: asyncio.Task[None], timeout: float) -> None:
+    """Cancel the scheduler loop and wait for it to end.
+
+    Only the loop: the scheduler manager stays connected, because
+    disconnecting it shuts down the broker, and the process goes on enqueuing
+    on that broker while another replica schedules.
+
+    Args:
+        loop_task (asyncio.Task[None]): The loop running here.
+        timeout (float): Seconds to wait.
+    """
+    loop_task.cancel()
+    await asyncio.wait({loop_task}, timeout=timeout)
+
+
+async def _stand_down(
+    lock: SchedulerLock,
+    loop_task: asyncio.Task[None] | None,
+    timeout: float,
+) -> None:
+    """Stop the loop, then give the lease up, after a failed round.
+
+    In that order: the release goes to the store that has just failed, so it
+    can take its whole timeout, and the loop must not run meanwhile.
+
+    Args:
+        lock (SchedulerLock): The lease, possibly still held.
+        loop_task (asyncio.Task[None] | None): The loop running here.
+        timeout (float): Seconds each of the two steps may take.
+    """
+    if loop_task is not None:
+        await _stop_loop(loop_task, timeout)
+    try:
+        async with asyncio.timeout(timeout):
+            await lock.release()
+    except Exception as error:
+        logger.debug(
+            "giving the scheduler lease up failed",
+            exc_info=safe_exc_info(error),
+        )
+
+
+def _lease_poll_seconds(lock: SchedulerLock, *, lease_ttl_seconds: float) -> float:
+    """Return how often the lease is renewed and asked for.
+
+    A third of the shorter of the two lifetimes: ``lease_ttl_seconds`` and the
+    ``ttl_seconds`` of a lease the caller built, which is the one that counts
+    in the store. A lease renewed less often than it expires is taken by
+    another replica while this one still runs the schedule.
+
+    Args:
+        lock (SchedulerLock): The lease. ``ttl_seconds`` is not part of the
+            protocol, so one without it, or with one that is not a positive
+            number, uses ``lease_ttl_seconds``.
+        lease_ttl_seconds (float): What :meth:`TaskQueue.lifespan` received.
+
+    Returns:
+        float: Seconds between two rounds.
+    """
+    own: object = getattr(lock, "ttl_seconds", None)
+    if isinstance(own, (int, float)) and own > 0:
+        return min(lease_ttl_seconds, own) / 3
+    return lease_ttl_seconds / 3

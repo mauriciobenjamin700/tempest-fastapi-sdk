@@ -1,8 +1,8 @@
 """Lazy package ``__init__`` files stay lazy, complete and invisible to checkers (#611).
 
 The root package, ``tempest_fastapi_sdk.utils`` and, since #1099, ``schemas``,
-``genai``, ``genai.audio``, ``agents`` and ``chat`` load their re-exports on
-first access (PEP 562). Three things can silently undo that:
+``genai``, ``genai.audio``, ``agents`` and ``chat`` (``ssr`` since 1.12.0) load
+their re-exports on first access (PEP 562). Three things can silently undo that:
 
 * a module-level import creeping back into the CLI's path, which makes every
   ``tempest`` command pay for SQLAlchemy and FastAPI again;
@@ -38,6 +38,7 @@ LAZY_INITS: tuple[str, ...] = (
     "tempest_fastapi_sdk/genai/__init__.py",
     "tempest_fastapi_sdk/genai/audio/__init__.py",
     "tempest_fastapi_sdk/schemas/__init__.py",
+    "tempest_fastapi_sdk/ssr/__init__.py",
     "tempest_fastapi_sdk/utils/__init__.py",
 )
 """Package ``__init__`` files that re-export lazily."""

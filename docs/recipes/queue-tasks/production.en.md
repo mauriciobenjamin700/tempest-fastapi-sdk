@@ -321,6 +321,22 @@ app: FastAPI = FastAPI(title=settings.TITLE, lifespan=lifespan)
     takes over on the first `acquire` that begins after the leader
     releases the lease, without waiting for the TTL to lapse.
 
+### When something fails
+
+| What happens | What you see |
+| --- | --- |
+| the Redis of the lease goes down or stops answering | nobody schedules; one `WARNING` in the log, and the replicas ask again until it is back |
+| the scheduler loop dies with an error | the error is logged at `ERROR`; the replica gives the lease back, and it or another one starts over |
+| the replica loses the lease | it stops scheduling and keeps enqueuing from the API |
+
+A tick that fell inside the failure is not made up for later. The replicas ask
+at a third of `lease_ttl_seconds` (10 s by default) or, when that is shorter, at
+a third of the `ttl_seconds` of your `scheduler_lock`.
+
+`tests/tasks/test_scheduler_resilience.py` covers the three rows, and
+`tests/tasks/test_scheduler_lease_live.py` stops, freezes and brings back a
+Redis 7 with two replicas up.
+
 ### Where the lease comes from
 
 The lease is a Redis lock, and `TaskQueue` derives its URL from wherever one

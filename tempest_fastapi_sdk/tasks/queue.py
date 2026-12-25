@@ -37,7 +37,10 @@ from typing import (
 from tempest_fastapi_sdk.core.lifespan import LifespanDependencyMixin
 from tempest_fastapi_sdk.tasks._queue_constructors import _TaskQueueConstructorsMixin
 from tempest_fastapi_sdk.tasks._queue_hooks import _TaskQueueHooksMixin
-from tempest_fastapi_sdk.tasks._queue_scheduling import _TaskQueueSchedulingMixin
+from tempest_fastapi_sdk.tasks._queue_scheduling import (
+    _lease_poll_seconds,
+    _TaskQueueSchedulingMixin,
+)
 from tempest_fastapi_sdk.tasks._queue_support import (
     DEFAULT_RESULT_PREFIX as DEFAULT_RESULT_PREFIX,
 )
@@ -660,7 +663,9 @@ class TaskQueue(
                 Two services sharing one Redis instance need different
                 names, or only one of them ever schedules.
             lease_ttl_seconds (float): How long the derived lease
-                survives unrenewed. Renewals run at a third of it.
+                survives unrenewed. Renewals run at a third of it, or of
+                the ``ttl_seconds`` of your ``scheduler_lock`` when that
+                is shorter.
 
         Yields:
             TaskQueue: This connected facade.
@@ -686,7 +691,9 @@ class TaskQueue(
                     supervisor = asyncio.create_task(
                         self._run_scheduler_under_lease(
                             lock,
-                            poll_seconds=lease_ttl_seconds / 3,
+                            poll_seconds=_lease_poll_seconds(
+                                lock, lease_ttl_seconds=lease_ttl_seconds
+                            ),
                         ),
                     )
             yield self

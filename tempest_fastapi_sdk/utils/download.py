@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterable, Iterable, Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 from urllib.parse import quote
 
 from fastapi.responses import FileResponse, StreamingResponse
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from starlette.requests import Request
     from starlette.responses import Response
 
-    from tempest_fastapi_sdk.storage.s3_client import AsyncS3Client
+    from tempest_fastapi_sdk.storage import DownloadableStore
 
 _DEFAULT_MEDIA_TYPE: str = "application/octet-stream"
 
@@ -205,16 +205,50 @@ def _strip_control_chars(value: str) -> str:
     )
 
 
+@runtime_checkable
+class _RespondsToDownload(Protocol):
+    """A store that builds its own download response."""
+
+    async def download_response(
+        self,
+        key: str,
+        *,
+        request: Request | None = None,
+        filename: str | None = None,
+        media_type: str | None = None,
+        as_attachment: bool = True,
+        cache_control: str | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> StreamingResponse:
+        """Stream one object as a download.
+
+        Args:
+            key (str): Object key.
+            request (Request | None): The incoming request.
+            filename (str | None): Name presented to the client.
+            media_type (str | None): Content type override.
+            as_attachment (bool): ``False`` asks for ``inline``.
+            cache_control (str | None): ``Cache-Control`` value.
+            headers (dict[str, str] | None): Extra response headers.
+
+        Returns:
+            StreamingResponse: The response to return from a router.
+        """
+        ...
+
+
 class DownloadUtils:
-    """Serve files for download — from a local directory **or** S3.
+    """Serve files for download — from a directory **or** an object store.
 
     Pick the backend **once at construction**:
 
     * pass a directory (``DownloadUtils("var/uploads")``) to serve files
       from local disk, or
-    * pass an :class:`~tempest_fastapi_sdk.storage.AsyncS3Client`
-      (``DownloadUtils(s3_client)``) to stream objects straight from a
-      bucket.
+    * pass an :class:`~tempest_fastapi_sdk.storage.AsyncS3Client`, a
+      :class:`~tempest_fastapi_sdk.storage.LocalObjectStorageClient` or any
+      other :class:`~tempest_fastapi_sdk.storage.DownloadableStore`
+      (``DownloadUtils(client)``) to stream objects straight from its
+      default bucket.
 
     Then call :meth:`download` with the file's path/key for either backend.
     For local disk, all reads are confined to ``base_dir``: a path that
@@ -223,25 +257,25 @@ class DownloadUtils:
     arbitrary files — the same 404 as a missing file.
 
     Attributes:
-        base_dir (Path | None): Resolved local root, or ``None`` in S3
-            mode.
+        base_dir (Path | None): Resolved local root, or ``None`` with a
+            storage client.
     """
 
-    def __init__(self, source: str | Path | AsyncS3Client) -> None:
-        """Initialize with a local directory or an S3 client.
+    def __init__(self, source: str | Path | DownloadableStore) -> None:
+        """Initialize with a local directory or a storage client.
 
         Args:
-            source (str | Path | AsyncS3Client): A directory path to
-                serve files from local disk, or an ``AsyncS3Client`` to
-                stream objects from a bucket. The local directory is
+            source (str | Path | DownloadableStore): A directory path to
+                serve files from local disk, or a storage client to stream
+                objects from its default bucket. The local directory is
                 resolved to an absolute path; it need not exist yet.
         """
         if isinstance(source, (str, Path)):
             self.base_dir: Path | None = Path(source).resolve()
-            self._s3: AsyncS3Client | None = None
+            self._store: DownloadableStore | None = None
         else:
             self.base_dir = None
-            self._s3 = source
+            self._store = source
 
     async def download(
         self,
@@ -258,13 +292,13 @@ class DownloadUtils:
         """Build a download response for ``key`` from the configured backend.
 
         Works the same for both backends: local disk returns a streamed
-        ``FileResponse`` (range-aware), S3 returns a ``StreamingResponse``
-        proxied from the bucket — range- and validator-aware when
+        ``FileResponse`` (range-aware), a storage client a
+        ``StreamingResponse`` proxied from the bucket — range- and validator-aware when
         ``request`` is passed.
 
         Args:
             key (str): File path (local, relative to ``base_dir``) or object
-                key (S3).
+                key (storage client).
             subdir (str): Optional sub-directory / key prefix.
             filename (str | None): Name presented to the client. Defaults to
                 the basename of ``key``.
@@ -272,8 +306,8 @@ class DownloadUtils:
             as_attachment (bool): ``True`` forces a download; ``False`` asks
                 for ``inline``, granted only to a type in
                 :data:`INLINE_SAFE_MEDIA_TYPES`.
-            request (Request | None): The incoming request. S3 mode needs
-                it to answer ``Range`` with ``206`` and validators with
+            request (Request | None): The incoming request. A storage
+                client needs it to answer ``Range`` with ``206`` and validators with
                 ``304`` (see :meth:`AsyncS3Client.download_response`);
                 local mode ignores it, because ``FileResponse`` already reads
                 ``Range`` from the ASGI scope.
@@ -286,17 +320,19 @@ class DownloadUtils:
 
         Returns:
             Response: A ``FileResponse`` (local) or ``StreamingResponse``
-            (S3) ready to return from a router.
+            (storage client) ready to return from a router.
 
         Raises:
             NotFoundException: Local mode, when the path escapes ``base_dir``
                 or the file is missing.
-            StorageObjectNotFoundException: S3 mode, when the object is
-                missing (a :class:`FileNotFoundError`).
+            StorageObjectNotFoundException: Storage client, when the object
+                is missing, or when a ``LocalObjectStorageClient`` refuses
+                the key (``../x``). It is a :class:`FileNotFoundError`.
         """
-        if self._s3 is not None:
+        if self._store is not None:
             object_key = f"{subdir.rstrip('/')}/{key}" if subdir else key
-            return await self._s3.download_response(
+            return await self._from_store(
+                self._store,
                 object_key,
                 request=request,
                 filename=filename,
@@ -317,6 +353,80 @@ class DownloadUtils:
             headers=local_headers,
         )
 
+    @staticmethod
+    async def _from_store(
+        store: DownloadableStore,
+        key: str,
+        *,
+        request: Request | None,
+        filename: str | None,
+        media_type: str | None,
+        as_attachment: bool,
+        cache_control: str | None,
+        headers: dict[str, str] | None,
+    ) -> StreamingResponse:
+        """Answer a download from a storage client, with one error for a miss.
+
+        ``AsyncS3Client`` already raises ``StorageObjectNotFoundException``;
+        the other clients raise a plain :class:`FileNotFoundError`, which no
+        exception handler of the app turns into a ``404``.
+
+        Args:
+            store (DownloadableStore): The client.
+            key (str): Object key.
+            request (Request | None): The incoming request.
+            filename (str | None): Name presented to the client.
+            media_type (str | None): Content type override.
+            as_attachment (bool): ``False`` asks for ``inline``.
+            cache_control (str | None): ``Cache-Control`` value.
+            headers (dict[str, str] | None): Extra response headers.
+
+        Returns:
+            StreamingResponse: The response to return from a router.
+
+        Raises:
+            StorageObjectNotFoundException: When the object is missing, or a
+                ``LocalObjectStorageClient`` refuses the key.
+        """
+        from tempest_fastapi_sdk.exceptions.storage import (
+            StorageObjectNotFoundException,
+        )
+        from tempest_fastapi_sdk.storage import (
+            LocalObjectStorageClient,
+            object_download_response,
+        )
+
+        if isinstance(store, LocalObjectStorageClient):
+            try:
+                store.object_path(key)
+            except ValueError as exc:
+                raise StorageObjectNotFoundException() from exc
+        try:
+            if isinstance(store, _RespondsToDownload):
+                return await store.download_response(
+                    key,
+                    request=request,
+                    filename=filename,
+                    media_type=media_type,
+                    as_attachment=as_attachment,
+                    cache_control=cache_control,
+                    headers=headers,
+                )
+            return await object_download_response(
+                store,
+                key,
+                request=request,
+                filename=filename,
+                media_type=media_type,
+                as_attachment=as_attachment,
+                cache_control=cache_control,
+                headers=headers,
+            )
+        except StorageObjectNotFoundException:
+            raise
+        except FileNotFoundError as exc:
+            raise StorageObjectNotFoundException() from exc
+
     def resolve(self, relative_path: Path | str, *, subdir: str = "") -> Path:
         """Resolve a client-supplied path safely under ``base_dir``.
 
@@ -333,13 +443,13 @@ class DownloadUtils:
         Raises:
             NotFoundException: If the path escapes ``base_dir``, does not
                 exist, or is not a regular file.
-            RuntimeError: When this ``DownloadUtils`` was built with an S3
-                client (no local ``base_dir``) — use :meth:`download`.
+            RuntimeError: When this ``DownloadUtils`` was built with a
+                storage client (no local ``base_dir``) — use :meth:`download`.
         """
         if self.base_dir is None:
             raise RuntimeError(
                 "resolve()/file_response() need a local DownloadUtils; "
-                "this one is S3-backed — call download(key) instead."
+                "this one reads from a storage client — call download(key) instead."
             )
         root: Path = (self.base_dir / subdir).resolve() if subdir else self.base_dir
         target: Path = (root / relative_path).resolve()

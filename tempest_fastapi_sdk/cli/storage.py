@@ -13,6 +13,9 @@ is signed with the documents key.
 through ``LocalObjectStorageClient(**settings.local_storage_kwargs())``: they
 migrate the files under ``STORAGE_LOCAL_DIR`` to the encryption at rest that
 ``STORAGE_LOCAL_ENCRYPTION_KEYS`` switches on.
+
+``copy``, ``migrate-dir`` and ``audit`` name the backend they act on and live
+in ``_storage_transfer``.
 """
 
 from __future__ import annotations
@@ -23,7 +26,16 @@ from typing import TYPE_CHECKING, Any
 
 import typer
 
-from tempest_fastapi_sdk.cli.project import load_project_settings
+from tempest_fastapi_sdk.cli._storage_store import (
+    _client_kwargs,
+    _local_kwargs,
+    error_reason,
+)
+from tempest_fastapi_sdk.cli._storage_transfer import (
+    storage_audit,
+    storage_copy,
+    storage_migrate_dir,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -40,40 +52,6 @@ _BUCKET_OPTION: Any = typer.Option(
     "-b",
     help="Bucket to act on. Defaults to STORAGE_DEFAULT_BUCKET.",
 )
-
-
-def _client_kwargs() -> dict[str, Any]:
-    """Read the object-store kwargs off the project's settings.
-
-    Returns:
-        dict[str, Any]: Arguments for ``AsyncS3Client``, plus
-        ``bucket_credentials`` when ``STORAGE_BUCKET_CREDENTIALS`` is set
-        (the arguments of ``BucketRoutedS3Client`` then).
-
-    Raises:
-        typer.Exit: Exit code 2 when the project composes no
-            ``StorageSettings``, or when ``STORAGE_ENABLED`` is off.
-    """
-    settings = load_project_settings()
-    if settings is None or not hasattr(settings, "storage_kwargs"):
-        typer.echo(
-            "error: this project has no object-store settings. Compose "
-            "StorageSettings into your Settings class.",
-            err=True,
-        )
-        raise typer.Exit(2)
-    kwargs: dict[str, Any] = settings.storage_kwargs()
-    if kwargs.get("enabled") is False:
-        typer.echo(
-            "error: STORAGE_ENABLED=false — the object-store integration is "
-            "switched off in this environment.",
-            err=True,
-        )
-        raise typer.Exit(2)
-    bucket_credentials = getattr(settings, "STORAGE_BUCKET_CREDENTIALS", None)
-    if bucket_credentials:
-        kwargs["bucket_credentials"] = bucket_credentials
-    return kwargs
 
 
 def _run(operation: Callable[[Any], Awaitable[Any]]) -> Any:
@@ -118,51 +96,8 @@ def _run(operation: Callable[[Any], Awaitable[Any]]) -> Any:
         )
         raise typer.Exit(2) from exc
     except Exception as exc:
-        cause = exc.__cause__ if getattr(exc, "s3_code", None) else None
-        reason = f"{type(cause).__name__}: {cause}" if cause else f"{exc}"
-        typer.echo(
-            f"error: {kwargs['endpoint']} — {type(exc).__name__}: {reason}",
-            err=True,
-        )
+        typer.echo(f"error: {kwargs['endpoint']} — {error_reason(exc)}", err=True)
         raise typer.Exit(1) from exc
-
-
-def _local_kwargs() -> dict[str, Any]:
-    """Read the local-store kwargs off the project's settings.
-
-    Returns:
-        dict[str, Any]: Arguments for ``LocalObjectStorageClient``, with
-        ``encryption_keys``.
-
-    Raises:
-        typer.Exit: Exit code 2 when the project composes no
-            ``StorageSettings``, ``STORAGE_ENABLED`` is off, or
-            ``STORAGE_LOCAL_ENCRYPTION_KEYS`` is empty.
-    """
-    settings = load_project_settings()
-    if settings is None or not hasattr(settings, "local_storage_kwargs"):
-        typer.echo(
-            "error: this project has no object-store settings. Compose "
-            "StorageSettings into your Settings class.",
-            err=True,
-        )
-        raise typer.Exit(2)
-    kwargs: dict[str, Any] = settings.local_storage_kwargs()
-    if kwargs.get("enabled") is False:
-        typer.echo(
-            "error: STORAGE_ENABLED=false — the object-store integration is "
-            "switched off in this environment.",
-            err=True,
-        )
-        raise typer.Exit(2)
-    if not kwargs.get("encryption_keys"):
-        typer.echo(
-            "error: STORAGE_LOCAL_ENCRYPTION_KEYS is empty — there is no key "
-            "to encrypt with.",
-            err=True,
-        )
-        raise typer.Exit(2)
-    return kwargs
 
 
 def _rewrite_local(bucket: str, prefix: str, *, rotate: bool) -> dict[str, int]:
@@ -178,10 +113,18 @@ def _rewrite_local(bucket: str, prefix: str, *, rotate: bool) -> dict[str, int]:
         dict[str, int]: Objects rewritten, per bucket.
 
     Raises:
-        typer.Exit: Exit code 2 when the ``[storage-encryption]`` extra is
-            missing; code 1 when an object fails, carrying the error.
+        typer.Exit: Exit code 2 when ``STORAGE_LOCAL_ENCRYPTION_KEYS`` is
+            empty or the ``[storage-encryption]`` extra is missing;
+            code 1 when an object fails, carrying the error.
     """
     kwargs = _local_kwargs()
+    if not kwargs.get("encryption_keys"):
+        typer.echo(
+            "error: STORAGE_LOCAL_ENCRYPTION_KEYS is empty — there is no key "
+            "to encrypt with.",
+            err=True,
+        )
+        raise typer.Exit(2)
 
     async def _call() -> dict[str, int]:
         from tempest_fastapi_sdk.storage import LocalObjectStorageClient
@@ -385,6 +328,11 @@ def storage_rm(
     """Delete one object from the bucket."""
     _run(lambda client: client.remove_object(key, bucket=bucket or None))
     typer.echo(f"Removed {key}")
+
+
+storage_app.command("copy")(storage_copy)
+storage_app.command("migrate-dir")(storage_migrate_dir)
+storage_app.command("audit")(storage_audit)
 
 
 __all__: list[str] = [

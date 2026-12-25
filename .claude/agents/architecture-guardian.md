@@ -39,8 +39,12 @@ que qualquer feature entre nele.
    Espelho faltando é defeito estrutural. Regras em `docs/CLAUDE.md`,
    autoridade em `tests/test_docs_organization.py`.
 5. **Integração no namespace errado.** O padrão é
-   `integrations/<tipo>/<provedor>`, com o gerado versionado, teste de
-   drift e lazy PEP 562. Detalhes em
+   `integrations/<tipo>/<provedor>`, e o módulo é um reexport fino do
+   `tempest-integrations`: cliente, schema gerado e o teste de drift dele
+   moram lá. Aqui fica só a borda (FastAPI, tabela, settings), com `__init__`
+   lazy (PEP 562) quando a alcança. Guards:
+   `tests/test_integrations_reexport_guard.py` e
+   `tests/test_integrations_framework_free_guard.py`. Detalhes em
    `tempest_fastapi_sdk/integrations/CLAUDE.md`.
 6. **Pacote placeholder vazio**, módulo que só re-exporta um vizinho, ou
    subpacote novo que duplica a fronteira de um existente. Antes de aceitar

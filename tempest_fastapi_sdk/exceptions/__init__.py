@@ -208,6 +208,24 @@ from tempest_fastapi_sdk.exceptions.oauth import (
     OAuthTokenRejectedException as OAuthTokenRejectedException,
 )
 from tempest_fastapi_sdk.exceptions.payment import (
+    PixCreateException as PixCreateException,
+)
+from tempest_fastapi_sdk.exceptions.payment import (
+    PixCreateExhaustedException as PixCreateExhaustedException,
+)
+from tempest_fastapi_sdk.exceptions.payment import (
+    PixCreateInvalidException as PixCreateInvalidException,
+)
+from tempest_fastapi_sdk.exceptions.payment import (
+    PixCreateRejectedException as PixCreateRejectedException,
+)
+from tempest_fastapi_sdk.exceptions.payment import (
+    PixCreateUnavailableException as PixCreateUnavailableException,
+)
+from tempest_fastapi_sdk.exceptions.payment import (
+    PixCreateUncertainException as PixCreateUncertainException,
+)
+from tempest_fastapi_sdk.exceptions.payment import (
     PixRefundExceedsBalanceException as PixRefundExceedsBalanceException,
 )
 from tempest_fastapi_sdk.exceptions.payment import (
@@ -420,6 +438,12 @@ __all__: list[str] = [
     "PasswordTooLongException",
     "PayoutRejectedException",
     "PayoutUncertainException",
+    "PixCreateException",
+    "PixCreateExhaustedException",
+    "PixCreateInvalidException",
+    "PixCreateRejectedException",
+    "PixCreateUnavailableException",
+    "PixCreateUncertainException",
     "PixRefundExceedsBalanceException",
     "PixRefundReferenceConflictException",
     "PresignedUrlUnsupportedException",

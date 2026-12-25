@@ -26,6 +26,8 @@ Traz também o [`tempest-modelops`](https://mauriciobenjamin700.github.io/tempes
 
 Traz ainda o [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/) (só `pydantic`, `httpx` e o `tempest-common`), onde moram os clientes de pagamento, WhatsApp, Places, Apify, LinkedIn, Google Drive, RevenueCat e Keycloak, e os dublês deles, sem FastAPI nem SQLAlchemy. `tempest_fastapi_sdk.integrations` e `tempest_fastapi_sdk.testing.fakes` reexportam os mesmos objetos nos caminhos de sempre e mantêm as dependências de webhook, os routers e as tabelas.
 
+Desde a 1.12.0 traz também o [`tempestweb`](https://mauriciobenjamin700.github.io/tempestweb/) (`pydantic` e `tempest-core`), onde mora a camada `ui`: páginas, componentes, layout, formulários gerados de schema e CSS tipado, sem FastAPI. `tempest_fastapi_sdk.ui` e `tempest_fastapi_sdk.ssr` reexportam os mesmos objetos e mantêm `parse_form`, `make_css_router`, `html_response` e os routers. O extra `[ssr]` instala o mesmo `tempestweb`.
+
 !!! tip "Use o `uv`"
     `uv add tempest-fastapi-sdk` é mais rápido e já escreve no `pyproject.toml` para você.
 
@@ -96,7 +98,7 @@ Os helpers mais ricos puxam dependências de terceiros que só são necessárias
 | `[slides]` | `weasyprint`, `jinja2`, `python-pptx`, `python-docx`, `markdown` | slides e gabaritos a partir de texto estruturado (HTML, PDF, PPTX, DOCX, Markdown) e Markdown em PDF com folha de estilo própria ou ABNT: `parse_slides`, `SlideRenderer`, `AnswerKeyRenderer`, `MarkdownPdfRenderer`. **Exige Pango + fontconfig no sistema**, como o `[pdf]`. [Receita](recipes/slides.md) |
 | `[slides-mermaid]` | `playwright` | desenhar blocos `` ```mermaid `` no `MarkdownPdfRenderer` (`render_mermaid=True`). Exige `playwright install chromium`; por isso fica **fora do `[all]`** |
 | `[sqlite]` | `aiosqlite` | driver async SQLite para URLs `sqlite+aiosqlite://` (default de dev) |
-| `[ssr]` | `tempestweb` | SSR com HTMX: `build_web_app`, `make_htmx_router`, `Page`, helper `htmx` |
+| `[ssr]` | `tempestweb` (já vem na base) | SSR com HTMX: `build_web_app`, `make_htmx_router`, `Page`, helper `htmx` |
 | `[storage-encryption]` | `tempest-common[storage-encryption]` (`cryptography`) | cifra em repouso do `LocalObjectStorageClient` (`encryption_keys`, `STORAGE_LOCAL_ENCRYPTION_KEYS`) e os comandos `tempest storage encrypt-local` / `reencrypt-local`. [Receita](recipes/local-storage.md#cifra-em-repouso) |
 | `[tasks]` | `taskiq`, `taskiq-aio-pika` | `AsyncTaskBrokerManager`, `AsyncTaskScheduler` |
 | `[tasks-redis]` | `taskiq`, `taskiq-redis` | `TaskQueue.redis` / `TaskQueue.from_settings` sobre Redis Streams, result backend e o lease do scheduler |

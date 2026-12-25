@@ -39,12 +39,13 @@ dependencies = [
     "pydantic-settings>=2.15.0",
     "sqlalchemy[asyncio]>=2.0.52",
     "tempest-agents>=0.6.1",
-    "tempest-common>=0.7.1",
+    "tempest-common>=0.8.0",
     "tempest-geo>=0.3.0",
     "tempest-hostbridge>=0.1.0",
     "tempest-integrations>=0.3.0",
     "tempest-modelops>=0.1.1",
     "tempest-rooms>=0.1.1",
+    "tempestweb>=0.143.0",
 ]
 
 [project.optional-dependencies]
@@ -68,7 +69,7 @@ auth = [
     "pyjwt>=2.13.0",
 ]
 email = [
-    "tempest-common[email]>=0.7.1",
+    "tempest-common[email]>=0.8.0",
     "email-validator>=2.3.0",
 ]
 upload = [
@@ -76,7 +77,7 @@ upload = [
     "python-multipart>=0.0.32",
 ]
 cache = [
-    "tempest-common[redis]>=0.7.1",
+    "tempest-common[redis]>=0.8.0",
 ]
 websocket = [
     "tempest-integrations[zap-ws]>=0.3.0",
@@ -130,13 +131,13 @@ admin-sql = [
 # `S3TusStore`): the client library is MinIO's `minio`, which speaks the S3
 # API to AWS S3, MinIO, R2, B2 and the others.
 s3 = [
-    "tempest-common[s3]>=0.7.1",
+    "tempest-common[s3]>=0.8.0",
 ]
 # Encryption at rest of the local object store (`encryption_keys` on
 # `LocalObjectStorageClient`): AES-256-GCM from `cryptography`, imported on
 # first use. The store itself needs no extra.
 storage-encryption = [
-    "tempest-common[storage-encryption]>=0.7.1",
+    "tempest-common[storage-encryption]>=0.8.0",
 ]
 http = [
     "httpx>=0.28.1",
@@ -181,31 +182,31 @@ fastmcp = [
     "tempest-agents[mcp]>=0.6.1",
 ]
 pdf = [
-    "tempest-common[pdf]>=0.7.1",
+    "tempest-common[pdf]>=0.8.0",
 ]
 pdf-read = [
-    "tempest-common[pdf-read]>=0.7.1",
+    "tempest-common[pdf-read]>=0.8.0",
 ]
 pdf-layout = [
     # Layout-aware extraction: columns recovered, tables recovered as grids.
     # Separate from [pdf-read] because it is markedly slower and pulls
     # pdfminer.six, and a service that only needs a document's prose should
     # not carry either.
-    "tempest-common[pdf-layout]>=0.7.1",
+    "tempest-common[pdf-layout]>=0.8.0",
 ]
 slides = [
     # Slide decks and answer keys parsed from structured text, rendered to
     # HTML, PDF, PPTX, DOCX and Markdown, plus Markdown -> PDF. WeasyPrint,
     # Jinja2, python-pptx, python-docx and markdown come from the extra of
     # tempest-common, where the renderers live.
-    "tempest-common[slides]>=0.7.1",
+    "tempest-common[slides]>=0.8.0",
 ]
 slides-mermaid = [
     # Renders ```mermaid blocks to inline SVG through headless Chromium.
     # Separate from [slides] because Playwright needs a browser download
     # (`playwright install chromium`) that a service rendering plain decks
     # should not carry, and kept out of [all] for the same reason.
-    "tempest-common[slides-mermaid]>=0.7.1",
+    "tempest-common[slides-mermaid]>=0.8.0",
 ]
 # `init_sentry`. The base install brings `markupsafe` (alembic -> mako) but
 # not `jinja2`; through 2.55.0 the Starlette integration takes `markupsafe`
@@ -213,17 +214,17 @@ slides-mermaid = [
 # raises `ImportError: jinja2 must be installed to use Jinja2Templates`
 # (Starlette 1.11.2). 2.56.0 is the first release that boots.
 sentry = [
-    "tempest-common[sentry]>=0.7.1",
+    "tempest-common[sentry]>=0.8.0",
 ]
 spreadsheet = [
-    "tempest-common[spreadsheet]>=0.7.1",
+    "tempest-common[spreadsheet]>=0.8.0",
 ]
 image = [
     # Re-encoding a user image without its metadata (strip_image_metadata),
     # drawing the link-preview card (share.ShareCardRenderer) and the
     # shareable QR frame (share.ShareFrameRenderer, share.render_qr). Pillow
     # and segno come from the extra of tempest-common.
-    "tempest-common[image]>=0.7.1",
+    "tempest-common[image]>=0.8.0",
 ]
 vision = [
     "ort-vision-sdk>=0.12.0",
@@ -315,7 +316,7 @@ google-drive = [
     "tempest-integrations[google-drive]>=0.3.0",
 ]
 ssr = [
-    "tempestweb>=0.141.1",
+    "tempestweb>=0.143.0",
 ]
 sqlite = [
     "aiosqlite>=0.22.1",
@@ -330,7 +331,7 @@ postgres = [
 # tests/eventsourcing/test_kurrentdb_matrix.py). Imported only inside
 # `eventsourcing/kurrentdb.py` functions, so the rest of the SDK does not need it.
 kurrentdb = [
-    "tempest-common[kurrentdb]>=0.7.1",
+    "tempest-common[kurrentdb]>=0.8.0",
 ]
 otel = [
     "opentelemetry-sdk>=1.44.0",
@@ -399,7 +400,7 @@ all = [
     "opentelemetry-instrumentation-sqlalchemy>=0.65b0",
     "opentelemetry-instrumentation-httpx>=0.65b0",
     "ort-vision-sdk[compose]>=0.12.0",
-    "tempestweb>=0.141.1",
+    "tempestweb>=0.143.0",
     "tempest-geo>=0.3.0",
     "chromadb>=1.5.9",
     "pyyaml>=6.0.3",
@@ -525,7 +526,7 @@ dev = [
     "opentelemetry-instrumentation-fastapi>=0.65b0",
     "opentelemetry-instrumentation-sqlalchemy>=0.65b0",
     "opentelemetry-instrumentation-httpx>=0.65b0",
-    "tempestweb>=0.141.1",
+    "tempestweb>=0.143.0",
     "chromadb>=1.5.9",
     "lupa>=2.8",
     "zxing-cpp>=3.1.1",

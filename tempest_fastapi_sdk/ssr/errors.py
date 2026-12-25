@@ -25,6 +25,7 @@ from typing import Any, Final
 from fastapi import FastAPI, Request
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import Response
+from tempestweb.ssr_kit.pages.error import ErrorPage
 
 from tempest_fastapi_sdk.api.handlers import make_app_exception_handler
 from tempest_fastapi_sdk.api.routing import effective_route
@@ -32,7 +33,6 @@ from tempest_fastapi_sdk.exceptions.base import AppException
 from tempest_fastapi_sdk.ssr.flashes import flash, flash_enabled
 from tempest_fastapi_sdk.ssr.redirects import redirect_back
 from tempest_fastapi_sdk.ssr.response import html_response
-from tempest_fastapi_sdk.ui.pages.error import ErrorPage
 
 ExceptionHandler = Callable[[Request, Any], Response | Awaitable[Response]]
 """A Starlette exception handler, sync or async."""

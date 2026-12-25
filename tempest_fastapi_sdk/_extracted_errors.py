@@ -275,6 +275,24 @@ EXTRACTED_ERRORS: Mapping[str, Mapping[str, str]] = {
         "tempest_integrations.errors:PayoutRejectedError": (
             "tempest_fastapi_sdk.exceptions.wallet:PayoutRejectedException"
         ),
+        "tempest_integrations.errors:PixCreateError": (
+            "tempest_fastapi_sdk.exceptions.payment:PixCreateException"
+        ),
+        "tempest_integrations.errors:PixCreateExhaustedError": (
+            "tempest_fastapi_sdk.exceptions.payment:PixCreateExhaustedException"
+        ),
+        "tempest_integrations.errors:PixCreateInvalidError": (
+            "tempest_fastapi_sdk.exceptions.payment:PixCreateInvalidException"
+        ),
+        "tempest_integrations.errors:PixCreateRejectedError": (
+            "tempest_fastapi_sdk.exceptions.payment:PixCreateRejectedException"
+        ),
+        "tempest_integrations.errors:PixCreateUnavailableError": (
+            "tempest_fastapi_sdk.exceptions.payment:PixCreateUnavailableException"
+        ),
+        "tempest_integrations.errors:PixCreateUncertainError": (
+            "tempest_fastapi_sdk.exceptions.payment:PixCreateUncertainException"
+        ),
         "tempest_integrations.errors:PixRefundExceedsBalanceError": (
             "tempest_fastapi_sdk.exceptions.payment:PixRefundExceedsBalanceException"
         ),

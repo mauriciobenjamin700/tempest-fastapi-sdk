@@ -6,10 +6,8 @@ the HTTP layer. A FastAPI route builds a Python component tree and returns
 :func:`html_response`, which renders it to HTML on the server and hands
 FastAPI a ready-to-send response.
 
-The heavy dependency (``tempestweb``) is imported **lazily** inside the
-function body so ``import tempest_fastapi_sdk.ssr`` never hard-requires the
-optional ``[ssr]`` extra. The import only runs when a response is actually
-rendered, mirroring how the ``[webpush]`` / ``[s3]`` extras behave.
+The renderer is ``tempestweb.html``. ``import tempest_fastapi_sdk.ssr`` does
+not load it: the package resolves its names on first access.
 """
 
 from __future__ import annotations
@@ -18,32 +16,13 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from fastapi.responses import HTMLResponse
-
-from tempest_fastapi_sdk.ssr.attributes import CONFIRM_ATTRIBUTE
-from tempest_fastapi_sdk.ui.css.router import stylesheet_links
-from tempest_fastapi_sdk.ui.pages.page import Page
+from tempestweb.html import render_document, render_to_html
+from tempestweb.ssr_kit.attributes import CONFIRM_ATTRIBUTE
+from tempestweb.ssr_kit.css.router import stylesheet_links
+from tempestweb.ssr_kit.pages.page import Page
 
 if TYPE_CHECKING:
     from tempest_core import Widget
-
-
-def _require_html_backend() -> object:
-    """Import and return the ``tempestweb.html`` module lazily.
-
-    Returns:
-        The imported ``tempestweb.html`` module.
-
-    Raises:
-        ImportError: When the optional ``[ssr]`` extra is missing.
-    """
-    try:
-        import tempestweb.html as html_backend
-    except ImportError as exc:
-        raise ImportError(
-            "Server-side rendering requires the optional [ssr] extra. "
-            "Install with: pip install tempest-fastapi-sdk[ssr]",
-        ) from exc
-    return html_backend
 
 
 def _htmx_script_tag() -> str:
@@ -174,10 +153,7 @@ def html_response(
     Raises:
         ValueError: When ``document`` is ``True``, ``title`` is
             ``None`` and ``widget`` is not a page.
-        ImportError: When the optional ``[ssr]`` extra is not installed.
     """
-    html_backend = _require_html_backend()
-
     if document:
         page = widget if isinstance(widget, Page) else None
         if title is None and page is not None:
@@ -198,7 +174,7 @@ def html_response(
                 head,
             ),
         )
-        content = html_backend.render_document(  # type: ignore[attr-defined]
+        content = render_document(
             widget,
             title=title,
             lang=lang,
@@ -209,6 +185,6 @@ def html_response(
         if wants_confirm:
             content = _insert_into_head(content, _confirm_script_tag())
     else:
-        content = html_backend.render_to_html(widget)  # type: ignore[attr-defined]
+        content = render_to_html(widget)
 
     return HTMLResponse(content=content, status_code=status_code)

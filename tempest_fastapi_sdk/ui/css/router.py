@@ -18,14 +18,18 @@ Two cache policies, picked per request:
   seen on the next page load. A stale version is never cached long,
   which matters during a rolling deploy, when a new page can reach a
   replica still serving the old sheet.
+
+The HTTP half lives here because it takes and returns FastAPI objects.
+:func:`stylesheet_links` only writes ``<link>`` tags, so it is re-exported
+from :mod:`tempestweb.ssr_kit.css.router`.
 """
 
 from __future__ import annotations
 
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
-
-from tempest_fastapi_sdk.ui.css.rules import _VERSION_PARAM, StyleSheet
+from tempestweb.ssr_kit.css.router import stylesheet_links as stylesheet_links
+from tempestweb.ssr_kit.css.rules import _VERSION_PARAM, StyleSheet
 
 _CSS_MEDIA_TYPE = "text/css; charset=utf-8"
 _DEFAULT_CACHE_CONTROL = "no-cache"
@@ -143,22 +147,6 @@ def make_css_router(
         return Response(content=body, media_type=_CSS_MEDIA_TYPE, headers=chosen)
 
     return router
-
-
-def stylesheet_links(*hrefs: str) -> str:
-    """Build the ``<link rel="stylesheet">`` tags for a document head.
-
-    Args:
-        *hrefs (str): Stylesheet URLs, in load order.
-
-    Returns:
-        str: The concatenated link tags, with ``"`` escaped in each URL
-        so a crafted path cannot break out of the attribute.
-    """
-    return "".join(
-        f'<link rel="stylesheet" href="{href.replace(chr(34), "&quot;")}">'
-        for href in hrefs
-    )
 
 
 __all__: list[str] = ["css_response", "make_css_router", "stylesheet_links"]

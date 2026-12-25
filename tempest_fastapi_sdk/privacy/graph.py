@@ -49,6 +49,8 @@ from sqlalchemy import tuple_ as sql_tuple
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.schema import ForeignKeyConstraint
 
+from tempest_fastapi_sdk._foreign_keys import ondelete_action
+
 DEFAULT_SECRET_MARKERS: tuple[str, ...] = ("hash", "secret", "password")
 """Substrings that mark a column as secret by name (case-insensitive).
 
@@ -89,19 +91,6 @@ def _jsonable(value: Any) -> Any:
     if isinstance(value, dict):
         return {str(key): _jsonable(item) for key, item in value.items()}
     return value
-
-
-def _ondelete(constraint: ForeignKeyConstraint) -> str:
-    """Return the normalised ``ON DELETE`` action of a foreign key.
-
-    Args:
-        constraint (ForeignKeyConstraint): The foreign key.
-
-    Returns:
-        str: The action upper-cased (``"CASCADE"``, ``"SET NULL"``), or
-        ``"NO ACTION"`` when the key declares none.
-    """
-    return (constraint.ondelete or "NO ACTION").upper()
 
 
 def _fk_label(constraint: ForeignKeyConstraint) -> str:
@@ -254,7 +243,7 @@ class SubjectGraph:
                     continue
                 if any(
                     constraint.referred_table.name in seen
-                    and _ondelete(constraint) == "CASCADE"
+                    and ondelete_action(constraint) == "CASCADE"
                     for constraint in table.foreign_key_constraints
                 ):
                     reached.append(table)
@@ -299,7 +288,7 @@ class SubjectGraph:
                 target = constraint.referred_table
                 if target.name not in self._members:
                     continue
-                action = _ondelete(constraint)
+                action = ondelete_action(constraint)
                 label = _fk_label(constraint)
                 arrow = f"{label} -> {target.name}"
                 if action == "CASCADE":
@@ -506,7 +495,7 @@ class SubjectGraph:
         ):
             parent = constraint.referred_table
             if (
-                _ondelete(constraint) != "CASCADE"
+                ondelete_action(constraint) != "CASCADE"
                 or parent.name not in self._members
                 or parent.name in path
             ):

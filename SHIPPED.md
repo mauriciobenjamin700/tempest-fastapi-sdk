@@ -2505,7 +2505,10 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   fires each schedule once — `SchedulerLock` (three calls, transport-free)
   + `RedisSchedulerLock` over the lock `redis-py` ships. With no derivable
   lease it refuses at startup rather than firing N times;
-  `scheduler="unlocked"` is the typed opt-out for a single replica.
+  `scheduler="unlocked"` is the typed opt-out for a single replica. A lease
+  store that fails or hangs, and a loop that dies, stop the schedule in that
+  replica, are logged, and are tried again on the next poll
+  (`tests/tasks/test_scheduler_resilience.py`).
   **`TaskQueue.from_settings` (v0.282.0):** transport from the URL scheme,
   result backend from `TASKIQ_RESULT_BACKEND_URL` (which had no consumer),
   in-memory broker for an empty URL, `ValueError` for an unknown scheme.
@@ -6264,9 +6267,25 @@ métodos herdados com `inherited_members`.
 - `tempest_fastapi_sdk.storage` exporta também o protocolo
   `ObjectStorageClient`, `ObjectUploadStorage`, `copy_storage` e
   `StoredPathLayout`; `FakeObjectStorageClient` cumpre o protocolo.
-- Falta: `UploadUtils`, `DownloadUtils` e `FileStoreUtils` aceitarem qualquer
-  `ObjectStorageClient` (#1245), o `UploadStore` (#1213) e um comando do
-  `tempest storage` sobre o `copy_storage` (#1247).
+- O lado do SDK de #1213, #1245 e #1247 está na seção abaixo.
+
+## Storage: um cliente qualquer nos helpers e `tempest storage copy` / `migrate-dir` / `audit` (não lançado, #1213, #1245, #1247)
+
+- `FileStoreUtils`, `UploadUtils` e `DownloadUtils` recebem `str | Path` ou
+  qualquer `ObjectStorageClient`. `AsyncS3Client` segue no `S3UploadStorage`;
+  os outros vão pelo `ObjectUploadStorage` (`utils/_upload_backend.py`).
+  `FileStoreUtils.object_client` é o cliente passado; `client`, só o S3.
+- `cli/_storage_store.py` lê `s3[:bucket]` / `local[:bucket]` contra as
+  settings, e `cli/_storage_transfer.py` tem os três comandos. `copy` e
+  `migrate-dir` são o `copy_storage`; `audit` é o `find_missing` sobre colunas
+  do banco. Nenhuma credencial em `argv`.
+- Não há cópia entre dois servidores S3 pelo CLI: as settings descrevem um só.
+  Em código, `copy_storage` recebe dois `AsyncS3Client`.
+- Testes: `tests/cli/test_storage_transfer.py`,
+  `tests/utils/test_file_store_clients.py`,
+  `tests/utils/test_storage_client_typing.py` e, com Docker,
+  `tests/storage/test_transfer_live.py`. Receita:
+  `docs/recipes/storage-migration.md`.
 
 ## Logging, redação, validadores BR, TOTP e moeda vêm do `tempest-common` (v1.3.2, #1104)
 
@@ -7208,7 +7227,7 @@ SQLite de arquivo, entre processos e, com `docker`, em PostgreSQL),
 Os clientes, schemas, adapters e verificadores de webhook de OpenPix, Mercado
 Pago, Stripe, zap-api (HTTP e WebSocket), RevenueCat, Google Places, gosom,
 Apify, LinkedIn e Google Drive, e os dublês deles em `testing/fakes`, são
-reexport do `tempest-integrations` 0.1.1, dependência base. Os caminhos de
+reexport do `tempest-integrations`, dependência base (piso `>=0.2.0`). Os caminhos de
 import são os mesmos e as exceções continuam as do SDK
 (`EXTRACTED_ERRORS["tempest_integrations"]`). No SDK ficam as dependências de
 webhook, os routers do Mercado Pago, do zap e do RevenueCat, o simulador do
@@ -7290,3 +7309,41 @@ criação de roles). Testes: `tests/integrations/identity/`. Receita:
 `tests/test_extras_install_guard.py` segue os metadados dos pacotes instalados,
 extra por extra, e confere a coluna "Puxa" de `docs/installation.md` (+ `.en.md`).
 Não instala nada nem importa a superfície: isso continua fora.
+
+## A camada `ui` vem do `tempestweb.ssr_kit` (tempestweb#249)
+
+Os módulos de `ui/` (`components`, `css.rules`, `css.tokens`, `forms`, `layout`,
+`pages`, `stylesheet`) e `ssr/attributes` são reexport do `tempestweb.ssr_kit`
+0.143.0, dependência base. No SDK fica o que recebe `Request` ou devolve
+`Response`: `ui/forms/parse.py` (`parse_form`, `form_dependency`),
+`ui/css/router.py` (`make_css_router`, `css_response`) e o resto de `ssr`. O
+`ssr/__init__` é preguiçoso, então o admin serve o HTMX sem carregar o
+`tempestweb`. A borda lê três nomes privados do pacote (`_VERSION_PARAM`,
+`_ui_overrides`, `_upload_annotation`), fixados em `PRIVATE_IMPORTS`. Guard:
+`tests/test_ui_reexport_guard.py`. Testes: `tests/ui` e `tests/ssr`.
+
+## Fallback de Pix e estado atual da assinatura (#1205, #1194)
+
+`PixProviderRouter(fallbacks=, fallback_on_uncertain=False)` e
+`subscription_state`/`SubscriptionState` são do `tempest-integrations` 0.2.0,
+reexportados pelos caminhos de sempre. O router só tenta outro provedor quando a
+falha prova que não há cobrança; na ambígua ele para e levanta
+`PixCreateUncertainException`. O SDK acrescenta as seis `PixCreate*Exception` em
+`exceptions/payment.py`, registradas em `EXTRACTED_ERRORS`, com status, `code` e
+tradução. Fora: teste contra a API real dos provedores. Testes:
+`tests/integrations/payment/test_routing_fallbacks.py` e
+`tests/integrations/subscriptions/revenuecat/test_state.py`.
+
+## Impacto de uma exclusão (#1282)
+
+`deletion_impact(session, Model, id, *, orm_cascade=False)` em
+`tempest_fastapi_sdk.db` devolve `DeletionImpact` com `deleted`, `detached` e
+`blocking` (tabela para contagem) e `blocked`. Lê os vínculos entre as linhas
+por chave primária (`db/_deletion_links.py`), o que o unit of work faz antes
+do banco (`db/_deletion_orm.py`) e refaz o `DELETE` em memória na ordem do
+catálogo (`db/_deletion_replay.py`), porque é a ordem que decide se um
+`RESTRICT`/`NO ACTION` recusa uma linha que o cascade também apaga. Fora:
+contagem separada de soft delete, rótulo de exibição, trigger do usuário,
+outros bancos. Receita `recipes/database/deletion-impact.md`. Testes:
+`tests/db/test_deletion_impact.py` e
+`tests/db/test_deletion_impact_differential.py`.
