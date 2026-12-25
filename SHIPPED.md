@@ -1336,7 +1336,15 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   removed; the route call carries the MCP request's `Host` and client
   address, and runs with `raise_app_exceptions=False`, so an unhandled route
   exception ends as the app's `500`, never as the exception;
-  `app.openapi_schema` cache restored. **Consume:**
+  `app.openapi_schema` cache restored. Every call is checked in
+  `mcp/_routes.py` before it reaches the app, over `iter_route_contexts` (an
+  included router is one entry of `app.routes`): the operation must be
+  selected (`404`) and each path value must reach the route as the tool sent
+  it (`400`), so neither a slash nor the app's own `root_path` can steer or
+  split the call. `{key:path}` accepts slashes: fastmcp's provider-wide
+  `allow_path_slashes` (4.2.10 on) is passed only when a selected route
+  declares `:path`, and the other parameters are then checked by the SDK
+  with fastmcp's own rule (#1262). **Consume:**
   `MCPToolset.stdio/.http` (or a configured `fastmcp.Client`) →
   `await toolset.tools()` → `AgentTool`s (`prefix=`, `include=`); timeout
   (30 s, shortened by the run's `deadline`; an exhausted run refuses

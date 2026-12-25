@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Rota publicada por MCP com `{param:path}` voltou a aceitar barra no `fastmcp` 4.2.10 ou mais novo** (#1262). O extra `[fastmcp]` não tem teto, então quem instala hoje recebia `Path parameter 'key' cannot contain slashes`. O `add_fastapi_routes` liga a opção `allow_path_slashes` só quando uma rota escolhida declara `:path` e o `fastmcp` instalado a conhece. Ela vale para todos os parâmetros de uma vez, então o SDK continua recusando `/`, `\` e `%2F` nos que não declararam `:path`. Testes: `tests/mcp/test_route_paths.py` e, contra a 4.1.0 e a 4.2.9, `tests/mcp/test_fastmcp_matrix.py`. Receita: `docs/recipes/mcp.md`.
+- **Rota que entra por `include_router` respondia `404 operation not exposed` quando chamada por MCP.** A conferência da seleção percorria `app.routes`, onde o FastAPI guarda o router incluído como uma entrada só, e recusava todas as rotas dele. Teste: `tests/mcp/test_route_paths.py` (`TestIncludedRouter`).
+
+### Security
+
+- **Barra num argumento de caminho trocava o que a rota publicada por MCP recebia** (#1262). Em `/tenants/{tenant}/blobs/{key:path}`, a chamada com `tenant="acme/blobs/x"` rodava com `tenant="acme"`; e, com `get_file` e `get_secret` publicadas, `get_file(name="x/secret")` executava `get_secret`. Quem aprova ou audita a chamada pelos argumentos via outra coisa. Agora a rota só roda se receber cada valor como a ferramenta mandou; senão responde `400`. Medido no `fastmcp` 4.1.0 e 4.2.9: `tests/mcp/test_route_paths.py` (`TestOtherParameters`).
+- **Numa aplicação com `root_path`, um argumento igual a ele executava por MCP uma rota não publicada.** Com `FastAPI(root_path="/api")` e só `/{tenant}/orders` escolhida, `tenant="api"` rodava `/orders`: a aplicação tira o prefixo do caminho antes de rotear, e a conferência da seleção olhava o caminho inteiro. A chamada agora responde `400`. Teste: `tests/mcp/test_route_paths.py` (`TestRootPath`).
+
 ## [1.10.0] — 2026-12-24
 
 ### Added

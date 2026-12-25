@@ -23,8 +23,8 @@ pip install "tempest-fastapi-sdk[fastmcp]"
 The extra installs `tempest-agents[mcp]`, which declares `fastmcp>=4.1.0`. The
 floor is 4.1.0 because it is the first release that validates path-parameter
 segments in tools generated from OpenAPI — the same code path through which
-`add_fastapi_routes` passes model-chosen arguments. The module's suite passes on 4.1.0 (with `mcp` 2.0.0)
-and on 4.1.8.
+`add_fastapi_routes` passes model-chosen arguments. The module's suite passes on
+4.1.0 and on 4.2.11.
 
 !!! note "Out of `[all]`"
     In a fresh Python 3.12 venv, the extra added 47 packages to the SDK's base
@@ -289,14 +289,69 @@ exception in the route ends in the `500` the app answers over HTTP, never as the
 exception itself — and the MCP client reads `Error calling tool '<name>'`,
 without its text.
 
-A tool runs only the operation it was made for. A path argument holding `/`
-(`name="x/secret"` for `GET /files/{name}`) goes out as `x%2Fsecret`, the
-in-process transport decodes it before routing, and up to 1.6.1 the call
-landed on `GET /files/{name}/secret` — a route you did **not** publish — with
-the MCP caller's credentials. Now every call checks which route the app would
-dispatch to and answers `404` when its `operation_id` is not in the
-selection; a selected `{key:path}` route still receives slashes, because it is
-the one that matches.
+A tool runs only the operation it was made for: every call checks which route
+the app would dispatch to and answers `404` when its `operation_id` is not in the
+selection.
+
+#### A path argument with a slash: `{key:path}`
+
+A path argument accepts `/` only when the route declares it with `:path`, as in
+any FastAPI route. Here `key` accepts it and `tenant` does not:
+
+```python title="files_mcp.py"
+import asyncio
+
+from fastapi import FastAPI
+from fastmcp import Client, FastMCP
+
+from tempest_fastapi_sdk.mcp import add_fastapi_routes
+
+app = FastAPI()
+
+
+@app.get("/tenants/{tenant}/files/{key:path}", operation_id="read_file")
+async def read_file(tenant: str, key: str) -> dict[str, str]:
+    return {"tenant": tenant, "key": key}
+
+
+server = FastMCP("files", mask_error_details=True)
+add_fastapi_routes(server, app, operations=["read_file"])
+
+
+async def main() -> None:
+    async with Client(server) as client:
+        for tenant in ("acme", "acme/files/x"):
+            result = await client.call_tool(
+                "read_file",
+                {"tenant": tenant, "key": "2026/report.pdf"},
+                raise_on_error=False,
+            )
+            print(result.is_error, result.structured_content)
+
+
+asyncio.run(main())
+```
+
+The output:
+
+```text
+False {'tenant': 'acme', 'key': '2026/report.pdf'}
+True None
+```
+
+The second call is refused before it reaches the route. Its path decodes to
+`/tenants/acme/files/x/files/2026/report.pdf`, and the route would read
+`tenant="acme"`: another value, which the tool call does not show. The client
+reads `Error calling tool 'read_file'`, and the reason stays in the server log.
+
+From 4.2.10 on, fastmcp refuses a slash in a path argument by itself, with a
+single option for every published route. The SDK turns that option on only when a
+selected route declares `:path`, and keeps refusing in the other parameters what
+fastmcp refuses: `/`, `\` and the encoded forms (`%2F`).
+
+In an app with a `root_path`, a path that starts with it is refused too. With
+`root_path` set to `/api`, the app removes that prefix before routing, and
+`tenant="api"` in `/{tenant}/orders` would land on `/orders`, another route.
 
 !!! tip "The `make_token_dependency` header"
     A route protected by a shared secret reads another header (`X-Token` by
