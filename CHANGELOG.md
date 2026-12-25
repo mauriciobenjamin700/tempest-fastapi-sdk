@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A falha do heartbeat de WebSocket aparece no log** (#1227). `heartbeat`, que o `make_websocket_router` e o router WebSocket de salas usam, dispara a task do ping com `spawn_background`: uma exceção nela sai em `ERROR` no logger `tempest_common.lifecycle`, com `websocket heartbeat` no campo `background_task` e o traceback. Antes a conexão ficava sem heartbeat e nada aparecia no log. A task que expira a vaga de quem caiu, em `rooms/registry.py`, ainda usa `asyncio.create_task`. Testes: `tests/websockets/test_heartbeat.py`. Receita: `docs/recipes/websocket.md`, seção "Heartbeat sem o router".
+
 ## [1.10.0] — 2026-12-24
 
 ### Added

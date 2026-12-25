@@ -7023,8 +7023,9 @@ sondas e do `MetricsUtils` saem com logger `tempest_common.*`. Guard:
 o `run_periodically` (tarefa avulsa e periódica no processo, sem broker) e o
 `StatusTransitions` (tabela de mudanças de status permitidas). A recusa
 padrão é `InvalidStatusTransitionException` (`409`), registrada em
-`EXTRACTED_ERRORS`. Testes: `tests/core/test_background.py` e
-`tests/core/test_status.py`. Receitas: `docs/recipes/background-tasks.md` e
+`EXTRACTED_ERRORS`. O `heartbeat` de WebSocket usa o `spawn_background`
+(#1227); `rooms/registry.py` ainda não. Testes: `tests/core/test_background.py`,
+`tests/core/test_status.py` e `tests/websockets/test_heartbeat.py`. Receitas: `docs/recipes/background-tasks.md` e
 `docs/recipes/status-transitions.md`.
 
 ## Cliente MCP, `RedisFactStore`, impressão vocal e `RetryingGeocoder` (#1243, #1208)

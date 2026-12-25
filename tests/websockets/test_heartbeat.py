@@ -9,12 +9,16 @@ secret — had to reimplement it.
 
 from __future__ import annotations
 
+import asyncio
+import logging
 import time
+from collections.abc import Iterator, Mapping
 from typing import Any
 
 import pytest
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketState
 
 from tempest_fastapi_sdk.settings import WebSocketSettings
 from tempest_fastapi_sdk.websockets import (
@@ -286,3 +290,107 @@ class TestTheSocketIsLeftAsItWasFound:
             assert socket.receive != original
 
         assert socket.receive == original
+
+
+class _UnreadablePing(Mapping[str, object]):
+    """A ping message that fails when the heartbeat reads it."""
+
+    def __getitem__(self, key: str) -> object:
+        """Fail the way a lazily built payload does.
+
+        Args:
+            key (str): Ignored.
+
+        Returns:
+            object: Never returns.
+
+        Raises:
+            RuntimeError: Always.
+        """
+        raise RuntimeError("ping payload is gone")
+
+    def __iter__(self) -> Iterator[str]:
+        """Iterate over the single key.
+
+        Returns:
+            Iterator[str]: The keys.
+        """
+        return iter(("type",))
+
+    def __len__(self) -> int:
+        """Count the keys.
+
+        Returns:
+            int: Always one.
+        """
+        return 1
+
+
+class _ConnectedSocket(_RecordingSocket):
+    """A socket the beat sees as open."""
+
+    application_state: WebSocketState = WebSocketState.CONNECTED
+
+    def __init__(self) -> None:
+        super().__init__([])
+        self.sent: list[object] = []
+
+    async def send_json(self, payload: object) -> None:
+        """Record an outbound frame.
+
+        Args:
+            payload (object): The frame body.
+        """
+        self.sent.append(payload)
+
+
+class TestAFailingBeatIsSeen:
+    """A beat that dies in silence leaves the dead peer in its slot (#1227)."""
+
+    SETTINGS: WebSocketSettings = WebSocketSettings(
+        WS_HEARTBEAT_SECONDS=1, WS_HEARTBEAT_TIMEOUT_SECONDS=5
+    )
+
+    async def test_the_failure_is_logged_with_its_label(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """Until 1.10.0 nothing was logged.
+
+        Leaving the block cancels the task, and cancelling a task that already
+        finished also drops asyncio's ``Task exception was never retrieved``.
+        """
+        socket = _ConnectedSocket()
+        with caplog.at_level(logging.ERROR, logger="tempest_common.lifecycle"):
+            async with heartbeat(
+                socket,  # type: ignore[arg-type]
+                settings=self.SETTINGS,
+                ping_message=_UnreadablePing(),
+            ) as live:
+                live.interval_seconds = 0
+                await asyncio.sleep(0.01)
+
+        failures = [
+            record
+            for record in caplog.records
+            if record.name == "tempest_common.lifecycle"
+        ]
+        assert [vars(record)["background_task"] for record in failures] == [
+            "websocket heartbeat"
+        ]
+        assert "ping payload is gone" in caplog.text
+
+    async def test_leaving_the_block_cancels_the_beat_and_logs_nothing(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """The cancellation is the normal end, not a failure."""
+        socket = _ConnectedSocket()
+        with caplog.at_level(logging.ERROR):
+            async with heartbeat(socket, settings=self.SETTINGS) as live:  # type: ignore[arg-type]
+                live.interval_seconds = 0
+                await asyncio.sleep(0.01)
+            sent = len(socket.sent)
+            await asyncio.sleep(0.01)
+
+        assert sent > 0
+        assert len(socket.sent) == sent
+        assert caplog.records == []
