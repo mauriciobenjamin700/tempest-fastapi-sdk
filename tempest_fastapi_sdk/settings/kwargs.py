@@ -113,6 +113,25 @@ class JWTKwargs(TypedDict):
     issuer: str | None
 
 
+class DeferredJWTKwargs(TypedDict):
+    """Keyword arguments for :class:`~tempest_fastapi_sdk.utils.DeferredJWTUtils`.
+
+    Returned by
+    :meth:`~tempest_fastapi_sdk.settings.JWTSettings.deferred_jwt_kwargs`. The
+    same as :class:`JWTKwargs` without the key, which arrives in ``bind``.
+
+    Attributes:
+        algorithm (str): JOSE algorithm identifier (``JWT_ALGORITHM``).
+        default_ttl (timedelta): Default access-token lifetime derived from
+            ``JWT_ACCESS_TTL_SECONDS``.
+        issuer (str | None): Optional ``iss`` claim (``JWT_ISSUER``).
+    """
+
+    algorithm: str
+    default_ttl: timedelta
+    issuer: str | None
+
+
 class EmailKwargs(TypedDict):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.utils.EmailUtils`.
 

@@ -246,6 +246,25 @@ from tempest_fastapi_sdk.db.search import (
 from tempest_fastapi_sdk.db.search import supports_full_text as supports_full_text
 from tempest_fastapi_sdk.db.seed import SeedReport as SeedReport
 from tempest_fastapi_sdk.db.seed import seed_missing as seed_missing
+from tempest_fastapi_sdk.db.service_secret import (
+    SERVICE_SECRET_MIN_LENGTH as SERVICE_SECRET_MIN_LENGTH,
+)
+from tempest_fastapi_sdk.db.service_secret import (
+    SERVICE_SECRET_NAME_MAX_LENGTH as SERVICE_SECRET_NAME_MAX_LENGTH,
+)
+from tempest_fastapi_sdk.db.service_secret import (
+    BaseServiceSecretModel as BaseServiceSecretModel,
+)
+from tempest_fastapi_sdk.db.service_secret import SecretText as SecretText
+from tempest_fastapi_sdk.db.service_secret import (
+    ServiceSecretError as ServiceSecretError,
+)
+from tempest_fastapi_sdk.db.service_secret import (
+    make_service_secret_model as make_service_secret_model,
+)
+from tempest_fastapi_sdk.db.service_secret import (
+    resolve_service_secret as resolve_service_secret,
+)
 from tempest_fastapi_sdk.db.signals import RepositorySignalEnum as RepositorySignalEnum
 from tempest_fastapi_sdk.db.signals import SignalHandler as SignalHandler
 from tempest_fastapi_sdk.db.signals import clear_signals as clear_signals
@@ -363,6 +382,8 @@ __all__: list[str] = [
     "POOL_SIZE_KEY",
     "POOL_TIMEOUTS_KEY",
     "POOL_WAIT_KEY",
+    "SERVICE_SECRET_MIN_LENGTH",
+    "SERVICE_SECRET_NAME_MAX_LENGTH",
     "STALE_WEBHOOK_ERROR",
     "WITHHELD_NOTICE",
     "ActiveFlagMixin",
@@ -379,6 +400,7 @@ __all__: list[str] = [
     "BaseModel",
     "BaseOutboxModel",
     "BaseRepository",
+    "BaseServiceSecretModel",
     "BaseUserModel",
     "BaseUserOAuthAccountModel",
     "BaseUserRecoveryCodeModel",
@@ -430,7 +452,9 @@ __all__: list[str] = [
     "RepositoryModelProtocol",
     "RepositorySignalEnum",
     "SchemaSyncOutcomeEnum",
+    "SecretText",
     "SeedReport",
+    "ServiceSecretError",
     "SessionOrBind",
     "SignalHandler",
     "SlowQueryLogger",
@@ -480,6 +504,7 @@ __all__: list[str] = [
     "legacy_constraint_renames",
     "like_search_condition",
     "make_device_token_model",
+    "make_service_secret_model",
     "make_user_oauth_account_model",
     "make_user_recovery_code_model",
     "make_user_refresh_token_model",
@@ -495,6 +520,7 @@ __all__: list[str] = [
     "render_enum_types",
     "reorder_base_columns_first",
     "require_sqlite_foreign_keys_off",
+    "resolve_service_secret",
     "run_alembic_env",
     "savepoint",
     "seed_missing",

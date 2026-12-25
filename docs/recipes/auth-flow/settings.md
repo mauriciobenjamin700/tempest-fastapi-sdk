@@ -53,6 +53,7 @@ Controla a assinatura e validade dos tokens que o login devolve. **É o mesmo `J
 | `JWT_ACCESS_TTL_SECONDS` | `int` (≥1) | `3600` | Validade do **access token** (1 h). Curto por design — renove via refresh. |
 | `JWT_REFRESH_TTL_SECONDS` | `int` (≥1) | `604800` | Validade do **refresh token** (7 dias). |
 | `JWT_ISSUER` | ``str | None`` | `None` | Claim `iss`. `None` omite o claim. |
+| `JWT_SECRET_SOURCE` | `env` ou `database` | `env` | De onde vem a chave. `database` gera no primeiro boot e guarda em texto puro no banco: [Chave de assinatura no banco](signing-key.md). |
 
 !!! danger "`JWT_SECRET` default vaza tokens"
     O default `change-me-change-me-change-me-32` existe só pra subir local. Em produção, **qualquer um** com o default consegue forjar um JWT válido. Gere um segredo forte (`openssl rand -base64 48`) e injete por secret manager — nunca commite.

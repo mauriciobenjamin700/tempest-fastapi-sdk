@@ -201,6 +201,11 @@ What happens in the readiness probe:
     after boot it returns `False`:
     `make_health_router(checks={"queue": mq.health_check})`.
 
+!!! tip "With nobody calling the route"
+    Readiness finds out about an outage only when somebody calls it. For the
+    service to notice by itself, with the same `checks`, use
+    [`DependencyMonitor`](../dependency-monitor.md).
+
 
 ## Every 4xx inside the envelope
 

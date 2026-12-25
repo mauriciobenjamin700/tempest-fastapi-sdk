@@ -1,4 +1,4 @@
-"""Turn a failed request, a crash report or a dead letter into an alert.
+"""Turn a failure (request, crash, dead letter, dependency) into an alert.
 
 What goes in is decided here, and so is what stays out. Never in an
 alert: request headers, query string, body, client address, ``user_id``,
@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import traceback as traceback_module
-from collections.abc import Callable, Collection
+from collections.abc import Awaitable, Callable, Collection
 from enum import Enum
 from typing import TYPE_CHECKING, Final
 
@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.alerts.notifier import AlertNotifier
     from tempest_fastapi_sdk.api.handlers import ServerErrorCallback
     from tempest_fastapi_sdk.app_errors.schemas import AppErrorResponseSchema
+    from tempest_fastapi_sdk.core.dependency_monitor import DependencyChange
     from tempest_fastapi_sdk.tasks.observability import DeadLetter
 
 ALERT_SUMMARY_MAX_LENGTH: Final[int] = 2000
@@ -387,6 +388,91 @@ def dead_letter_alert(
     )
 
 
+def dependency_alert(
+    change: DependencyChange,
+    *,
+    source: AlertSourceEnum = AlertSourceEnum.API_SERVER_ERROR,
+) -> AlertSchema:
+    """Build the alert for a dependency that went down, or that is back.
+
+    The fingerprint holds the moment of the change, so the notifier's window
+    never holds one back. A
+    :class:`~tempest_fastapi_sdk.core.DependencyMonitor` already reports each
+    outage once; deduplicating by dependency would drop the second outage of
+    a window, and the last message about a database that is down would say
+    that it is back. The ceiling of ``source`` still applies.
+
+    Args:
+        change (DependencyChange): What the monitor reported. It carries no
+            exception message, so there is nothing to redact.
+        source (AlertSourceEnum): Where the monitor runs, which decides the
+            ceiling the alert counts on. No member stands for a dependency:
+            keep the default in the API, and pass
+            :attr:`AlertSourceEnum.TASK_FAILURE` or
+            :attr:`AlertSourceEnum.CONSUMER_FAILURE` in a worker.
+
+    Returns:
+        AlertSchema: The alert.
+    """
+    state = "up" if change.is_up else "down"
+    summary = (
+        f"It was down for {change.down_for_s or 0.0:.1f}s."
+        if change.is_up
+        else change.reason or "The check failed."
+    )
+    return AlertSchema(
+        source=AlertSourceEnum(source),
+        fingerprint=fingerprint_of(
+            "dependency", change.name, state, change.occurred_at.isoformat()
+        ),
+        title=f"Dependency {change.name} is {'back' if change.is_up else 'down'}",
+        summary=summary,
+        details={"dependency": change.name, "state": state},
+        occurred_at=change.occurred_at,
+    )
+
+
+def make_dependency_alert(
+    notifier: AlertNotifier,
+    *,
+    source: AlertSourceEnum = AlertSourceEnum.API_SERVER_ERROR,
+) -> Callable[[DependencyChange], Awaitable[bool]]:
+    """Build the callback that alerts when a dependency goes down, or is back.
+
+    Pass the same one as ``on_down`` and ``on_up`` of a
+    :class:`~tempest_fastapi_sdk.core.DependencyMonitor`::
+
+        alert = make_dependency_alert(notifier)
+        monitor = DependencyMonitor(checks, on_down=alert, on_up=alert)
+
+    Give it a notifier of its own. A database that is down fails many routes at
+    once, and their alerts would spend the ceiling this one needs. Its
+    recipients cannot come from that database either: use
+    :func:`static_recipients`, not :func:`admin_recipients`.
+
+    Args:
+        notifier (AlertNotifier): Applies the ceiling and delivers.
+        source (AlertSourceEnum): Passed to :func:`dependency_alert`.
+
+    Returns:
+        Callable[[DependencyChange], Awaitable[bool]]: The callback. It
+        returns whether the channel accepted the alert, and never raises.
+    """
+
+    async def _on_change(change: DependencyChange) -> bool:
+        """Alert on ``change``.
+
+        Args:
+            change (DependencyChange): What the monitor reported.
+
+        Returns:
+            bool: Whether the channel accepted it.
+        """
+        return await notifier.notify(dependency_alert(change, source=source))
+
+    return _on_change
+
+
 __all__: list[str] = [
     "ALERT_SUMMARY_MAX_LENGTH",
     "ALERT_TRACEBACK_MAX_FRAMES",
@@ -395,8 +481,10 @@ __all__: list[str] = [
     "UNNAMED_DEAD_LETTER",
     "app_error_alert",
     "dead_letter_alert",
+    "dependency_alert",
     "fingerprint_of",
     "frames_of",
+    "make_dependency_alert",
     "make_server_error_alert",
     "route_of",
     "server_error_alert",

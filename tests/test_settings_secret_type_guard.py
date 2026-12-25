@@ -27,7 +27,9 @@ SECRET_NAME: re.Pattern[str] = re.compile(
 )
 """Field-name markers of a secret."""
 
-NOT_SECRETS: dict[str, str] = {}
+NOT_SECRETS: dict[str, str] = {
+    "JWT_SECRET_SOURCE": "says where the key comes from (env or database)",
+}
 """Names that match a marker but stay ``str``, each with the reason."""
 
 

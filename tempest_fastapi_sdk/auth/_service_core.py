@@ -205,8 +205,12 @@ class AuthServiceCore:
                 :meth:`require_mail_delivery`).
             passwords (PasswordUtils | None): Override for tests;
                 defaults to a fresh instance.
-            jwt (JWTUtils | None): Override for tests; defaults
-                to one built from ``jwt_settings``.
+            jwt (JWTUtils | None): The instance that signs and reads
+                every token; defaults to one built from ``jwt_settings``.
+                Pass a :class:`~tempest_fastapi_sdk.utils.DeferredJWTUtils`
+                when ``JWT_SECRET_SOURCE`` is ``"database"`` and give it the
+                key at startup with
+                :func:`~tempest_fastapi_sdk.auth.bind_jwt_secret`.
             db (AsyncDatabaseManager | None): Optional handle for
                 services that open their own sessions inside
                 helpers like background tasks.
@@ -253,7 +257,22 @@ class AuthServiceCore:
                 :meth:`mfa_reset`) run by default. ``None`` (default) means
                 there are no passkeys to revoke; ``make_auth_router(webauthn=...)``
                 fills it from the WebAuthn service when it is left unset.
+
+        Raises:
+            ValueError: When ``jwt`` is ``None`` and ``jwt_settings`` has no
+                key to sign with, because ``JWT_SECRET_SOURCE`` is
+                ``"database"`` and ``JWT_SECRET`` is not set.
         """
+        if (
+            jwt is None
+            and jwt_settings.JWT_SECRET_SOURCE == "database"
+            and not jwt_settings.JWT_SECRET.get_secret_value()
+        ):
+            raise ValueError(
+                "JWT_SECRET_SOURCE=database and JWT_SECRET is not set: pass "
+                "jwt=DeferredJWTUtils(**settings.deferred_jwt_kwargs()) and call "
+                "bind_jwt_secret at startup"
+            )
         self.exceptions: AuthExceptions = exceptions or AuthExceptions()
         self.user_model: type[BaseUserModel] = user_model
         self.token_model: type[BaseUserTokenModel] = token_model

@@ -694,6 +694,9 @@ assert tokens.is_bound
 Before `bind`, `encode` and `decode` raise `RuntimeError` and `decode_or_none`
 returns `None`. An empty key in `bind` is a `ValueError`.
 
+To generate the key on the first boot and keep it in the database, see
+[Signing key in the database](auth-flow/signing-key.md).
+
 ## Form payload: `form_encode`
 
 Some APIs (Stripe is the best known) take `application/x-www-form-urlencoded`

@@ -32,19 +32,14 @@ from pathlib import Path
 
 import typer
 
+from tempest_fastapi_sdk._placeholders import PLACEHOLDER_MARKERS
+
 # Secret env vars a Tempest service signs/authenticates with. S3 and
 # database credentials are intentionally excluded — those are external
 # credentials, not values the service is free to regenerate.
 _DEFAULT_KEYS: tuple[str, ...] = ("JWT_SECRET", "TOKEN_SECRET")
 
-_PLACEHOLDER_MARKERS: tuple[str, ...] = (
-    "change-me",
-    "changeme",
-    "change_me",
-    "your-secret",
-    "placeholder",
-    "todo",
-)
+_PLACEHOLDER_MARKERS: tuple[str, ...] = (*PLACEHOLDER_MARKERS, "todo")
 """Substrings that mark a value as a template stand-in, not a secret.
 
 ``tempest new`` writes ``JWT_SECRET=change-me-change-me-change-me-32``,

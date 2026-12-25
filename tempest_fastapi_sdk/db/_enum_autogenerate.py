@@ -36,6 +36,7 @@ from tempest_fastapi_sdk.db._enum_introspection import (
 )
 from tempest_fastapi_sdk.db._enum_replace_ops import RenameEnumTypeOp, ReplaceEnumOp
 from tempest_fastapi_sdk.db.datetime_type import NaiveUtcDateTime, UtcDateTime
+from tempest_fastapi_sdk.db.service_secret import SecretText
 
 _OMIT_FROM_MIGRATION: Final[Literal[False]] = cast("Literal[False]", None)
 """What :func:`render_enum_types` answers to leave an object out of the file.
@@ -111,6 +112,8 @@ def render_enum_types(
         return "sa.TIMESTAMP(timezone=True)"
     if isinstance(obj, NaiveUtcDateTime):
         return "sa.TIMESTAMP(timezone=False)"
+    if isinstance(obj, SecretText):
+        return "sa.Text()"
     if not isinstance(obj, sa.Enum):
         return False
     values = ", ".join(repr(value) for value in obj.enums)

@@ -122,7 +122,9 @@ def check_secrets(context: object) -> list[CheckMessage]:
     each secret yields at most one message: an empty secret is reported
     as empty even when empty is also its declared default, and a secret
     still carrying its declared default is reported as such even when
-    that default is also too short.
+    that default is also too short. ``JWT_SECRET`` is skipped under
+    ``JWT_SECRET_SOURCE=database``: the key is not read from it, and the
+    settings already refuse a short one.
 
     Args:
         context (object): The settings object.
@@ -136,6 +138,11 @@ def check_secrets(context: object) -> list[CheckMessage]:
     for name in _SECRET_ATTRS:
         value = getattr(context, name, None)
         if value is None:
+            continue
+        if (
+            name == "JWT_SECRET"
+            and getattr(context, "JWT_SECRET_SOURCE", "env") == "database"
+        ):
             continue
         text = value.get_secret_value() if isinstance(value, SecretStr) else str(value)
         default = _declared_default(context, name)

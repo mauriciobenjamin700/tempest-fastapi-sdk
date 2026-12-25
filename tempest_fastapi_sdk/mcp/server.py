@@ -373,6 +373,11 @@ def add_fastapi_routes(
     arguments. Header and cookie parameters with those names are taken out
     of the tool's input schema for the same reason.
 
+    A path argument accepts ``/`` only in a parameter the route declares with
+    ``:path`` (``/files/{key:path}``). In any other one the call is refused,
+    because the slash would send it to another route or change the values the
+    route reads.
+
     Call it after the routes are included. The OpenAPI document is generated
     once, here, and the app's cached copy is left as it was.
 

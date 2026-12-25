@@ -108,6 +108,8 @@ O fluxo de autenticação embutido: cadastro, ativação, login, reset de senha,
 ::: tempest_fastapi_sdk.auth.schemas.OAuthTokenLoginSchema
 ::: tempest_fastapi_sdk.auth.schemas.PasswordChangeSchema
 ::: tempest_fastapi_sdk.auth.schemas.RefreshSchema
+::: tempest_fastapi_sdk.auth.signing_key.bind_jwt_secret
+::: tempest_fastapi_sdk.auth.signing_key.JWT_SERVICE_SECRET_NAME
 ::: tempest_fastapi_sdk.auth.token_delivery.apply_auth_cookies
 ::: tempest_fastapi_sdk.auth.token_delivery.AuthCookieConfig
 ::: tempest_fastapi_sdk.auth.token_delivery.clear_auth_cookies

@@ -169,5 +169,6 @@ asyncio.run(main())
 * `start()` and `await stop()` are idempotent, and `async with` fits both
   FastAPI `lifespan` functions and worker loops.
 
-See also: [Metric sinks](metric-sinks.md) and
-[Layer observability](layer-observability.md).
+See also: [Metric sinks](metric-sinks.md),
+[Layer observability](layer-observability.md) and
+[Dependency monitor](dependency-monitor.md).

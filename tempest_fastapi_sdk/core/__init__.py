@@ -31,6 +31,21 @@ from tempest_fastapi_sdk.core.context import (
 from tempest_fastapi_sdk.core.context import (
     set_request_id as set_request_id,
 )
+from tempest_fastapi_sdk.core.dependency_monitor import (
+    DEFAULT_DEPENDENCY_MONITOR_LOGGER as DEFAULT_DEPENDENCY_MONITOR_LOGGER,
+)
+from tempest_fastapi_sdk.core.dependency_monitor import (
+    DependencyCallback as DependencyCallback,
+)
+from tempest_fastapi_sdk.core.dependency_monitor import (
+    DependencyChange as DependencyChange,
+)
+from tempest_fastapi_sdk.core.dependency_monitor import (
+    DependencyCheck as DependencyCheck,
+)
+from tempest_fastapi_sdk.core.dependency_monitor import (
+    DependencyMonitor as DependencyMonitor,
+)
 from tempest_fastapi_sdk.core.deprecation import (
     TempestDeprecationWarning as TempestDeprecationWarning,
 )
@@ -241,6 +256,7 @@ __all__: list[str] = [
     "DEFAULT_ALERT_MAX_PER_WINDOW",
     "DEFAULT_ALERT_SUBJECT_PREFIX",
     "DEFAULT_ALERT_WINDOW_SECONDS",
+    "DEFAULT_DEPENDENCY_MONITOR_LOGGER",
     "DEFAULT_DOCS_LOCALE",
     "DEFAULT_LOG_BACKUP_COUNT",
     "DEFAULT_LOG_MAX_BYTES",
@@ -264,6 +280,10 @@ __all__: list[str] = [
     "BaseIntEnum",
     "BaseStrEnum",
     "BrazilianRedactionPolicy",
+    "DependencyCallback",
+    "DependencyChange",
+    "DependencyCheck",
+    "DependencyMonitor",
     "DocsLocale",
     "InvalidStatusTransitionError",
     "JSONFormatter",

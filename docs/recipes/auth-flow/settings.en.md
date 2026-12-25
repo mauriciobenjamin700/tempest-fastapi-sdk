@@ -53,6 +53,7 @@ Controls the signing and lifetime of the tokens login returns. **It's the same `
 | `JWT_ACCESS_TTL_SECONDS` | `int` (≥1) | `3600` | **Access token** lifetime (1 h). Short by design — renew via refresh. |
 | `JWT_REFRESH_TTL_SECONDS` | `int` (≥1) | `604800` | **Refresh token** lifetime (7 days). |
 | `JWT_ISSUER` | ``str | None`` | `None` | `iss` claim. `None` omits the claim. |
+| `JWT_SECRET_SOURCE` | `env` or `database` | `env` | Where the key comes from. `database` generates it on the first boot and stores it in plain text in the database: [Signing key in the database](signing-key.md). |
 
 !!! danger "The default `JWT_SECRET` leaks tokens"
     The default `change-me-change-me-change-me-32` exists only to boot locally. In production, **anyone** with the default can forge a valid JWT. Generate a strong secret (`openssl rand -base64 48`) and inject it via a secret manager — never commit it.

@@ -1,5 +1,5 @@
 ---
-description: "Use to e-mail the admins on an API 5xx, an app crash or a task/consumer that failed for good; covers deduplication, the per-source ceiling, recipients and redaction."
+description: "Use to e-mail the admins on an API 5xx, an app crash, a task/consumer that failed for good or a database/Redis that is down; covers deduplication, the ceiling and redaction."
 ---
 
 # Critical-failure alerts: the admin knows before the user complains
@@ -301,6 +301,80 @@ written and nothing is re-raised. Without `inner=`, the sink only alerts.
     — the path for a service under data-protection law is in
     [Task reliability](queue-tasks/tasks-reliability.md#dead-letter-panel-in-the-admin).
 
+## Dependency down: alert when it goes down and when it is back
+
+[`DependencyMonitor`](dependency-monitor.md)
+notices that the database or Redis is down without anybody calling the service.
+`make_dependency_alert` is the callback that turns the outage, and its end, into
+an e-mail:
+
+```python
+from tempest_fastapi_sdk.alerts import (
+    AlertNotifier,
+    EmailAlertChannel,
+    make_dependency_alert,
+    static_recipients,
+)
+from tempest_fastapi_sdk.core import DependencyCheck, DependencyMonitor
+from tempest_fastapi_sdk.settings import AlertSettings, BaseAppSettings, EmailSettings
+from tempest_fastapi_sdk.utils import EmailUtils
+
+
+class Settings(AlertSettings, EmailSettings, BaseAppSettings):
+    pass
+
+
+def build_monitor(
+    checks: dict[str, DependencyCheck],
+    settings: Settings,
+) -> DependencyMonitor:
+    """Build the monitor that e-mails."""
+    notifier = AlertNotifier(
+        EmailAlertChannel(
+            EmailUtils(**settings.email_kwargs()),
+            **settings.email_alert_kwargs(),
+        ),
+        static_recipients(settings.ALERT_EMAILS),
+        **settings.alert_kwargs(),
+        environment="production",
+    )
+    alert = make_dependency_alert(notifier)
+    return DependencyMonitor(checks, on_down=alert, on_up=alert)
+```
+
+The e-mail of the outage, captured with `FakeEmailUtils`:
+
+```text
+Subject: [ALERT] [production] Dependency database is down
+
+Dependency database is down
+
+the check did not finish within 3s
+
+source: api_server_error
+environment: production
+occurred_at: 2026-12-25T01:30:13.290614+00:00
+dependency: database
+state: down
+fingerprint: 6d0e37cbd8e63509
+```
+
+Three things to mind:
+
+- **An `AlertNotifier` just for the monitor.** A database that is down fails many
+  routes at once, and their `500` alerts would spend the window's ceiling before
+  this one. With `backend=` on Redis, give it its own `namespace=` too.
+- **`static_recipients`, not `admin_recipients`.** The list of admins lives in the
+  database that is down.
+- **Every change goes out, also inside the window.** If the database goes down,
+  comes back and goes down again, that is three e-mails: deduplicated, the last one
+  would say it is back. The per-source ceiling still applies, and each process
+  sends its own.
+
+The `source` field is the one of the process the monitor runs in, because the list
+of sources has none for a dependency. In a worker, pass
+`make_dependency_alert(notifier, source=AlertSourceEnum.TASK_FAILURE)`.
+
 ## Who receives the e-mail
 
 `static_recipients(settings.ALERT_EMAILS)` is the fixed list: blank entries
@@ -491,6 +565,9 @@ send.
   on `TaskQueue.dead_letter` and `MessageBroker.dead_letter` alerts on the
   task and the consumer that failed for good, with no argument nor body in
   the e-mail.
+- `make_dependency_alert(notifier)` as `on_down=` and `on_up=` of
+  `DependencyMonitor` tells that the database or Redis is down, and that it is
+  back.
 - One e-mail per defect per window, a per-source ceiling, Redis for several
   workers.
 - Recipients from `.env` or from the database's active admins.

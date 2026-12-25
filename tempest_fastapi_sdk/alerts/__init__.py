@@ -15,7 +15,9 @@ Wiring: :func:`make_server_error_alert` is the ``on_server_error`` of
 :class:`~tempest_fastapi_sdk.app_errors.AppErrorService` takes the notifier
 for crash reports at or above a severity. Outside the request,
 :class:`AlertingDeadLetterSink` alerts on a task (TaskIQ) or a consumer
-(FastStream) that failed terminally, composed with the sink that stores it.
+(FastStream) that failed terminally, composed with the sink that stores it, and
+:func:`make_dependency_alert` is the ``on_down`` and ``on_up`` of a
+:class:`~tempest_fastapi_sdk.core.DependencyMonitor`.
 """
 
 from tempest_fastapi_sdk.alerts.builders import (
@@ -30,8 +32,12 @@ from tempest_fastapi_sdk.alerts.builders import (
 )
 from tempest_fastapi_sdk.alerts.builders import app_error_alert as app_error_alert
 from tempest_fastapi_sdk.alerts.builders import dead_letter_alert as dead_letter_alert
+from tempest_fastapi_sdk.alerts.builders import dependency_alert as dependency_alert
 from tempest_fastapi_sdk.alerts.builders import fingerprint_of as fingerprint_of
 from tempest_fastapi_sdk.alerts.builders import frames_of as frames_of
+from tempest_fastapi_sdk.alerts.builders import (
+    make_dependency_alert as make_dependency_alert,
+)
 from tempest_fastapi_sdk.alerts.builders import (
     make_server_error_alert as make_server_error_alert,
 )
@@ -91,8 +97,10 @@ __all__: list[str] = [
     "admin_recipients",
     "app_error_alert",
     "dead_letter_alert",
+    "dependency_alert",
     "fingerprint_of",
     "frames_of",
+    "make_dependency_alert",
     "make_server_error_alert",
     "route_of",
     "server_error_alert",

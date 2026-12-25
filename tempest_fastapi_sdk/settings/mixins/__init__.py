@@ -70,6 +70,7 @@ from tempest_fastapi_sdk.settings.base import (
 from tempest_fastapi_sdk.settings.kwargs import AnthropicKwargs as AnthropicKwargs
 from tempest_fastapi_sdk.settings.kwargs import DatabaseKwargs as DatabaseKwargs
 from tempest_fastapi_sdk.settings.kwargs import DeepSeekKwargs as DeepSeekKwargs
+from tempest_fastapi_sdk.settings.kwargs import DeferredJWTKwargs as DeferredJWTKwargs
 from tempest_fastapi_sdk.settings.kwargs import EmailKwargs as EmailKwargs
 from tempest_fastapi_sdk.settings.kwargs import FirebaseKwargs as FirebaseKwargs
 from tempest_fastapi_sdk.settings.kwargs import GeminiKwargs as GeminiKwargs

@@ -1336,7 +1336,15 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   removed; the route call carries the MCP request's `Host` and client
   address, and runs with `raise_app_exceptions=False`, so an unhandled route
   exception ends as the app's `500`, never as the exception;
-  `app.openapi_schema` cache restored. **Consume:**
+  `app.openapi_schema` cache restored. Every call is checked in
+  `mcp/_routes.py` before it reaches the app, over `iter_route_contexts` (an
+  included router is one entry of `app.routes`): the operation must be
+  selected (`404`) and each path value must reach the route as the tool sent
+  it (`400`), so neither a slash nor the app's own `root_path` can steer or
+  split the call. `{key:path}` accepts slashes: fastmcp's provider-wide
+  `allow_path_slashes` (4.2.10 on) is passed only when a selected route
+  declares `:path`, and the other parameters are then checked by the SDK
+  with fastmcp's own rule (#1262). **Consume:**
   `MCPToolset.stdio/.http` (or a configured `fastmcp.Client`) →
   `await toolset.tools()` → `AgentTool`s (`prefix=`, `include=`); timeout
   (30 s, shortened by the run's `deadline`; an exhausted run refuses
@@ -6983,7 +6991,7 @@ Viram reexport, nos mesmos caminhos: `api/oauth.py` e os três `_oauth_*`,
 `WebhookSender`, o `make_auth_router`, o router e o serviço do Web Push, e as
 exceções OAuth, que passam a morar todas em `exceptions/oauth.py`. Entram em
 `utils`, por reexport, `IdTokenSigner` (`utils/id_signer.py`) e
-`DeferredJWTUtils`; a tabela de segredos da #1230 continua em aberto. O token do
+`DeferredJWTUtils` (a tabela de segredos da #1230 tem seção própria). O token do
 Google vai no corpo, um perfil sem id e um `2xx` malformado são `502`, header
 condicional ilegível é ignorado, e token, `endpoint` e `auth` ficam fora do
 `repr`. Testes: `tests/api/test_oauth_hostile_answers.py`,
@@ -7149,3 +7157,47 @@ preguiçoso, e `fuse_detect_classify` continua no `__all__` do SDK, embora o
 pacote o deixe fora do dele. Os quatro extras `[modelops*]` apontam para os do
 pacote; `[prometheus]` e `[all]` declaram as bibliotecas direto. Guard:
 `tests/test_modelops_reexport_guard.py`. Testes: `tests/modelops/`.
+
+## `DependencyMonitor`: vigia de dependências (#1204)
+
+`DependencyMonitor(checks, interval_s=60, timeout_s=3, on_down=, on_up=)` em
+`tempest_fastapi_sdk/core/dependency_monitor.py` roda os `checks` do
+`make_health_router` numa task do processo e registra só a mudança (`CRITICAL`
+na queda, `WARNING` na volta, logger `tempest.dependency_monitor`). Checks em
+paralelo, cada um cancelado em `timeout_s`; o que ignora o cancelamento não é
+iniciado de novo e não segura o `stop()`. Nada leva a mensagem da exceção: o
+motivo é o nome do tipo, e a exceção que o check levanta depois de cancelado é
+lida para o asyncio não a escrever no log. `DependencyChange` é o que os
+callbacks recebem. Atende ao `BackgroundCollector` do `PerformanceMetrics`. O
+módulo não importa framework: pode mudar para o `tempest-common`.
+`dependency_alert` e `make_dependency_alert` (`alerts/builders.py`) mandam a
+mudança pelo `AlertNotifier`, com um fingerprint por ocorrência, porque a janela
+engoliria a segunda queda; `AlertSourceEnum` não tem membro para dependência, e
+`source=` escolhe o do processo. Testes: `tests/core/test_dependency_monitor.py`
+e `tests/alerts/test_dependency_alerts.py`. Receitas:
+`docs/recipes/dependency-monitor.md` e `docs/recipes/alerts.md`.
+
+## Chave de assinatura provisionada no primeiro boot (#1230)
+
+`db/service_secret.py` traz `BaseServiceSecretModel` (tabela `service_secrets`:
+`name` único, `value` em texto puro), `make_service_secret_model` e
+`resolve_service_secret(db, model, name=, configured=)`: o valor configurado
+vence, salvo vazio ou placeholder; senão a linha; senão gera, insere e **relê**,
+então quem perde a corrida pelo `name` devolve a chave de quem ganhou. A função
+abre as próprias transações, por isso só devolve chave já commitada.
+`auth/signing_key.py` traz `bind_jwt_secret`, que lê `JWT_SECRET_SOURCE`
+(`env`, o padrão, ou `database`) e entrega a chave ao `DeferredJWTUtils`.
+
+Com `database` o guard de produção aceita o placeholder, e o `JWTSettings` o
+apaga de `JWT_SECRET`: sem isso, todo código que ainda lê o campo (a sessão do
+admin, no template do `tempest new`) assinaria com um valor público.
+`jwt_kwargs()` e o `UserAuthService` sem `jwt=` recusam nesse estado.
+
+`SecretText` é o tipo da coluna: `SecretStr` no Python, `sa.Text()` na migration,
+e parâmetro mascarado no `echo` e no `StatementError`. O erro do insert é
+descartado, porque o PostgreSQL cita a linha recusada inteira. Ponto cego: o
+logger `sqlalchemy.engine` em `DEBUG` imprime a linha lida, antes de qualquer
+tipo. Fora: chave tardia no `make_admin_router`, que ainda recebe
+`secret_key` na montagem. Testes: `tests/db/test_service_secret.py` (corrida em
+SQLite de arquivo, entre processos e, com `docker`, em PostgreSQL),
+`tests/auth/test_signing_key.py` e `tests/settings/test_jwt_secret_source.py`.

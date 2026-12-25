@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import re
 from datetime import timedelta
+from typing import Literal, Self
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 
+from tempest_fastapi_sdk._placeholders import is_placeholder
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 from tempest_fastapi_sdk.settings.kwargs import (
     DatabaseKwargs,
+    DeferredJWTKwargs,
     JWTKwargs,
     RedisKwargs,
 )
@@ -248,6 +251,12 @@ class JWTSettings(BaseAppSettings):
             Default: ``604800``.
         JWT_ISSUER (str | None): Value of the ``iss`` claim; ``None`` omits
             it. Default: ``None``.
+        JWT_SECRET_SOURCE (Literal["env", "database"]): Where the signing key
+            comes from. ``"env"`` is ``JWT_SECRET``. ``"database"`` accepts a
+            production boot without one: the placeholder is erased from
+            ``JWT_SECRET`` (it reads empty, so nothing can sign with it) and
+            :func:`~tempest_fastapi_sdk.auth.bind_jwt_secret` finds the key at
+            startup. A real ``JWT_SECRET`` still wins. Default: ``"env"``.
     """
 
     JWT_SECRET: SecretStr = Field(
@@ -287,6 +296,35 @@ class JWTSettings(BaseAppSettings):
         description=("Value of the ``iss`` claim. ``None`` omits the claim entirely."),
         examples=[None, "tempest-api", "https://auth.example.com"],
     )
+    JWT_SECRET_SOURCE: Literal["env", "database"] = Field(
+        default="env",
+        title="JWT signing key source",
+        description=(
+            "``env`` signs with ``JWT_SECRET``. ``database`` signs with the key "
+            "the service generates on its first boot and stores, in plain text, "
+            "in its own database; a real ``JWT_SECRET`` still wins."
+        ),
+        examples=["env", "database"],
+    )
+
+    @model_validator(mode="after")
+    def _erase_placeholder_when_the_key_is_in_the_database(self) -> Self:
+        """Empty ``JWT_SECRET`` when it is not a real key and the database has it.
+
+        The production guard lets the placeholder through with
+        ``JWT_SECRET_SOURCE=database``, so any code that still reads
+        ``JWT_SECRET`` would sign with a public value. Empty makes it fail.
+
+        Returns:
+            Self: The settings.
+        """
+        if self.JWT_SECRET_SOURCE == "database":
+            declared = type(self).model_fields["JWT_SECRET"].default
+            if declared == self.JWT_SECRET or is_placeholder(
+                self.JWT_SECRET.get_secret_value()
+            ):
+                object.__setattr__(self, "JWT_SECRET", SecretStr(""))
+        return self
 
     def jwt_kwargs(self) -> JWTKwargs:
         """Map these settings onto :class:`JWTUtils` constructor kwargs.
@@ -298,9 +336,35 @@ class JWTSettings(BaseAppSettings):
         Returns:
             JWTKwargs: Keyword arguments ready to splat into
             ``JWTUtils(**settings.jwt_kwargs())``.
+
+        Raises:
+            ValueError: When ``JWT_SECRET_SOURCE`` is ``"database"`` and no
+                real ``JWT_SECRET`` is set, so there is no key to hand out.
         """
+        if (
+            self.JWT_SECRET_SOURCE == "database"
+            and not self.JWT_SECRET.get_secret_value()
+        ):
+            raise ValueError(
+                "JWT_SECRET_SOURCE=database and JWT_SECRET is not set: use "
+                "DeferredJWTUtils(**settings.deferred_jwt_kwargs()) and "
+                "bind_jwt_secret at startup"
+            )
         return {
             "secret": self.JWT_SECRET.get_secret_value(),
+            "algorithm": self.JWT_ALGORITHM,
+            "default_ttl": timedelta(seconds=self.JWT_ACCESS_TTL_SECONDS),
+            "issuer": self.JWT_ISSUER,
+        }
+
+    def deferred_jwt_kwargs(self) -> DeferredJWTKwargs:
+        """Map these settings onto :class:`DeferredJWTUtils` constructor kwargs.
+
+        Returns:
+            DeferredJWTKwargs: Keyword arguments ready to splat into
+            ``DeferredJWTUtils(**settings.deferred_jwt_kwargs())``.
+        """
+        return {
             "algorithm": self.JWT_ALGORITHM,
             "default_ttl": timedelta(seconds=self.JWT_ACCESS_TTL_SECONDS),
             "issuer": self.JWT_ISSUER,
@@ -316,10 +380,14 @@ class JWTSettings(BaseAppSettings):
 
         Returns:
             list[str]: The parent's entries plus one when ``JWT_SECRET``
-            still equals the mixin's declared default.
+            still equals the mixin's declared default and
+            ``JWT_SECRET_SOURCE`` is ``"env"``.
         """
         violations: list[str] = super().production_violations()
-        if JWTSettings.model_fields["JWT_SECRET"].default == self.JWT_SECRET:
+        if (
+            self.JWT_SECRET_SOURCE == "env"
+            and JWTSettings.model_fields["JWT_SECRET"].default == self.JWT_SECRET
+        ):
             violations.append(
                 "JWT_SECRET: still the public placeholder declared by JWTSettings"
             )

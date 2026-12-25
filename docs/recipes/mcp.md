@@ -23,8 +23,8 @@ pip install "tempest-fastapi-sdk[fastmcp]"
 O extra instala `tempest-agents[mcp]`, que declara `fastmcp>=4.1.0`. O piso
 é a 4.1.0 porque ela é a primeira que valida os segmentos de parâmetro de
 caminho nas ferramentas geradas de OpenAPI — o mesmo caminho por onde
-`add_fastapi_routes` passa argumentos escolhidos pelo modelo. A suíte do módulo passa na 4.1.0 (com `mcp` 2.0.0) e
-na 4.1.8.
+`add_fastapi_routes` passa argumentos escolhidos pelo modelo. A suíte do módulo
+passa na 4.1.0 e na 4.2.11.
 
 !!! note "Fora do `[all]`"
     Numa venv nova com Python 3.12, o extra somou 47 pacotes à instalação base
@@ -287,14 +287,69 @@ na rota termina no `500` que a aplicação responde por HTTP, nunca como a
 própria exceção — e o cliente MCP lê `Error calling tool '<nome>'`, sem o texto
 dela.
 
-A ferramenta só executa a operação escolhida. Um argumento de caminho com `/`
-(`name="x/secret"` para `GET /files/{name}`) sai como `x%2Fsecret`, o
-transporte em processo decodifica antes do roteamento, e até a 1.6.1 a chamada
-caía em `GET /files/{name}/secret` — uma rota que você **não** publicou — com
-as credenciais de quem chamou o MCP. Agora cada chamada confere em qual rota a
-aplicação vai cair e responde `404` quando o `operation_id` dela não está na
-seleção; uma rota escolhida com `{key:path}` continua recebendo barras, porque
-é ela que casa.
+A ferramenta só executa a operação escolhida: cada chamada confere em qual rota
+a aplicação vai cair e responde `404` quando o `operation_id` dela não está na
+seleção.
+
+#### Argumento de caminho com barra: `{key:path}`
+
+Um argumento de caminho só aceita `/` quando a rota o declara com `:path`, como
+em qualquer rota FastAPI. Aqui `key` aceita e `tenant` não:
+
+```python title="arquivos_mcp.py"
+import asyncio
+
+from fastapi import FastAPI
+from fastmcp import Client, FastMCP
+
+from tempest_fastapi_sdk.mcp import add_fastapi_routes
+
+app = FastAPI()
+
+
+@app.get("/tenants/{tenant}/files/{key:path}", operation_id="read_file")
+async def read_file(tenant: str, key: str) -> dict[str, str]:
+    return {"tenant": tenant, "key": key}
+
+
+server = FastMCP("arquivos", mask_error_details=True)
+add_fastapi_routes(server, app, operations=["read_file"])
+
+
+async def main() -> None:
+    async with Client(server) as client:
+        for tenant in ("acme", "acme/files/x"):
+            result = await client.call_tool(
+                "read_file",
+                {"tenant": tenant, "key": "2026/relatorio.pdf"},
+                raise_on_error=False,
+            )
+            print(result.is_error, result.structured_content)
+
+
+asyncio.run(main())
+```
+
+A saída:
+
+```text
+False {'tenant': 'acme', 'key': '2026/relatorio.pdf'}
+True None
+```
+
+A segunda chamada é recusada antes de chegar à rota. O caminho dela é
+decodificado para `/tenants/acme/files/x/files/2026/relatorio.pdf`, e a rota
+leria `tenant="acme"`: outro valor, que a chamada da ferramenta não mostra. O
+cliente lê `Error calling tool 'read_file'`, e o motivo fica no log do servidor.
+
+O fastmcp recusa barra em argumento de caminho por conta própria a partir da
+4.2.10, com uma opção única para todas as rotas publicadas. O SDK liga essa opção
+só quando uma rota escolhida declara `:path`, e continua recusando nos outros
+parâmetros o que o fastmcp recusa: `/`, `\` e as formas codificadas (`%2F`).
+
+Numa aplicação com `root_path`, um caminho que comece por ele também é recusado.
+Com `root_path` em `/api`, a aplicação tira esse prefixo antes de rotear, e
+`tenant="api"` em `/{tenant}/orders` cairia em `/orders`, outra rota.
 
 !!! tip "Cabeçalho de `make_token_dependency`"
     Uma rota protegida por segredo compartilhado lê outro cabeçalho

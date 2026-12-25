@@ -170,5 +170,6 @@ asyncio.run(main())
 * `start()` e `await stop()` são idempotentes, e `async with` cobre o
   `lifespan` do FastAPI e o ciclo de vida de workers.
 
-Veja também: [Métricas: destinos plugáveis (sinks)](metric-sinks.md) e
-[Observabilidade por camada](layer-observability.md).
+Veja também: [Métricas: destinos plugáveis (sinks)](metric-sinks.md),
+[Observabilidade por camada](layer-observability.md) e
+[Vigia de dependências](dependency-monitor.md).

@@ -70,6 +70,11 @@ Primitivas transversais: tipagem estrita, logging, observabilidade por camada, r
 ::: tempest_fastapi_sdk.core.loop_lag.DEFAULT_LOOP_LAG_LOGGER
 ::: tempest_fastapi_sdk.core.loop_lag.DEFAULT_LOOP_LAG_KEY
 ::: tempest_fastapi_sdk.core.loop_lag.LoopLagMonitor
+::: tempest_fastapi_sdk.core.dependency_monitor.DependencyMonitor
+::: tempest_fastapi_sdk.core.dependency_monitor.DependencyChange
+::: tempest_fastapi_sdk.core.dependency_monitor.DependencyCheck
+::: tempest_fastapi_sdk.core.dependency_monitor.DependencyCallback
+::: tempest_fastapi_sdk.core.dependency_monitor.DEFAULT_DEPENDENCY_MONITOR_LOGGER
 ::: tempest_fastapi_sdk.core.background.run_periodically
 ::: tempest_fastapi_sdk.core.background.spawn_background
 ::: tempest_fastapi_sdk.core.status.InvalidStatusTransitionError
