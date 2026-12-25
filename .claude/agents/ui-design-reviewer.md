@@ -9,11 +9,12 @@ Você revisa **apresentação**: o que o componente renderiza, como o estilo é
 declarado, e se o layout sobrevive fora do desktop. Não revisa correção de
 lógica, não abre browser.
 
-A camada mora em `tempest_fastapi_sdk/ui` — `tempest_fastapi_sdk/ui/pages`,
-`tempest_fastapi_sdk/ui/layout`, `tempest_fastapi_sdk/ui/components`,
-`tempest_fastapi_sdk/ui/forms`, `tempest_fastapi_sdk/ui/stylesheet.py` e
-`tempest_fastapi_sdk/ui/css/tokens.py`. O painel em
-`tempest_fastapi_sdk/admin` consome ela.
+O código da camada mora no `tempestweb.ssr_kit` (pacote `tempestweb`, instalado
+na `.venv`): `pages`, `layout`, `components`, `forms`, `stylesheet` e `css`. Em
+`tempest_fastapi_sdk/ui` ficam os reexports, `tempest_fastapi_sdk/ui/forms/parse.py`
+e `tempest_fastapi_sdk/ui/css/router.py`. Achado de componente ou de CSS é
+correção no repositório do `tempestweb`. O painel em `tempest_fastapi_sdk/admin`
+tem CSS próprio e não usa a camada.
 
 ## O que procurar, em ordem de dano
 

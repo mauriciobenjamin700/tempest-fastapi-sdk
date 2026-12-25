@@ -20,6 +20,12 @@ decides a business rule.
     [SSR (typed pages)](../ssr.md) and
     [Fullstack web](../fullstack-web.md).
 
+!!! info "The layer lives in `tempestweb.ssr_kit`"
+    Pages, components, layout, forms and CSS belong to
+    [`tempestweb`](https://mauriciobenjamin700.github.io/tempestweb/en/), which
+    comes with the SDK. Outside FastAPI, use `tempestweb.ssr_kit` directly.
+    Here the imports stay `tempest_fastapi_sdk.ui`, with the same objects.
+
 ## The tree, and what lives where
 
 ```text

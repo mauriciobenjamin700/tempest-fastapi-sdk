@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A camada `ui` vem do `tempestweb.ssr_kit`** (tempestweb#249). O `tempestweb` (`>=0.143.0`) vira dependência base e traz só o `tempest-core`; o extra `[ssr]` continua e instala o mesmo. `tempest_fastapi_sdk.ui` e os submódulos, `tempest_fastapi_sdk.ssr.attributes` e `Page` reexportam os mesmos objetos; `parse_form`, `form_dependency`, `make_css_router`, `css_response` e o resto de `ssr` continuam no SDK. Nenhum import muda e o HTML e o CSS são os mesmos. Guard: `tests/test_ui_reexport_guard.py`. O que muda para quem usa:
+  - `ui` e `ssr` funcionam na instalação base; antes, montar um componente sem o extra `[ssr]` levantava `ImportError`;
+  - o piso do `tempestweb` sobe de `0.141.1` para `0.143.0`;
+  - `tempest_fastapi_sdk.ssr` carrega cada nome no primeiro acesso, e o admin não carrega o `tempestweb`.
+
 ## [1.11.0] — 2026-12-25
 
 ### Added

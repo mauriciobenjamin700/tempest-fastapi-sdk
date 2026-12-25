@@ -67,6 +67,7 @@ import tempest_common
 import tempest_geo
 import tempest_hostbridge
 import tempest_rooms
+import tempestweb.ssr_kit
 
 PACKAGE_ROOT: Path = Path(__file__).resolve().parent.parent / "tempest_fastapi_sdk"
 """The package this guard walks."""
@@ -95,6 +96,9 @@ HOSTBRIDGE_ROOT: Path = Path(tempest_hostbridge.__file__).resolve().parent
 
 ROOMS_ROOT: Path = Path(tempest_rooms.__file__).resolve().parent
 """The installed ``tempest-rooms``, walked too: ``RoomPeer`` moved there."""
+
+SSR_KIT_ROOT: Path = Path(tempestweb.ssr_kit.__file__).resolve().parent
+"""The installed ``tempestweb.ssr_kit``, for ``PaginationEnvelopeLike``."""
 
 SKIP_MARKER: str = "protocol-shape-guard: skip"
 """Comment opting one member out, for a case that is genuinely not this."""
@@ -277,6 +281,7 @@ def _walked_files() -> list[Path]:
         *sorted(GEO_ROOT.rglob("*.py")),
         *sorted(HOSTBRIDGE_ROOT.rglob("*.py")),
         *sorted(ROOMS_ROOT.rglob("*.py")),
+        *sorted(SSR_KIT_ROOT.rglob("*.py")),
         *sorted((COMMON_ROOT / "metrics").rglob("*.py")),
         *sorted((COMMON_ROOT / "alerts").rglob("*.py")),
     ]
@@ -315,6 +320,7 @@ def _label(path: Path) -> str:
         GEO_ROOT.parent,
         HOSTBRIDGE_ROOT.parent,
         ROOMS_ROOT.parent,
+        SSR_KIT_ROOT.parent.parent,
         COMMON_ROOT.parent,
     ):
         if path.is_relative_to(root):

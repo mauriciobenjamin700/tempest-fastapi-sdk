@@ -333,6 +333,6 @@ ALLOWED_UNCITED: dict[str, tuple[int, str]] = {
     "docs/service-standard.en.md": (3, _PAGE),
     "docs/service-standard.md": (3, _PAGE),
     "docs/ssr.en.md": (2, _PAGE),
-    "docs/ssr.md": (3, _PAGE),
+    "docs/ssr.md": (2, _PAGE),
 }
 """Files allowed to hold uncited "measured" paragraphs, with the exact count."""

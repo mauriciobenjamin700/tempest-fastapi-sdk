@@ -7226,3 +7226,15 @@ publicação repetida no LinkedIn quando a resposta se perde. Guards:
 `tests/test_extracted_errors_guard.py`. Testes:
 `tests/integrations/test_package_corrections.py` e
 `tests/exceptions/test_integration_errors_extracted.py`.
+
+## A camada `ui` vem do `tempestweb.ssr_kit` (tempestweb#249)
+
+Os módulos de `ui/` (`components`, `css.rules`, `css.tokens`, `forms`, `layout`,
+`pages`, `stylesheet`) e `ssr/attributes` são reexport do `tempestweb.ssr_kit`
+0.143.0, dependência base. No SDK fica o que recebe `Request` ou devolve
+`Response`: `ui/forms/parse.py` (`parse_form`, `form_dependency`),
+`ui/css/router.py` (`make_css_router`, `css_response`) e o resto de `ssr`. O
+`ssr/__init__` é preguiçoso, então o admin serve o HTMX sem carregar o
+`tempestweb`. A borda lê três nomes privados do pacote (`_VERSION_PARAM`,
+`_ui_overrides`, `_upload_annotation`), fixados em `PRIVATE_IMPORTS`. Guard:
+`tests/test_ui_reexport_guard.py`. Testes: `tests/ui` e `tests/ssr`.

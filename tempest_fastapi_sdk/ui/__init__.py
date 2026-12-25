@@ -67,9 +67,10 @@ Example:
         )
     ```
 
-The rendering backend (``tempestweb`` / ``tempest_core``) is imported
-lazily, so importing this package never hard-requires the optional
-``[ssr]`` extra; the dependency is touched when a widget is built.
+Everything here but :func:`~tempest_fastapi_sdk.ui.forms.parse_form`, its
+dependency and :func:`~tempest_fastapi_sdk.ui.css.make_css_router` is
+re-exported from :mod:`tempestweb.ssr_kit` (``tempestweb``, a base
+dependency): the same objects, under the paths this SDK always had.
 """
 
 from tempest_fastapi_sdk.ui.stylesheet import app_stylesheet as app_stylesheet

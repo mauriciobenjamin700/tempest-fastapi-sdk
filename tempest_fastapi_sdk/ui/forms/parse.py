@@ -47,8 +47,7 @@ from typing import Any, Generic, Protocol, TypeVar, Union, get_args, get_origin
 from pydantic import BaseModel, ValidationError
 from starlette.datastructures import UploadFile
 from starlette.requests import Request
-
-from tempest_fastapi_sdk.ui.forms.introspect import _ui_overrides, _upload_annotation
+from tempestweb.ssr_kit.forms.introspect import _ui_overrides, _upload_annotation
 
 T = TypeVar("T", bound=BaseModel)
 
