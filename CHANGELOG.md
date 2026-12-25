@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0] — 2026-12-24
+
 ### Added
 
 - **`IdTokenSigner` e `DeferredJWTUtils`** em `tempest_fastapi_sdk.utils`, reexportados do `tempest-common` (#1215, #1230). O primeiro assina um `UUID` num token de 79 caracteres, sem estado e preso a um contexto, para QR code e link; o segundo é um `JWTUtils` cuja chave chega depois, por `bind(secret)`. Da #1230 ainda falta a tabela de segredos do serviço. Receita: `docs/recipes/utilities.md`.
