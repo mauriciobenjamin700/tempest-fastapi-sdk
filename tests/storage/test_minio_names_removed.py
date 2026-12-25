@@ -75,4 +75,4 @@ class TestNoAliasLeft:
             "optional-dependencies"
         ]
         assert "minio" not in extras
-        assert extras["s3"] == ["tempest-common[s3]>=0.6.0"]
+        assert extras["s3"] == ["tempest-common[s3]>=0.7.1"]
