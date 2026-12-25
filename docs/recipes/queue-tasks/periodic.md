@@ -76,9 +76,8 @@ async def heartbeat() -> None:
     depois de 2019 e, medido no tz database do sistema, `America/Sao_Paulo`
     fica em `-03:00` em todos os 252 meses de 2020 a 2040.
 
-    Chave IANA precisa de um tz database na imagem. Sem ele até
-    `ZoneInfo("UTC")` levanta `ZoneInfoNotFoundError`, então numa imagem
-    slim instale o pacote `tzdata`.
+    A chave IANA é procurada no tz database do sistema e, sem ele, no pacote
+    `tzdata`, que vem com o SDK: numa imagem slim não há nada a instalar.
 
 !!! warning "String que não é fuso é recusada na declaração"
     `cron_offset="-0300"` (sem os dois-pontos) levanta `ValueError` na hora,

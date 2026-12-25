@@ -116,6 +116,16 @@ Utilitários: validação BR, senha, HTTP client, retry, upload, datas e formata
 ::: tempest_fastapi_sdk.utils.client_ip.parse_client_ip
 ::: tempest_fastapi_sdk.utils.datetime.to_utc
 ::: tempest_fastapi_sdk.utils.datetime.utcnow
+::: tempest_fastapi_sdk.utils.local_time.format_local_date
+::: tempest_fastapi_sdk.utils.local_time.format_local_datetime
+::: tempest_fastapi_sdk.utils.local_time.format_local_time
+::: tempest_fastapi_sdk.utils.local_time.iso_week_key
+::: tempest_fastapi_sdk.utils.local_time.local_date
+::: tempest_fastapi_sdk.utils.local_time.local_day_end
+::: tempest_fastapi_sdk.utils.local_time.local_day_start
+::: tempest_fastapi_sdk.utils.local_time.month_key
+::: tempest_fastapi_sdk.utils.local_time.to_local
+::: tempest_fastapi_sdk.utils.uf_timezone.timezone_for_uf
 ::: tempest_fastapi_sdk.utils.dict.modify_dict
 ::: tempest_fastapi_sdk.utils.download.build_content_disposition
 ::: tempest_fastapi_sdk.utils.email.BulkEmailReport

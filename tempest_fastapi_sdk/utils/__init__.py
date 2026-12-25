@@ -177,6 +177,33 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.utils.jwt import DeferredJWTUtils as DeferredJWTUtils
     from tempest_fastapi_sdk.utils.jwt import JWTUtils as JWTUtils
+    from tempest_fastapi_sdk.utils.local_time import (
+        format_local_date as format_local_date,
+    )
+    from tempest_fastapi_sdk.utils.local_time import (
+        format_local_datetime as format_local_datetime,
+    )
+    from tempest_fastapi_sdk.utils.local_time import (
+        format_local_time as format_local_time,
+    )
+    from tempest_fastapi_sdk.utils.local_time import (
+        iso_week_key as iso_week_key,
+    )
+    from tempest_fastapi_sdk.utils.local_time import (
+        local_date as local_date,
+    )
+    from tempest_fastapi_sdk.utils.local_time import (
+        local_day_end as local_day_end,
+    )
+    from tempest_fastapi_sdk.utils.local_time import (
+        local_day_start as local_day_start,
+    )
+    from tempest_fastapi_sdk.utils.local_time import (
+        month_key as month_key,
+    )
+    from tempest_fastapi_sdk.utils.local_time import (
+        to_local as to_local,
+    )
     from tempest_fastapi_sdk.utils.locations import (
         ChoiceBR as ChoiceBR,
     )
@@ -527,6 +554,9 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.utils.totp import (
         provisioning_qr_terminal as provisioning_qr_terminal,
     )
+    from tempest_fastapi_sdk.utils.uf_timezone import (
+        timezone_for_uf as timezone_for_uf,
+    )
     from tempest_fastapi_sdk.utils.upload import (
         HEIC_BRANDS as HEIC_BRANDS,
     )
@@ -745,6 +775,9 @@ __all__: list[str] = [
     "form_encode",
     "format_cpf_cnpj",
     "format_currency_br",
+    "format_local_date",
+    "format_local_datetime",
+    "format_local_time",
     "format_percent_br",
     "format_quantity_br",
     "generate_cnpj",
@@ -768,13 +801,18 @@ __all__: list[str] = [
     "is_valid_pix_key",
     "is_valid_uf",
     "is_valid_vapid_subject",
+    "iso_week_key",
     "list_states",
+    "local_date",
+    "local_day_end",
+    "local_day_start",
     "login_throttle_key",
     "mask_cpf_cnpj",
     "mask_email",
     "mask_ip",
     "mask_person_name",
     "modify_dict",
+    "month_key",
     "normalize_car_plate",
     "normalize_cep",
     "normalize_city",
@@ -800,6 +838,8 @@ __all__: list[str] = [
     "sniff_mime",
     "states_by_region",
     "strip_image_metadata",
+    "timezone_for_uf",
+    "to_local",
     "to_utc",
     "token_actor",
     "token_amr",

@@ -7058,3 +7058,13 @@ entre as palavras). Testes: `tests/utils/test_fields.py`. Receita:
 `mask_cpf_cnpj`. Servem para um valor conhecido que uma pessoa precisa
 reconhecer; texto livre é da `RedactionPolicy`. Testes:
 `tests/utils/test_masking.py`. Receita: `docs/recipes/utilities.md`.
+
+## Data e hora no fuso local (#1201)
+
+`tempest_fastapi_sdk.utils` reexporta do `tempest-common` o `to_local`, o
+`local_date`, os limites do dia em UTC (`local_day_start`, `local_day_end`), as
+chaves `month_key` e `iso_week_key`, os três `format_local_*`
+(`utils/local_time.py`) e o `timezone_for_uf` (`utils/uf_timezone.py`), que
+devolve o fuso da capital das 27 UFs. Sem constante `BRASILIA`: o nome já é do
+`CronOffsetEnum`. Testes: `tests/utils/test_local_time.py`. Receita:
+`docs/recipes/utilities.md`.

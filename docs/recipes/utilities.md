@@ -1,5 +1,5 @@
 ---
-description: "Use para achar helpers pequenos do SDK base; contém `utcnow`/`to_utc`, `get_client_ip`, máscara de exibição, tokens opacos, `generate_password`, `sign_path`, `form_encode` e contraste de cor."
+description: "Use para achar helpers pequenos do SDK base; contém data em UTC e no fuso local, `get_client_ip`, máscara de exibição, token opaco, `generate_password`, `sign_path`, `form_encode` e contraste de cor."
 ---
 
 # Utilitários diversos
@@ -45,6 +45,200 @@ print(brasilia)
 
 O valor sem fuso **não** é convertido: `10:30` continua `10:30`, só ganha o
 `+00:00`. Já o horário de Brasília vira `13:30` em UTC.
+
+## Datas no fuso local
+
+O banco guarda UTC. Quem lê um recibo ou filtra "hoje" usa o relógio do lugar
+onde está. Entre 21h e meia-noite em Brasília, a data em UTC **já é a do dia
+seguinte**: `.date()` no valor do banco responde o dia errado, sem erro nenhum.
+
+Passe o instante e o fuso:
+
+```python
+from datetime import UTC, datetime
+
+from tempest_fastapi_sdk.utils import (
+    format_local_date,
+    format_local_datetime,
+    format_local_time,
+    local_date,
+    timezone_for_uf,
+    to_local,
+)
+
+starts_at: datetime = datetime(2026, 8, 23, 2, 30, tzinfo=UTC)
+
+print(starts_at.date())  # 2026-08-23
+print(local_date(starts_at, "America/Sao_Paulo"))  # 2026-08-22
+print(to_local(starts_at, "America/Sao_Paulo"))  # 2026-08-22 23:30:00-03:00
+
+print(format_local_datetime(starts_at, "America/Sao_Paulo"))  # 22/08/2026 23:30
+print(format_local_date(starts_at, timezone_for_uf("AC")))  # 22/08/2026
+print(format_local_time(starts_at, timezone_for_uf("AC")))  # 21:30
+```
+
+O fuso é um `ZoneInfo` ou o nome dele na base IANA. Um `datetime` sem fuso é
+lido como UTC, igual ao `to_utc`.
+
+### Filtrar "hoje" no banco
+
+`local_day_start` e `local_day_end` devolvem os limites do dia **em UTC**. O fim
+é exclusivo, então o filtro do repository usa `__gte` e `__lt`:
+
+```python
+import asyncio
+from datetime import UTC, date, datetime
+
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+from tempest_fastapi_sdk.utils import local_date, local_day_end, local_day_start
+
+ZONE: str = "America/Sao_Paulo"
+
+
+class OrderModel(BaseModel):
+    __tablename__ = "orders_local_day_demo"
+
+    code: Mapped[str] = mapped_column()
+    paid_at: Mapped[datetime] = mapped_column()
+
+
+async def main() -> None:
+    """Run this example."""
+    db = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+    await db.connect()
+    async with db.engine.begin() as conn:
+        await conn.run_sync(OrderModel.__table__.create)
+    async with db.get_session_context() as session:
+        orders: BaseRepository[OrderModel] = BaseRepository(session, model=OrderModel)
+        for code, paid_at in (
+            ("ontem", datetime(2026, 8, 22, 2, 59, tzinfo=UTC)),
+            ("primeiro", datetime(2026, 8, 22, 3, 0, tzinfo=UTC)),
+            ("ultimo", datetime(2026, 8, 23, 2, 59, tzinfo=UTC)),
+            ("amanha", datetime(2026, 8, 23, 3, 0, tzinfo=UTC)),
+        ):
+            await orders.add(OrderModel(code=code, paid_at=paid_at))
+
+        now: datetime = datetime(2026, 8, 23, 2, 30, tzinfo=UTC)
+        today: date = local_date(now, ZONE)
+        paid: list[OrderModel] = await orders.list(
+            filters={
+                "paid_at__gte": local_day_start(today, ZONE),
+                "paid_at__lt": local_day_end(today, ZONE),
+            },
+            order_by="paid_at",
+            ascending=True,
+        )
+        print(today, [order.code for order in paid])
+    await db.disconnect()
+
+
+asyncio.run(main())
+```
+
+Saída:
+
+```text
+2026-08-22 ['primeiro', 'ultimo']
+```
+
+Não some 24 horas ao começo do dia para achar o fim: na virada do horário de
+verão um dia tem 23 ou 25.
+
+### Chaves de mês e de semana
+
+`month_key` e `iso_week_key` dão um texto por mês e por semana, para agrupar,
+para chave de cache e para contador. A ordem alfabética é a do calendário:
+
+```python
+from datetime import UTC, date, datetime
+
+from tempest_fastapi_sdk.utils import iso_week_key, local_date, month_key
+
+paid_at: datetime = datetime(2026, 9, 1, 1, 0, tzinfo=UTC)
+
+print(month_key(local_date(paid_at, "America/Sao_Paulo")))  # 2026-08
+print(iso_week_key(date(2026, 8, 22)))  # 2026-W34
+print(iso_week_key(date(2027, 1, 1)))  # 2026-W53
+```
+
+As duas recebem um **dia**, não um instante: passar um `datetime` levanta
+`TypeError`. A semana ISO tem ano próprio, e 1º de janeiro de 2027 é da semana 53
+de 2026.
+
+### O fuso de cada UF
+
+`timezone_for_uf` aceita a sigla ou o `UFEnum` e devolve o fuso **da capital**.
+Três estados têm mais de um:
+
+| UF | Fuso devolvido | O outro fuso do estado |
+| --- | --- | --- |
+| AM | `America/Manaus` (UTC-4) | `America/Eirunepe` (UTC-5), no oeste |
+| PA | `America/Belem` (UTC-3) | `America/Santarem` (UTC-3), no oeste |
+| PE | `America/Recife` (UTC-3) | `America/Noronha` (UTC-2), em Fernando de Noronha |
+
+Para um lugar que não segue a capital, passe o nome do fuso dele:
+
+```python
+from datetime import UTC, datetime
+
+from tempest_fastapi_sdk.utils import format_local_time, timezone_for_uf
+
+at: datetime = datetime(2026, 8, 22, 12, 0, tzinfo=UTC)
+
+print(timezone_for_uf("mt").key)  # America/Cuiaba
+print(format_local_time(at, timezone_for_uf("PE")))  # 09:00
+print(format_local_time(at, "America/Noronha"))  # 10:00
+```
+
+### Fuso ou UF que vem do cliente
+
+Declare o tipo na rota. Com `ZoneInfo` e `UFField` o valor errado é um **422**;
+um `str` cru passaria e só quebraria dentro da função, como **500**:
+
+```python
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from tempest_fastapi_sdk.utils import UFField, format_local_datetime, timezone_for_uf
+
+app: FastAPI = FastAPI()
+STARTS_AT: datetime = datetime(2026, 8, 23, 2, 30, tzinfo=UTC)
+
+
+@app.get("/ticket")
+async def ticket(timezone: ZoneInfo) -> dict[str, str]:
+    """Write the start on the clock the client chose."""
+    return {"starts_at": format_local_datetime(STARTS_AT, timezone)}
+
+
+@app.get("/ticket/{uf}")
+async def ticket_by_state(uf: UFField) -> dict[str, str]:
+    """Write the start on the clock of the state."""
+    return {"starts_at": format_local_datetime(STARTS_AT, timezone_for_uf(uf))}
+
+
+client: TestClient = TestClient(app)
+print(client.get("/ticket", params={"timezone": "America/Cuiaba"}).json())
+print(client.get("/ticket", params={"timezone": "Brasilia"}).status_code)
+print(client.get("/ticket/ac").json())
+print(client.get("/ticket/xx").status_code)
+```
+
+```text
+{'starts_at': '22/08/2026 22:30'}
+422
+{'starts_at': '22/08/2026 21:30'}
+422
+```
+
+!!! info "Funciona em imagem sem base de fusos"
+    O Python procura os fusos no sistema e, sem eles, no pacote `tzdata`, que
+    vem com o SDK. Não há nada a instalar em imagem mínima nem no Windows.
 
 ## Filtrar e estender um dict: `modify_dict`
 
@@ -514,6 +708,8 @@ Fundo claro (`True`) pede texto escuro. Cor que não é hex (`rebeccapurple`,
 
 - `utcnow()` / `to_utc()`: sempre com fuso, em UTC; valor sem fuso é lido
   como UTC.
+- `local_date`, `local_day_start`/`local_day_end`, `format_local_*`: o dia e o
+  relógio de um fuso; `timezone_for_uf` é o da capital do estado.
 - `modify_dict(data, exclude=, include=)`: filtra e estende sem mutar.
 - `get_client_ip` / `get_client_ip_from_scope`: um header confiável, opt-in,
   e só quando ele traz exatamente um IP; `parse_client_ip` é a regra.

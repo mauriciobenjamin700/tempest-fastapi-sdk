@@ -35,6 +35,8 @@ REEXPORTS: dict[str, str] = {
     "tempest_fastapi_sdk.utils._image_decode": "tempest_common.images.decode",
     "tempest_fastapi_sdk.utils.dict": "tempest_common.utils.dict",
     "tempest_fastapi_sdk.utils.datetime": "tempest_common.utils.datetime",
+    "tempest_fastapi_sdk.utils.local_time": "tempest_common.utils.local_time",
+    "tempest_fastapi_sdk.utils.uf_timezone": "tempest_common.utils.uf_timezone",
     "tempest_fastapi_sdk.text": "tempest_common.text",
     "tempest_fastapi_sdk.text.fuzzy": "tempest_common.text.fuzzy",
     "tempest_fastapi_sdk.text.normalize": "tempest_common.text.normalize",
