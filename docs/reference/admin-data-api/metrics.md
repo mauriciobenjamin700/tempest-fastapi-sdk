@@ -1,10 +1,10 @@
 ---
-description: "Os destinos de métrica plugáveis: o protocolo MetricSink, PrometheusSink, FanOutSink, RecordingSink, DependencyMetrics e o RedisLatencyStore com seus resumos de latência."
+description: "Os destinos de métrica plugáveis (MetricSink, PrometheusSink, FanOutSink, RecordingSink), DependencyMetrics, RedisLatencyStore com seus resumos e ProductMetrics."
 ---
 
 # `tempest_fastapi_sdk.metrics`
 
-Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, `FanOutSink`, `RecordingSink`, `DependencyMetrics`, o `RedisLatencyStore` com seus resumos de latência e o `LatencyRollup`, que os consolida numa tabela.
+Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, `FanOutSink`, `RecordingSink`, `DependencyMetrics`, o `RedisLatencyStore` com seus resumos de latência, o `LatencyRollup`, que os consolida numa tabela, e o `ProductMetrics`, com contagem por dia, visitantes únicos e funil.
 
 [« Admin, dados e API](../admin-data-api.md)
 
@@ -38,6 +38,7 @@ Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, 
 ::: tempest_fastapi_sdk.metrics.latency.UnrolledWindow
 ::: tempest_fastapi_sdk.metrics.latency.GaugeReading
 ::: tempest_fastapi_sdk.metrics.latency.GaugeSample
+::: tempest_fastapi_sdk.metrics.latency.summarize_steps
 ::: tempest_fastapi_sdk.metrics.latency.summarize_windows
 ::: tempest_fastapi_sdk.metrics.latency.estimate_percentile
 ::: tempest_fastapi_sdk.metrics.latency.labels_match
@@ -45,6 +46,12 @@ Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, 
 ::: tempest_fastapi_sdk.metrics.latency.parse_bucket_label
 ::: tempest_fastapi_sdk.metrics.latency.DEFAULT_LATENCY_BUCKETS_MS
 ::: tempest_fastapi_sdk.metrics.latency.INF_BUCKET_LABEL
+::: tempest_fastapi_sdk.metrics.product.ProductMetrics
+::: tempest_fastapi_sdk.metrics.product.DailySeries
+::: tempest_fastapi_sdk.metrics.product.DailyCount
+::: tempest_fastapi_sdk.metrics.product.FunnelStep
+::: tempest_fastapi_sdk.metrics.product.DEFAULT_PRODUCT_RETENTION_DAYS
+::: tempest_fastapi_sdk.metrics.product.MAX_PRODUCT_RETENTION_DAYS
 ::: tempest_fastapi_sdk.metrics.rollup.LatencyRollup
 ::: tempest_fastapi_sdk.metrics.rollup.LatencySummaryMixin
 ::: tempest_fastapi_sdk.metrics.rollup.canonical_labels_hash

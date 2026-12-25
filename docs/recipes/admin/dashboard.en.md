@@ -280,7 +280,9 @@ itself — no JavaScript, no chart library, in the theme colours
 - **`points`** are `(label, value)` pairs in display order. A `date` label
   is formatted for the site `locale` (`Nov 07` on the axis and
   `2026-11-07` in the table in `en`; `07/11` and `07/11/2026` in
-  `pt-BR`); a string is shown as given.
+  `pt-BR`); a string is shown as given. No data to show yet? `ProductMetrics`
+  counts per day in Redis and returns the pairs ready:
+  [Product metrics](../metrics.md#in-the-admin-panel).
 - **`kind`** is `"line"` (default) or `"bar"`. The line marks each point
   with a dot up to 31 points; above that only the line is drawn.
 - **`show_total` / `show_average`** head the card with the sum and the

@@ -1,5 +1,5 @@
 ---
-description: "Use for Prometheus metrics, host snapshots and periodic probes; covers `PrometheusMiddleware`, `BusinessMetrics`, `MetricsUtils`, `HostResourceProbe` and `RedisInfoProbe`."
+description: "Use for Prometheus metrics, host snapshots, probes and product metrics; covers `PrometheusMiddleware`, `BusinessMetrics`, `MetricsUtils`, `HostResourceProbe` and `ProductMetrics`."
 ---
 
 # Metrics
@@ -10,6 +10,8 @@ The SDK offers **two complementary metrics paths**:
 2. **On-demand system snapshots** (`MetricsUtils`) — collects CPU / memory / disk / NVIDIA GPU stats for a custom endpoint (internal debug page, /oncall, etc.). No built-in Prometheus exporter — the goal is the instant snapshot.
 
 Use **#1** in production always. Add **#2** when you need to inspect the host where the app runs.
+
+What **users** do (orders per day, unique visitors, funnels) is kept in Redis, and it is [#4](#4-product-metrics-daily-counts-unique-visitors-and-funnels).
 
 ## #1 Prometheus HTTP — `[prometheus]` extra
 
@@ -411,11 +413,191 @@ print(later.pid, later.cpu_percent, later.rss_bytes)
 A failed reading becomes one log line and the next round runs. `RedisInfoProbe`
 logs only the class name of the error, without the URL or the password.
 
+## #4 Product metrics — daily counts, unique visitors and funnels
+
+How many orders per day? How many different people visited this week? How many of
+those who started the sign-up finished it? `ProductMetrics` keeps those answers in
+the Redis you already use, one key per day, and each day disappears by itself when
+the retention ends.
+
+The store takes a ready client (`redis.asyncio.Redis`). The example runs with
+`fakeredis`:
+
+```python
+import asyncio
+from datetime import date, timedelta
+from zoneinfo import ZoneInfo
+
+from fakeredis import FakeAsyncRedis
+
+from tempest_fastapi_sdk.metrics import DailySeries, ProductMetrics
+
+ANA: str = "8c1f0e6b"
+BIA: str = "d42a97c3"
+
+
+async def main() -> None:
+    """Record two days and read the interval."""
+    metrics: ProductMetrics = ProductMetrics(
+        FakeAsyncRedis(), retention_days=90, tz=ZoneInfo("America/Sao_Paulo")
+    )
+    today: date = metrics.today()
+    yesterday: date = today - timedelta(days=1)
+
+    await metrics.count("order.paid")
+    await metrics.count("order.paid")
+    orders: DailySeries = await metrics.counts("order.paid", yesterday, today)
+    print([item.value for item in orders.days], orders.total)
+
+    await metrics.unique("visit", ANA, yesterday)
+    await metrics.unique("visit", ANA)
+    await metrics.unique("visit", BIA)
+    visits: DailySeries = await metrics.uniques("visit", yesterday, today)
+    print([item.value for item in visits.days], visits.total)
+
+    await metrics.journey("signup.started", ANA)
+    await metrics.journey("signup.started", BIA)
+    await metrics.journey("signup.finished", ANA)
+    steps: list[str] = ["signup.started", "signup.finished"]
+    for step in await metrics.funnel(steps, today, today):
+        print(step.step, step.sessions, step.conversion)
+
+
+asyncio.run(main())
+```
+
+```text
+[0, 2] 2
+[1, 2] 2
+signup.started 2 1.0
+signup.finished 1 0.5
+```
+
+- **`count`** adds one to the day. Without `day` it is today in the zone of `tz`
+  (UTC by default).
+- **`unique`** counts different people. Ana came on both days and counts once: the
+  `total` is 2, not 3.
+- **`journey`** records that a session reached a step, and `conversion` is the
+  share of the first step.
+- Reads include the first and the last day. A day without data comes as `0`.
+
+### The identifier goes anonymized
+
+`member` and `session` reach Redis as you passed them. Never send an IP, an e-mail
+or a user id: send a keyed hash. For the IP it is
+[`hash_client_ip`](utilities.md#counting-without-storing-the-ip-hash_client_ip):
+
+```python
+from fastapi import FastAPI, Request
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk.metrics import ProductMetrics
+from tempest_fastapi_sdk.utils import get_client_ip, hash_client_ip
+
+SECRET: str = "replace-with-a-key-from-the-environment"
+app: FastAPI = FastAPI()
+metrics: ProductMetrics = ProductMetrics(Redis.from_url("redis://localhost:6379/0"))
+
+
+@app.get("/landing")
+async def landing(request: Request) -> dict[str, str]:
+    """Count the visitor of the day without storing the IP."""
+    ip: str = get_client_ip(request, trusted_header="x-real-ip")
+    visitor: str | None = hash_client_ip(ip, SECRET, "visits")
+    if visitor is not None:
+        await metrics.unique("visit", visitor)
+    return {"page": "landing"}
+```
+
+!!! warning "The purpose has no date here"
+    With `"visits:2026-12-24"`, the same person has one hash per day. Each day is
+    still right, but the `total` of the interval becomes the sum of the days.
+
+### In the admin panel
+
+The series comes ready for the cards: `series.points` is what `MetricSeries` takes,
+and two intervals make a `MetricTrend`. This area shows the period the person
+chooses, compared with the one before it:
+
+```python
+from datetime import date, timedelta
+
+from pydantic import BaseModel, Field
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tempest_fastapi_sdk.admin import (
+    AdminSite,
+    DateRangeFilter,
+    MetricsArea,
+    MetricSeries,
+    MetricTrend,
+)
+from tempest_fastapi_sdk.metrics import DailySeries, ProductMetrics
+
+metrics: ProductMetrics = ProductMetrics(Redis.from_url("redis://localhost:6379/0"))
+
+
+class OrdersSchema(BaseModel):
+    per_day: MetricSeries = Field(title="Paid orders per day")
+    trend: MetricTrend = Field(title="Paid orders in the period")
+
+
+class OrdersService:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session: AsyncSession = session
+
+    async def collect(self, start: date, end: date) -> OrdersSchema:
+        """Read the requested period and the one before it, of the same length."""
+        length: timedelta = end - start + timedelta(days=1)
+        current: DailySeries = await metrics.counts("order.paid", start, end)
+        previous: DailySeries = await metrics.counts(
+            "order.paid", start - length, end - length
+        )
+        return OrdersSchema(
+            per_day=MetricSeries(current.points, kind="bar", show_total=True),
+            trend=MetricTrend(value=current.total, previous=previous.total),
+        )
+
+
+site: AdminSite = AdminSite(
+    title="Shop",
+    metrics_areas=[
+        MetricsArea(
+            "Orders",
+            OrdersSchema,
+            provider=OrdersService,
+            method="collect",
+            date_range=DateRangeFilter(default_days=7, max_days=30),
+        )
+    ],
+)
+```
+
+The trend card shows the total with the arrow and the change (`↑ +50.0%`). The
+period filter and the other cards are in
+[Dashboard: cards, indicators and map](admin/dashboard.md#period-fromto-on-the-page-date_range).
+
+### Retention and failure
+
+- Each day disappears at the end of the day, in UTC, plus `retention_days`: 90 by
+  default, up to 3650. Writing again does not extend it.
+- A day past the retention comes as `0`, and an interval longer than it raises
+  `ValueError`. In the panel, keep `max_days` at up to half of `retention_days`:
+  the card reads the period before it too.
+- A write Redis refuses becomes a warning on the `tempest.metrics` logger, without
+  the identifier, and the request goes on. A read that fails raises.
+- Unique counts are an **estimate**: Redis keeps a HyperLogLog, not who came. The
+  margin of error is on the
+  [`tempest-common` page](https://mauriciobenjamin700.github.io/tempest-common/en/product-metrics/),
+  where the code lives. `count` is exact.
+
 ## Recap
 
 - **Path #1 (`[prometheus]`)** — `PrometheusMiddleware` + `make_prometheus_router` expose RED/USE series (`http_requests_total`, `http_request_duration_seconds`, `http_requests_in_progress`) on a scrape-ready `GET /metrics`. This is what you turn on in production — with `dependencies=[make_token_dependency(token)]`, because without it the endpoint is public.
 - **Path #2 (`[metrics]`)** — `MetricsUtils` gives an instant CPU / memory / disk / GPU snapshot on a custom endpoint. No Prometheus exporter — it's the on-demand photo of the host.
 - **Path #3** — `HostResourceProbe`, `ProcessResourceProbe` and `RedisInfoProbe` publish gauges to a `MetricSink`; with `history=True` the value also goes into the history.
+- **Path #4** — `ProductMetrics` counts per day, estimates unique visitors and measures funnels in Redis, with a retention. `series.points` goes straight into the admin's `MetricSeries`, and the identifier always goes anonymized.
 
 ## Next steps
 

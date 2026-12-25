@@ -7083,3 +7083,15 @@ no `/64`, IPv4 inteiro), ao lado do `get_client_ip`. Testes:
 `tempest-common`: maior resto, empate para o item anterior, soma sempre igual ao
 total. Testes: `tests/utils/test_allocate_cents.py`. Receita:
 `docs/recipes/br-helpers.md`.
+
+## Métricas de produto no Redis (#1217)
+
+`metrics/product.py` reexporta do `tempest-common` o `ProductMetrics` (contagem
+por dia, visitantes únicos por HyperLogLog e funil, uma chave por dia com
+expiração fixa), o `DailySeries`, o `DailyCount`, o `FunnelStep` e os dois limites
+de retenção. `metrics/latency.py` passa a exportar também o `summarize_steps`. Os
+cards do admin recebem a série como ela vem: `MetricSeries(series.points)` e
+`MetricTrend(value=atual.total, previous=anterior.total)`, provado num painel real
+em `tests/metrics/test_product.py`. Um intervalo que começa antes da retenção lê
+`0` nos dias apagados; só o intervalo mais longo que ela é recusado. Receita:
+`docs/recipes/metrics.md`.

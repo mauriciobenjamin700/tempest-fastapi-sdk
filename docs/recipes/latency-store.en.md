@@ -560,7 +560,8 @@ task.send_email {} 2026-01-01T12:00:00+00:00 1
   the remainder stays for the next read: nothing is lost or counted twice.
   Call it once per read, and only after your copy committed.
 * `summarize_windows(windows)` does the same merge as `summarize`, over
-  windows you kept elsewhere.
+  windows you kept elsewhere, and `summarize_steps(windows, 3600)`
+  returns one `LatencyPoint` per hour, as `series` does.
 
 To consolidate **without** emptying the store the recent pages read, use
 `unrolled_windows` and `mark_rolled` instead of `closed_windows` and

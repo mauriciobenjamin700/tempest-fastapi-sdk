@@ -117,6 +117,7 @@ REEXPORTS: dict[str, str] = {
     "tempest_fastapi_sdk.metrics.sink": "tempest_common.metrics.sink",
     "tempest_fastapi_sdk.metrics.latency": "tempest_common.metrics.latency",
     "tempest_fastapi_sdk.metrics.redis_latency": "tempest_common.metrics.redis_latency",
+    "tempest_fastapi_sdk.metrics.product": "tempest_common.metrics.product",
     "tempest_fastapi_sdk.metrics.prometheus": "tempest_common.metrics.prometheus",
     "tempest_fastapi_sdk.metrics.dependency": "tempest_common.metrics.dependency",
     "tempest_fastapi_sdk.metrics.performance": "tempest_common.metrics.performance",

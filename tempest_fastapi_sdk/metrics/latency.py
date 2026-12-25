@@ -20,6 +20,7 @@ from tempest_common.metrics.latency import bucket_label as bucket_label
 from tempest_common.metrics.latency import estimate_percentile as estimate_percentile
 from tempest_common.metrics.latency import labels_match as labels_match
 from tempest_common.metrics.latency import parse_bucket_label as parse_bucket_label
+from tempest_common.metrics.latency import summarize_steps as summarize_steps
 from tempest_common.metrics.latency import summarize_windows as summarize_windows
 
 __all__: list[str] = [
@@ -35,5 +36,6 @@ __all__: list[str] = [
     "estimate_percentile",
     "labels_match",
     "parse_bucket_label",
+    "summarize_steps",
     "summarize_windows",
 ]

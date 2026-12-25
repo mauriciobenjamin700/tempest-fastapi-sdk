@@ -13,7 +13,9 @@ worker processes, and :func:`summarize_windows` /
 into a table built on :class:`LatencySummaryMixin` and applies the
 retention. :class:`HostResourceProbe`, :class:`ProcessResourceProbe` and
 :class:`RedisInfoProbe` sample the machine, one process and a Redis server on
-a timer. The package imports without any extra.
+a timer. :class:`ProductMetrics` keeps daily counts, unique visitors and funnels
+in Redis, and reads an interval as a :class:`DailySeries`. The package imports
+without any extra.
 
 The rollup and probe names load on first access (PEP 562) through :func:`__getattr__`,
 because :mod:`tempest_fastapi_sdk.metrics.rollup` imports SQLAlchemy and
@@ -74,6 +76,9 @@ from tempest_fastapi_sdk.metrics.latency import (
     parse_bucket_label as parse_bucket_label,
 )
 from tempest_fastapi_sdk.metrics.latency import (
+    summarize_steps as summarize_steps,
+)
+from tempest_fastapi_sdk.metrics.latency import (
     summarize_windows as summarize_windows,
 )
 from tempest_fastapi_sdk.metrics.performance import (
@@ -84,6 +89,24 @@ from tempest_fastapi_sdk.metrics.performance import (
 )
 from tempest_fastapi_sdk.metrics.performance import (
     PerformanceMetrics as PerformanceMetrics,
+)
+from tempest_fastapi_sdk.metrics.product import (
+    DEFAULT_PRODUCT_RETENTION_DAYS as DEFAULT_PRODUCT_RETENTION_DAYS,
+)
+from tempest_fastapi_sdk.metrics.product import (
+    MAX_PRODUCT_RETENTION_DAYS as MAX_PRODUCT_RETENTION_DAYS,
+)
+from tempest_fastapi_sdk.metrics.product import (
+    DailyCount as DailyCount,
+)
+from tempest_fastapi_sdk.metrics.product import (
+    DailySeries as DailySeries,
+)
+from tempest_fastapi_sdk.metrics.product import (
+    FunnelStep as FunnelStep,
+)
+from tempest_fastapi_sdk.metrics.product import (
+    ProductMetrics as ProductMetrics,
 )
 from tempest_fastapi_sdk.metrics.prometheus import (
     EXEMPLAR_MAX_CHARS as EXEMPLAR_MAX_CHARS,
@@ -240,6 +263,7 @@ __all__: list[str] = [
     "DEFAULT_HOST_INTERVAL_SECONDS",
     "DEFAULT_LATENCY_BUCKETS_MS",
     "DEFAULT_PROCESS_INTERVAL_SECONDS",
+    "DEFAULT_PRODUCT_RETENTION_DAYS",
     "DEFAULT_REDIS_INFO_FIELDS",
     "DEFAULT_REDIS_INFO_INTERVAL_SECONDS",
     "DEPENDENCY_KEY_FAMILY",
@@ -249,6 +273,7 @@ __all__: list[str] = [
     "HOST_MEMORY_KEY",
     "INF_BUCKET_LABEL",
     "LATENCY_KEY_MAX_LENGTH",
+    "MAX_PRODUCT_RETENTION_DAYS",
     "NO_STATUS_CLASS",
     "OUTCOME_LABEL",
     "PROCESS_CPU_KEY",
@@ -258,8 +283,11 @@ __all__: list[str] = [
     "THREAD_MERGE_MIN_WINDOWS",
     "AttachableCollector",
     "BackgroundCollector",
+    "DailyCount",
+    "DailySeries",
     "DependencyMetrics",
     "FanOutSink",
+    "FunnelStep",
     "GaugeReading",
     "GaugeRecord",
     "GaugeSample",
@@ -275,6 +303,7 @@ __all__: list[str] = [
     "MetricSink",
     "PerformanceMetrics",
     "ProcessResourceProbe",
+    "ProductMetrics",
     "PrometheusSink",
     "RecordingSink",
     "RedisInfoClient",
@@ -290,6 +319,7 @@ __all__: list[str] = [
     "outcome_for_exception",
     "parse_bucket_label",
     "report_sink_failure",
+    "summarize_steps",
     "summarize_windows",
 ]
 
