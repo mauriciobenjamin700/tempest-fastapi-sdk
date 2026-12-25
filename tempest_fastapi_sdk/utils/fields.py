@@ -8,6 +8,7 @@ A test that monkeypatches a module global patches
 
 from tempest_common.fields.types import AllowedImageMediaTypes as AllowedImageMediaTypes
 from tempest_common.fields.types import CentsField as CentsField
+from tempest_common.fields.types import CollapsedStrField as CollapsedStrField
 from tempest_common.fields.types import DecimalPercentField as DecimalPercentField
 from tempest_common.fields.types import DecimalRatioField as DecimalRatioField
 from tempest_common.fields.types import HexColorField as HexColorField
@@ -17,6 +18,7 @@ from tempest_common.fields.types import LongitudeField as LongitudeField
 from tempest_common.fields.types import NonEmptyStrField as NonEmptyStrField
 from tempest_common.fields.types import NonNegativeFloatField as NonNegativeFloatField
 from tempest_common.fields.types import NonNegativeIntField as NonNegativeIntField
+from tempest_common.fields.types import OptionalTextField as OptionalTextField
 from tempest_common.fields.types import PercentField as PercentField
 from tempest_common.fields.types import PortField as PortField
 from tempest_common.fields.types import PositiveFloatField as PositiveFloatField
@@ -34,6 +36,7 @@ from tempest_common.fields.types import image_media_type_field as image_media_ty
 __all__: list[str] = [
     "AllowedImageMediaTypes",
     "CentsField",
+    "CollapsedStrField",
     "DecimalPercentField",
     "DecimalRatioField",
     "HexColorField",
@@ -43,6 +46,7 @@ __all__: list[str] = [
     "NonEmptyStrField",
     "NonNegativeFloatField",
     "NonNegativeIntField",
+    "OptionalTextField",
     "PercentField",
     "PortField",
     "PositiveFloatField",

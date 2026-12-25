@@ -108,6 +108,8 @@ class QuoteSchema(BaseSchema):
 | `NonEmptyStrField` | apara espaços e rejeita vazio (só-espaço também) |
 | `SlugField` | kebab-case minúsculo (`meu-post-1`) |
 | `RawTextField` | guarda o texto **exatamente** como veio, sem aparar espaço |
+| `OptionalTextField` | `str` ou `None`; texto em branco vira `None` |
+| `CollapsedStrField` | apara e deixa um espaço só entre as palavras |
 | `HexColorField` | cor hex CSS (`#fff` ou `#abc123`) |
 
 ```python
@@ -152,6 +154,76 @@ Saída (medida, pydantic 2.13.5):
 
 O `role` continua aparado; só o campo anotado escapa. Vale também na
 atribuição (`validate_assignment`): `chunk.content = "  x "` guarda `"  x "`.
+
+### Texto de formulário: `OptionalTextField` e `CollapsedStrField`
+
+Um formulário manda como `""` o campo opcional que ninguém preencheu. Gravado
+assim, o banco passa a ter dois jeitos de dizer "sem valor". E um código
+digitado à mão chega com espaços repetidos: `"A  12"` e `"A 12"` viram duas
+chaves. Estes dois tipos dão uma forma só ao texto:
+
+```python
+from pydantic import Field, ValidationError
+
+from tempest_fastapi_sdk import BaseSchema
+from tempest_fastapi_sdk.utils import CollapsedStrField, OptionalTextField
+
+
+class AnimalSchema(BaseSchema):
+    """Um animal, como alguém o digita no cadastro."""
+
+    tag: CollapsedStrField = Field(min_length=1)
+    nickname: OptionalTextField = Field(default=None, min_length=2, max_length=10)
+
+
+animal: AnimalSchema = AnimalSchema(tag=" A   12 ", nickname="   ")
+print(animal)  # tag='A 12' nickname=None
+
+animal.nickname = "  Mimosa  "
+print(animal.nickname)  # Mimosa
+
+try:
+    AnimalSchema(tag="   ", nickname=" a ")
+except ValidationError as error:
+    print([item["loc"][0] for item in error.errors()])  # ['tag', 'nickname']
+```
+
+`min_length` e `max_length` medem o texto **já normalizado**: `" a "` tem um
+caractere, e `"   "` não tem nenhum. O `CollapsedStrField` sozinho aceita texto
+em branco (vira `""`); o `min_length=1` é que o recusa.
+
+!!! warning "O limite do `OptionalTextField` vai no `= Field(...)`"
+    Dentro do `Annotated` o limite mede o resultado, e `None` não tem tamanho:
+    o Pydantic levanta `TypeError`. Numa rota,
+    `Annotated[OptionalTextField, Query(max_length=10)]` responde **500** quando
+    o campo chega vazio. Para filtro de query, ponha o limite num schema:
+
+    ```python
+    from typing import Annotated
+
+    from fastapi import FastAPI, Query
+    from pydantic import Field
+
+    from tempest_fastapi_sdk import BaseSchema
+    from tempest_fastapi_sdk.utils import OptionalTextField
+
+
+    class AnimalFilterSchema(BaseSchema):
+        """Os filtros aceitos na query string."""
+
+        nickname: OptionalTextField = Field(default=None, max_length=10)
+
+
+    app: FastAPI = FastAPI()
+
+
+    @app.get("/animals")
+    async def search(
+        filters: Annotated[AnimalFilterSchema, Query()],
+    ) -> dict[str, str | None]:
+        """`?nickname=` chega como `None`; um nome longo demais recebe 422."""
+        return {"nickname": filters.nickname}
+    ```
 
 ## Locale
 
@@ -407,7 +479,8 @@ domínio.
 - Floats: `PositiveFloatField`, `NonNegativeFloatField`, `PercentField`,
   `RatioField`, `LatitudeField`, `LongitudeField`.
 - Decimal: `PriceField` (2 casas, `>= 0`).
-- Strings: `NonEmptyStrField`, `SlugField`, `HexColorField`.
+- Strings: `NonEmptyStrField`, `SlugField`, `HexColorField`, `RawTextField` (guarda
+  como veio), `OptionalTextField` e `CollapsedStrField` (texto de formulário).
 - BR: `CPFField`, `CNPJField`, `CPFOrCNPJField`, `PhoneBRField`, `CEPField`, `UFField`, `CityNameField` (veja [Helpers brasileiros](br-helpers.md)).
 - Pix: `PixKeyField` (CPF/CNPJ/e-mail/telefone/aleatória) + `detect_pix_key_type` / `is_valid_pix_key`.
 - Dinheiro: prefira `CentsField` (inteiro) pra guardar; `PriceField` no contrato decimal.

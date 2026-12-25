@@ -71,6 +71,9 @@ if TYPE_CHECKING:
         CentsField as CentsField,
     )
     from tempest_fastapi_sdk.utils.fields import (
+        CollapsedStrField as CollapsedStrField,
+    )
+    from tempest_fastapi_sdk.utils.fields import (
         DecimalPercentField as DecimalPercentField,
     )
     from tempest_fastapi_sdk.utils.fields import (
@@ -96,6 +99,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.utils.fields import (
         NonNegativeIntField as NonNegativeIntField,
+    )
+    from tempest_fastapi_sdk.utils.fields import (
+        OptionalTextField as OptionalTextField,
     )
     from tempest_fastapi_sdk.utils.fields import (
         PercentField as PercentField,
@@ -642,6 +648,7 @@ __all__: list[str] = [
     "CircuitOpenError",
     "CityBR",
     "CityNameField",
+    "CollapsedStrField",
     "DecimalPercentField",
     "DecimalRatioField",
     "DeferredJWTUtils",
@@ -677,6 +684,7 @@ __all__: list[str] = [
     "NonEmptyStrField",
     "NonNegativeFloatField",
     "NonNegativeIntField",
+    "OptionalTextField",
     "PasswordPolicy",
     "PasswordPolicyViolation",
     "PasswordSettingsLike",

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`OptionalTextField` e `CollapsedStrField`** em `tempest_fastapi_sdk.utils`, reexportados do `tempest-common`: tipos de campo para texto vindo de formulário. No primeiro, texto em branco vira `None`, na criação e na atribuição; no segundo, o texto é aparado e fica com um espaço só entre as palavras. `min_length` e `max_length` medem o texto já normalizado. O limite do `OptionalTextField` vai no `= Field(...)`: dentro do `Annotated`, um valor em branco levanta `TypeError`. Testes: `tests/utils/test_fields.py`. Receita: `docs/recipes/fields.md`, seção "Texto de formulário".
+
 ### Fixed
 
 - **A falha do heartbeat de WebSocket aparece no log** (#1227). `heartbeat`, que o `make_websocket_router` e o router WebSocket de salas usam, dispara a task do ping com `spawn_background`: uma exceção nela sai em `ERROR` no logger `tempest_common.lifecycle`, com `websocket heartbeat` no campo `background_task` e o traceback. Antes a conexão ficava sem heartbeat e nada aparecia no log. A task que expira a vaga de quem caiu, em `rooms/registry.py`, ainda usa `asyncio.create_task`. Testes: `tests/websockets/test_heartbeat.py`. Receita: `docs/recipes/websocket.md`, seção "Heartbeat sem o router".

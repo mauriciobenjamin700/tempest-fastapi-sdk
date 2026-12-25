@@ -7043,3 +7043,10 @@ no SDK, porque monta em FastAPI. `geo` reexporta `RetryingGeocoder` e
 `tests/test_agents_reexport_guard.py` (`MOVED`) e
 `tests/test_geo_reexport_guard.py`. Testes: `tests/mcp/test_client.py`,
 `tests/geo/test_retrying_geocoder.py`.
+
+## Campos para texto de formulário
+
+`tempest_fastapi_sdk.utils` reexporta do `tempest-common` o `OptionalTextField`
+(texto em branco vira `None`) e o `CollapsedStrField` (aparado, um espaço só
+entre as palavras). Testes: `tests/utils/test_fields.py`. Receita:
+`docs/recipes/fields.md`.

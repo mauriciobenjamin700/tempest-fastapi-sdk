@@ -56,6 +56,8 @@ LAZY_ATTRIBUTES: dict[str, str] = {
     "SignedDecimalRatioField": "tempest_fastapi_sdk.utils.fields",
     "RawTextField": "tempest_fastapi_sdk.utils.fields",
     "SlugField": "tempest_fastapi_sdk.utils.fields",
+    "CollapsedStrField": "tempest_fastapi_sdk.utils.fields",
+    "OptionalTextField": "tempest_fastapi_sdk.utils.fields",
     "FileStoreUtils": "tempest_fastapi_sdk.utils.file_store",
     "form_encode": "tempest_fastapi_sdk.utils.forms",
     "REQUEST_ID_HEADER": "tempest_fastapi_sdk.utils.http_client",

@@ -67,6 +67,8 @@ Utilitários: validação BR, senha, HTTP client, retry, upload, datas e formata
 ::: tempest_fastapi_sdk.utils.fields.image_media_type_field
 ::: tempest_fastapi_sdk.utils.fields.AllowedImageMediaTypes
 ::: tempest_fastapi_sdk.utils.fields.RawTextField
+::: tempest_fastapi_sdk.utils.fields.OptionalTextField
+::: tempest_fastapi_sdk.utils.fields.CollapsedStrField
 ::: tempest_fastapi_sdk.utils.media_types.XLSX_MEDIA_TYPE
 ::: tempest_fastapi_sdk.utils.media_types.DOCX_MEDIA_TYPE
 ::: tempest_fastapi_sdk.utils.media_types.PPTX_MEDIA_TYPE
