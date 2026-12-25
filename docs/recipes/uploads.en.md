@@ -6,8 +6,9 @@ description: "Use to validate and store `UploadFile` on disk or S3 with `UploadU
 
 `UploadUtils` validates and stores FastAPI's `UploadFile`. The backend is
 chosen **once, in the constructor**: a **directory** stores on local disk, an
-**`AsyncS3Client`** stores in an S3 bucket, and the rest of the code
-does not change. Requires the `[upload]` extra (and `[s3]` for S3).
+**`AsyncS3Client`** stores in an S3 bucket, a
+[`LocalObjectStorageClient`](local-storage.md) stores in the on-disk bucket, and
+the rest of the code does not change. Requires the `[upload]` extra (and `[s3]` for S3).
 
 !!! info "Sniffing and media types come from `tempest-common`"
     `sniff_mime`, `SNIFFABLE_MIMETYPES`, `HEIC_BRANDS`, `ImageMediaTypeEnum` and `guess_media_type` are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/media/) and re-exported from `tempest_fastapi_sdk.utils`, as the same objects. `UploadUtils` and `read_upload_capped` stay in the SDK, because they read FastAPI's `UploadFile`.
@@ -34,7 +35,7 @@ status of each refusal.
 
 ```text
 UploadUtils(
-    source: str | Path | AsyncS3Client | None = None,
+    source: str | Path | ObjectStorageClient | None = None,
     *,
     backend: UploadStorage | None = None,
     max_size_bytes: int | None = None,
@@ -48,7 +49,7 @@ UploadUtils(
 
 | Parameter | What it does |
 | --- | --- |
-| `source` | Directory (local disk, created if missing) or `AsyncS3Client` (bucket). `None` only with `backend=` |
+| `source` | Directory (local disk, created if missing) or a storage client (`AsyncS3Client`, `LocalObjectStorageClient`, any `ObjectStorageClient`). `None` only with `backend=` |
 | `backend` | A ready backend (`GoogleDriveUploadStorage`, your own `UploadStorage`); bypasses the `source`-based selection |
 | `max_size_bytes` | File ceiling, checked while the stream is read. `None` or `0` disables it |
 | `allowed_extensions` | Extension allowlist. Dot and case are normalized (`{"PNG", ".jpg"}` works). `None` or `set()` disables it |

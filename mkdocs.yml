@@ -330,6 +330,7 @@ plugins:
               - Status transitions: recipes/status-transitions.md
               - Storage (S3): recipes/storage.md
               - Storage on local disk: recipes/local-storage.md
+              - "Storage: copy, migrate and audit": recipes/storage-migration.md
               - Streaks (days in a row): recipes/streak.md
               - Stripe (cards + subscriptions): recipes/stripe.md
               - System checks (check-config): recipes/system-checks.md
@@ -925,6 +926,7 @@ nav:
       - "SSR (páginas tipadas)": ssr.md
       - Storage (S3): recipes/storage.md
       - Storage em disco local: recipes/local-storage.md
+      - "Storage: copiar, migrar e auditar": recipes/storage-migration.md
       - "Stripe (cartão + assinatura)": recipes/stripe.md
       - Sync offline-first (delta): recipes/offline-sync.md
       - "System checks (check-config)": recipes/system-checks.md

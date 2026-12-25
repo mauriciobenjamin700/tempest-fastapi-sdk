@@ -6264,9 +6264,25 @@ métodos herdados com `inherited_members`.
 - `tempest_fastapi_sdk.storage` exporta também o protocolo
   `ObjectStorageClient`, `ObjectUploadStorage`, `copy_storage` e
   `StoredPathLayout`; `FakeObjectStorageClient` cumpre o protocolo.
-- Falta: `UploadUtils`, `DownloadUtils` e `FileStoreUtils` aceitarem qualquer
-  `ObjectStorageClient` (#1245), o `UploadStore` (#1213) e um comando do
-  `tempest storage` sobre o `copy_storage` (#1247).
+- O lado do SDK de #1213, #1245 e #1247 está na seção abaixo.
+
+## Storage: um cliente qualquer nos helpers e `tempest storage copy` / `migrate-dir` / `audit` (não lançado, #1213, #1245, #1247)
+
+- `FileStoreUtils`, `UploadUtils` e `DownloadUtils` recebem `str | Path` ou
+  qualquer `ObjectStorageClient`. `AsyncS3Client` segue no `S3UploadStorage`;
+  os outros vão pelo `ObjectUploadStorage` (`utils/_upload_backend.py`).
+  `FileStoreUtils.object_client` é o cliente passado; `client`, só o S3.
+- `cli/_storage_store.py` lê `s3[:bucket]` / `local[:bucket]` contra as
+  settings, e `cli/_storage_transfer.py` tem os três comandos. `copy` e
+  `migrate-dir` são o `copy_storage`; `audit` é o `find_missing` sobre colunas
+  do banco. Nenhuma credencial em `argv`.
+- Não há cópia entre dois servidores S3 pelo CLI: as settings descrevem um só.
+  Em código, `copy_storage` recebe dois `AsyncS3Client`.
+- Testes: `tests/cli/test_storage_transfer.py`,
+  `tests/utils/test_file_store_clients.py`,
+  `tests/utils/test_storage_client_typing.py` e, com Docker,
+  `tests/storage/test_transfer_live.py`. Receita:
+  `docs/recipes/storage-migration.md`.
 
 ## Logging, redação, validadores BR, TOTP e moeda vêm do `tempest-common` (v1.3.2, #1104)
 

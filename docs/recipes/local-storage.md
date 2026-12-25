@@ -284,6 +284,10 @@ porque nada as lê.
     mesmo valor do `JWT_SECRET` em `STORAGE_LOCAL_SIGNING_SECRET` é seguro:
     um link nunca vale como token, e o contrário também.
 
+!!! tip "Trocar de backend depois"
+    `tempest storage copy local s3` leva os arquivos do disco para o S3, e o
+    contrário: veja [Storage: copiar, migrar e auditar](storage-migration.md).
+
 ## Bucket público × privado
 
 Um arquivo servido pela API sai com `Cross-Origin-Resource-Policy: same-site`:

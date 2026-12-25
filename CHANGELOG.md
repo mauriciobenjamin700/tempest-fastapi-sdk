@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`tempest storage copy`, `migrate-dir` e `audit`** (#1213, #1247): `copy` leva um bucket do disco para o S3 ou de volta, `migrate-dir` leva uma pasta comum para um bucket, e `audit` lista os caminhos do banco cujo arquivo não existe, pelo `StoredPathLayout` do projeto. Origem e destino vão na linha como `s3`, `local`, `s3:<bucket>` ou `local:<bucket>`; endpoint e credencial saem só das settings. Cada objeto copiado é conferido por SHA-256, rodar de novo pula o que já está no destino, e `--dry-run` não escreve nada. Testes: `tests/cli/test_storage_transfer.py` e, contra um servidor S3, `tests/storage/test_transfer_live.py`. Receita: `docs/recipes/storage-migration.md`.
+- **`FileStoreUtils`, `UploadUtils` e `DownloadUtils` aceitam qualquer cliente de storage** (#1245): além da pasta e do `AsyncS3Client`, o `LocalObjectStorageClient` e qualquer `ObjectStorageClient`, então `FileStoreUtils(settings.build_storage_client())` serve aos dois backends. `FileStoreUtils.object_client` é o cliente passado; `client` continua sendo só o `AsyncS3Client`. Com qualquer cliente, arquivo ausente no `download` levanta `StorageObjectNotFoundException` (`404`). Testes: `tests/utils/test_file_store_clients.py` e `tests/utils/test_storage_client_typing.py`. Receita: `docs/recipes/file-store.md`.
+- **`StoredPathLayout.ensure_buckets()`**, do `tempest-common` 0.8.0: cria os buckets dos tipos declarados que ainda não existem.
+
+### Changed
+
+- **O piso do `tempest-common` sobe para 0.8.0.** O que muda no storage:
+  - `ensure_bucket()` no S3 devolve `False`, em vez de levantar erro, quando outro processo cria o bucket ao mesmo tempo;
+  - `stat_object()` no S3 devolve os nomes dos metadados sempre em minúsculas, também atrás de um proxy que os reescreve;
+  - `check_object_key` recusa a chave que fica insegura depois de decodificada, como `%2e%2e%2fa`.
+
 ## [1.11.0] — 2026-12-25
 
 ### Added

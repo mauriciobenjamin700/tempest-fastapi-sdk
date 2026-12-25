@@ -96,6 +96,20 @@ tempest storage reencrypt-local --bucket uploads   # move to the first key
 Both are idempotent and exit with code 2 without
 `STORAGE_LOCAL_ENCRYPTION_KEYS`.
 
+Three commands say on the line itself which backend they act on — the recipe is
+[Storage: copy, migrate and audit](../storage-migration.md):
+
+```bash
+tempest storage copy local s3 --dry-run            # what the target lacks
+tempest storage copy local s3                      # copies and checks each object
+tempest storage migrate-dir ./legacy s3:documents  # a plain folder into a bucket
+tempest storage audit --layout src.core.storage:layout \
+  --column src.db.models:UserModel.photo_path      # path in the database, no file
+```
+
+Endpoint and credentials come from the settings; the command line only accepts
+`s3`, `local`, `s3:<bucket>` and `local:<bucket>`.
+
 ## Feature flags — `tempest flags`
 
 A flag exists to be moved without a deploy. With the Redis backend that move
