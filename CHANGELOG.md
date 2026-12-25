@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] — 2026-12-25
+
 ### Added
 
 - **`tempest_fastapi_sdk.invitations`** (#1281): convite por e-mail com token de uso único, validade e aceite. `InvitationService.create` devolve o token em claro uma vez e o banco guarda só o SHA-256; `preview` mostra e-mail, validade e as chaves do `payload` que o serviço escolheu; `accept(token, provision=...)` marca o convite e roda a função do projeto na mesma transação, então dois aceites simultâneos criam uma conta só e a falha do `provision` mantém o convite pendente; `cancel` e `reissue` (token novo, o antigo para de funcionar) completam. `status` (`pending`, `accepted`, `cancelled`, `expired`) é calculado na leitura e filtra em SQL, sem job. Erros novos em `tempest_fastapi_sdk.exceptions`: `INVITATION_NOT_FOUND` (404), `INVITATION_ALREADY_ACCEPTED` (409), `INVITATION_CANCELLED` e `INVITATION_EXPIRED` (410). O e-mail é do projeto. Testes: `tests/invitations/`, com a disputa em PostgreSQL. Receita: `docs/recipes/invitations.md`.
