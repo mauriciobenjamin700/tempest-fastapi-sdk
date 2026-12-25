@@ -149,6 +149,82 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
+### Delete old rows every day
+
+A table that only grows (access, audit, read notifications) needs a deadline.
+[`purge_older_than`](latency-rollup.md#retention-for-any-table) deletes the
+expired rows, and `run_periodically` calls it once a day:
+
+```python
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import timedelta
+
+from fastapi import FastAPI
+from sqlalchemy import select
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk.core import run_periodically
+from tempest_fastapi_sdk.db import purge_older_than
+from tempest_fastapi_sdk.utils import utcnow
+
+
+class AccessLogModel(BaseModel):
+    """One access per row."""
+
+    __tablename__ = "access_log"
+
+    path: Mapped[str] = mapped_column()
+
+
+db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+
+
+async def purge_access_log() -> int:
+    """Delete the accesses older than 30 days."""
+    return await purge_older_than(db, AccessLogModel, "created_at", days=30)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Open the database and, while it is open, the daily purge."""
+    async with (
+        db.lifespan(),
+        run_periodically(purge_access_log, every=timedelta(days=1), label="retention"),
+    ):
+        yield
+
+
+app: FastAPI = FastAPI(lifespan=lifespan)
+
+
+async def main() -> None:
+    """Store an old access and one from today, and start the service."""
+    old: AccessLogModel = AccessLogModel(
+        path="/old", created_at=utcnow() - timedelta(days=40)
+    )
+    await db.create_tables()
+    async with db.transaction() as session:
+        session.add_all([old, AccessLogModel(path="/today")])
+
+    async with lifespan(app):
+        await asyncio.sleep(0.2)
+        async with db.transaction() as session:
+            print((await session.scalars(select(AccessLogModel.path))).all())  # ['/today']
+
+
+asyncio.run(main())
+```
+
+Your service keeps `purge_access_log`, `lifespan` and `app`. `main` is here only
+so you can watch the old row disappear in the first round.
+
+- The purge deletes in batches of 1000 rows, each batch in its own transaction.
+- Shutting the service down in the middle of a purge loses nothing: the batches
+  already committed stay deleted, and the next round deletes the rest.
+
 !!! warning "Each process runs its own"
     With four workers there are four purges. If that matters, guard the job
     with a lock or schedule it in a [task queue](queue-tasks.md). And nothing
@@ -159,7 +235,8 @@ asyncio.run(main())
 - `spawn_background(coro, label=...)`: starts it, holds the reference and logs
   the failure.
 - `run_periodically(job, every=..., label=...)`: repeats while the context is
-  open, never overlapping, and stops cleanly.
+  open, never overlapping, and stops cleanly. With `purge_older_than`, it is the
+  daily retention of a table.
 - Both apply to **this** process.
 
 See also: [Queue and tasks](queue-tasks.md) and

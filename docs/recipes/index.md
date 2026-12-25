@@ -615,7 +615,7 @@ aqui pra plugar cada capacidade conforme precisar.
 | **[Stripe (cartão + assinatura) »](stripe.md)** | `StripeClient`, `stripe_http_client`, `to_minor_units` / `from_minor_units`, `make_stripe_webhook_dependency`, `StripeEvent` — escrita form-encoded, idempotência por padrão, moeda de zero decimais |
 | **[Sync offline-first (delta) »](offline-sync.md)** | `OwnedSyncService` (push idempotente por `id` do cliente, dono no `WHERE`, tombstone), `make_sync_router`, `BaseRepository.changes_since`, `SyncFilterSchema`, `SyncPaginationSchema`, deltas por cursor + soft-delete |
 | **[System checks (check-config) »](system-checks.md)** | `run_system_checks`, `@check`, `CheckMessage`, `tempest check-config` — validar settings antes de servir |
-| **[Tarefas em segundo plano (sem broker) »](background-tasks.md)** | `spawn_background` (guarda a referência da task e loga a falha com o rótulo) e `run_periodically` (repete um trabalho enquanto o lifespan está aberto, sem sobrepor rodadas) |
+| **[Tarefas em segundo plano (sem broker) »](background-tasks.md)** | `spawn_background` (guarda a referência da task e loga a falha com o rótulo) e `run_periodically` (repete um trabalho enquanto o lifespan está aberto, sem sobrepor rodadas), com a limpeza diária de uma tabela por `purge_older_than` |
 | **[Tempo real »](realtime.md)** | Visão geral — quando escolher SSE, WebSocket ou Web Push |
 | **[Testes »](testing.md)** | `conftest.py` com lifespan (`lifespan_context`), signup → login → `/auth/me`, LLM trocado por fake, `make_test_session`, `make_test_database`, fixtures pytest |
 | **[Tipagem (estático + runtime) »](typing.md)** | `strict_types` / `typed` / `require_annotations`, knob `[tool.tempest] typing_strictness`, ruff `ANN` |
