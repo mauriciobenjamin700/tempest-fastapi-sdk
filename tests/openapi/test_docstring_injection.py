@@ -33,6 +33,15 @@ from tempest_fastapi_sdk.openapi.source import (
 _INTEGRATIONS: Path = Path(tempest_integrations.__file__).resolve().parent
 """The generated modules of tempest-integrations, which the check must accept."""
 
+_EDITED_AFTER_GENERATION: Path = _INTEGRATIONS / "messaging" / "zap_ws" / "stream.py"
+"""A module the package completes by hand after the generator wrote it.
+
+``STREAM_EDITS`` in its ``scripts/regen_zap_ws.py`` adds an f-string over an
+exception, which no emitter writes. What the generator produces from the same
+document still goes through the check, inside ``generate_stream``:
+``test_asyncapi_client`` in ``tests/openapi/test_runtime_target.py``.
+"""
+
 
 def _payload(marker: Path, tag: str) -> str:
     """Build prose that writes ``marker`` if it ever escapes its docstring.
@@ -308,7 +317,8 @@ class TestCheckGeneratedSource:
         sorted(
             path
             for path in _INTEGRATIONS.rglob("*.py")
-            if "Do not edit by hand" in path.read_text(encoding="utf-8")
+            if path != _EDITED_AFTER_GENERATION
+            and "Do not edit by hand" in path.read_text(encoding="utf-8")
         ),
         ids=lambda path: str(path.relative_to(_INTEGRATIONS)),
     )
