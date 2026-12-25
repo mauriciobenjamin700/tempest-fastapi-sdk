@@ -7023,8 +7023,9 @@ sondas e do `MetricsUtils` saem com logger `tempest_common.*`. Guard:
 o `run_periodically` (tarefa avulsa e periódica no processo, sem broker) e o
 `StatusTransitions` (tabela de mudanças de status permitidas). A recusa
 padrão é `InvalidStatusTransitionException` (`409`), registrada em
-`EXTRACTED_ERRORS`. Testes: `tests/core/test_background.py` e
-`tests/core/test_status.py`. Receitas: `docs/recipes/background-tasks.md` e
+`EXTRACTED_ERRORS`. O `heartbeat` de WebSocket usa o `spawn_background`
+(#1227); `rooms/registry.py` ainda não. Testes: `tests/core/test_background.py`,
+`tests/core/test_status.py` e `tests/websockets/test_heartbeat.py`. Receitas: `docs/recipes/background-tasks.md` e
 `docs/recipes/status-transitions.md`.
 
 ## Cliente MCP, `RedisFactStore`, impressão vocal e `RetryingGeocoder` (#1243, #1208)
@@ -7042,3 +7043,72 @@ no SDK, porque monta em FastAPI. `geo` reexporta `RetryingGeocoder` e
 `tests/test_agents_reexport_guard.py` (`MOVED`) e
 `tests/test_geo_reexport_guard.py`. Testes: `tests/mcp/test_client.py`,
 `tests/geo/test_retrying_geocoder.py`.
+
+## Campos para texto de formulário
+
+`tempest_fastapi_sdk.utils` reexporta do `tempest-common` o `OptionalTextField`
+(texto em branco vira `None`) e o `CollapsedStrField` (aparado, um espaço só
+entre as palavras). Testes: `tests/utils/test_fields.py`. Receita:
+`docs/recipes/fields.md`.
+
+## Máscara de exibição (#1199)
+
+`tempest_fastapi_sdk.utils` reexporta do `tempest-common` o `mask_email`, o
+`mask_person_name` e o `mask_ip` (`utils/masking.py`), ao lado do
+`mask_cpf_cnpj`. Servem para um valor conhecido que uma pessoa precisa
+reconhecer; texto livre é da `RedactionPolicy`. Testes:
+`tests/utils/test_masking.py`. Receita: `docs/recipes/utilities.md`.
+
+## Data e hora no fuso local (#1201)
+
+`tempest_fastapi_sdk.utils` reexporta do `tempest-common` o `to_local`, o
+`local_date`, os limites do dia em UTC (`local_day_start`, `local_day_end`), as
+chaves `month_key` e `iso_week_key`, os três `format_local_*`
+(`utils/local_time.py`) e o `timezone_for_uf` (`utils/uf_timezone.py`), que
+devolve o fuso da capital das 27 UFs. Sem constante `BRASILIA`: o nome já é do
+`CronOffsetEnum`. Testes: `tests/utils/test_local_time.py`. Receita:
+`docs/recipes/utilities.md`.
+
+## Contar um cliente sem guardar o IP (#1216)
+
+`utils/client_ip.py` reexporta do `tempest-common` o `hash_client_ip` (HMAC com
+chave por finalidade, 8 a 64 caracteres) e o `normalize_client_ip` (IPv6 cortado
+no `/64`, IPv4 inteiro), ao lado do `get_client_ip`. Testes:
+`tests/utils/test_client_ip.py`. Receita: `docs/recipes/utilities.md`.
+
+## Rateio em centavos por peso (#1214)
+
+`allocate_cents` sai de `tempest_fastapi_sdk.utils` (`utils/currency.py`) e de
+`tempest_fastapi_sdk.wallet` (`wallet/money.py`), reexportado do
+`tempest-common`: maior resto, empate para o item anterior, soma sempre igual ao
+total. Testes: `tests/utils/test_allocate_cents.py`. Receita:
+`docs/recipes/br-helpers.md`.
+
+## Métricas de produto no Redis (#1217)
+
+`metrics/product.py` reexporta do `tempest-common` o `ProductMetrics` (contagem
+por dia, visitantes únicos por HyperLogLog e funil, uma chave por dia com
+expiração fixa), o `DailySeries`, o `DailyCount`, o `FunnelStep` e os dois limites
+de retenção. `metrics/latency.py` passa a exportar também o `summarize_steps`. Os
+cards do admin recebem a série como ela vem: `MetricSeries(series.points)` e
+`MetricTrend(value=atual.total, previous=anterior.total)`, provado num painel real
+em `tests/metrics/test_product.py`. Um intervalo que começa antes da retenção lê
+`0` nos dias apagados; só o intervalo mais longo que ela é recusado. Receita:
+`docs/recipes/metrics.md`.
+
+## Exceção no log sem o valor recusado, no `except` da aplicação (#1207)
+
+`api/redaction.py` reexporta do `tempest-common` o `describe_exception` (texto),
+o `safe_exc_info` (traceback, aceito pelo `exc_info=` do `LogUtils`), o
+`register_exception_describer` e os dois `describe_validation_error(s)`. Saem de
+`api`, não de `core`: é esse módulo que registra os erros do FastAPI e do
+SQLAlchemy. Testes: `tests/api/test_describe_exception.py`. Receita:
+`docs/recipes/logging.md`.
+
+## Sequência de dias com perdão mensal (#1195)
+
+`tempest_fastapi_sdk/streak/` reexporta `tempest_common.streak`: `StreakState` e as
+funções puras `advance_streak`, `effective_streak`, `forgive_missed_days`,
+`replay_streak` e `calendar_days_between`. O perdão é um contador por `month_key`,
+cobrado do mês do dia perdido. Tabela, pontos, níveis e medalhas ficam no serviço.
+Testes: `tests/streak/test_streak.py`. Receita: `docs/recipes/streak.md`.

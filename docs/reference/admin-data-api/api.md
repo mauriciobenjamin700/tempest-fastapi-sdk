@@ -16,6 +16,11 @@ A integração com o FastAPI: app factory, middlewares, routers prontos, depend�
 ::: tempest_fastapi_sdk.api.handlers.make_unhandled_exception_handler
 ::: tempest_fastapi_sdk.api.redaction.redact_database_errors
 ::: tempest_fastapi_sdk.api.redaction.redact_rejected_values
+::: tempest_fastapi_sdk.api.redaction.describe_exception
+::: tempest_fastapi_sdk.api.redaction.safe_exc_info
+::: tempest_fastapi_sdk.api.redaction.register_exception_describer
+::: tempest_fastapi_sdk.api.redaction.describe_validation_error
+::: tempest_fastapi_sdk.api.redaction.describe_validation_errors
 ::: tempest_fastapi_sdk.api.redaction.RedactedError
 ::: tempest_fastapi_sdk.api.redaction.ExceptionRedactor
 ::: tempest_fastapi_sdk.api.error_docs.error_responses

@@ -454,6 +454,15 @@ plana passa o seu com `ping_message=` — o router de
 objeto que o servidor TCP dele manda. O `pong` de volta é engolido nos dois
 casos.
 
+Se montar o ping falhar (um `ping_message` que levanta ao ser lido, por
+exemplo), o heartbeat daquela conexão para, e um cliente que sumir depois
+disso não é desconectado. A falha sai em `ERROR`, com o traceback, no logger
+`tempest_common.lifecycle`:
+
+```text
+background task websocket heartbeat failed
+```
+
 !!! info "Por que isso é público desde a v0.261.0"
     A mecânica existia, mas só dentro de `make_websocket_router`, que
     impõe bearer no handshake e registro num hub indexado por

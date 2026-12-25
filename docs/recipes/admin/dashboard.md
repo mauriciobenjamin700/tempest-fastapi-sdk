@@ -279,7 +279,9 @@ tema (`--tempest-accent`), então claro e escuro seguem consistentes.
 - **`points`** são pares `(rótulo, valor)` na ordem de exibição. Um rótulo
   `date` sai formatado pelo `locale` do site (`07/11` no eixo e
   `07/11/2026` na tabela em `pt-BR`; `Nov 07` e `2026-11-07` em `en`);
-  uma string sai como veio.
+  uma string sai como veio. Sem dado para mostrar ainda? O `ProductMetrics` conta
+  por dia no Redis e devolve os pares prontos:
+  [Métricas de produto](../metrics.md#no-painel-do-admin).
 - **`kind`** é `"line"` (padrão) ou `"bar"`. A linha marca cada ponto com
   um círculo até 31 pontos; acima disso fica só a linha.
 - **`show_total` / `show_average`** põem a soma e a média no topo do card,

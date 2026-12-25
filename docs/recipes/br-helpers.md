@@ -24,7 +24,7 @@ Validadores de documentos (CPF, CNPJ, CEP) e normalizador/validador de telefone 
 | `normalize_cpf`, `normalize_cnpj`, `normalize_cpf_cnpj`, `normalize_phone_br` | `(str) -> str` | Remove a máscara; levanta `ValueError` se inválido. Sobram só dígitos, menos no CNPJ alfanumérico: `12.abc.345/01de-35` vira `12ABC34501DE35`. |
 | `normalize_mobile_phone_br` | `(str) -> str` | Sempre os 11 dígitos da forma nacional; levanta `ValueError` em fixo. |
 | `cnpj_check_digits`, `generate_cnpj` | `(str) -> str`, `(*, alphanumeric=False, rng=None) -> str` | Os dois dígitos verificadores de uma base de 12 posições; um CNPJ válido para teste, numérico ou alfanumérico. |
-| `format_cpf_cnpj`, `mask_cpf_cnpj` | `(str) -> str` | `12ABC34501DE35` vira `12.ABC.345/01DE-35`; a máscara mostra só o fim, `**.***.***/01DE-35` ou `***.***.247-25`. |
+| `format_cpf_cnpj`, `mask_cpf_cnpj` | `(str) -> str` | `12ABC34501DE35` vira `12.ABC.345/01DE-35`; a máscara mostra só o fim, `**.***.***/01DE-35` ou `***.***.247-25`. E-mail, nome e IP têm a deles: [Máscara de exibição](utilities.md#mascara-de-exibicao). |
 | `is_valid_car_plate`, `normalize_car_plate`, `CarPlateField`, `CAR_PLATE_PATTERN` | validador, normalizador, tipo e regex | Placa Mercosul e antiga: `abc-1d23` vira `ABC1D23`. |
 | `validate_pix_key` | `(str, PixKeyType \| None) -> str` | Normaliza a chave Pix e confere o tipo declarado; chave de outro tipo levanta `ValueError`. |
 | `only_digits` | `(str) -> str` | Remove todo caractere que não é dígito. |
@@ -467,6 +467,32 @@ print((ratio * HUNDRED).quantize(CENT))
 
 Para valores já guardados em centavos inteiros (a convenção `CentsField`),
 `tempest_fastapi_sdk.pdf.format_cents` faz o mesmo e delega para cá.
+
+### Dividir um valor sem perder centavo
+
+Um pagamento só cobre três passagens, e R$ 1,00 dividido por três não fecha.
+`allocate_cents` divide um total **em centavos** pelos pesos, sem sobrar nem
+faltar centavo:
+
+```python
+from tempest_fastapi_sdk.utils import allocate_cents
+
+print(allocate_cents(100, [1, 1, 1]))  # [34, 33, 33]
+
+prices: list[int] = [5_000, 2_500, 0]
+fees: list[int] = allocate_cents(180, prices)
+print(fees)  # [120, 60, 0]
+print(sum(fees))  # 180
+```
+
+- O peso é o que você tem à mão, como o preço de cada item. Só a proporção conta.
+- O centavo que sobra vai para quem tem o maior resto; no empate, para o item que
+  vem antes. O mesmo rateio, refeito amanhã, dá o mesmo valor.
+- Peso zero recebe zero. Total negativo, peso negativo ou nenhum peso positivo
+  levanta `ValueError`.
+
+Para tirar a parte da plataforma e a taxa do gateway por **porcentagem**, use o
+[`split_net`](wallet.md#taxa-e-divisao) da carteira.
 
 
 ## Helpers utilitários (utcnow, to_utc, modify_dict)

@@ -67,6 +67,8 @@ Utilitários: validação BR, senha, HTTP client, retry, upload, datas e formata
 ::: tempest_fastapi_sdk.utils.fields.image_media_type_field
 ::: tempest_fastapi_sdk.utils.fields.AllowedImageMediaTypes
 ::: tempest_fastapi_sdk.utils.fields.RawTextField
+::: tempest_fastapi_sdk.utils.fields.OptionalTextField
+::: tempest_fastapi_sdk.utils.fields.CollapsedStrField
 ::: tempest_fastapi_sdk.utils.media_types.XLSX_MEDIA_TYPE
 ::: tempest_fastapi_sdk.utils.media_types.DOCX_MEDIA_TYPE
 ::: tempest_fastapi_sdk.utils.media_types.PPTX_MEDIA_TYPE
@@ -102,6 +104,7 @@ Utilitários: validação BR, senha, HTTP client, retry, upload, datas e formata
 ::: tempest_fastapi_sdk.utils.locations.region_choices
 ::: tempest_fastapi_sdk.utils.locations.city_choices
 ::: tempest_fastapi_sdk.utils.currency.parse_currency_br
+::: tempest_fastapi_sdk.utils.currency.allocate_cents
 ::: tempest_fastapi_sdk.utils.currency.format_currency_br
 ::: tempest_fastapi_sdk.utils.currency.format_percent_br
 ::: tempest_fastapi_sdk.utils.currency.format_quantity_br
@@ -111,9 +114,21 @@ Utilitários: validação BR, senha, HTTP client, retry, upload, datas e formata
 
 ::: tempest_fastapi_sdk.utils.client_ip.get_client_ip
 ::: tempest_fastapi_sdk.utils.client_ip.get_client_ip_from_scope
+::: tempest_fastapi_sdk.utils.client_ip.hash_client_ip
+::: tempest_fastapi_sdk.utils.client_ip.normalize_client_ip
 ::: tempest_fastapi_sdk.utils.client_ip.parse_client_ip
 ::: tempest_fastapi_sdk.utils.datetime.to_utc
 ::: tempest_fastapi_sdk.utils.datetime.utcnow
+::: tempest_fastapi_sdk.utils.local_time.format_local_date
+::: tempest_fastapi_sdk.utils.local_time.format_local_datetime
+::: tempest_fastapi_sdk.utils.local_time.format_local_time
+::: tempest_fastapi_sdk.utils.local_time.iso_week_key
+::: tempest_fastapi_sdk.utils.local_time.local_date
+::: tempest_fastapi_sdk.utils.local_time.local_day_end
+::: tempest_fastapi_sdk.utils.local_time.local_day_start
+::: tempest_fastapi_sdk.utils.local_time.month_key
+::: tempest_fastapi_sdk.utils.local_time.to_local
+::: tempest_fastapi_sdk.utils.uf_timezone.timezone_for_uf
 ::: tempest_fastapi_sdk.utils.dict.modify_dict
 ::: tempest_fastapi_sdk.utils.download.build_content_disposition
 ::: tempest_fastapi_sdk.utils.email.BulkEmailReport
@@ -141,6 +156,9 @@ Utilitários: validação BR, senha, HTTP client, retry, upload, datas e formata
 ::: tempest_fastapi_sdk.utils.locations.ChoiceBR
 ::: tempest_fastapi_sdk.utils.locations.CityNameField
 ::: tempest_fastapi_sdk.utils.locations.UFField
+::: tempest_fastapi_sdk.utils.masking.mask_email
+::: tempest_fastapi_sdk.utils.masking.mask_ip
+::: tempest_fastapi_sdk.utils.masking.mask_person_name
 ::: tempest_fastapi_sdk.utils.metrics.CPUMetrics
 ::: tempest_fastapi_sdk.utils.metrics.DiskMetrics
 ::: tempest_fastapi_sdk.utils.metrics.GPUMetrics

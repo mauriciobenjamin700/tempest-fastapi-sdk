@@ -1,5 +1,5 @@
 ---
-description: "Use para achar helpers pequenos do SDK base; contém `utcnow`/`to_utc`, `get_client_ip`, tokens opacos, `generate_password`, `sign_path`, `form_encode` e contraste de cor."
+description: "Use para achar helpers pequenos do SDK base; contém data em UTC e no fuso local, `get_client_ip`, máscara de exibição, token opaco, `generate_password`, `sign_path`, `form_encode` e contraste de cor."
 ---
 
 # Utilitários diversos
@@ -45,6 +45,200 @@ print(brasilia)
 
 O valor sem fuso **não** é convertido: `10:30` continua `10:30`, só ganha o
 `+00:00`. Já o horário de Brasília vira `13:30` em UTC.
+
+## Datas no fuso local
+
+O banco guarda UTC. Quem lê um recibo ou filtra "hoje" usa o relógio do lugar
+onde está. Entre 21h e meia-noite em Brasília, a data em UTC **já é a do dia
+seguinte**: `.date()` no valor do banco responde o dia errado, sem erro nenhum.
+
+Passe o instante e o fuso:
+
+```python
+from datetime import UTC, datetime
+
+from tempest_fastapi_sdk.utils import (
+    format_local_date,
+    format_local_datetime,
+    format_local_time,
+    local_date,
+    timezone_for_uf,
+    to_local,
+)
+
+starts_at: datetime = datetime(2026, 8, 23, 2, 30, tzinfo=UTC)
+
+print(starts_at.date())  # 2026-08-23
+print(local_date(starts_at, "America/Sao_Paulo"))  # 2026-08-22
+print(to_local(starts_at, "America/Sao_Paulo"))  # 2026-08-22 23:30:00-03:00
+
+print(format_local_datetime(starts_at, "America/Sao_Paulo"))  # 22/08/2026 23:30
+print(format_local_date(starts_at, timezone_for_uf("AC")))  # 22/08/2026
+print(format_local_time(starts_at, timezone_for_uf("AC")))  # 21:30
+```
+
+O fuso é um `ZoneInfo` ou o nome dele na base IANA. Um `datetime` sem fuso é
+lido como UTC, igual ao `to_utc`.
+
+### Filtrar "hoje" no banco
+
+`local_day_start` e `local_day_end` devolvem os limites do dia **em UTC**. O fim
+é exclusivo, então o filtro do repository usa `__gte` e `__lt`:
+
+```python
+import asyncio
+from datetime import UTC, date, datetime
+
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+from tempest_fastapi_sdk.utils import local_date, local_day_end, local_day_start
+
+ZONE: str = "America/Sao_Paulo"
+
+
+class OrderModel(BaseModel):
+    __tablename__ = "orders_local_day_demo"
+
+    code: Mapped[str] = mapped_column()
+    paid_at: Mapped[datetime] = mapped_column()
+
+
+async def main() -> None:
+    """Run this example."""
+    db = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+    await db.connect()
+    async with db.engine.begin() as conn:
+        await conn.run_sync(OrderModel.__table__.create)
+    async with db.get_session_context() as session:
+        orders: BaseRepository[OrderModel] = BaseRepository(session, model=OrderModel)
+        for code, paid_at in (
+            ("ontem", datetime(2026, 8, 22, 2, 59, tzinfo=UTC)),
+            ("primeiro", datetime(2026, 8, 22, 3, 0, tzinfo=UTC)),
+            ("ultimo", datetime(2026, 8, 23, 2, 59, tzinfo=UTC)),
+            ("amanha", datetime(2026, 8, 23, 3, 0, tzinfo=UTC)),
+        ):
+            await orders.add(OrderModel(code=code, paid_at=paid_at))
+
+        now: datetime = datetime(2026, 8, 23, 2, 30, tzinfo=UTC)
+        today: date = local_date(now, ZONE)
+        paid: list[OrderModel] = await orders.list(
+            filters={
+                "paid_at__gte": local_day_start(today, ZONE),
+                "paid_at__lt": local_day_end(today, ZONE),
+            },
+            order_by="paid_at",
+            ascending=True,
+        )
+        print(today, [order.code for order in paid])
+    await db.disconnect()
+
+
+asyncio.run(main())
+```
+
+Saída:
+
+```text
+2026-08-22 ['primeiro', 'ultimo']
+```
+
+Não some 24 horas ao começo do dia para achar o fim: na virada do horário de
+verão um dia tem 23 ou 25.
+
+### Chaves de mês e de semana
+
+`month_key` e `iso_week_key` dão um texto por mês e por semana, para agrupar,
+para chave de cache e para contador. A ordem alfabética é a do calendário:
+
+```python
+from datetime import UTC, date, datetime
+
+from tempest_fastapi_sdk.utils import iso_week_key, local_date, month_key
+
+paid_at: datetime = datetime(2026, 9, 1, 1, 0, tzinfo=UTC)
+
+print(month_key(local_date(paid_at, "America/Sao_Paulo")))  # 2026-08
+print(iso_week_key(date(2026, 8, 22)))  # 2026-W34
+print(iso_week_key(date(2027, 1, 1)))  # 2026-W53
+```
+
+As duas recebem um **dia**, não um instante: passar um `datetime` levanta
+`TypeError`. A semana ISO tem ano próprio, e 1º de janeiro de 2027 é da semana 53
+de 2026.
+
+### O fuso de cada UF
+
+`timezone_for_uf` aceita a sigla ou o `UFEnum` e devolve o fuso **da capital**.
+Três estados têm mais de um:
+
+| UF | Fuso devolvido | O outro fuso do estado |
+| --- | --- | --- |
+| AM | `America/Manaus` (UTC-4) | `America/Eirunepe` (UTC-5), no oeste |
+| PA | `America/Belem` (UTC-3) | `America/Santarem` (UTC-3), no oeste |
+| PE | `America/Recife` (UTC-3) | `America/Noronha` (UTC-2), em Fernando de Noronha |
+
+Para um lugar que não segue a capital, passe o nome do fuso dele:
+
+```python
+from datetime import UTC, datetime
+
+from tempest_fastapi_sdk.utils import format_local_time, timezone_for_uf
+
+at: datetime = datetime(2026, 8, 22, 12, 0, tzinfo=UTC)
+
+print(timezone_for_uf("mt").key)  # America/Cuiaba
+print(format_local_time(at, timezone_for_uf("PE")))  # 09:00
+print(format_local_time(at, "America/Noronha"))  # 10:00
+```
+
+### Fuso ou UF que vem do cliente
+
+Declare o tipo na rota. Com `ZoneInfo` e `UFField` o valor errado é um **422**;
+um `str` cru passaria e só quebraria dentro da função, como **500**:
+
+```python
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from tempest_fastapi_sdk.utils import UFField, format_local_datetime, timezone_for_uf
+
+app: FastAPI = FastAPI()
+STARTS_AT: datetime = datetime(2026, 8, 23, 2, 30, tzinfo=UTC)
+
+
+@app.get("/ticket")
+async def ticket(timezone: ZoneInfo) -> dict[str, str]:
+    """Write the start on the clock the client chose."""
+    return {"starts_at": format_local_datetime(STARTS_AT, timezone)}
+
+
+@app.get("/ticket/{uf}")
+async def ticket_by_state(uf: UFField) -> dict[str, str]:
+    """Write the start on the clock of the state."""
+    return {"starts_at": format_local_datetime(STARTS_AT, timezone_for_uf(uf))}
+
+
+client: TestClient = TestClient(app)
+print(client.get("/ticket", params={"timezone": "America/Cuiaba"}).json())
+print(client.get("/ticket", params={"timezone": "Brasilia"}).status_code)
+print(client.get("/ticket/ac").json())
+print(client.get("/ticket/xx").status_code)
+```
+
+```text
+{'starts_at': '22/08/2026 22:30'}
+422
+{'starts_at': '22/08/2026 21:30'}
+422
+```
+
+!!! info "Funciona em imagem sem base de fusos"
+    O Python procura os fusos no sistema e, sem eles, no pacote `tzdata`, que
+    vem com o SDK. Não há nada a instalar em imagem mínima nem no Windows.
 
 ## Filtrar e estender um dict: `modify_dict`
 
@@ -164,6 +358,141 @@ for value in ["203.0.113.7", " 203.0.113.7 ", "203.0.113.7, 10.0.0.1", "::ffff:1
     `::ffff:102:304`; o 3.13 em diante, como `::ffff:1.2.3.4`. Duas réplicas
     em versões diferentes contariam o mesmo cliente em dois baldes de rate
     limit. `parse_client_ip` devolve a forma pontuada nas duas.
+
+### Contar sem guardar o IP: `hash_client_ip`
+
+Visitante único por dia não precisa do endereço. Guarde um hash que ninguém
+desfaz sem o segredo do serviço:
+
+```python
+from fastapi import FastAPI, Request
+from fastapi.testclient import TestClient
+
+from tempest_fastapi_sdk.utils import (
+    get_client_ip,
+    hash_client_ip,
+    local_date,
+    utcnow,
+)
+
+SECRET: str = "troque-por-uma-chave-do-ambiente"
+app: FastAPI = FastAPI()
+visitors: set[str] = set()
+
+
+@app.get("/landing")
+async def landing(request: Request) -> dict[str, int]:
+    """Count the distinct visitors of the day."""
+    ip: str = get_client_ip(request, trusted_header="x-real-ip")
+    today: str = local_date(utcnow(), "America/Sao_Paulo").isoformat()
+    visitor: str | None = hash_client_ip(ip, SECRET, f"visits:{today}")
+    if visitor is not None:
+        visitors.add(visitor)
+    return {"visitors": len(visitors)}
+
+
+client: TestClient = TestClient(app)
+for ip in ("2001:db8:1:2:aaaa::1", "2001:db8:1:2:bbbb::9", "203.0.113.7", "unknown"):
+    print(ip, client.get("/landing", headers={"X-Real-IP": ip}).json())
+```
+
+```text
+2001:db8:1:2:aaaa::1 {'visitors': 1}
+2001:db8:1:2:bbbb::9 {'visitors': 1}
+203.0.113.7 {'visitors': 2}
+unknown {'visitors': 2}
+```
+
+- Os dois IPv6 são **um** aparelho: ele troca os últimos 64 bits sozinho, então
+  o hash usa só o `/64`. IPv4 entra inteiro.
+- O terceiro argumento é a **finalidade**. Finalidades diferentes dão hashes sem
+  relação; com a data nela, um dia não cruza com o outro.
+- Sem endereço, o hash é `None`: quem não se identifica não vira um visitante só.
+
+`normalize_client_ip` devolve só o corte (`2001:db8:1:2::`), que **ainda é dado
+pessoal**. O hash tem 16 caracteres; `length=` aceita de 8 a 64.
+
+!!! warning "O segredo fica fora do banco"
+    Quem tem o segredo testa os 2³² endereços IPv4 e acha o original. Guarde-o
+    no ambiente, longe da tabela de hashes.
+
+## Máscara de exibição
+
+A página pública que confere um ingresso precisa que a portaria reconheça o
+titular, e não precisa do nome completo dele. A máscara mostra o bastante para
+reconhecer e esconde o resto:
+
+```python
+from tempest_fastapi_sdk.utils import (
+    mask_cpf_cnpj,
+    mask_email,
+    mask_ip,
+    mask_person_name,
+)
+
+print(mask_person_name("Maria Benedita dos Santos"))  # Maria B. S.
+print(mask_email("ana@example.com"))  # a***@example.com
+print(mask_email("ana@example.com", mask_domain=True))  # a***@e***.com
+print(mask_cpf_cnpj("52998224725"))  # ***.***.247-25
+print(mask_cpf_cnpj("12.ABC.345/01DE-35"))  # **.***.***/01DE-35
+print(mask_ip("203.0.113.45"))  # 203.0.113.0/24
+```
+
+Passe `mask_domain=True` quando o domínio também identifica a pessoa, como o de
+uma família ou de uma empresa pequena.
+
+Vazio, `None` ou um valor que não é aquele dado vira `***`. Nenhuma das quatro
+levanta exceção nem devolve o original:
+
+```python
+from tempest_fastapi_sdk.utils import (
+    mask_cpf_cnpj,
+    mask_email,
+    mask_ip,
+    mask_person_name,
+)
+
+print(mask_email("ana sem arroba"))  # ***
+print(mask_person_name("52998224725 Silva"))  # ***
+print(mask_cpf_cnpj("52998224724"))  # ***
+print(mask_ip(None))  # ***
+print(mask_person_name("Maria"))  # M***
+```
+
+O CPF com dígito verificador errado também some: se não é um documento, ninguém
+sabe o que são os caracteres que ficariam à mostra. Nome de uma palavra só vira
+a inicial, porque pode ser um login.
+
+### Máscara ou `RedactionPolicy`?
+
+| | Máscara | [`RedactionPolicy`](logging.md#dado-pessoal-fora-de-toda-linha-redacttrue) |
+| --- | --- | --- |
+| Entrada | **um valor** que você sabe o que é | texto livre, `dict`, registro de log, evento do Sentry |
+| Saída | um pedaço reconhecível | `[REDACTED]`, nada do original |
+| Use em | tela, recibo, listagem do admin, linha de log que alguém vai correlacionar | log, Sentry e alerta: o que sai do processo sem passar por uma pessoa |
+
+As duas convivem. Mascare o campo que você quer ver na linha de log e deixe a
+política ligada para o que escapar; ela não mexe no que já está mascarado:
+
+```python
+from tempest_fastapi_sdk.core import BrazilianRedactionPolicy
+from tempest_fastapi_sdk.utils import mask_cpf_cnpj, mask_email
+
+policy: BrazilianRedactionPolicy = BrazilianRedactionPolicy()
+line: str = f"saque de {mask_email('ana@example.com')} ({mask_cpf_cnpj('52998224725')})"
+
+print(policy.redact_text(line))  # saque de a***@example.com (***.***.247-25)
+print(policy.redact_text("saque de ana@example.com"))  # saque de [REDACTED]
+```
+
+!!! warning "Máscara não é anonimização"
+    `Maria B. S.` numa lista de dez pessoas ainda identifica alguém. E senha,
+    token e código de verificação não têm pedaço seguro para mostrar: esses são
+    da `RedactionPolicy`.
+
+!!! info "As máscaras vêm do `tempest-common`"
+    Definidas no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/masking/)
+    e reexportadas aqui, como os mesmos objetos.
 
 ## Tokens opacos: `generate_opaque_token` / `verify_opaque_token`
 
@@ -436,9 +765,14 @@ Fundo claro (`True`) pede texto escuro. Cor que não é hex (`rebeccapurple`,
 
 - `utcnow()` / `to_utc()`: sempre com fuso, em UTC; valor sem fuso é lido
   como UTC.
+- `local_date`, `local_day_start`/`local_day_end`, `format_local_*`: o dia e o
+  relógio de um fuso; `timezone_for_uf` é o da capital do estado.
 - `modify_dict(data, exclude=, include=)`: filtra e estende sem mutar.
 - `get_client_ip` / `get_client_ip_from_scope`: um header confiável, opt-in,
   e só quando ele traz exatamente um IP; `parse_client_ip` é a regra.
+- `hash_client_ip`: conta um cliente por finalidade sem guardar o endereço.
+- `mask_email`, `mask_person_name`, `mask_cpf_cnpj`, `mask_ip`: um pedaço
+  reconhecível de um valor conhecido; texto livre é da `RedactionPolicy`.
 - `generate_opaque_token()`: plaintext uma vez, hash no banco, verificação em
   tempo constante.
 - `generate_password()`: senha que a política aceita sempre, por construção.

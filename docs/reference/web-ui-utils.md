@@ -20,6 +20,7 @@ Uma página por módulo; cada uma renderiza a API pública dele a partir das doc
 | [`geo`](web-ui-utils/geo.md) | Geolocalização sem API paga: distância, rotas, geometria e geocoding. |
 | [`hostbridge`](web-ui-utils/hostbridge.md) | Controle da máquina em que o serviço roda: energia, arquivos, PDFs e comandos. |
 | [`ssr`](web-ui-utils/ssr.md) | Renderização no servidor: componentes Python tipados renderizados para HTML. |
+| [`streak`](web-ui-utils/streak.md) | Sequência de dias com perdão mensal, em funções puras. |
 | [`testing`](web-ui-utils/testing.md) | Helpers de teste para quem consome o SDK: app, banco, cliente e fixtures. |
 | [`testing.fakes`](web-ui-utils/testing-fakes.md) | Dublês dos terceiros com que um serviço conversa. |
 | [`ui`](web-ui-utils/ui.md) | A camada `ui`: páginas, componentes, formulários e CSS tipados, tudo em Python. |

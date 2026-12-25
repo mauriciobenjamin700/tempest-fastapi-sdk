@@ -572,6 +572,8 @@ Saída:
 - `OPENPIX_FEE_TIERS` é a tabela que os serviços Tempest usam hoje (até
   R$ 62,50: R$ 0,50; até R$ 625,00: 0,8 %; acima: R$ 5,00; mais R$ 1,00
   fixo). Contrato diferente? Passe o seu `OpenPixFeeTiers` em `tiers=`.
+- Dividir por **peso**, como um pagamento que cobre várias passagens, é o
+  [`allocate_cents`](br-helpers.md#dividir-um-valor-sem-perder-centavo).
 
 ??? note "Comparado com os serviços que já existiam"
     Medido em todo total de R$ 0,01 a R$ 2.000,00 (200 000 valores):

@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
-from tempest_fastapi_sdk.api.routing import effective_route
 from tempest_fastapi_sdk.exceptions import AppException
 from tempest_fastapi_sdk.flags.service import FeatureFlags
 
@@ -152,6 +151,11 @@ async def failed_flag_gate(request: Request) -> AppException | None:
     the gate dependency ran (body decoding, an earlier dependency) is
     replaced by the gate's own error when the gate fails.
 
+    ``effective_route`` is imported here, not at the top: the handlers in
+    ``api`` import this module, so a top-level import of ``api`` made
+    ``import tempest_fastapi_sdk.flags`` fail in a process that had not
+    loaded ``api`` yet.
+
     Args:
         request (Request): The request whose matched route is checked.
 
@@ -159,6 +163,8 @@ async def failed_flag_gate(request: Request) -> AppException | None:
         AppException | None: The gate's error, or ``None`` when the route
         has no gate or every gate passes.
     """
+    from tempest_fastapi_sdk.api.routing import effective_route
+
     route: object = effective_route(request.scope)
     dependant: Dependant | None = getattr(route, "dependant", None)
     if dependant is None:

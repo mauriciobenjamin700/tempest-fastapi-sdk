@@ -59,6 +59,7 @@ from typing import TYPE_CHECKING, Any
 from fastapi import WebSocket, status
 from starlette.websockets import WebSocketDisconnect, WebSocketState
 
+from tempest_fastapi_sdk.core.background import spawn_background
 from tempest_fastapi_sdk.settings import WebSocketSettings
 from tempest_fastapi_sdk.websockets.schemas import WSEnvelope
 
@@ -275,6 +276,11 @@ async def heartbeat(
     so a socket that outlives the block behaves as it did before —
     which matters when the block is nested inside another that also
     wraps ``receive``.
+
+    A ping task that raises stops pinging, and a peer that vanishes after
+    that is not evicted. The failure is logged at ``ERROR`` by the
+    ``tempest_common.lifecycle`` logger, with ``websocket heartbeat`` in the
+    ``background_task`` field.
     """
     live = Liveness(
         interval_seconds=settings.WS_HEARTBEAT_SECONDS,
@@ -282,7 +288,10 @@ async def heartbeat(
     )
     original = ws.receive
     _install_frame_guard(ws, live=live, max_message_bytes=max_message_bytes)
-    task = asyncio.create_task(_beat(ws, live=live, ping_message=ping_message))
+    task = spawn_background(
+        _beat(ws, live=live, ping_message=ping_message),
+        label="websocket heartbeat",
+    )
     try:
         yield live
     finally:

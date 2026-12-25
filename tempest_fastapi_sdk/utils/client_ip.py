@@ -29,12 +29,21 @@ per request and get a fresh rate-limit budget each time, and every one
 of those strings became a key in an in-memory store. The address is
 returned in its canonical form, so ``2001:0db8::1`` and ``2001:db8::1``
 are one client.
+
+:func:`normalize_client_ip` and :func:`hash_client_ip` count that client without
+storing the address. They are re-exported from
+:mod:`tempest_common.redaction.client_ip` (``tempest-common``), the objects
+defined there and not a copy.
 """
 
 import ipaddress
 
 from starlette.requests import Request
 from starlette.types import Scope
+from tempest_common.redaction.client_ip import hash_client_ip as hash_client_ip
+from tempest_common.redaction.client_ip import (
+    normalize_client_ip as normalize_client_ip,
+)
 
 _UNKNOWN: str = "unknown"
 
@@ -135,5 +144,7 @@ def get_client_ip_from_scope(
 __all__: list[str] = [
     "get_client_ip",
     "get_client_ip_from_scope",
+    "hash_client_ip",
+    "normalize_client_ip",
     "parse_client_ip",
 ]

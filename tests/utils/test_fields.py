@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from typing import Annotated
 
 import pytest
-from pydantic import BaseModel, ValidationError
+from fastapi import FastAPI, Form, Query
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, Field, ValidationError
 
+from tempest_fastapi_sdk import BaseSchema
 from tempest_fastapi_sdk.core import LocaleEnum
 from tempest_fastapi_sdk.utils import (
     CentsField,
+    CollapsedStrField,
     DecimalPercentField,
     DecimalRatioField,
     HexColorField,
@@ -19,6 +24,7 @@ from tempest_fastapi_sdk.utils import (
     NonEmptyStrField,
     NonNegativeFloatField,
     NonNegativeIntField,
+    OptionalTextField,
     PercentField,
     PortField,
     PositiveFloatField,
@@ -270,3 +276,98 @@ class TestRawTextField:
 
         assert tempest_fastapi_sdk.utils.RawTextField is RawTextField
         assert "RawTextField" in tempest_fastapi_sdk.utils.__all__
+
+
+class AnimalSchema(BaseSchema):
+    """What someone types in a form: an identifier and an optional name."""
+
+    tag: CollapsedStrField = Field(min_length=1)
+    nickname: OptionalTextField = Field(default=None, min_length=2, max_length=10)
+
+
+class AnimalFilterSchema(BaseSchema):
+    """A query filter with a length limit."""
+
+    nickname: OptionalTextField = Field(default=None, max_length=10)
+
+
+class TestTextTypedInAForm:
+    """``OptionalTextField`` and ``CollapsedStrField`` under ``BaseSchema``."""
+
+    @pytest.mark.parametrize("blank", ["", "   ", "\t\n", None])
+    def test_blank_optional_text_is_none(self, blank: str | None) -> None:
+        assert AnimalSchema(tag="A 12", nickname=blank).nickname is None
+
+    @pytest.mark.parametrize("typed", ["A 12", " A   12 ", "A\t12", "A\u00a012"])
+    def test_the_same_identifier_is_one_key(self, typed: str) -> None:
+        assert AnimalSchema(tag=typed).tag == "A 12"
+
+    def test_assignment_normalizes_too(self) -> None:
+        animal = AnimalSchema(tag="A 12", nickname="Mimosa")
+        animal.nickname = "   "
+        animal.tag = "  B   7 "
+
+        assert (animal.tag, animal.nickname) == ("B 7", None)
+
+    def test_the_limits_measure_the_normalized_text(self) -> None:
+        with pytest.raises(ValidationError) as excinfo:
+            AnimalSchema(tag="   ", nickname=" a ")
+
+        assert [(e["loc"], e["type"]) for e in excinfo.value.errors()] == [
+            (("tag",), "string_too_short"),
+            (("nickname",), "string_too_short"),
+        ]
+        assert AnimalSchema(tag="x", nickname="  MimosaMimo  ").nickname == "MimosaMimo"
+
+    @pytest.mark.parametrize("value", [7, ["A"], None])
+    def test_a_value_that_is_not_text_is_refused(self, value: object) -> None:
+        with pytest.raises(ValidationError):
+            AnimalSchema.model_validate({"tag": value})
+
+
+class TestTextFieldsInARoute:
+    """The same types in a form body and in a query schema."""
+
+    @staticmethod
+    def _client() -> TestClient:
+        """Build an app with one form route and one query route.
+
+        Returns:
+            TestClient: The client; a server error comes back as ``500``.
+        """
+        app = FastAPI()
+
+        @app.post("/animals")
+        async def create(payload: Annotated[AnimalSchema, Form()]) -> AnimalSchema:
+            """Echo the parsed form."""
+            return payload
+
+        @app.get("/animals")
+        async def search(
+            filters: Annotated[AnimalFilterSchema, Query()],
+        ) -> AnimalFilterSchema:
+            """Echo the parsed query."""
+            return filters
+
+        return TestClient(app, raise_server_exceptions=False)
+
+    def test_an_untouched_form_field_is_null(self) -> None:
+        response = self._client().post(
+            "/animals", data={"tag": " A   12 ", "nickname": ""}
+        )
+
+        assert response.status_code == 200
+        assert response.json() == {"tag": "A 12", "nickname": None}
+
+    @pytest.mark.parametrize("query", ["", "?nickname=", "?nickname=%20%20"])
+    def test_a_blank_filter_is_null_with_a_limit_in_the_schema(
+        self, query: str
+    ) -> None:
+        response = self._client().get(f"/animals{query}")
+
+        assert (response.status_code, response.json()) == (200, {"nickname": None})
+
+    def test_the_limit_in_the_schema_answers_422(self) -> None:
+        response = self._client().get("/animals?nickname=MimosaMimosa")
+
+        assert response.status_code == 422

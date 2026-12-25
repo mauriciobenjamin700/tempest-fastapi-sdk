@@ -34,7 +34,14 @@ The rewriting is :func:`tempest_common.redaction.safe_exc_info`, which hides
 the types registered as quoting data. Importing this module registers
 FastAPI's validation errors, and :mod:`tempest_fastapi_sdk.db.integrity`, which
 it imports, registers ``sqlalchemy.exc.DBAPIError``. A type of yours joins them with
-:func:`tempest_common.redaction.register_exception_describer`.
+:func:`register_exception_describer`.
+
+An application that catches the exception itself writes the line with
+:func:`describe_exception` in the message and :func:`safe_exc_info` in
+``exc_info=``. Both are the ``tempest-common`` objects, re-exported here because
+here the registrations above are guaranteed: imported from ``tempest_common``
+in a process that loaded neither FastAPI's nor the database's half, they would
+write those two kinds as they are.
 """
 
 from __future__ import annotations
@@ -47,12 +54,18 @@ from tempest_common.redaction import (
     ExceptionRedactor as ExceptionRedactor,
 )
 from tempest_common.redaction import RedactedError as RedactedError
+from tempest_common.redaction import describe_exception as describe_exception
 from tempest_common.redaction import (
-    describe_validation_errors,
-    dotted_type_name,
-    register_exception_describer,
-    safe_exc_info,
+    describe_validation_error as describe_validation_error,
 )
+from tempest_common.redaction import (
+    describe_validation_errors as describe_validation_errors,
+)
+from tempest_common.redaction import dotted_type_name
+from tempest_common.redaction import (
+    register_exception_describer as register_exception_describer,
+)
+from tempest_common.redaction import safe_exc_info as safe_exc_info
 
 import tempest_fastapi_sdk.db.integrity  # noqa: F401
 
@@ -214,6 +227,11 @@ def redact_rejected_values(error: BaseException) -> BaseException:
 __all__: list[str] = [
     "ExceptionRedactor",
     "RedactedError",
+    "describe_exception",
+    "describe_validation_error",
+    "describe_validation_errors",
     "redact_database_errors",
     "redact_rejected_values",
+    "register_exception_describer",
+    "safe_exc_info",
 ]

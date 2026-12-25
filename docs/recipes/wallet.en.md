@@ -580,6 +580,8 @@ Output:
   R$ 62.50: R$ 0.50; up to R$ 625.00: 0.8 %; above: R$ 5.00; plus a fixed
   R$ 1.00). A different contract? Pass your own `OpenPixFeeTiers` as
   `tiers=`.
+- Dividing by **weight**, as in a payment that covers several tickets, is
+  [`allocate_cents`](br-helpers.md#divide-an-amount-without-losing-a-cent).
 
 ??? note "Compared with the services that already existed"
     Measured over every total from R$ 0.01 to R$ 2,000.00 (200,000 values):

@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from tempest_fastapi_sdk._lazy import load_lazy_attribute
+from tempest_fastapi_sdk.utils._exports import LAZY_ATTRIBUTES as _LAZY_ATTRIBUTES
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.utils.client_ip import (
@@ -22,6 +23,12 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.utils.client_ip import (
         get_client_ip_from_scope as get_client_ip_from_scope,
+    )
+    from tempest_fastapi_sdk.utils.client_ip import (
+        hash_client_ip as hash_client_ip,
+    )
+    from tempest_fastapi_sdk.utils.client_ip import (
+        normalize_client_ip as normalize_client_ip,
     )
     from tempest_fastapi_sdk.utils.client_ip import (
         parse_client_ip as parse_client_ip,
@@ -32,6 +39,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.utils.currency import CENT as CENT
     from tempest_fastapi_sdk.utils.currency import HUNDRED as HUNDRED
+    from tempest_fastapi_sdk.utils.currency import (
+        allocate_cents as allocate_cents,
+    )
     from tempest_fastapi_sdk.utils.currency import (
         format_currency_br as format_currency_br,
     )
@@ -70,6 +80,9 @@ if TYPE_CHECKING:
         CentsField as CentsField,
     )
     from tempest_fastapi_sdk.utils.fields import (
+        CollapsedStrField as CollapsedStrField,
+    )
+    from tempest_fastapi_sdk.utils.fields import (
         DecimalPercentField as DecimalPercentField,
     )
     from tempest_fastapi_sdk.utils.fields import (
@@ -95,6 +108,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.utils.fields import (
         NonNegativeIntField as NonNegativeIntField,
+    )
+    from tempest_fastapi_sdk.utils.fields import (
+        OptionalTextField as OptionalTextField,
     )
     from tempest_fastapi_sdk.utils.fields import (
         PercentField as PercentField,
@@ -170,6 +186,33 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.utils.jwt import DeferredJWTUtils as DeferredJWTUtils
     from tempest_fastapi_sdk.utils.jwt import JWTUtils as JWTUtils
+    from tempest_fastapi_sdk.utils.local_time import (
+        format_local_date as format_local_date,
+    )
+    from tempest_fastapi_sdk.utils.local_time import (
+        format_local_datetime as format_local_datetime,
+    )
+    from tempest_fastapi_sdk.utils.local_time import (
+        format_local_time as format_local_time,
+    )
+    from tempest_fastapi_sdk.utils.local_time import (
+        iso_week_key as iso_week_key,
+    )
+    from tempest_fastapi_sdk.utils.local_time import (
+        local_date as local_date,
+    )
+    from tempest_fastapi_sdk.utils.local_time import (
+        local_day_end as local_day_end,
+    )
+    from tempest_fastapi_sdk.utils.local_time import (
+        local_day_start as local_day_start,
+    )
+    from tempest_fastapi_sdk.utils.local_time import (
+        month_key as month_key,
+    )
+    from tempest_fastapi_sdk.utils.local_time import (
+        to_local as to_local,
+    )
     from tempest_fastapi_sdk.utils.locations import (
         ChoiceBR as ChoiceBR,
     )
@@ -225,6 +268,15 @@ if TYPE_CHECKING:
         uf_choices as uf_choices,
     )
     from tempest_fastapi_sdk.utils.log import LogUtils as LogUtils
+    from tempest_fastapi_sdk.utils.masking import (
+        mask_email as mask_email,
+    )
+    from tempest_fastapi_sdk.utils.masking import (
+        mask_ip as mask_ip,
+    )
+    from tempest_fastapi_sdk.utils.masking import (
+        mask_person_name as mask_person_name,
+    )
     from tempest_fastapi_sdk.utils.media_types import (
         DOCX_MEDIA_TYPE as DOCX_MEDIA_TYPE,
     )
@@ -511,6 +563,9 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.utils.totp import (
         provisioning_qr_terminal as provisioning_qr_terminal,
     )
+    from tempest_fastapi_sdk.utils.uf_timezone import (
+        timezone_for_uf as timezone_for_uf,
+    )
     from tempest_fastapi_sdk.utils.upload import (
         HEIC_BRANDS as HEIC_BRANDS,
     )
@@ -551,215 +606,6 @@ if TYPE_CHECKING:
         is_valid_vapid_subject as is_valid_vapid_subject,
     )
 
-
-_LAZY_ATTRIBUTES: dict[str, str] = {
-    "AllowedImageMediaTypes": "tempest_fastapi_sdk.utils.fields",
-    "image_media_type_field": "tempest_fastapi_sdk.utils.fields",
-    "get_client_ip": "tempest_fastapi_sdk.utils.client_ip",
-    "get_client_ip_from_scope": "tempest_fastapi_sdk.utils.client_ip",
-    "parse_client_ip": "tempest_fastapi_sdk.utils.client_ip",
-    "CENT": "tempest_fastapi_sdk.utils.currency",
-    "HUNDRED": "tempest_fastapi_sdk.utils.currency",
-    "format_currency_br": "tempest_fastapi_sdk.utils.currency",
-    "format_percent_br": "tempest_fastapi_sdk.utils.currency",
-    "format_quantity_br": "tempest_fastapi_sdk.utils.currency",
-    "parse_currency_br": "tempest_fastapi_sdk.utils.currency",
-    "quantize_money": "tempest_fastapi_sdk.utils.currency",
-    "to_utc": "tempest_fastapi_sdk.utils.datetime",
-    "utcnow": "tempest_fastapi_sdk.utils.datetime",
-    "modify_dict": "tempest_fastapi_sdk.utils.dict",
-    "INLINE_SAFE_MEDIA_TYPES": "tempest_fastapi_sdk.utils.download",
-    "is_light": "tempest_fastapi_sdk.utils.color",
-    "relative_luminance": "tempest_fastapi_sdk.utils.color",
-    "DownloadUtils": "tempest_fastapi_sdk.utils.download",
-    "build_content_disposition": "tempest_fastapi_sdk.utils.download",
-    "BulkEmailReport": "tempest_fastapi_sdk.utils.email",
-    "EmailAttachment": "tempest_fastapi_sdk.utils.email",
-    "EmailUtils": "tempest_fastapi_sdk.utils.email",
-    "FailedRecipient": "tempest_fastapi_sdk.utils.email",
-    "CentsField": "tempest_fastapi_sdk.utils.fields",
-    "DecimalPercentField": "tempest_fastapi_sdk.utils.fields",
-    "DecimalRatioField": "tempest_fastapi_sdk.utils.fields",
-    "HexColorField": "tempest_fastapi_sdk.utils.fields",
-    "LatitudeField": "tempest_fastapi_sdk.utils.fields",
-    "LocaleField": "tempest_fastapi_sdk.utils.fields",
-    "LongitudeField": "tempest_fastapi_sdk.utils.fields",
-    "NonEmptyStrField": "tempest_fastapi_sdk.utils.fields",
-    "NonNegativeFloatField": "tempest_fastapi_sdk.utils.fields",
-    "NonNegativeIntField": "tempest_fastapi_sdk.utils.fields",
-    "PercentField": "tempest_fastapi_sdk.utils.fields",
-    "PortField": "tempest_fastapi_sdk.utils.fields",
-    "PositiveFloatField": "tempest_fastapi_sdk.utils.fields",
-    "PositiveIntField": "tempest_fastapi_sdk.utils.fields",
-    "PriceField": "tempest_fastapi_sdk.utils.fields",
-    "RatingField": "tempest_fastapi_sdk.utils.fields",
-    "RatioField": "tempest_fastapi_sdk.utils.fields",
-    "SignedDecimalRatioField": "tempest_fastapi_sdk.utils.fields",
-    "RawTextField": "tempest_fastapi_sdk.utils.fields",
-    "SlugField": "tempest_fastapi_sdk.utils.fields",
-    "FileStoreUtils": "tempest_fastapi_sdk.utils.file_store",
-    "form_encode": "tempest_fastapi_sdk.utils.forms",
-    "REQUEST_ID_HEADER": "tempest_fastapi_sdk.utils.http_client",
-    "CircuitOpenError": "tempest_fastapi_sdk.utils.http_client",
-    "HTTPClient": "tempest_fastapi_sdk.utils.http_client",
-    "HTTPFileContent": "tempest_fastapi_sdk.utils.http_client",
-    "HTTPFilePart": "tempest_fastapi_sdk.utils.http_client",
-    "HTTPRequestContent": "tempest_fastapi_sdk.utils.http_client",
-    "HTTPRequestData": "tempest_fastapi_sdk.utils.http_client",
-    "HTTPRequestFiles": "tempest_fastapi_sdk.utils.http_client",
-    "IdTokenSigner": "tempest_fastapi_sdk.utils.id_signer",
-    "DeferredJWTUtils": "tempest_fastapi_sdk.utils.jwt",
-    "JWTUtils": "tempest_fastapi_sdk.utils.jwt",
-    "UFEnum": "tempest_fastapi_sdk.utils.locations",
-    "ChoiceBR": "tempest_fastapi_sdk.utils.locations",
-    "CityBR": "tempest_fastapi_sdk.utils.locations",
-    "CityNameField": "tempest_fastapi_sdk.utils.locations",
-    "RegionEnum": "tempest_fastapi_sdk.utils.locations",
-    "StateBR": "tempest_fastapi_sdk.utils.locations",
-    "UFField": "tempest_fastapi_sdk.utils.locations",
-    "cities_by_uf": "tempest_fastapi_sdk.utils.locations",
-    "city_choices": "tempest_fastapi_sdk.utils.locations",
-    "get_state": "tempest_fastapi_sdk.utils.locations",
-    "is_valid_city": "tempest_fastapi_sdk.utils.locations",
-    "is_valid_uf": "tempest_fastapi_sdk.utils.locations",
-    "list_states": "tempest_fastapi_sdk.utils.locations",
-    "normalize_city": "tempest_fastapi_sdk.utils.locations",
-    "normalize_uf": "tempest_fastapi_sdk.utils.locations",
-    "region_choices": "tempest_fastapi_sdk.utils.locations",
-    "states_by_region": "tempest_fastapi_sdk.utils.locations",
-    "uf_choices": "tempest_fastapi_sdk.utils.locations",
-    "LogUtils": "tempest_fastapi_sdk.utils.log",
-    "DEFAULT_JPEG_QUALITY": "tempest_fastapi_sdk.utils.images",
-    "DEFAULT_MAX_IMAGE_PIXELS": "tempest_fastapi_sdk.utils.images",
-    "DEFAULT_WEBP_QUALITY": "tempest_fastapi_sdk.utils.images",
-    "strip_image_metadata": "tempest_fastapi_sdk.utils.images",
-    "DOCX_MEDIA_TYPE": "tempest_fastapi_sdk.utils.media_types",
-    "PPTX_MEDIA_TYPE": "tempest_fastapi_sdk.utils.media_types",
-    "XLSX_MEDIA_TYPE": "tempest_fastapi_sdk.utils.media_types",
-    "ImageMediaTypeEnum": "tempest_fastapi_sdk.utils.media_types",
-    "guess_media_type": "tempest_fastapi_sdk.utils.media_types",
-    "CPUMetrics": "tempest_fastapi_sdk.utils.metrics",
-    "DiskMetrics": "tempest_fastapi_sdk.utils.metrics",
-    "GPUMetrics": "tempest_fastapi_sdk.utils.metrics",
-    "MemoryMetrics": "tempest_fastapi_sdk.utils.metrics",
-    "MetricsUtils": "tempest_fastapi_sdk.utils.metrics",
-    "ProcessMetrics": "tempest_fastapi_sdk.utils.metrics",
-    "ProcessMetricsDict": "tempest_fastapi_sdk.utils.metrics",
-    "SystemMetrics": "tempest_fastapi_sdk.utils.metrics",
-    "CPUMetricsDict": "tempest_fastapi_sdk.utils.metrics",
-    "DiskMetricsDict": "tempest_fastapi_sdk.utils.metrics",
-    "GPUMetricsDict": "tempest_fastapi_sdk.utils.metrics",
-    "MemoryMetricsDict": "tempest_fastapi_sdk.utils.metrics",
-    "SystemMetricsDict": "tempest_fastapi_sdk.utils.metrics",
-    "generate_opaque_token": "tempest_fastapi_sdk.utils.opaque_token",
-    "hash_opaque_token": "tempest_fastapi_sdk.utils.opaque_token",
-    "verify_opaque_token": "tempest_fastapi_sdk.utils.opaque_token",
-    "DEFAULT_GENERATED_PASSWORD_LENGTH": "tempest_fastapi_sdk.utils.password",
-    "PasswordPolicy": "tempest_fastapi_sdk.utils.password",
-    "PasswordPolicyViolation": "tempest_fastapi_sdk.utils.password",
-    "PasswordSettingsLike": "tempest_fastapi_sdk.utils.password",
-    "PasswordUtils": "tempest_fastapi_sdk.utils.password",
-    "PasswordViolationCodeEnum": "tempest_fastapi_sdk.utils.password",
-    "check_password_policy": "tempest_fastapi_sdk.utils.password",
-    "generate_password": "tempest_fastapi_sdk.utils.password",
-    "CEP_PATTERN": "tempest_fastapi_sdk.utils.regex",
-    "CNPJ_PATTERN": "tempest_fastapi_sdk.utils.regex",
-    "CPF_CNPJ_PATTERN": "tempest_fastapi_sdk.utils.regex",
-    "CPF_PATTERN": "tempest_fastapi_sdk.utils.regex",
-    "PHONE_BR_PATTERN": "tempest_fastapi_sdk.utils.regex",
-    "CEPField": "tempest_fastapi_sdk.utils.regex",
-    "CNPJField": "tempest_fastapi_sdk.utils.regex",
-    "CPFField": "tempest_fastapi_sdk.utils.regex",
-    "CPFOrCNPJField": "tempest_fastapi_sdk.utils.regex",
-    "MobilePhoneBRField": "tempest_fastapi_sdk.utils.regex",
-    "PhoneBRField": "tempest_fastapi_sdk.utils.regex",
-    "PhoneNumberBR": "tempest_fastapi_sdk.utils.regex",
-    "PixKeyField": "tempest_fastapi_sdk.utils.regex",
-    "PixKeyType": "tempest_fastapi_sdk.utils.regex",
-    "detect_pix_key_type": "tempest_fastapi_sdk.utils.regex",
-    "is_valid_cep": "tempest_fastapi_sdk.utils.regex",
-    "is_valid_cnpj": "tempest_fastapi_sdk.utils.regex",
-    "is_valid_cpf": "tempest_fastapi_sdk.utils.regex",
-    "is_valid_cpf_cnpj": "tempest_fastapi_sdk.utils.regex",
-    "is_valid_mobile_phone_br": "tempest_fastapi_sdk.utils.regex",
-    "is_valid_phone_br": "tempest_fastapi_sdk.utils.regex",
-    "is_valid_pix_key": "tempest_fastapi_sdk.utils.regex",
-    "normalize_cep": "tempest_fastapi_sdk.utils.regex",
-    "normalize_cnpj": "tempest_fastapi_sdk.utils.regex",
-    "normalize_cpf": "tempest_fastapi_sdk.utils.regex",
-    "normalize_cpf_cnpj": "tempest_fastapi_sdk.utils.regex",
-    "normalize_mobile_phone_br": "tempest_fastapi_sdk.utils.regex",
-    "normalize_phone_br": "tempest_fastapi_sdk.utils.regex",
-    "normalize_pix_key": "tempest_fastapi_sdk.utils.regex",
-    "only_digits": "tempest_fastapi_sdk.utils.regex",
-    "CAR_PLATE_PATTERN": "tempest_fastapi_sdk.utils.regex",
-    "CarPlateField": "tempest_fastapi_sdk.utils.regex",
-    "cnpj_check_digits": "tempest_fastapi_sdk.utils.regex",
-    "format_cpf_cnpj": "tempest_fastapi_sdk.utils.regex",
-    "generate_cnpj": "tempest_fastapi_sdk.utils.regex",
-    "is_valid_car_plate": "tempest_fastapi_sdk.utils.regex",
-    "mask_cpf_cnpj": "tempest_fastapi_sdk.utils.regex",
-    "normalize_car_plate": "tempest_fastapi_sdk.utils.regex",
-    "validate_pix_key": "tempest_fastapi_sdk.utils.regex",
-    "parse_phone_br": "tempest_fastapi_sdk.utils.regex",
-    "RetryLogger": "tempest_fastapi_sdk.utils.retry",
-    "RetryPolicy": "tempest_fastapi_sdk.utils.retry",
-    "async_retry": "tempest_fastapi_sdk.utils.retry",
-    "SIGNED_URL_EXPIRES_PARAM": "tempest_fastapi_sdk.utils.signed_url",
-    "SIGNED_URL_SIGNATURE_PARAM": "tempest_fastapi_sdk.utils.signed_url",
-    "sign_path": "tempest_fastapi_sdk.utils.signed_url",
-    "verify_path": "tempest_fastapi_sdk.utils.signed_url",
-    "VAPID_SUBJECT_PATTERN": "tempest_fastapi_sdk.utils.vapid",
-    "check_vapid_subject": "tempest_fastapi_sdk.utils.vapid",
-    "is_valid_vapid_subject": "tempest_fastapi_sdk.utils.vapid",
-    "LocalUploadStorage": "tempest_fastapi_sdk.utils.storage_backends",
-    "S3UploadStorage": "tempest_fastapi_sdk.utils.storage_backends",
-    "SupportsWebViewLink": "tempest_fastapi_sdk.utils.storage_backends",
-    "UploadResult": "tempest_fastapi_sdk.utils.storage_backends",
-    "UploadStorage": "tempest_fastapi_sdk.utils.storage_backends",
-    "AttemptThrottle": "tempest_fastapi_sdk.utils.throttle",
-    "InMemoryThrottleBackend": "tempest_fastapi_sdk.utils.throttle",
-    "ThrottleBackend": "tempest_fastapi_sdk.utils.throttle",
-    "ThrottleStatus": "tempest_fastapi_sdk.utils.throttle",
-    "login_throttle_key": "tempest_fastapi_sdk.utils.throttle",
-    "ACCESS_TOKEN_TYPE": "tempest_fastapi_sdk.utils.token_types",
-    "ACT_CLAIM": "tempest_fastapi_sdk.utils.token_types",
-    "AMR_CLAIM": "tempest_fastapi_sdk.utils.token_types",
-    "AMR_EMAIL_LINK": "tempest_fastapi_sdk.utils.token_types",
-    "AMR_EXTERNAL": "tempest_fastapi_sdk.utils.token_types",
-    "AMR_HARDWARE_KEY": "tempest_fastapi_sdk.utils.token_types",
-    "AMR_OTP": "tempest_fastapi_sdk.utils.token_types",
-    "AMR_PASSWORD": "tempest_fastapi_sdk.utils.token_types",
-    "DEFAULT_LEGACY_TYPE_CLAIMS": "tempest_fastapi_sdk.utils.token_types",
-    "MFA_AMR": "tempest_fastapi_sdk.utils.token_types",
-    "MFA_AMR_METHODS": "tempest_fastapi_sdk.utils.token_types",
-    "MFA_TOKEN_TYPE": "tempest_fastapi_sdk.utils.token_types",
-    "PASSWORD_AMR": "tempest_fastapi_sdk.utils.token_types",
-    "REFRESH_TOKEN_TYPE": "tempest_fastapi_sdk.utils.token_types",
-    "STREAM_TOKEN_TYPE": "tempest_fastapi_sdk.utils.token_types",
-    "token_actor": "tempest_fastapi_sdk.utils.token_types",
-    "token_amr": "tempest_fastapi_sdk.utils.token_types",
-    "token_type_allowed": "tempest_fastapi_sdk.utils.token_types",
-    "PROVISIONING_QR_BORDER": "tempest_fastapi_sdk.utils.totp",
-    "PROVISIONING_QR_ERROR": "tempest_fastapi_sdk.utils.totp",
-    "PROVISIONING_QR_SCALE": "tempest_fastapi_sdk.utils.totp",
-    "ProvisioningQrBackground": "tempest_fastapi_sdk.utils.totp",
-    "ProvisioningQrKind": "tempest_fastapi_sdk.utils.totp",
-    "provisioning_qr_data_uri": "tempest_fastapi_sdk.utils.totp",
-    "provisioning_qr_terminal": "tempest_fastapi_sdk.utils.totp",
-    "TOTPHelper": "tempest_fastapi_sdk.utils.totp",
-    "HEIC_BRANDS": "tempest_fastapi_sdk.utils.upload",
-    "HEIF_STRUCTURAL_BRANDS": "tempest_fastapi_sdk.utils.upload",
-    "SNIFFABLE_AUDIO_MIMETYPES": "tempest_fastapi_sdk.utils.upload",
-    "SNIFFABLE_MIMETYPES": "tempest_fastapi_sdk.utils.upload",
-    "canonical_audio_mime": "tempest_fastapi_sdk.utils.upload",
-    "sniff_audio": "tempest_fastapi_sdk.utils.upload",
-    "UPLOAD_READ_CHUNK_BYTES": "tempest_fastapi_sdk.utils.upload",
-    "UploadUtils": "tempest_fastapi_sdk.utils.upload",
-    "read_upload_capped": "tempest_fastapi_sdk.utils.upload",
-    "sniff_mime": "tempest_fastapi_sdk.utils.upload",
-}
-"""Exported name → submodule that defines it, for :func:`__getattr__`."""
 
 if not TYPE_CHECKING:
 
@@ -850,6 +696,7 @@ __all__: list[str] = [
     "CircuitOpenError",
     "CityBR",
     "CityNameField",
+    "CollapsedStrField",
     "DecimalPercentField",
     "DecimalRatioField",
     "DeferredJWTUtils",
@@ -885,6 +732,7 @@ __all__: list[str] = [
     "NonEmptyStrField",
     "NonNegativeFloatField",
     "NonNegativeIntField",
+    "OptionalTextField",
     "PasswordPolicy",
     "PasswordPolicyViolation",
     "PasswordSettingsLike",
@@ -924,6 +772,7 @@ __all__: list[str] = [
     "UploadResult",
     "UploadStorage",
     "UploadUtils",
+    "allocate_cents",
     "async_retry",
     "build_content_disposition",
     "canonical_audio_mime",
@@ -936,6 +785,9 @@ __all__: list[str] = [
     "form_encode",
     "format_cpf_cnpj",
     "format_currency_br",
+    "format_local_date",
+    "format_local_datetime",
+    "format_local_time",
     "format_percent_br",
     "format_quantity_br",
     "generate_cnpj",
@@ -945,6 +797,7 @@ __all__: list[str] = [
     "get_client_ip_from_scope",
     "get_state",
     "guess_media_type",
+    "hash_client_ip",
     "hash_opaque_token",
     "image_media_type_field",
     "is_light",
@@ -959,13 +812,22 @@ __all__: list[str] = [
     "is_valid_pix_key",
     "is_valid_uf",
     "is_valid_vapid_subject",
+    "iso_week_key",
     "list_states",
+    "local_date",
+    "local_day_end",
+    "local_day_start",
     "login_throttle_key",
     "mask_cpf_cnpj",
+    "mask_email",
+    "mask_ip",
+    "mask_person_name",
     "modify_dict",
+    "month_key",
     "normalize_car_plate",
     "normalize_cep",
     "normalize_city",
+    "normalize_client_ip",
     "normalize_cnpj",
     "normalize_cpf",
     "normalize_cpf_cnpj",
@@ -988,6 +850,8 @@ __all__: list[str] = [
     "sniff_mime",
     "states_by_region",
     "strip_image_metadata",
+    "timezone_for_uf",
+    "to_local",
     "to_utc",
     "token_actor",
     "token_amr",

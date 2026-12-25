@@ -35,6 +35,8 @@ REEXPORTS: dict[str, str] = {
     "tempest_fastapi_sdk.utils._image_decode": "tempest_common.images.decode",
     "tempest_fastapi_sdk.utils.dict": "tempest_common.utils.dict",
     "tempest_fastapi_sdk.utils.datetime": "tempest_common.utils.datetime",
+    "tempest_fastapi_sdk.utils.local_time": "tempest_common.utils.local_time",
+    "tempest_fastapi_sdk.utils.uf_timezone": "tempest_common.utils.uf_timezone",
     "tempest_fastapi_sdk.text": "tempest_common.text",
     "tempest_fastapi_sdk.text.fuzzy": "tempest_common.text.fuzzy",
     "tempest_fastapi_sdk.text.normalize": "tempest_common.text.normalize",
@@ -52,8 +54,9 @@ REEXPORTS: dict[str, str] = {
     "tempest_fastapi_sdk.utils._signature": "tempest_common.introspection.signature",
     "tempest_fastapi_sdk.utils.opaque_token": "tempest_common.security.opaque_token",
     "tempest_fastapi_sdk.utils.totp": "tempest_common.security.totp",
-    "tempest_fastapi_sdk.utils.currency": "tempest_common.money.currency",
-    "tempest_fastapi_sdk.wallet.money": "tempest_common.money.fees",
+    "tempest_fastapi_sdk.utils.currency": "tempest_common.money",
+    "tempest_fastapi_sdk.wallet.money": "tempest_common.money",
+    "tempest_fastapi_sdk.utils.masking": "tempest_common.redaction.masking",
     "tempest_fastapi_sdk.utils.media_types": "tempest_common.media.media_types",
     "tempest_fastapi_sdk.utils.fields": "tempest_common.fields.types",
     "tempest_fastapi_sdk.schemas.response": "tempest_common.schemas.response",
@@ -111,9 +114,11 @@ REEXPORTS: dict[str, str] = {
     "tempest_fastapi_sdk.share.page": "tempest_common.share.page",
     "tempest_fastapi_sdk.share.qr": "tempest_common.share.qr",
     "tempest_fastapi_sdk.share.schemas": "tempest_common.share.schemas",
+    "tempest_fastapi_sdk.streak.state": "tempest_common.streak",
     "tempest_fastapi_sdk.metrics.sink": "tempest_common.metrics.sink",
     "tempest_fastapi_sdk.metrics.latency": "tempest_common.metrics.latency",
     "tempest_fastapi_sdk.metrics.redis_latency": "tempest_common.metrics.redis_latency",
+    "tempest_fastapi_sdk.metrics.product": "tempest_common.metrics.product",
     "tempest_fastapi_sdk.metrics.prometheus": "tempest_common.metrics.prometheus",
     "tempest_fastapi_sdk.metrics.dependency": "tempest_common.metrics.dependency",
     "tempest_fastapi_sdk.metrics.performance": "tempest_common.metrics.performance",
@@ -134,7 +139,15 @@ REEXPORTS: dict[str, str] = {
 PARTIAL_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
     "tempest_fastapi_sdk.api.redaction": (
         "tempest_common.redaction",
-        ("ExceptionRedactor", "RedactedError"),
+        (
+            "ExceptionRedactor",
+            "RedactedError",
+            "describe_exception",
+            "describe_validation_error",
+            "describe_validation_errors",
+            "register_exception_describer",
+            "safe_exc_info",
+        ),
     ),
     "tempest_fastapi_sdk.db.integrity": (
         "tempest_common.redaction",
@@ -143,6 +156,10 @@ PARTIAL_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
     "tempest_fastapi_sdk.wallet.manual_payout": (
         "tempest_common.br",
         ("mask_pix_key",),
+    ),
+    "tempest_fastapi_sdk.utils.client_ip": (
+        "tempest_common.redaction.client_ip",
+        ("hash_client_ip", "normalize_client_ip"),
     ),
     "tempest_fastapi_sdk.utils.upload": (
         "tempest_common.media.sniff",
@@ -177,7 +194,8 @@ PARTIAL_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
 """SDK modules that re-export some public names and define others (#1104).
 
 ``utils.upload`` keeps ``UploadUtils`` and ``read_upload_capped``, which read
-FastAPI's ``UploadFile``; ``exceptions.i18n`` keeps the SDK's own message
+FastAPI's ``UploadFile``; ``utils.client_ip`` keeps the functions that read the
+address from a request; ``exceptions.i18n`` keeps the SDK's own message
 table and :func:`default_message_catalog` (see :data:`OWN_NAMES`);
 ``api.oauth`` keeps the SDK's exceptions, ``OAuthError`` included. The
 ``metrics.rollup`` keeps the summary table, which needs SQLAlchemy. The

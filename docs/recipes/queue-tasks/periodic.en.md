@@ -77,9 +77,9 @@ async def heartbeat() -> None:
     `America/Sao_Paulo` sits at `-03:00` in all 252 months from 2020 to
     2040.
 
-    An IANA key needs a tz database on the image. Without one even
-    `ZoneInfo("UTC")` raises `ZoneInfoNotFoundError`, so a slim image has to
-    install the `tzdata` package.
+    The IANA key is looked up in the system's tz database and, without one, in
+    the `tzdata` package, which comes with the SDK: a slim image has nothing to
+    install.
 
 !!! warning "A string that is not a timezone is refused at declaration"
     `cron_offset="-0300"` (no colon) raises `ValueError` right away, naming

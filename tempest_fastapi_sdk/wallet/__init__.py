@@ -74,6 +74,7 @@ from tempest_fastapi_sdk.wallet.money import (
 )
 from tempest_fastapi_sdk.wallet.money import NetSplit as NetSplit
 from tempest_fastapi_sdk.wallet.money import OpenPixFeeTiers as OpenPixFeeTiers
+from tempest_fastapi_sdk.wallet.money import allocate_cents as allocate_cents
 from tempest_fastapi_sdk.wallet.money import (
     openpix_fee_cents as openpix_fee_cents,
 )
@@ -132,6 +133,7 @@ __all__: list[str] = [
     "WalletService",
     "WithdrawRequestSchema",
     "WithdrawalSchema",
+    "allocate_cents",
     "claim_once",
     "format_brl",
     "make_manual_payout_model",
