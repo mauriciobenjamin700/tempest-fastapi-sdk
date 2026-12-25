@@ -7032,7 +7032,8 @@ o `run_periodically` (tarefa avulsa e periódica no processo, sem broker) e o
 `StatusTransitions` (tabela de mudanças de status permitidas). A recusa
 padrão é `InvalidStatusTransitionException` (`409`), registrada em
 `EXTRACTED_ERRORS`. O `heartbeat` de WebSocket usa o `spawn_background`
-(#1227); `rooms/registry.py` ainda não. Testes: `tests/core/test_background.py`,
+(#1227), e as salas também, pelo `tempest-rooms` 0.1.1
+(`tests/rooms/test_background_tasks.py`). Testes: `tests/core/test_background.py`,
 `tests/core/test_status.py` e `tests/websockets/test_heartbeat.py`. Receitas: `docs/recipes/background-tasks.md` e
 `docs/recipes/status-transitions.md`.
 
@@ -7266,3 +7267,26 @@ linha. Fora: operador portável de "contém este membro" (a receita mostra o do
 PostgreSQL). Testes: `tests/db/test_enum_list.py`,
 `tests/db/test_enum_list_migration.py` (SQLite e, com `docker`, PostgreSQL) e
 `tests/admin/test_enum_list_admin.py`.
+
+## Cliente administrativo do Keycloak (#1280)
+
+`tempest_fastapi_sdk.integrations.identity.keycloak` reexporta o
+`KeycloakAdminClient` do `tempest-integrations` 0.3.0: contas com compensação
+(`provisioned_user`), roles por diferença (`sync_realm_roles`), atributos sem
+perder os outros (`merge_attributes`) e e-mail de ações obrigatórias. O SDK
+acrescenta as sete `Keycloak*Exception` em `exceptions/keycloak.py`, registradas
+sob a chave `tempest_integrations.identity` de `EXTRACTED_ERRORS`, separada de
+`tempest_integrations` para `import tempest_fastapi_sdk.integrations` não
+carregar o cliente. `KeycloakRefusedException` responde o status que o Keycloak
+deu, e o catálogo mantém a mensagem dele dentro do texto traduzido.
+`FakeKeycloakServer` está em `testing/fakes`.
+
+Fora: settings `KEYCLOAK_*` prontas e administração do realm (clients, grupos,
+criação de roles). Testes: `tests/integrations/identity/`. Receita:
+`docs/recipes/keycloak.md`.
+
+## O extra instala o que a página promete (#1252)
+
+`tests/test_extras_install_guard.py` segue os metadados dos pacotes instalados,
+extra por extra, e confere a coluna "Puxa" de `docs/installation.md` (+ `.en.md`).
+Não instala nada nem importa a superfície: isso continua fora.

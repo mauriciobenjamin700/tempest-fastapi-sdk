@@ -127,6 +127,13 @@ manual contra o serviço rodando (`tempest mercado-pago fake-api` e
 `simulate-webhook`):
 [Mercado Pago: testando webhooks »](mercado-pago-webhooks.md#nivel-1-simulado-pelo-sdk-sem-rede).
 
+### Um servidor Keycloak: `FakeKeycloakServer`
+
+Também fica um nível abaixo: ele responde ao `KeycloakAdminClient` **de verdade**, que
+`server.client()` entrega pronto. `users`, `roles_of(id)`, `emails` e `requests` mostram o
+que chegou. O `fail_next` dele recebe o método, o fim do caminho e a falha, e não há
+`calls`. Receita: [Keycloak »](keycloak.md#testar-sem-um-keycloak).
+
 ## Cartão: recusa é resultado, não exceção
 
 `FakeCardProvider` segue o contrato `CardProvider`. A cobrança é aprovada,

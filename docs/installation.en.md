@@ -24,7 +24,7 @@ Also since 1.11.0 comes [`tempest-hostbridge`](https://mauriciobenjamin700.githu
 
 It also brings [`tempest-modelops`](https://mauriciobenjamin700.github.io/tempest-modelops/en/) (only `pydantic`, `tempest-agents` and `tempest-common`), where the core of `tempest_fastapi_sdk.modelops` lives: exporting, quantizing, measuring and monitoring models. The SDK re-exports the same objects and keeps the prediction router and `tempest model`. The `[modelops]`, `[modelops-onnx]`, `[modelops-sklearn]` and `[modelops-compose]` extras install its matching extras.
 
-It also brings [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/) (only `pydantic`, `httpx` and `tempest-common`), where the payment, WhatsApp, Places, Apify, LinkedIn, Google Drive and RevenueCat clients live, along with their fakes, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.integrations` and `tempest_fastapi_sdk.testing.fakes` re-export the same objects from their usual paths and keep the webhook dependencies, the routers and the tables.
+It also brings [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/) (only `pydantic`, `httpx` and `tempest-common`), where the payment, WhatsApp, Places, Apify, LinkedIn, Google Drive, RevenueCat and Keycloak clients live, along with their fakes, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.integrations` and `tempest_fastapi_sdk.testing.fakes` re-export the same objects from their usual paths and keep the webhook dependencies, the routers and the tables.
 
 !!! tip "Use `uv` instead"
     `uv add tempest-fastapi-sdk` is faster and writes to `pyproject.toml` for you.

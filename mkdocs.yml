@@ -235,6 +235,7 @@ plugins:
               - Introspection auth (resource server): recipes/introspection-auth.md
               - Jobs (long work with status): recipes/jobs.md
               - Kestra (workflow orchestrator): recipes/kestra.md
+              - "Keycloak (accounts, roles and attributes)": recipes/keycloak.md
               - "Latency history in the database (rollup)": recipes/latency-rollup.md
               - "Latency per route in Redis (multi-worker)": recipes/latency-store.md
               - Layer observability: recipes/layer-observability.md
@@ -411,6 +412,7 @@ plugins:
                   - "alerts": reference/integrations-payments/alerts.md
                   - "app_errors": reference/integrations-payments/app-errors.md
                   - "coupons": reference/integrations-payments/coupons.md
+                  - "integrations.identity.keycloak": reference/integrations-payments/integrations-identity-keycloak.md
                   - "integrations.messaging.zap": reference/integrations-payments/integrations-messaging-zap.md
                   - "integrations.messaging.zap.inbox": reference/integrations-payments/integrations-messaging-zap-inbox.md
                   - "integrations.messaging.zap.router": reference/integrations-payments/integrations-messaging-zap-router.md
@@ -850,6 +852,7 @@ nav:
       - Idempotência: recipes/idempotency.md
       - "Jobs (trabalho longo com status)": recipes/jobs.md
       - Kestra (orquestrador de workflows): recipes/kestra.md
+      - "Keycloak (contas, roles e atributos)": recipes/keycloak.md
       - "Latência histórica no banco (rollup)": recipes/latency-rollup.md
       - "Latência por rota no Redis (multi-worker)": recipes/latency-store.md
       - "LinkedIn (OAuth e Posts API)": recipes/linkedin.md
@@ -1007,6 +1010,7 @@ nav:
           - "alerts": reference/integrations-payments/alerts.md
           - "app_errors": reference/integrations-payments/app-errors.md
           - "coupons": reference/integrations-payments/coupons.md
+          - "integrations.identity.keycloak": reference/integrations-payments/integrations-identity-keycloak.md
           - "integrations.messaging.zap": reference/integrations-payments/integrations-messaging-zap.md
           - "integrations.messaging.zap.inbox": reference/integrations-payments/integrations-messaging-zap-inbox.md
           - "integrations.messaging.zap.router": reference/integrations-payments/integrations-messaging-zap-router.md

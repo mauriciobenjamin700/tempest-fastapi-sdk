@@ -27,6 +27,32 @@ Dublês dos terceiros com que um serviço conversa.
 ::: tempest_fastapi_sdk.testing.fakes.geo.FakePlacesBackend
 ::: tempest_fastapi_sdk.testing.fakes.geo.FakeRoutingBackend
 ::: tempest_fastapi_sdk.testing.fakes.search.FakeWebSearchBackend
+::: tempest_fastapi_sdk.testing.fakes.keycloak.FakeKeycloakServer
+    options:
+      members: false
+      show_docstring_description: false
+::: tempest_fastapi_sdk.testing.fakes.keycloak.FakeKeycloakServer.client
+    options:
+      heading_level: 3
+::: tempest_fastapi_sdk.testing.fakes.keycloak.FakeKeycloakServer.fail_next
+    options:
+      heading_level: 3
+::: tempest_fastapi_sdk.testing.fakes.keycloak.FakeKeycloakServer.users
+    options:
+      heading_level: 3
+::: tempest_fastapi_sdk.testing.fakes.keycloak.FakeKeycloakServer.roles_of
+    options:
+      heading_level: 3
+::: tempest_fastapi_sdk.testing.fakes.keycloak.FakeKeycloakServer.assign_role
+    options:
+      heading_level: 3
+::: tempest_fastapi_sdk.testing.fakes.keycloak.FakeKeycloakServer.revoke_tokens
+    options:
+      heading_level: 3
+::: tempest_fastapi_sdk.testing.fakes.keycloak.FakeKeycloakServer.handle
+    options:
+      heading_level: 3
+::: tempest_fastapi_sdk.testing.fakes.keycloak.KeycloakActionsEmail
 ::: tempest_fastapi_sdk.testing.fakes.linkedin.FakeLinkedInClient
 ::: tempest_fastapi_sdk.testing.fakes.linkedin.PublishedLinkedInPost
 ::: tempest_fastapi_sdk.testing.fakes.linkedin.UploadedLinkedInImage

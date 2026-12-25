@@ -19,6 +19,7 @@ Uma página por módulo; cada uma renderiza a API pública dele a partir das doc
 | [`alerts`](integrations-payments/alerts.md) | Alertas por e-mail de falha crítica: 5xx da API, crash do app e task ou consumidor que falhou de vez, com deduplicação, teto por janela e redação. |
 | [`app_errors`](integrations-payments/app-errors.md) | Erros que o app cliente reporta de volta ao serviço: schema, model e router. |
 | [`coupons`](integrations-payments/coupons.md) | Cupom de desconto: tabelas, consulta, resgate com a linha travada e devolução. |
+| [`integrations.identity.keycloak`](integrations-payments/integrations-identity-keycloak.md) | Keycloak: contas, roles de realm e atributos pela API administrativa, com compensação. |
 | [`integrations.messaging.zap`](integrations-payments/integrations-messaging-zap.md) | zap-api, o gateway de WhatsApp da casa: cliente, schemas e receiver de webhook. |
 | [`integrations.messaging.zap.inbox`](integrations-payments/integrations-messaging-zap-inbox.md) | A camada de serviço que todo consumidor do zap-api escreve: reivindicar, acompanhar e enviar. |
 | [`integrations.messaging.zap.router`](integrations-payments/integrations-messaging-zap-router.md) | O router opcional do FastAPI que recebe o webhook do zap-api. |

@@ -36,6 +36,13 @@ A hierarquia `AppException`, as exceções por domínio e os handlers que as vir
 ::: tempest_fastapi_sdk.exceptions.integration.GoogleDriveFolderNotFoundException
 ::: tempest_fastapi_sdk.exceptions.integration.GooglePlacesException
 ::: tempest_fastapi_sdk.exceptions.integration.ApifyRequestException
+::: tempest_fastapi_sdk.exceptions.keycloak.KeycloakException
+::: tempest_fastapi_sdk.exceptions.keycloak.KeycloakUnavailableException
+::: tempest_fastapi_sdk.exceptions.keycloak.KeycloakAuthException
+::: tempest_fastapi_sdk.exceptions.keycloak.KeycloakRefusedException
+::: tempest_fastapi_sdk.exceptions.keycloak.KeycloakNotFoundException
+::: tempest_fastapi_sdk.exceptions.keycloak.KeycloakConflictException
+::: tempest_fastapi_sdk.exceptions.keycloak.KeycloakAttributesIgnoredException
 ::: tempest_fastapi_sdk.exceptions.integration.LinkedInApiException
 ::: tempest_fastapi_sdk.exceptions.integration.LinkedInUnauthorizedException
 ::: tempest_fastapi_sdk.exceptions.integration.LinkedInForbiddenException

@@ -127,6 +127,13 @@ full recipe, with manual testing against the running service
 (`tempest mercado-pago fake-api` and `simulate-webhook`):
 [Mercado Pago: testing webhooks »](mercado-pago-webhooks.md#level-1-simulated-by-the-sdk-no-network).
 
+### A Keycloak server: `FakeKeycloakServer`
+
+It also sits one level below: it answers the **real** `KeycloakAdminClient`, which
+`server.client()` hands you ready. `users`, `roles_of(id)`, `emails` and `requests` show what
+arrived. Its `fail_next` takes the method, the end of the path and the failure, and there is no
+`calls`. Recipe: [Keycloak »](keycloak.md#test-without-a-keycloak).
+
 ## Card: a decline is a result, not an exception
 
 `FakeCardProvider` follows the `CardProvider` contract. A charge is
