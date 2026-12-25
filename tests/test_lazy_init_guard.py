@@ -48,7 +48,13 @@ ROOT_INIT: str = "tempest_fastapi_sdk/__init__.py"
 ROOT_MAP: str = "tempest_fastapi_sdk/_root_exports.py"
 """Where the root keeps ``LAZY_ATTRIBUTES``, read only by its ``__getattr__``."""
 
-MAP_FILES: dict[str, str] = {ROOT_INIT: ROOT_MAP}
+UTILS_INIT: str = "tempest_fastapi_sdk/utils/__init__.py"
+"""The largest lazy ``__init__``: its name map left it to fit the size ceiling."""
+
+UTILS_MAP: str = "tempest_fastapi_sdk/utils/_exports.py"
+"""Where ``utils`` keeps ``LAZY_ATTRIBUTES``."""
+
+MAP_FILES: dict[str, str] = {ROOT_INIT: ROOT_MAP, UTILS_INIT: UTILS_MAP}
 """Lazy ``__init__`` whose name map sits outside it → the file holding it."""
 
 HEAVY_MODULES: tuple[str, ...] = (
@@ -372,12 +378,6 @@ class TestRootLayout:
     in :data:`ROOT_MAP`, which only the runtime ``__getattr__`` reads.
     """
 
-    def test_the_map_points_each_name_at_the_module_it_is_typed_from(self) -> None:
-        from tempest_fastapi_sdk._root_exports import LAZY_ATTRIBUTES
-
-        typed = _typed_modules((ROOT / ROOT_INIT).read_text(encoding="utf-8"))
-        assert typed == LAZY_ATTRIBUTES
-
     def test_the_root_imports_are_sorted_and_combined(self) -> None:
         completed = _ruff_isort((ROOT / ROOT_INIT).read_text(encoding="utf-8"))
         assert completed.returncode == 0, completed.stdout
@@ -393,6 +393,24 @@ class TestRootLayout:
             ")\n"
         )
         assert _ruff_isort(source).returncode == 1
+
+
+class TestOutOfFileMaps:
+    """A map in another file still names the module each import is typed from.
+
+    :class:`TestShape` compares names only. With the map next to the
+    ``TYPE_CHECKING`` imports a reviewer sees both; once it sits in another
+    file, a name pointing at the wrong submodule is easier to miss.
+    """
+
+    @pytest.mark.parametrize("path", sorted(MAP_FILES))
+    def test_the_map_points_each_name_at_the_module_it_is_typed_from(
+        self, path: str
+    ) -> None:
+        module_name = MAP_FILES[path].removesuffix(".py").replace("/", ".")
+        mapping: dict[str, str] = importlib.import_module(module_name).LAZY_ATTRIBUTES
+        typed = _typed_modules((ROOT / path).read_text(encoding="utf-8"))
+        assert typed == mapping
 
     def test_a_map_pointing_at_another_module_is_caught(self) -> None:
         """Same keys, different module: the key-only shape check misses it."""
