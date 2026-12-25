@@ -21,6 +21,7 @@ from fastapi import (
 )
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
+from tempest_fastapi_sdk.admin._form_defaults import checked_by_default
 from tempest_fastapi_sdk.admin._router_detail import AdminRouterContext
 from tempest_fastapi_sdk.admin._router_queries import (
     _RowOutOfScopeError,
@@ -134,7 +135,8 @@ def install_create_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
             Editable fields are pre-filled from the query string. That is
             what an inline "Add" link relies on to seed the parent foreign
             key, so only names in ``editable_field_names()`` are accepted —
-            an arbitrary query parameter can never reach the form.
+            an arbitrary query parameter can never reach the form. A
+            checkbox starts from its column default (:func:`checked_by_default`).
         """
         admin = _require_admin(slug, lambda a: a.creates)
         principal = await _resolve_principal(request, db_session, session)
@@ -142,7 +144,7 @@ def install_create_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         if admin.create_handler is not None:
             return await _handler_form(request, admin, session, principal, db_session)
         editable = set(admin.editable_field_names())
-        prefill = {
+        prefill = checked_by_default(admin) | {
             key: value for key, value in request.query_params.items() if key in editable
         }
         return _render(

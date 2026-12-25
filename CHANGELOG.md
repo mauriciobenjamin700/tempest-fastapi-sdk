@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Admin: lista e objeto no histórico saem como JSON**, e não como o `repr` do Python (`{'a': True}`).
 - **Admin: o erro de campo fica legível no tema escuro.** O contraste sobre o fundo do form passa de 2,74:1 para 6,41:1; no claro continua 6,47:1.
 - **A auditoria registra a mudança no lugar em coluna JSON.** Com `MutableList` ou `MutableDict`, `row.tags.append(...)` seguido de `update_audited` gravava a linha e deixava a entrada de auditoria com `changes` vazio: o `snapshot_model` devolvia a própria lista da linha, e o "antes" mudava junto. Agora ele devolve uma cópia independente, em qualquer profundidade. Entrada gravada vazia antes desta versão não é recuperável. Teste: `tests/db/test_audit_mutable_json.py`.
+- **Admin: no criar, o checkbox começa como o default da coluna.** "Is active" (e todo booleano com default `True`) vinha desmarcado, e salvar sem mexer nele gravava `False`: o registro nascia inativo. Agora vem marcado no form de criação, no link "Adicionar" do inline e na linha nova do inline editável; desmarcar continua gravando `False`. Vale para `default=True` e para `server_default` escrito como `sa.true()`, `"1"` ou `"true"`; função em `default=` não é executada. No inline, a linha nova só é criada quando algum outro campo é preenchido. Teste: `tests/admin/test_create_defaults.py`.
 
 ## [1.11.0] — 2026-12-25
 

@@ -517,7 +517,7 @@ With a scope, the rule is the foreign key's on writes:
 ## Field widgets by column type
 
 The create/edit form picks the widget from the column type, no config:
-`bool` → checkbox, `Enum` → select, `int`/`float`/`Decimal` → number,
+`bool` → checkbox (on create, already checked if the column default is `True`), `Enum` → select, `int`/`float`/`Decimal` → number,
 `datetime`/`date`/**`time`** → native inputs, long string → textarea,
 **`JSON` column** → a monospaced JSON editor (pretty-printed on open,
 `json.loads` + validation on submit — invalid JSON becomes a field

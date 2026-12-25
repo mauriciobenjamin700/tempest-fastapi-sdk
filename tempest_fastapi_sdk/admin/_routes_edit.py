@@ -22,6 +22,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import select
 from sqlalchemy import update as sa_update
 
+from tempest_fastapi_sdk.admin._form_defaults import checked_by_default, is_untouched
 from tempest_fastapi_sdk.admin._router_detail import AdminRouterContext
 from tempest_fastapi_sdk.admin._router_queries import (
     _VERSION_FIELD,
@@ -455,8 +456,9 @@ def install_edit_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
             not applied here.
 
             Posted inputs are named ``row.<key>.<field>`` and grouped by
-            row key before parsing. A new row whose every value is blank is
-            treated as an add row the user left untouched and skipped, so
+            row key before parsing. A new row whose every value is blank,
+            apart from the boxes shown checked (:func:`checked_by_default`),
+            is treated as an add row the user left untouched and skipped, so
             submitting the formset without filling the extra row does not
             create an empty child.
         """
@@ -504,8 +506,9 @@ def install_edit_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
                 continue
             grouped.setdefault(key, {})[field_name] = str(form.get(full_key) or "")
 
+        checked = checked_by_default(child_admin)
         adds = any(
-            key.startswith("new") and any(v.strip() for v in values.values())
+            key.startswith("new") and not is_untouched(values, checked)
             for key, values in grouped.items()
         )
         if adds and not (
@@ -539,7 +542,7 @@ def install_edit_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
                 if existing is not None:
                     await _delete_scoped(child_admin, db_session, principal, existing)
                 continue
-            if is_new and not any(v.strip() for v in values.values()):
+            if is_new and is_untouched(values, checked):
                 continue
             data, errs = parse_submission(
                 child_admin,
@@ -691,7 +694,8 @@ def install_restore_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         Nothing is written here: the form posts to the ordinary edit
         submit, so the save goes through ``EDIT``, validation, the FK
         check, ``row_scope`` and the optimistic lock (the form carries the
-        row's **current** version), and is audited like any other edit.
+        row's **current** version). That save writes
+        no audit entry, like any other made in this form.
         A restored ``<select>`` value that is no longer among the options
         gets an option of its own, so the browser posts it and the save
         reports it instead of silently picking the first option. The

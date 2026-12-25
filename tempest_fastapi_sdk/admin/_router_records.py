@@ -20,6 +20,7 @@ from fastapi import (
 )
 from sqlalchemy import inspect as sa_inspect
 
+from tempest_fastapi_sdk.admin._form_defaults import checked_by_default
 from tempest_fastapi_sdk.admin._router_base import (
     logger,
 )
@@ -384,7 +385,9 @@ def _build_editable_inline(
     new_row: EditableInlineRow | None = None
     if can_create:
         blank_key = f"new{new_count}"
-        blank_fields = build_form_fields(child_admin, only=names)
+        blank_fields = build_form_fields(
+            child_admin, submitted=checked_by_default(child_admin), only=names
+        )
         new_row = {
             "key": blank_key,
             "fields": _prefix_row_fields(blank_key, blank_fields),

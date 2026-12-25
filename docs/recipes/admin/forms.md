@@ -515,7 +515,7 @@ Com escopo, a regra é a da FK na escrita:
 ## Widgets de campo por tipo de coluna
 
 O form de create/edit escolhe o widget pelo tipo da coluna, sem
-configuração: `bool` → checkbox, `Enum` → select, `int`/`float`/`Decimal`
+configuração: `bool` → checkbox (no criar, já marcado se o default da coluna é `True`), `Enum` → select, `int`/`float`/`Decimal`
 → number, `datetime`/`date`/**`time`** → inputs nativos, string longa →
 textarea, **coluna `JSON`** → editor JSON monoespaçado (pretty-print ao
 abrir, `json.loads` + validação no submit — JSON inválido vira erro de
