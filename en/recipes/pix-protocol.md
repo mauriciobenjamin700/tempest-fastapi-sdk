@@ -1063,6 +1063,13 @@ pass `router.provider_for(order.provider)`.
     behind both. Details in
     [Mercado Pago »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/mercado-pago.md#the-webhook-through-the-contract-re-reading-the-order).
 
+### When the chosen provider is down
+
+`fallbacks=["openpix"]` on `PixProviderRouter` tries another provider when the
+charge provably was not created. A timeout after the request was sent is not
+retried at another provider.
+See [Pix fallback (another provider when one fails)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/pix-fallback.md).
+
 ## States
 
 You branch on `PaymentStatusEnum`, never on the provider's string:
@@ -1403,6 +1410,9 @@ there, and not on the day of the first charge.
   in-memory fake above is the one you write first, to test without a network.
 - To migrate provider, `PixProviderRouter` sends a stable slice of new orders
   to the candidate and reads each charge from the provider that created it.
+- With `fallbacks`, the router tries another provider only when the failure
+  proves the charge does not exist. When in doubt it raises
+  `PixCreateUncertainException` and you repeat at the same provider.
 - In the architecture: the provider is assembled in `api/dependencies` and
   leaves it as a `PixProvider`. One `HTTPClient` per process, in the
   `lifespan` — and `app.state` is `Any`, so re-annotate the type on the way

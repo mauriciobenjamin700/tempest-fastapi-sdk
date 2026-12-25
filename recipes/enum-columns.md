@@ -98,6 +98,171 @@ Um tipo explícito sempre vence o mapa de anotações, então
 `mapped_column(sqlalchemy.Enum(...))` continua disponível para uma coluna
 que precise do comportamento original.
 
+## Lista de valores de enum
+
+`Mapped[MeuEnum]` guarda um valor por linha. Para uma lista (os papéis de um
+convite, os recursos de um plano), use `EnumList`:
+
+```python
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.core import BaseStrEnum
+from tempest_fastapi_sdk.db import EnumList
+
+
+class RoleEnum(BaseStrEnum):
+    ADMIN = "admin"
+    EDITOR = "editor"
+    VIEWER = "viewer"
+
+
+class InviteModel(BaseModel):
+    roles: Mapped[list[RoleEnum]] = mapped_column(EnumList(RoleEnum), default=list)
+    extra: Mapped[list[RoleEnum] | None] = mapped_column(EnumList(RoleEnum))
+
+
+def promote(invite: InviteModel) -> None:
+    """Acrescenta um papel; o commit grava, sem reatribuir a lista."""
+    invite.roles.append(RoleEnum.ADMIN)
+```
+
+O type-checker vê `list[RoleEnum]`, e a leitura devolve membros do enum, na
+ordem e com as repetições que foram gravadas. No banco fica um array JSON com
+os `.value`: `["viewer", "admin"]`.
+
+- **`append`, `remove`, `sort` e as outras mudanças no lugar são gravadas.** O
+  tipo já traz o rastreio; não é preciso `MutableList` nem reatribuir.
+- **`default=list` dá uma lista nova para cada linha.** Um default com
+  conteúdo (`default=[RoleEnum.VIEWER]`) também é copiado.
+- **`None` é `NULL` do SQL**, quando a coluna é `Mapped[list[RoleEnum] | None]`.
+- **O valor também é aceito na escrita** e vira o membro: é o que um
+  `BaseSchema` guarda (`"admin"`, não `RoleEnum.ADMIN`).
+
+!!! info "`JSONB` no PostgreSQL, `JSON` nos outros"
+    O tipo `json` do PostgreSQL não tem operador de igualdade: `WHERE roles =
+    ...`, `DISTINCT` e `GROUP BY` falham com `could not identify an equality
+    operator for type json`. O `jsonb` tem, aceita índice GIN e mantém a ordem
+    do array.
+
+### Valor que não está no enum
+
+Na escrita, é recusado com `UnknownEnumValueError`, um `ValueError`: na
+atribuição e no `append` de um objeto mapeado, e na execução de um statement
+Core (ali embrulhado no `StatementError` do SQLAlchemy). O que não é lista nem
+tupla levanta `TypeError`.
+
+Na leitura, um valor que saiu do enum levanta o mesmo erro, com a tabela, a
+coluna, o valor e o enum:
+
+```text
+invites.roles: 'owner' not in RoleEnum (accepted values: 'admin', 'editor', 'viewer')
+```
+
+Para a linha antiga não derrubar a listagem, peça para descartar:
+
+```python
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.core import BaseStrEnum
+from tempest_fastapi_sdk.db import EnumList
+
+
+class RoleEnum(BaseStrEnum):
+    ADMIN = "admin"
+
+
+class InviteModel(BaseModel):
+    roles: Mapped[list[RoleEnum]] = mapped_column(
+        EnumList(RoleEnum, drop_unknown=True), default=list
+    )
+```
+
+A lista vem sem o valor, e cada leitura registra um `WARNING` com a mesma
+mensagem no logger `tempest_fastapi_sdk.db.enum_list`.
+
+!!! warning "Descartar vale até a próxima escrita da lista"
+    Ler não muda a linha. Mas, se você alterar a lista e gravar, o valor
+    descartado some do banco: grava-se a lista que você tem na mão.
+
+O painel admin é a exceção: ele abre a linha com o array como está no banco e um
+aviso, na lista, no detalhe, na edição e nos exports, com ou sem `drop_unknown`.
+O form só salva depois que você corrige a lista. As suas ações, cards e
+`create_handler` continuam recebendo o erro. Já o `validate_edit` e o
+`readonly_fields_for` recebem a linha que o painel abriu, com o valor cru na lista.
+
+### Migration
+
+O autogenerate escreve o tipo por extenso, com o import que ele pede, e o
+arquivo roda como saiu nos dois bancos:
+
+```python
+import sqlalchemy as sa
+from alembic import op
+from sqlalchemy.dialects import postgresql
+
+
+def upgrade() -> None:
+    """Coluna nova numa tabela que já tem linhas."""
+    with op.batch_alter_table("invites", schema=None) as batch_op:
+        batch_op.add_column(
+            sa.Column(
+                "roles",
+                sa.JSON().with_variant(postgresql.JSONB(), "postgresql"),
+                server_default="[]",
+                nullable=False,
+            )
+        )
+```
+
+O `server_default="[]"` do exemplo vem do model
+(`mapped_column(EnumList(RoleEnum), default=list, server_default="[]")`) e é o
+que uma coluna obrigatória precisa numa tabela com linhas.
+
+!!! warning "O banco não confere os membros"
+    Não há `ENUM` nem `CHECK` nesta coluna. Acrescentar um membro não pede
+    migration, e remover um também não gera nenhuma: atualize as linhas antigas
+    com um `UPDATE` seu, ou use `drop_unknown=True`.
+
+!!! tip "Já tinha um `TypeDecorator` seu sobre `JSON`?"
+    Se ele gravava os `.value`, os dados servem. No PostgreSQL o autogenerate
+    escreve um `alter_column` de `json` para `jsonb`, que converte as linhas; no
+    SQLite não há diferença.
+
+### Filtrar
+
+`InviteModel.roles == [RoleEnum.ADMIN]` compara a lista inteira, na ordem. Para
+"contém este papel", no PostgreSQL:
+
+```python
+from sqlalchemy import Select, select, type_coerce
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.core import BaseStrEnum
+from tempest_fastapi_sdk.db import EnumList
+
+
+class RoleEnum(BaseStrEnum):
+    ADMIN = "admin"
+
+
+class InviteModel(BaseModel):
+    roles: Mapped[list[RoleEnum]] = mapped_column(EnumList(RoleEnum), default=list)
+
+
+def admins() -> Select[tuple[InviteModel]]:
+    """Convites que dão o papel de admin (PostgreSQL)."""
+    roles = type_coerce(InviteModel.roles, JSONB)
+    return select(InviteModel).where(roles.contains([RoleEnum.ADMIN.value]))
+```
+
+O filtro por dicionário do repositório (`{"roles": ...}`) recusa um membro ou
+uma lista com itens, com `InvalidFilterValueException`, e `[]` não casa nenhuma linha. Use o parâmetro `where=` com uma expressão como
+a de cima.
+
 ## Mudou o enum? Isso é mudança de schema
 
 E o `alembic revision --autogenerate` **não detecta sozinho**, em nenhum
@@ -478,6 +643,8 @@ def downgrade() -> None:
 - `Mapped[MeuEnum]` já sai seguro: `value` no banco, `ENUM` nativo no
   PostgreSQL, `CHECK` no SQLite, nome de tipo sem colisão.
 - `enum_column()` para quando a coluna precisa de `default`, `index`, etc.
+- `EnumList(MeuEnum)` para uma lista: membros na leitura, mudança no lugar
+  gravada, valor fora do enum recusado, sem `ENUM` nem `CHECK` no banco.
 - `OrderStatus` e `OrderStatusEnum` dão o mesmo tipo, `order_status_enum`;
   um tipo renomeado vira `op.rename_enum_type` no autogenerate.
 - Mudança de membro é mudança de schema, e o `sync_enum_types` a detecta

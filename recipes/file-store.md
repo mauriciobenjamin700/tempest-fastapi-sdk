@@ -2,7 +2,7 @@
 
 Guardar um arquivo, servir de volta e assinar uma URL temporária normalmente
 exige orquestrar **três** peças na mão: `UploadUtils` (validar + gravar),
-`DownloadUtils` (servir bytes pela API) e o `AsyncS3Client` (URLs
+`DownloadUtils` (servir bytes pela API) e o cliente de storage (URLs
 presigned). `FileStoreUtils` embrulha as três atrás de **um objeto**, com
 **uma configuração**, apontando pro **mesmo backend de storage**.
 
@@ -82,10 +82,57 @@ asyncio.run(main())
     Para mirar um bucket específico, configure o `default_bucket` do
     `AsyncS3Client` — as duas metades (upload e download) leem dele.
 
+## O backend escolhido por configuração
+
+Use quando o serviço roda em disco local no desenvolvimento e em S3 em
+produção. `FileStoreUtils` aceita qualquer `ObjectStorageClient`, então passe
+direto o cliente que o `STORAGE_BACKEND` escolhe:
+
+```python
+from tempest_fastapi_sdk.utils import FileStoreUtils
+
+from src.core.settings import settings
+
+store: FileStoreUtils = FileStoreUtils(settings.build_storage_client())
+```
+
+Gravar, servir, apagar e assinar URL funcionam igual com o
+[`LocalObjectStorageClient`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/local-storage.md) e com o `AsyncS3Client`. Crie o
+bucket na partida com `ensure_bucket()`, que existe nos dois:
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.storage import ObjectStorageClient
+
+from src.core.settings import settings
+
+client: ObjectStorageClient = settings.build_storage_client()
+
+
+async def main() -> None:
+    """Cria o bucket padrão, se ele ainda não existir."""
+    await client.ensure_bucket()
+
+
+asyncio.run(main())
+```
+
+!!! note "Duas diferenças entre os clientes"
+    - `delete` de um arquivo que não existe devolve `False` no cliente local e
+      `True` no S3, que responde igual nos dois casos.
+    - No S3, `save` monta o arquivo em memória antes de enviar. Os outros
+      clientes recebem o upload em stream.
+
+`UploadUtils` e `DownloadUtils` aceitam os mesmos clientes. Arquivo que não
+existe vira `404` (`STORAGE_OBJECT_NOT_FOUND`) em qualquer um deles.
+
 ## URLs presigned
 
-No backend S3, `FileStoreUtils` expõe os dois atalhos de presign — deixe o
-cliente baixar/subir direto do S3, sem passar os bytes pela sua API:
+Com um cliente de storage, `FileStoreUtils` expõe os dois atalhos de presign — deixe o
+cliente baixar/subir direto do S3, sem passar os bytes pela sua API. Com o
+`LocalObjectStorageClient`, o link abre as
+[rotas assinadas](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/local-storage.md#servindo-os-links-pela-api) do próprio app:
 
 ```python
 import asyncio
@@ -115,10 +162,10 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-!!! note "Local devolve `None`"
-    Em disco local não existe URL pública, então `presigned_get_url` e
+!!! note "Uma pasta devolve `None`"
+    Uma pasta (`FileStoreUtils("var/uploads")`) não tem quem assine, então `presigned_get_url` e
     `presigned_put_url` retornam `None` — o mesmo call site funciona pros dois
-    backends, sem `if backend == ...`.
+    casos, sem `if backend == ...`.
 
 !!! tip "Muitas chaves de uma vez *(v0.133.0+)*"
     `presigned_get_url` assina **uma** chave. Para uma página inteira (uma chave
@@ -194,17 +241,18 @@ store = FileStoreUtils(source="./uploads")
 store.uploader     # UploadUtils     — save/replace/delete/validate
 store.downloader   # DownloadUtils   — download/file_response/stream/resolve
 store.backend      # UploadStorage   — write_stream/delete/exists/presigned_url
-store.client       # AsyncS3Client | None  — None quando disco local
+store.object_client  # ObjectStorageClient | None — o cliente passado; None com pasta
+store.client       # AsyncS3Client | None  — o mesmo, só quando ele é S3
 ```
 
 ## Recap
 
 - `FileStoreUtils(source, ...)` — **um** objeto para gravar, servir e assinar.
-- `source` é pasta (disco local) **ou** `AsyncS3Client` (S3); o resto
-  do código não muda entre os dois.
+- `source` é pasta, `AsyncS3Client`, `LocalObjectStorageClient` ou qualquer
+  `ObjectStorageClient`; o resto do código não muda.
 - Um único backend `UploadStorage` é construído e **compartilhado** com a
-  metade de upload; no S3, o **mesmo** client vai pra metade de download
+  metade de upload; com um cliente, o **mesmo** objeto vai pra metade de download
   (pool de conexão compartilhado).
-- Presign existe só no S3 — em disco local devolve `None`, mantendo o call
-  site uniforme.
+- Presign vem do cliente de storage — com uma pasta devolve `None`, mantendo o
+  call site uniforme.
 - Precisa de só uma metade? `UploadUtils` / `DownloadUtils` seguem avulsos.

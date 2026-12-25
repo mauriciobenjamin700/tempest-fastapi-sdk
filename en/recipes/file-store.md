@@ -2,7 +2,7 @@
 
 Storing a file, serving it back and signing a temporary URL usually means
 wiring **three** pieces by hand: `UploadUtils` (validate + persist),
-`DownloadUtils` (serve bytes through the API) and `AsyncS3Client`
+`DownloadUtils` (serve bytes through the API) and the storage client
 (presigned URLs). `FileStoreUtils` wraps all three behind **one object**, with
 **one configuration**, targeting the **same storage backend**.
 
@@ -84,6 +84,51 @@ asyncio.run(main())
     To target a specific bucket, set the `AsyncS3Client`'s
     `default_bucket` — both halves (upload and download) read it.
 
+## The backend picked by configuration
+
+Use this when the service runs on local disk in development and on S3 in
+production. `FileStoreUtils` takes any `ObjectStorageClient`, so pass the client
+that `STORAGE_BACKEND` picks:
+
+```python
+from tempest_fastapi_sdk.utils import FileStoreUtils
+
+from src.core.settings import settings
+
+store: FileStoreUtils = FileStoreUtils(settings.build_storage_client())
+```
+
+Storing, serving, deleting and signing URLs work the same with
+[`LocalObjectStorageClient`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md) and with `AsyncS3Client`. Create
+the bucket at startup with `ensure_bucket()`, which both have:
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.storage import ObjectStorageClient
+
+from src.core.settings import settings
+
+client: ObjectStorageClient = settings.build_storage_client()
+
+
+async def main() -> None:
+    """Create the default bucket when it does not exist yet."""
+    await client.ensure_bucket()
+
+
+asyncio.run(main())
+```
+
+!!! note "Two differences between the clients"
+    - `delete` of a file that does not exist returns `False` with the local
+      client and `True` on S3, which answers both cases the same way.
+    - On S3, `save` builds the file in memory before sending it. The other
+      clients receive the upload as a stream.
+
+`UploadUtils` and `DownloadUtils` take the same clients. A file that does not
+exist becomes a `404` (`STORAGE_OBJECT_NOT_FOUND`) with any of them.
+
 ## Presigned URLs
 
 On the S3 backend, `FileStoreUtils` exposes both presign shortcuts — let the
@@ -118,10 +163,10 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-!!! note "Local returns `None`"
-    Local disk has no public URL, so `presigned_get_url` and
+!!! note "A directory returns `None`"
+    A directory (`FileStoreUtils("var/uploads")`) has nobody to sign, so `presigned_get_url` and
     `presigned_put_url` return `None` — the same call site works for both
-    backends, no `if backend == ...`.
+    cases, no `if backend == ...`.
 
 !!! tip "Many keys at once *(v0.133.0+)*"
     `presigned_get_url` signs **one** key. For a whole page (one key per row),
@@ -198,17 +243,18 @@ store = FileStoreUtils(source="./uploads")
 store.uploader     # UploadUtils     — save/replace/delete/validate
 store.downloader   # DownloadUtils   — download/file_response/stream/resolve
 store.backend      # UploadStorage   — write_stream/delete/exists/presigned_url
-store.client       # AsyncS3Client | None  — None for local disk
+store.object_client  # ObjectStorageClient | None — the client you passed; None with a directory
+store.client       # AsyncS3Client | None  — the same, only when it is S3
 ```
 
 ## Recap
 
 - `FileStoreUtils(source, ...)` — **one** object to store, serve and sign.
-- `source` is a directory (local disk) **or** an `AsyncS3Client` (S3);
-  the rest of your code is identical between the two.
+- `source` is a directory, an `AsyncS3Client`, a `LocalObjectStorageClient` or
+  any `ObjectStorageClient`; the rest of your code does not change.
 - A single `UploadStorage` backend is built and **shared** with the upload
-  half; on S3 the **same** client goes to the download half (shared
+  half; with a client, the **same** object goes to the download half (shared
   connection pool).
-- Presign exists only on S3 — local disk returns `None`, keeping the call
-  site uniform.
+- Presign comes from the storage client — a directory returns `None`, keeping
+  the call site uniform.
 - Only need one half? `UploadUtils` / `DownloadUtils` are still standalone.

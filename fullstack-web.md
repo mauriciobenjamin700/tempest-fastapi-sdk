@@ -13,15 +13,16 @@ resolve um cenário diferente:
 Cada seção é um projeto completo e rodável. Comece pela 1 (a mais
 simples) e suba conforme a necessidade.
 
-!!! info "O extra `[ssr]`"
-    Tudo aqui mora no extra `[ssr]`:
+!!! info "O que instalar"
+    Para renderizar páginas basta o SDK: o `tempestweb` vem na instalação
+    base desde a 1.12.0.
 
     ```bash
-    uv add "tempest-fastapi-sdk[ssr]"
+    uv add tempest-fastapi-sdk
     ```
 
-    O `tempestweb` é carregado sob demanda — `import tempest_fastapi_sdk`
-    nunca exige o extra.
+    Ele só é carregado quando você importa `tempest_fastapi_sdk.ssr` ou
+    `.ui`. O extra `[ssr]` continua valendo e instala a mesma coisa.
 
 ---
 

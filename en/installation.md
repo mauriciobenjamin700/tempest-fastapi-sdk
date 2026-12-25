@@ -20,7 +20,9 @@ Also since 1.11.0 comes [`tempest-hostbridge`](https://mauriciobenjamin700.githu
 
 It also brings [`tempest-modelops`](https://mauriciobenjamin700.github.io/tempest-modelops/en/) (only `pydantic`, `tempest-agents` and `tempest-common`), where the core of `tempest_fastapi_sdk.modelops` lives: exporting, quantizing, measuring and monitoring models. The SDK re-exports the same objects and keeps the prediction router and `tempest model`. The `[modelops]`, `[modelops-onnx]`, `[modelops-sklearn]` and `[modelops-compose]` extras install its matching extras.
 
-It also brings [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/) (only `pydantic`, `httpx` and `tempest-common`), where the payment, WhatsApp, Places, Apify, LinkedIn, Google Drive and RevenueCat clients live, along with their fakes, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.integrations` and `tempest_fastapi_sdk.testing.fakes` re-export the same objects from their usual paths and keep the webhook dependencies, the routers and the tables.
+It also brings [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/) (only `pydantic`, `httpx` and `tempest-common`), where the payment, WhatsApp, Places, Apify, LinkedIn, Google Drive, RevenueCat and Keycloak clients live, along with their fakes, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.integrations` and `tempest_fastapi_sdk.testing.fakes` re-export the same objects from their usual paths and keep the webhook dependencies, the routers and the tables.
+
+Since 1.12.0 it also brings [`tempestweb`](https://mauriciobenjamin700.github.io/tempestweb/en/) (`pydantic` and `tempest-core`), where the `ui` layer lives: pages, components, layout, forms generated from a schema and typed CSS, without FastAPI. `tempest_fastapi_sdk.ui` and `tempest_fastapi_sdk.ssr` re-export the same objects and keep `parse_form`, `make_css_router`, `html_response` and the routers. The `[ssr]` extra installs the same `tempestweb`.
 
 !!! tip "Use `uv` instead"
     `uv add tempest-fastapi-sdk` is faster and writes to `pyproject.toml` for you.
@@ -92,7 +94,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[slides]` | `weasyprint`, `jinja2`, `python-pptx`, `python-docx`, `markdown` | Slides and answer keys from structured text (HTML, PDF, PPTX, DOCX, Markdown) and Markdown to PDF with your own or the ABNT stylesheet: `parse_slides`, `SlideRenderer`, `AnswerKeyRenderer`, `MarkdownPdfRenderer`. **Needs Pango + fontconfig on the system**, like `[pdf]`. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/slides.md) |
 | `[slides-mermaid]` | `playwright` | Drawing `` ```mermaid `` blocks in `MarkdownPdfRenderer` (`render_mermaid=True`). Needs `playwright install chromium`; that is why it stays **out of `[all]`** |
 | `[sqlite]` | `aiosqlite` | SQLite async driver for `sqlite+aiosqlite://` URLs (dev default) |
-| `[ssr]` | `tempestweb` | HTMX-based SSR: `build_web_app`, `make_htmx_router`, `Page`, the `htmx` helper |
+| `[ssr]` | `tempestweb` (already in the base) | HTMX-based SSR: `build_web_app`, `make_htmx_router`, `Page`, the `htmx` helper |
 | `[storage-encryption]` | `tempest-common[storage-encryption]` (`cryptography`) | Encryption at rest of `LocalObjectStorageClient` (`encryption_keys`, `STORAGE_LOCAL_ENCRYPTION_KEYS`) and the `tempest storage encrypt-local` / `reencrypt-local` commands. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md#encryption-at-rest) |
 | `[tasks]` | `taskiq`, `taskiq-aio-pika` | `AsyncTaskBrokerManager`, `AsyncTaskScheduler` |
 | `[tasks-redis]` | `taskiq`, `taskiq-redis` | `TaskQueue.redis` / `TaskQueue.from_settings` over Redis Streams, the result backend and the scheduler lease |

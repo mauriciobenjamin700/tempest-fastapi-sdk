@@ -104,11 +104,11 @@ uv run pytest
 
 -   **[Frontend in Python »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/tempestweb-frontend.md)**
 
-    The UI is Python too: **tempestweb** writes the screen (WASM in the browser, or server-mode) and the SDK serves the compiled build through `make_web_app_router` / `build_web_app`, on the same origin as the API. For server-rendered pages, the `ui` layer from the `[ssr]` extra.
+    The UI is Python too: **tempestweb** writes the screen (WASM in the browser, or server-mode) and the SDK serves the compiled build through `make_web_app_router` / `build_web_app`, on the same origin as the API. For server-rendered pages, the `ui` layer, part of the base install.
 
 -   **[Recipes »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/index.md)**
 
-    The heart of the docs: the **SDK tour** (one minimal example per block), the index of **93 recipes**, the **complete examples** (Pix checkout, marketplace, admin, fullstack web, GenAI) and **typed SSR**.
+    The heart of the docs: the **SDK tour** (one minimal example per block), the index of **recipes**, the **complete examples** (Pix checkout, marketplace, admin, fullstack web, GenAI) and **typed SSR**.
 
 -   **[Reference »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/reference.md)**
 
@@ -168,7 +168,9 @@ Also since 1.11.0 comes [`tempest-hostbridge`](https://mauriciobenjamin700.githu
 
 It also brings [`tempest-modelops`](https://mauriciobenjamin700.github.io/tempest-modelops/en/) (only `pydantic`, `tempest-agents` and `tempest-common`), where the core of `tempest_fastapi_sdk.modelops` lives: exporting, quantizing, measuring and monitoring models. The SDK re-exports the same objects and keeps the prediction router and `tempest model`. The `[modelops]`, `[modelops-onnx]`, `[modelops-sklearn]` and `[modelops-compose]` extras install its matching extras.
 
-It also brings [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/) (only `pydantic`, `httpx` and `tempest-common`), where the payment, WhatsApp, Places, Apify, LinkedIn, Google Drive and RevenueCat clients live, along with their fakes, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.integrations` and `tempest_fastapi_sdk.testing.fakes` re-export the same objects from their usual paths and keep the webhook dependencies, the routers and the tables.
+It also brings [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/) (only `pydantic`, `httpx` and `tempest-common`), where the payment, WhatsApp, Places, Apify, LinkedIn, Google Drive, RevenueCat and Keycloak clients live, along with their fakes, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.integrations` and `tempest_fastapi_sdk.testing.fakes` re-export the same objects from their usual paths and keep the webhook dependencies, the routers and the tables.
+
+Since 1.12.0 it also brings [`tempestweb`](https://mauriciobenjamin700.github.io/tempestweb/en/) (`pydantic` and `tempest-core`), where the `ui` layer lives: pages, components, layout, forms generated from a schema and typed CSS, without FastAPI. `tempest_fastapi_sdk.ui` and `tempest_fastapi_sdk.ssr` re-export the same objects and keep `parse_form`, `make_css_router`, `html_response` and the routers. The `[ssr]` extra installs the same `tempestweb`.
 
 !!! tip "Use `uv` instead"
     `uv add tempest-fastapi-sdk` is faster and writes to `pyproject.toml` for you.
@@ -240,7 +242,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[slides]` | `weasyprint`, `jinja2`, `python-pptx`, `python-docx`, `markdown` | Slides and answer keys from structured text (HTML, PDF, PPTX, DOCX, Markdown) and Markdown to PDF with your own or the ABNT stylesheet: `parse_slides`, `SlideRenderer`, `AnswerKeyRenderer`, `MarkdownPdfRenderer`. **Needs Pango + fontconfig on the system**, like `[pdf]`. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/slides.md) |
 | `[slides-mermaid]` | `playwright` | Drawing `` ```mermaid `` blocks in `MarkdownPdfRenderer` (`render_mermaid=True`). Needs `playwright install chromium`; that is why it stays **out of `[all]`** |
 | `[sqlite]` | `aiosqlite` | SQLite async driver for `sqlite+aiosqlite://` URLs (dev default) |
-| `[ssr]` | `tempestweb` | HTMX-based SSR: `build_web_app`, `make_htmx_router`, `Page`, the `htmx` helper |
+| `[ssr]` | `tempestweb` (already in the base) | HTMX-based SSR: `build_web_app`, `make_htmx_router`, `Page`, the `htmx` helper |
 | `[storage-encryption]` | `tempest-common[storage-encryption]` (`cryptography`) | Encryption at rest of `LocalObjectStorageClient` (`encryption_keys`, `STORAGE_LOCAL_ENCRYPTION_KEYS`) and the `tempest storage encrypt-local` / `reencrypt-local` commands. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md#encryption-at-rest) |
 | `[tasks]` | `taskiq`, `taskiq-aio-pika` | `AsyncTaskBrokerManager`, `AsyncTaskScheduler` |
 | `[tasks-redis]` | `taskiq`, `taskiq-redis` | `TaskQueue.redis` / `TaskQueue.from_settings` over Redis Streams, the result backend and the scheduler lease |
@@ -1385,7 +1387,7 @@ The repository **MUST** be a [`BaseRepository[ModelType, ResponseT]`][tempest_fa
     │   ├── configs/                 # names.py + connection.py (make_db_manager) + migrations.py (run_migrations)
     │   ├── models/<context>/        # SQLAlchemy ORM models
     │   └── repositories/<context>/  # Data access layer
-    ├── ui/ (optional)               # interface layer — only with the [ssr] extra
+    ├── ui/ (optional)               # interface layer — only when the service serves HTML
     │   ├── pages/                   # one class per screen
     │   ├── layout/                  # the chrome every page inherits
     │   ├── components/              # reusable pieces
@@ -1434,8 +1436,8 @@ and [Route errors](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/
 ## The interface layer (`ui/`)
 
 When the service serves HTML — not only JSON — it gains a fifth layer,
-**beside** `controllers` and `services`. It exists only with the `[ssr]`
-extra; without it, do not create the empty package.
+**beside** `controllers` and `services`. A service that
+only answers JSON does not create the empty package.
 
 | Layer | May import | Never imports |
 | --- | --- | --- |
@@ -5661,7 +5663,7 @@ come back here to plug in each capability as you need it.
 | **[Dependency monitor (DependencyMonitor) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/dependency-monitor.md)** | `DependencyMonitor` (runs the `checks` of `make_health_router` on its own; one `CRITICAL` line when a dependency goes down and one `WARNING` when it is back, with no exception message; `on_down`/`on_up` with `DependencyChange`) |
 | **[Discount coupons »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/coupons.md)** | `CouponService` (`evaluate` / `claim` / `release`), total and per-user limits under the row lock, `CouponRule` for the scope, `make_coupons_router` |
 | **[Downloads »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/downloads.md)** | `DownloadUtils` — `file_response`, `stream`, `build_content_disposition`, path-traversal safe |
-| **[Enum columns (safe on both databases) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/enum-columns.md)** | `Mapped[MyEnum]` storing the `value`, native `ENUM` on PostgreSQL and a `CHECK` on SQLite, `enum_column()`, `op.replace_enum` + `sync_enum_types` for the migration autogenerate cannot see |
+| **[Enum columns (safe on both databases) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/enum-columns.md)** | `Mapped[MyEnum]` storing the `value`, native `ENUM` on PostgreSQL and a `CHECK` on SQLite, `enum_column()`, `EnumList` for a list of values, `op.replace_enum` + `sync_enum_types` for the migration autogenerate cannot see |
 | **[Errors in OpenAPI (Swagger) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/openapi-errors.md)** | `error_responses`, `@raises`, `TempestAPIRouter`, `ErrorResponseSchema`, `tempest openapi-errors --fix` |
 | **[Event loop lag (LoopLagMonitor) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/loop-lag.md)** | `LoopLagMonitor` (periodic lag probe sent to `MetricSink`, daemon watchdog thread capturing the blocked loop stack via `sys._current_frames()`, idempotent `start()`/`stop()`, and `async with`) |
 | **[Event sourcing (event store) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/event-sourcing.md)** | `EventStore` (append with `expected_version`, stream reads forwards and backwards, `$all` by position, subscription, snapshots) on SQL (`SqlEventStore`, no new dependency, outbox in the same transaction) or KurrentDB (`KurrentDBEventStore`, `[kurrentdb]` extra), `DomainEvent` + `EventRegistry`, `WrongExpectedVersionException`, `AggregateRepository`, `ProjectionRunner` |
@@ -5687,6 +5689,7 @@ come back here to plug in each capability as you need it.
 | **[Introspection auth (resource server) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/introspection-auth.md)** | `IntrospectionAuth` — validate an opaque bearer by asking the upstream identity provider |
 | **[Jobs (long work with status) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/jobs.md)** | `BaseJobModel` + `JobStore` — one row per unit of work, `claim`/`succeed`/`fail`, `watch` for the screen, `reclaim_stale`; cooperative cancellation (`cancel` + `run_cancellable`); `StageMap` for several stages on the record itself |
 | **[Kestra (workflow orchestrator) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/kestra.md)** | trigger a flow from the service (`HTTPClient` + webhook trigger or execution API, tenant path measured), a flow calling a route protected by `make_token_dependency`, and outbox (`OutboxRelay`) + `WebhookInbox` for guaranteed delivery; run against Kestra 2.0.6 |
+| **[Keycloak (accounts, roles and attributes) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/keycloak.md)** | `KeycloakAdminClient`: `provisioned_user` (deletes the account when the database fails), `sync_realm_roles` (only touches `managed`), `merge_attributes`, `send_required_actions`; `Keycloak*Exception` with status and `code`; `FakeKeycloakServer` for tests |
 | **[Latency history in the database (rollup) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-rollup.md)** | `LatencySummaryMixin` (summary table with a unique constraint on `(key, labels_hash, window_start)`), `LatencyRollup` (`flush` that consolidates the closed Redis windows per hour with an acknowledgement journal against double counting, `purge` by retention, `summarize`/`series` read from the table) and `purge_older_than` for any table |
 | **[Latency per route in Redis (multi-worker) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-store.md)** | `RedisLatencyStore` (a `MetricSink` adding every worker into Redis through atomic Lua, per window), `LatencyMiddleware` (route by template, `5xx` as error, exemplar of the worst request), `summarize`/`series` with p50/p95/p99 estimated from the histogram, bands per family and `closed_windows`/`delete_windows` to consolidate |
 | **[Layer observability »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/layer-observability.md)** | `@timed` (sync/async, `threshold_ms`, optional OTel spans), `@instrument_layer` (`BaseController`/`BaseService`/`BaseRepository` classes without double-wrapping), `trace_id`/`span_id` in `JSONFormatter`, `layers` summary in `AccessLogMiddleware` (opt-in: `include_layer_timings=True`) |
@@ -5718,6 +5721,7 @@ come back here to plug in each capability as you need it.
 | **[OpenPix (subscriptions and plans) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/openpix-subscriptions.md)** | `SubscriptionPayload`, `RECURRENT` vs `PIX_RECURRING` (Pix Automático), lifecycle and instalments, the plan that lives in your database |
 | **[PDFs »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/pdf.md)** | Generate: `PdfRenderer`, five bundled documents (receipt/quote/report/contract/voucher) with Pydantic schemas, `make_pdf_router`, `tempest pdf render`, asset policy. Read: `extract_pdf_text`, `read_pdf_pages` (upload through the API, page by page, tables) |
 | **[Permission guards (@requires) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/permission-guards.md)** | `@requires` plus `(user) -> user` guards (with an optional `meta: dict[str, Any]` via `meta=` / `include_args=`), `TempestPermissionError`, `GuardContractWarning`, `tempest permissions --check` |
+| **[Pix fallback (another provider when one fails) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/pix-fallback.md)** | `PixProviderRouter(fallbacks=...)` tries another provider when the failure proves no charge exists; a timeout after sending is not retried elsewhere (`PixCreateUncertainException`, repeat at the same provider); `fallback_on_uncertain`, `PixCharge.maybe_open_at` and the `PixCreate*` exceptions |
 | **[Pix protocol (one contract, many providers) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/pix-protocol.md)** | `PixProvider` (Protocol: `create` / `get` / `cancel` / `parse_webhook`), `PixCharge` / `PixChargeRequest` / `PixPayer` field by field, canonical `PaymentStatusEnum` beside the raw `provider_status`, the six `PixEventTypeEnum`s, `OpenPixPixProvider` and `MercadoPagoPixProvider`, `PixProviderRouter` to migrate provider by slices of orders, `confirm_pix_payment` + `claim_once` to release an order only after reading the charge back, and only once — plus how to write your own adapter, with an in-memory fake for testing without a network |
 | **[Pix refunds (idempotent) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/pix-refund.md)** | `PixRefundProvider` (`refund_pix_charge(..., refund_reference=)` + `get_refunded_cents`), `PixRefund`, a retry that is safe after a timeout with no lease of your own, partial refunds, `PixRefundExceedsBalanceException` / `PixRefundReferenceConflictException`, `PixProviderRouter.refund_pix_charge`, how idempotency is guaranteed at Mercado Pago, at OpenPix and in `FakePixProvider` |
 | **[Places and POIs (Overpass and Google Places) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/places.md)** | `PlaceSchema`, `PlacesBackend`, `BoundingBoxPlacesBackend`, `OverpassPlacesBackend` (`search_nearby`, `search_bbox`, `fetch_tags` with QL injection guards and `429`/`502`–`504` retries), `GooglePlacesClient` (`search_nearby`, `get_place_details`, `get_place_website`, `google_places_http_client`, `GooglePlacesSettings`), offline parsers and `FakePlacesBackend` |
@@ -5731,7 +5735,7 @@ come back here to plug in each capability as you need it.
 | **[Refresh tokens (rotation/revocation) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/refresh-tokens.md)** | `BaseUserRefreshTokenModel`, `make_user_refresh_token_model`, `issue_token_pair`, rotation + family reuse detection |
 | **[Rename environment variables without breaking deploys »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/env-migration.md)** | `DEPRECATED_ENV_ALIASES` (1:1 fallback from process env and `.env` without `AliasChoices`), `DEPRECATED_ENV_CONVERTERS` (`EnvAliasConverter` for conversions such as days → seconds or Redis parts → `REDIS_URL`), conflict detection without leaking values, warning/structured boot log and `ENV_ALIASES_STRICT=true` |
 | **[Resumable uploads (tus) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/resumable-upload.md)** | `make_tus_router` (tus 1.0.0 server for `tempest-react-sdk`'s `createResumableUpload`: `POST`/`HEAD`/`PATCH`/`DELETE`, per-owner `Idempotency-Key`, expiry, offset `409` under a per-upload lock), `LocalTusStore` and `S3TusStore` (state that survives a restart), `on_complete` |
-| **[RevenueCat (in-app subscriptions) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/revenuecat.md)** | `make_revenuecat_webhook_router` (Authorization header + optional HMAC, empty secret refuses all, records once), `WebhookInbox` + `BaseWebhookEventModel` (idempotent inbox for any provider: claim, effect and mark in one transaction, `max_attempts` → `FAILED`), `normalize` → `SubscriptionSnapshot` over all 21 documented event types, `RevenueCatClient.get_subscriber`, `RevenueCatSettings`, `FakeRevenueCatClient` |
+| **[RevenueCat (in-app subscriptions) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/revenuecat.md)** | `make_revenuecat_webhook_router` (Authorization header + optional HMAC, empty secret refuses all, records once), `WebhookInbox` + `BaseWebhookEventModel` (idempotent inbox for any provider: claim, effect and mark in one transaction, `max_attempts` → `FAILED`), `normalize` → `SubscriptionSnapshot` over all 21 documented event types, `RevenueCatClient.get_subscriber` + `subscription_state` → `SubscriptionState` (the state right now), `RevenueCatSettings`, `FakeRevenueCatClient` |
 | **[Safe deploys »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/deploy-safety.md)** | `AlembicHelper.safe_upgrade` (blocks DROPs), `GracefulShutdownMiddleware` |
 | **[Security »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/security.md)** | `AttemptThrottle`, opaque-token helpers, `HardenedStaticFiles`, security headers |
 | **[Self-hosted generative AI »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/genai.md)** | `probe_hardware` / `can_run`, `TextGenerator`, `Embedder`, RAG (web + PDF), audio (STT/TTS + batching), `make_genai_router`; hosted backend (`OpenAICompatGenerator`, any `/chat/completions`) with `TokenUsage`, cached prefix included; list output (`parse_structured_list`, retry at a rising temperature) and object output (`extract_json_object`); per-user usage accounting (`AIUsageStore`) |
@@ -5749,6 +5753,7 @@ come back here to plug in each capability as you need it.
 | **[Status transitions »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/status-transitions.md)** | `StatusTransitions` (table of allowed changes built from an enum: `ensure`, `allows`, `allowed_from`, `is_terminal`) and `InvalidStatusTransitionException` (409) |
 | **[Storage (S3) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md)** | `AsyncS3Client`, `S3UploadStorage`, `presigned_get_url` / `presigned_put_url`, `list_objects` |
 | **[Storage on local disk »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md)** | `LocalObjectStorageClient` (objects in a server directory, atomic writes, the same calls as `AsyncS3Client`), links signed to the app's own routes and served by `make_local_storage_router` (`GET` with `Range`, capped `PUT`), `STORAGE_BACKEND=local` + `build_storage_client()` |
+| **[Storage: copy, migrate and audit »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage-migration.md)** | `StoredPathLayout` (saved path → bucket, link and `find_missing`), `copy_storage` between disk and S3, `tempest storage copy` / `migrate-dir` / `audit` |
 | **[Stored file (service mixin) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/stored-files.md)** | `StoredFileServiceMixin` — `set_file` / `replace` / `clear_file` over `UploadUtils` |
 | **[Streaks (days in a row) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/streak.md)** | `StreakState`, `advance_streak` (a repeated or late day changes nothing), forgiveness with a monthly limit, `effective_streak` for the screen, `replay_streak` to rebuild the history |
 | **[Stripe (cards + subscriptions) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/stripe.md)** | `StripeClient`, `stripe_http_client`, `to_minor_units` / `from_minor_units`, `make_stripe_webhook_dependency`, `StripeEvent` — form-encoded writes, idempotency by default, zero-decimal currencies |
@@ -5765,6 +5770,7 @@ come back here to plug in each capability as you need it.
 | **[Typing (static + runtime) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/typing.md)** | `strict_types` / `typed` / `require_annotations`, `[tool.tempest] typing_strictness` knob, ruff `ANN` |
 | **[UI layer (pages and components) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/ui.md)** | the `src/ui/` layer (pages, layout, components, styles), `Page` + inherited `shell()`, `Card` / `Alert` / `DataTable` (with `TableColumn` for a link/form in a cell) / `Pagination` / `EmptyState` / `NavBar`, `Shell` (including `width="full"`) / `Grid`, scaffolding with `tempest new --extras "ssr"` |
 | **[Uploads (backends) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md)** | `UploadUtils`, extension/MIME validation (`sniff_mime`), local / S3 backends |
+| **[User invitations »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/invitations.md)** | `InvitationService` (`create` / `preview` / `accept` / `cancel` / `reissue`), only the token's hash in the database, `status` computed on read and filterable, accept in the same transaction as your function |
 | **[Utilities »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/utilities.md)** | `utcnow`/`to_utc`, local date and time (`local_date`, `format_local_datetime`, `timezone_for_uf`), `modify_dict`, `get_client_ip`, `hash_client_ip` (unique visitors without storing the IP), display masks (`mask_email`, `mask_person_name`, `mask_cpf_cnpj`, `mask_ip`), opaque tokens, `generate_password`, signed URLs (`sign_path`), `form_encode`, `is_light` |
 | **[Validated fields (ready-made types) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/fields.md)** | Annotated Pydantic types — `PositiveIntField` / `CentsField` / `PriceField` / `SlugField` / `HexColorField` / `OptionalTextField` / `CollapsedStrField` / `CPFField` / `UFField` |
 | **[Versioned artifacts (models) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/artifact-registry.md)** | `ArtifactRegistry`, `ArtifactVersionMixin`, `build_manifest_entries`, `file_digest` — swap the active version without a redeploy |
@@ -7411,11 +7417,15 @@ With a scope, the rule is the foreign key's on writes:
 ## Field widgets by column type
 
 The create/edit form picks the widget from the column type, no config:
-`bool` → checkbox, `Enum` → select, `int`/`float`/`Decimal` → number,
+`bool` → checkbox (on create, already checked if the column default is `True`), `Enum` → select, `int`/`float`/`Decimal` → number,
 `datetime`/`date`/**`time`** → native inputs, long string → textarea,
 **`JSON` column** → a monospaced JSON editor (pretty-printed on open,
 `json.loads` + validation on submit — invalid JSON becomes a field
-error, not a string stored in its place). A FK becomes a `<select>` (or
+error, not a string stored in its place). An
+[`EnumList`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/enum-columns.md#a-list-of-enum-values) column uses the same editor,
+holding the values (`["admin", "viewer"]`): the field's hint lists the accepted
+ones, and a value outside the enum becomes a field error. On edit, blanking the
+box of a required JSON column is an error too: write `[]` or `{}`. A FK becomes a `<select>` (or
 autocomplete, via `autocomplete_fields`), and `upload_fields` become file
 inputs.
 
@@ -7741,6 +7751,8 @@ The import takes **two steps**:
    does not reach. Nothing is written. The page says how many rows go in,
    shows the first 20, and lists each refused row by number (the header is
    row 1, as in a spreadsheet) with each field's error.
+   A column missing from the file and a blank cell take the model default;
+   `is_active`, for example, goes in active.
 2. **Confirm.** The **Confirm import of N records** button posts the CSV
    back in a hidden field **signed** with the router's `secret_key` and
    bound to the model and the operator who previewed it: what goes in is
@@ -25791,6 +25803,20 @@ tempest storage reencrypt-local --bucket uploads   # move to the first key
 Both are idempotent and exit with code 2 without
 `STORAGE_LOCAL_ENCRYPTION_KEYS`.
 
+Three commands say on the line itself which backend they act on — the recipe is
+[Storage: copy, migrate and audit](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage-migration.md):
+
+```bash
+tempest storage copy local s3 --dry-run            # what the target lacks
+tempest storage copy local s3                      # copies and checks each object
+tempest storage migrate-dir ./legacy s3:documents  # a plain folder into a bucket
+tempest storage audit --layout src.core.storage:layout \
+  --column src.db.models:UserModel.photo_path      # path in the database, no file
+```
+
+Endpoint and credentials come from the settings; the command line only accepts
+`s3`, `local`, `s3:<bucket>` and `local:<bucket>`.
+
 ## Feature flags — `tempest flags`
 
 A flag exists to be moved without a deploy. With the Redis backend that move
@@ -27361,15 +27387,16 @@ fits a different scenario:
 Each section is a complete, runnable project. Start with 1 (the simplest)
 and move up as you need to.
 
-!!! info "The `[ssr]` extra"
-    Everything here lives in the `[ssr]` extra:
+!!! info "What to install"
+    Rendering pages needs only the SDK: `tempestweb` comes with the base
+    install since 1.12.0.
 
     ```bash
-    uv add "tempest-fastapi-sdk[ssr]"
+    uv add tempest-fastapi-sdk
     ```
 
-    `tempestweb` is loaded on demand — `import tempest_fastapi_sdk` never
-    requires the extra.
+    It loads only when you import `tempest_fastapi_sdk.ssr` or `.ui`. The
+    `[ssr]` extra still works and installs the same thing.
 
 ---
 
@@ -32020,6 +32047,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [8. Alembic migrations](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/migrations.md) | Use to bootstrap Alembic, generate and apply revisions, block drift in CI and migrate constraints from the old convention. |
 | [9. Detect slow queries](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/slow-queries.md) | Use to log queries above a threshold with `SlowQueryLogger` and count each request's queries with `QueryCounter`. |
 | [Adopt an existing schema](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/existing-schema.md) | Use to adopt the SDK on a database already in production: integer keys, naive UTC timestamps and tables without `is_active`, composing `BaseModel`'s mixins. |
+| [Deletion impact](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/deletion-impact.md) | Use to show, before confirming, what a delete removes, detaches or is refused by, with `deletion_impact`. |
 | [Pool metrics](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/pool-metrics.md) | Use to measure the SQLAlchemy pool with `PoolMetrics`: connections in use, overflow, wait for a connection, timeouts and hold time. |
 
 ## Recap
@@ -36335,6 +36363,250 @@ from the SDK.
 
 ---
 
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/deletion-impact.md
+
+# Deletion impact
+
+Use this when a screen has to say, **before** confirming, "deletes 3 items and
+detaches 1 note" or "cannot be deleted: there is 1 shipment".
+
+Part of the [Database](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database.md) recipe.
+
+Counting that by hand takes one query per child table, and the table created
+next month is left out with no warning. `deletion_impact` reads the foreign keys
+of the `MetaData` and the model's `relationship()`s: a new table with a key to
+the record joins the count by itself, with or without a mapped model.
+
+## An example that runs
+
+Use this block to see the whole answer. Save it as `impact.py`, install with
+`uv add "tempest-fastapi-sdk[sqlite]"` and run `uv run python impact.py`.
+
+```python
+# impact.py
+
+import asyncio
+from uuid import UUID
+
+from sqlalchemy import ForeignKey
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk.db import DeletionImpact, deletion_impact
+
+
+class OrderModel(BaseModel):
+    """The order the screen wants to delete."""
+
+    __tablename__ = "orders"
+
+
+class OrderItemModel(BaseModel):
+    """Goes with the order."""
+
+    __tablename__ = "order_items"
+
+    order_id: Mapped[UUID] = mapped_column(
+        ForeignKey("orders.id", ondelete="CASCADE")
+    )
+
+
+class NoteModel(BaseModel):
+    """Stays, without the order."""
+
+    __tablename__ = "notes"
+
+    order_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("orders.id", ondelete="SET NULL")
+    )
+
+
+class ShipmentModel(BaseModel):
+    """Prevents the delete."""
+
+    __tablename__ = "shipments"
+
+    order_id: Mapped[UUID] = mapped_column(ForeignKey("orders.id"))
+
+
+async def main() -> None:
+    """Create an order with children and show the impact of deleting it."""
+    db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+    await db.connect()
+    await db.create_tables(BaseModel.metadata)
+    async with db.get_session_context() as session:
+        order: OrderModel = OrderModel()
+        session.add(order)
+        await session.flush()
+        session.add_all([OrderItemModel(order_id=order.id) for _ in range(3)])
+        session.add_all([NoteModel(order_id=order.id), ShipmentModel(order_id=order.id)])
+        await session.commit()
+
+        impact: DeletionImpact = await deletion_impact(session, OrderModel, order.id)
+        print(impact.deleted)
+        print(impact.detached)
+        print(impact.blocking)
+        print(impact.blocked)
+    await db.disconnect()
+
+
+asyncio.run(main())
+```
+
+```text
+{'order_items': 3}
+{'notes': 1}
+{'shipments': 1}
+True
+```
+
+- **`deleted`**: rows that go along. The record itself is not counted.
+- **`detached`**: rows that stay and lose the reference.
+- **`blocking`**: rows that make the delete fail. `blocked` is `True` when there
+  is any, and then nothing is deleted: `deleted` and `detached` say what would
+  happen once those rows were out of the way.
+
+Each row is counted **once**. If one path detaches it and another deletes it, it
+is in `deleted`; if it blocks, it is only in `blocking`. The key is the table
+name: the label on the screen ("items", "notes") belongs to your service.
+
+A record that does not exist raises `NotFoundException` (404). A composite
+primary key goes as a tuple: `deletion_impact(session, SeatModel, (1, 12))`.
+
+## Say how you delete
+
+Use this section to choose `orm_cascade`: the two ways of deleting **do not
+reach the same rows**.
+
+| You delete with | Pass | What counts |
+| --- | --- | --- |
+| `repository.delete`, `delete_batch`, `delete_many` | nothing (`orm_cascade=False`) | only the `ON DELETE` of each key |
+| `session.delete(instance)`, `repository.delete_audited` | `orm_cascade=True` | the `relationship()`s first, the keys on what is left |
+
+`repository.delete` runs a plain `DELETE`, and SQLAlchemy does not apply
+`relationship(cascade=...)` to it. With `cascade="all, delete-orphan"` and a key
+without `ondelete`, the same child blocks one way and goes along the other:
+
+```python
+from uuid import UUID
+
+from sqlalchemy import ForeignKey
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.db import DeletionImpact, deletion_impact
+
+
+class ShelfModel(BaseModel):
+    """A shelf that owns its books only in the mapper."""
+
+    __tablename__ = "shelves"
+
+    books: Mapped[list["BookModel"]] = relationship(cascade="all, delete-orphan")
+
+
+class BookModel(BaseModel):
+    """A book whose key declares no `ondelete`."""
+
+    __tablename__ = "books"
+
+    shelf_id: Mapped[UUID] = mapped_column(ForeignKey("shelves.id"))
+
+
+async def compare(session: AsyncSession, shelf_id: UUID) -> None:
+    """Show both answers for a shelf with 2 books."""
+    by_statement: DeletionImpact = await deletion_impact(session, ShelfModel, shelf_id)
+    by_session: DeletionImpact = await deletion_impact(
+        session, ShelfModel, shelf_id, orm_cascade=True
+    )
+    print(by_statement.blocking)  # {'books': 2}
+    print(by_session.deleted)  # {'books': 2}
+```
+
+With `orm_cascade=True`, these combinations tend to surprise:
+
+| `relationship()` | Key | Result |
+| --- | --- | --- |
+| no `cascade`, no `passive_deletes` | `CASCADE`, nullable column | **detaches**: the ORM writes `NULL` before the `DELETE` |
+| no `cascade`, no `passive_deletes` | `CASCADE`, `NOT NULL` column | **blocks**: the `NULL` is refused |
+| `passive_deletes=True` or `"all"` | any | the key decides |
+| `viewonly=True` | any | the key decides |
+
+## What the count includes
+
+Use this section to check that the number on the screen is the one you expect.
+
+- **Soft-deleted rows count.** A physical delete also reaches what already had
+  `deleted_at` or `is_active=False`, so it is in the number. There is no
+  separate count.
+- **What is pending in the session does not count.** The read neither triggers a
+  `flush` nor loads an entity. If you have just called `session.add(...)`, run
+  `await session.flush()` first.
+- **An already loaded collection is not looked at.** With
+  `passive_deletes=True` and a `cascade`, the ORM also deletes the children that were in memory;
+  the prediction assumes the collection is not loaded.
+- **The tenant is not checked.** In a multi-tenant service, fetch the record
+  through `TenantScopedRepository` first: the function counts for any `id` that
+  exists.
+- **Your own triggers do not count**, nor does a key that exists in the database
+  and not in the `MetaData`.
+
+!!! warning "It is a prediction, not a lock"
+    Between the count and the delete, another transaction may create a child.
+    Handle the database's refusal too, with the `delete_conflict_exception` of
+    the [repository](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/repository.md).
+
+## When the database's order decides
+
+Use this section if `blocking` brought a row you expected in `deleted`.
+
+A row may go along through one key and prevent the delete through another: the
+item that goes with the order and points at a product, when order and product
+both go with the company. If the item is already gone when the database checks
+the product, the delete goes through; if not, it is refused. The order is the
+one the keys were created in, and `deletion_impact` reads it from the catalog:
+
+| Key holding the row | PostgreSQL | SQLite |
+| --- | --- | --- |
+| `RESTRICT` | depends on the order | depends on the order |
+| no `ondelete` (`NO ACTION`) | depends on the order | checked when the statement ends: goes through |
+| `NO ACTION` with `DEFERRABLE INITIALLY DEFERRED` | checked at `COMMIT`: goes through | checked at `COMMIT`: goes through |
+
+!!! tip "Not to depend on the order"
+    Declare `ondelete="CASCADE"` on the second key too, or give it
+    `deferrable=True, initially="DEFERRED"`.
+
+With `orm_cascade=True`, SQLAlchemy orders the `DELETE`s by `relationship()`, not
+by key. Two children deleted by the ORM and linked to each other only by a key,
+with no `relationship()`, go to `blocking` even when the order would have worked
+out. Declaring the `relationship()` fixes both.
+
+## Cost
+
+Use this section before calling this in a listing.
+
+It reads in blocks, primary keys only: up to 5,000 parameters per statement.
+Every row reached takes one key in memory, so a record with hundreds of
+thousands of children costs seconds. Call it on the confirmation screen of
+**one** record, not for each row of a list.
+
+Only PostgreSQL and SQLite are tested. SQLite needs its foreign keys on, which is
+the default of `AsyncDatabaseManager`.
+
+## Recap
+
+- `deletion_impact(session, Model, id)` returns `deleted`, `detached`,
+  `blocking` and `blocked`, per table, writing nothing.
+- Pass `orm_cascade=True` if the delete is a `session.delete` or
+  `delete_audited`; the default is what `repository.delete` does.
+- Soft-deleted rows are in the count; what is pending in the session is not.
+- To export or erase the data of a data subject (LGPD), use
+  [`SubjectGraph`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/subject-data.md).
+
+
+---
+
 Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/pool-metrics.md
 
 # Connection pool metrics
@@ -37322,8 +37594,9 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/dow
 
 `DownloadUtils` serves files for download/inline — from **local disk** or
 straight from an **S3 bucket**. Pick the backend **once at
-construction** (just like [Uploads](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md)): pass a folder, or an
-`AsyncS3Client`. Then call `download(key)` — it works the same for both.
+construction** (just like [Uploads](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md)): pass a folder, an
+`AsyncS3Client` or a [`LocalObjectStorageClient`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md). Then call
+`download(key)` — it works the same for all of them.
 Ships in the base SDK (no extra; S3 needs `[s3]`).
 
 In local mode there's **path-traversal protection**: any path escaping
@@ -37604,7 +37877,7 @@ comes out `attachment` — the same rule as the download helpers.
 
 ## Recap
 
-- `DownloadUtils(folder)` or `DownloadUtils(s3_client)` — backend at construction.
+- `DownloadUtils(folder)` or `DownloadUtils(client)`, with any storage client — backend at construction.
 - `await downloads.download(key, ...)` — unified: `FileResponse` (local) or streaming (S3).
 - `stream(content, filename=...)` for bytes/generators produced on the fly (either mode).
 - `file_response(...)` is local-only (fine control); S3 uses `download()`.
@@ -37718,6 +37991,172 @@ class OrderModel(BaseModel):
 An explicit type always wins over the annotation map, so
 `mapped_column(sqlalchemy.Enum(...))` remains available for a column that
 needs the original behavior.
+
+## A list of enum values
+
+`Mapped[MyEnum]` holds one value per row. For a list (the roles an invite
+grants, the features of a plan), use `EnumList`:
+
+```python
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.core import BaseStrEnum
+from tempest_fastapi_sdk.db import EnumList
+
+
+class RoleEnum(BaseStrEnum):
+    ADMIN = "admin"
+    EDITOR = "editor"
+    VIEWER = "viewer"
+
+
+class InviteModel(BaseModel):
+    roles: Mapped[list[RoleEnum]] = mapped_column(EnumList(RoleEnum), default=list)
+    extra: Mapped[list[RoleEnum] | None] = mapped_column(EnumList(RoleEnum))
+
+
+def promote(invite: InviteModel) -> None:
+    """Add a role; the commit writes it, with no reassignment."""
+    invite.roles.append(RoleEnum.ADMIN)
+```
+
+The type-checker sees `list[RoleEnum]`, and a read hands back enum members, in
+the order and with the repetitions that were written. The database holds a JSON
+array of the `.value`s: `["viewer", "admin"]`.
+
+- **`append`, `remove`, `sort` and the other in-place changes are written.** The
+  type tracks them itself; no `MutableList` and no reassignment.
+- **`default=list` gives each row a new list.** A default with content
+  (`default=[RoleEnum.VIEWER]`) is copied too.
+- **`None` is SQL `NULL`**, when the column is `Mapped[list[RoleEnum] | None]`.
+- **A value is accepted on write as well** and becomes the member: it is what a
+  `BaseSchema` holds (`"admin"`, not `RoleEnum.ADMIN`).
+
+!!! info "`JSONB` on PostgreSQL, `JSON` elsewhere"
+    PostgreSQL's `json` type has no equality operator: `WHERE roles = ...`,
+    `DISTINCT` and `GROUP BY` fail with `could not identify an equality operator
+    for type json`. `jsonb` has one, takes a GIN index and keeps the array's
+    order.
+
+### A value that is not in the enum
+
+On write it is refused with `UnknownEnumValueError`, a `ValueError`: on
+assignment and on `append` for a mapped object, and on execution for a Core
+statement (wrapped there in SQLAlchemy's `StatementError`). Anything that is
+neither a list nor a tuple raises `TypeError`.
+
+On read, a value that left the enum raises the same error, with the table, the
+column, the value and the enum:
+
+```text
+invites.roles: 'owner' not in RoleEnum (accepted values: 'admin', 'editor', 'viewer')
+```
+
+To keep an old row from taking the listing down, ask for it to be dropped:
+
+```python
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.core import BaseStrEnum
+from tempest_fastapi_sdk.db import EnumList
+
+
+class RoleEnum(BaseStrEnum):
+    ADMIN = "admin"
+
+
+class InviteModel(BaseModel):
+    roles: Mapped[list[RoleEnum]] = mapped_column(
+        EnumList(RoleEnum, drop_unknown=True), default=list
+    )
+```
+
+The list comes without the value, and each read logs a `WARNING` with the same
+message on the `tempest_fastapi_sdk.db.enum_list` logger.
+
+!!! warning "Dropping lasts until the list is written again"
+    Reading does not change the row. But if you change the list and save it, the
+    dropped value leaves the database: what is written is the list you hold.
+
+The admin panel is the exception: it opens the row with the array as the database
+has it and a warning, in the list, the detail, the edit form and the exports, with
+or without `drop_unknown`. The form saves only after you correct the list. Your
+actions, cards and `create_handler` still get the error. `validate_edit` and
+`readonly_fields_for`, however, receive the row the panel opened, with the raw
+value in the list.
+
+### Migration
+
+Autogenerate spells the type out, with the import it needs, and the file runs as
+written on both databases:
+
+```python
+import sqlalchemy as sa
+from alembic import op
+from sqlalchemy.dialects import postgresql
+
+
+def upgrade() -> None:
+    """A new column on a table that already has rows."""
+    with op.batch_alter_table("invites", schema=None) as batch_op:
+        batch_op.add_column(
+            sa.Column(
+                "roles",
+                sa.JSON().with_variant(postgresql.JSONB(), "postgresql"),
+                server_default="[]",
+                nullable=False,
+            )
+        )
+```
+
+The `server_default="[]"` above comes from the model
+(`mapped_column(EnumList(RoleEnum), default=list, server_default="[]")`), and is
+what a required column needs on a table with rows.
+
+!!! warning "The database does not check the members"
+    There is no `ENUM` and no `CHECK` on this column. Adding a member needs no
+    migration, and removing one generates none either: update the old rows with
+    an `UPDATE` of your own, or use `drop_unknown=True`.
+
+!!! tip "Already had your own `TypeDecorator` over `JSON`?"
+    If it stored the `.value`s, the data fits. On PostgreSQL autogenerate writes
+    an `alter_column` from `json` to `jsonb`, which converts the rows; on SQLite
+    there is no difference.
+
+### Filtering
+
+`InviteModel.roles == [RoleEnum.ADMIN]` compares the whole list, in order. For
+"contains this role", on PostgreSQL:
+
+```python
+from sqlalchemy import Select, select, type_coerce
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.core import BaseStrEnum
+from tempest_fastapi_sdk.db import EnumList
+
+
+class RoleEnum(BaseStrEnum):
+    ADMIN = "admin"
+
+
+class InviteModel(BaseModel):
+    roles: Mapped[list[RoleEnum]] = mapped_column(EnumList(RoleEnum), default=list)
+
+
+def admins() -> Select[tuple[InviteModel]]:
+    """Invites that grant the admin role (PostgreSQL)."""
+    roles = type_coerce(InviteModel.roles, JSONB)
+    return select(InviteModel).where(roles.contains([RoleEnum.ADMIN.value]))
+```
+
+The repository's dict filter (`{"roles": ...}`) refuses a member or a non-empty list with
+`InvalidFilterValueException`, and `[]` matches no row. Use the `where=` parameter with an expression like
+the one above.
 
 ## Changed the enum? That is a schema change
 
@@ -38101,6 +38540,8 @@ def downgrade() -> None:
 - `Mapped[MyEnum]` is already safe: the `value` in the database, a native
   `ENUM` on PostgreSQL, a `CHECK` on SQLite, a collision-free type name.
 - `enum_column()` for when the column needs `default`, `index`, and so on.
+- `EnumList(MyEnum)` for a list: members on read, in-place changes written, a
+  value outside the enum refused, no `ENUM` and no `CHECK` in the database.
 - `OrderStatus` and `OrderStatusEnum` give the same type,
   `order_status_enum`; a renamed type becomes `op.rename_enum_type` on
   autogenerate.
@@ -40177,6 +40618,13 @@ idempotency replies, id counter) as a `FakeOrdersSnapshot`;
 full recipe, with manual testing against the running service
 (`tempest mercado-pago fake-api` and `simulate-webhook`):
 [Mercado Pago: testing webhooks »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/mercado-pago-webhooks.md#level-1-simulated-by-the-sdk-no-network).
+
+### A Keycloak server: `FakeKeycloakServer`
+
+It also sits one level below: it answers the **real** `KeycloakAdminClient`, which
+`server.client()` hands you ready. `users`, `roles_of(id)`, `emails` and `requests` show what
+arrived. Its `fail_next` takes the method, the end of the path and the failure, and there is no
+`calls`. Recipe: [Keycloak »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/keycloak.md#test-without-a-keycloak).
 
 ## Card: a decline is a result, not an exception
 
@@ -54258,6 +54706,384 @@ docker rm -f lab-kestra
   `WebhookInbox.record` keyed by the execution id on the way back.
 - No new module: all of this is `HTTPClient`, `make_token_dependency`,
   `OutboxRelay` and `WebhookInbox`.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/keycloak.md
+
+# Keycloak (accounts, roles and attributes)
+
+Your service's accounts live in Keycloak, and your service has to create them, change
+their roles and trigger the password change. `KeycloakAdminClient` does it through
+Keycloak's admin API.
+
+Checking the caller's token is not here: that is [`OIDCTokenVerifier`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/oauth.md) or
+[`IntrospectionAuth`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/introspection-auth.md).
+
+!!! info "No extra needed"
+    The client only uses `httpx`, which comes with the base install. It lives in
+    [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/),
+    which the SDK installs and re-exports. Outside FastAPI, import it from
+    `tempest_integrations.identity.keycloak`.
+
+## The whole example
+
+One route creates the Keycloak account and the database row. If the database refuses the
+row, the account is deleted. Copy it to `main.py`:
+
+```python
+from collections.abc import AsyncIterator
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import Depends, FastAPI, status
+from pydantic import EmailStr, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import String
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import (
+    AsyncDatabaseManager,
+    BaseModel,
+    BaseSchema,
+    register_exception_handlers,
+)
+from tempest_fastapi_sdk.integrations.identity.keycloak import (
+    KeycloakAdminClient,
+    KeycloakNewUser,
+)
+
+
+class Settings(BaseSettings):
+    """Address and credential of the realm, read from KEYCLOAK_*."""
+
+    model_config = SettingsConfigDict(env_prefix="KEYCLOAK_")
+
+    base_url: str = "https://auth.example.com"
+    realm: str = "shop"
+    client_id: str = "shop-api"
+    client_secret: SecretStr = SecretStr("change-me")
+
+
+class ProducerModel(BaseModel):
+    """The local row of the account: the id is Keycloak's."""
+
+    __tablename__ = "producers"
+
+    cpf: Mapped[str] = mapped_column(String(11), unique=True)
+
+
+class ProducerCreateSchema(BaseSchema):
+    """What the route receives."""
+
+    username: str
+    email: EmailStr
+    password: SecretStr
+    cpf: str
+
+
+class ProducerResponseSchema(BaseSchema):
+    """What the route returns."""
+
+    id: UUID
+    cpf: str
+
+
+async def keycloak_admin() -> AsyncIterator[KeycloakAdminClient]:
+    """Open one client per process and close it on shutdown."""
+    settings: Settings = Settings()
+    admin: KeycloakAdminClient = KeycloakAdminClient(
+        base_url=settings.base_url,
+        realm=settings.realm,
+        client_id=settings.client_id,
+        client_secret=settings.client_secret,
+    )
+    try:
+        yield admin
+    finally:
+        await admin.aclose()
+
+
+db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+
+Admin = Annotated[KeycloakAdminClient, Depends(keycloak_admin, scope="lifespan")]
+Session = Annotated[AsyncSession, Depends(db.session_dependency)]
+
+
+async def create_tables() -> AsyncIterator[None]:
+    """Create the tables. In production, use a migration."""
+    await db.create_tables()
+    yield
+
+
+app: FastAPI = FastAPI(
+    dependencies=[
+        db.lifespan_dependency,
+        Depends(create_tables, scope="lifespan"),
+    ]
+)
+register_exception_handlers(app)
+
+
+@app.post("/producers", status_code=status.HTTP_201_CREATED)
+async def create_producer(
+    payload: ProducerCreateSchema, admin: Admin, session: Session
+) -> ProducerResponseSchema:
+    """Create the Keycloak account and the database row, or neither."""
+    new_user: KeycloakNewUser = KeycloakNewUser(
+        username=payload.username,
+        email=payload.email,
+        password=payload.password,
+        temporary_password=True,
+    )
+    async with admin.provisioned_user(new_user, roles=["producer"]) as user_id:
+        producer: ProducerModel = ProducerModel(id=UUID(user_id), cpf=payload.cpf)
+        session.add(producer)
+        await session.commit()
+    return ProducerResponseSchema.model_validate(producer)
+```
+
+What is going on:
+
+- `keycloak_admin` is a [lifespan dependency](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/lifespan-dependencies.md): one client per
+  process, because it holds the admin token and the connections.
+- **Calling `aclose()` on shutdown is the app's job.** It waits for account deletions still
+  running and closes the connections. `async with KeycloakAdminClient(...)` does the same.
+- `provisioned_user` creates the account, grants the roles and hands you the id. Any
+  exception inside the block deletes the account, a cancellation included.
+- `register_exception_handlers` answers Keycloak's errors with `status` and `code`.
+
+!!! danger "Commit inside the block"
+    The block does not cover what runs after it. A `session.commit()` written after the
+    `async with`, or at the end of the request, can fail with the account already created: it
+    stays in Keycloak with no row in your database.
+
+## What to turn on in Keycloak
+
+In the `shop-api` client, inside the realm:
+
+1. **Client authentication** and **Service accounts roles** on.
+2. Under *Service accounts roles*, the `manage-users` role of the `realm-management` client.
+3. Under *Client scopes*, the `kc-admin-api` scope.
+
+!!! warning "`kc-admin-api` is required since Keycloak 26.8.2"
+    Without that client scope on the service account, the admin API answers `401` to a valid
+    token, and your route answers `502 KEYCLOAK_AUTH_ERROR`. It is in the
+    [upgrading guide](https://www.keycloak.org/docs/26.8.4/upgrading/).
+
+    *Default* scope: nothing else to do. *Optional* scope: pass
+    `scope=KEYCLOAK_ADMIN_SCOPE` to the client. On a Keycloak that does not have the scope,
+    leave it out: the token request is refused.
+
+## Test without a Keycloak
+
+`FakeKeycloakServer` is a realm in memory, and `server.client()` returns the **real** client
+wired to it. Save this next to `main.py`, as `test_producers.py`:
+
+```python
+from collections.abc import AsyncIterator, Iterator
+
+import pytest
+from fastapi.testclient import TestClient
+
+from main import app, keycloak_admin
+from tempest_fastapi_sdk.integrations.identity.keycloak import KeycloakAdminClient
+from tempest_fastapi_sdk.testing.fakes import FakeKeycloakServer
+
+ANA: dict[str, str] = {
+    "username": "ana",
+    "email": "ana@example.com",
+    "password": "first-password",
+    "cpf": "11111111111",
+}
+
+
+@pytest.fixture
+def server() -> Iterator[FakeKeycloakServer]:
+    """Replace Keycloak with a realm in memory that has the role the route grants."""
+    server: FakeKeycloakServer = FakeKeycloakServer(roles=["producer"])
+
+    async def fake_admin() -> AsyncIterator[KeycloakAdminClient]:
+        async with server.client() as admin:
+            yield admin
+
+    app.dependency_overrides[keycloak_admin] = fake_admin
+    yield server
+    app.dependency_overrides.clear()
+
+
+def test_a_refused_row_leaves_no_account(server: FakeKeycloakServer) -> None:
+    """Bia's INSERT fails, and the account created for it is deleted."""
+    bia: dict[str, str] = {**ANA, "username": "bia", "email": "bia@example.com"}
+    with TestClient(app, raise_server_exceptions=False) as client:
+        assert client.post("/producers", json=ANA).status_code == 201
+        assert client.post("/producers", json=bia).status_code == 500
+    assert [user["username"] for user in server.users.values()] == ["ana"]
+
+
+def test_a_taken_username_answers_409(server: FakeKeycloakServer) -> None:
+    """Keycloak's refusal arrives with its own status and code."""
+    with TestClient(app) as client:
+        client.post("/producers", json=ANA)
+        response = client.post("/producers", json={**ANA, "cpf": "22222222222"})
+    assert response.status_code == 409
+    assert response.json()["code"] == "KEYCLOAK_CONFLICT"
+```
+
+`server.fail_next("POST", "/users", 403)` fails the next matching request, with a status or an
+`httpx` exception. `server.emails` holds the e-mails asked for.
+
+## Change the roles
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.integrations.identity.keycloak import KeycloakNewUser
+from tempest_fastapi_sdk.testing.fakes import FakeKeycloakServer
+
+MANAGED: tuple[str, ...] = ("buyer", "producer")
+
+
+async def main() -> None:
+    """Move a person from buyer to producer."""
+    server: FakeKeycloakServer = FakeKeycloakServer(roles=[*MANAGED, "auditor"])
+    async with server.client() as admin:
+        user_id: str = await admin.create_user(KeycloakNewUser(username="ana"))
+        server.assign_role(user_id, "auditor")
+        server.assign_role(user_id, "buyer")
+
+        changes = await admin.sync_realm_roles(
+            user_id, desired=["producer"], managed=MANAGED
+        )
+        print(changes.granted, changes.revoked)  # ('producer',) ('buyer',)
+        print(server.roles_of(user_id))  # ['auditor', 'producer']
+
+
+asyncio.run(main())
+```
+
+`managed` is everything this call may touch. `auditor` is outside it, so it stays as it was.
+New roles go in before the old ones go out: if something fails halfway, calling again finishes
+the job.
+
+A role in `desired` and outside `managed` is a `ValueError`, with no request.
+
+## Change attributes
+
+Keycloak's `PUT` replaces the whole account. `merge_attributes` reads the account, changes only
+what you passed and sends the rest back as it was.
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.integrations.identity.keycloak import (
+    KeycloakAttributesIgnoredError,
+    KeycloakNewUser,
+)
+from tempest_fastapi_sdk.testing.fakes import FakeKeycloakServer
+
+
+async def main() -> None:
+    """Change a declared attribute and try one the realm does not know."""
+    server: FakeKeycloakServer = FakeKeycloakServer(
+        declared_attributes=["permissions", "tenant"]
+    )
+    async with server.client() as admin:
+        user_id: str = await admin.create_user(
+            KeycloakNewUser(username="ana", attributes={"tenant": "t1"})
+        )
+        user = await admin.merge_attributes(user_id, {"permissions": ["read"]})
+        print(user.attributes)  # {'tenant': ['t1'], 'permissions': ['read']}
+
+        try:
+            await admin.merge_attributes(user_id, {"phone": "86 9999"})
+        except KeycloakAttributesIgnoredError as error:
+            print(error.attributes)  # ('phone',)
+
+
+asyncio.run(main())
+```
+
+An empty list removes the attribute.
+
+!!! warning "Keycloak drops an undeclared attribute and answers success"
+    In a new realm, only an attribute declared in *Realm settings, User profile* gets in. The
+    server drops the rest with a `204`. The client reads the account after writing and raises
+    `KeycloakAttributesIgnoredError` with the names; in `create_user`, it also deletes the
+    account that was born incomplete.
+
+    Declare the attribute, or set *Unmanaged Attributes* to *Only administrators can write*.
+
+## Send the password change
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.integrations.identity.keycloak import KeycloakNewUser
+from tempest_fastapi_sdk.testing.fakes import FakeKeycloakServer
+
+
+async def main() -> None:
+    """Ask Keycloak for the e-mail with the password-change link."""
+    server: FakeKeycloakServer = FakeKeycloakServer()
+    async with server.client() as admin:
+        user_id: str = await admin.create_user(
+            KeycloakNewUser(username="ana", email="ana@example.com")
+        )
+        await admin.send_required_actions(
+            user_id, ["UPDATE_PASSWORD"], lifespan_seconds=3600
+        )
+    print(server.emails[0].actions)  # ('UPDATE_PASSWORD',)
+
+
+asyncio.run(main())
+```
+
+Keycloak sends it, through the realm's mail server.
+
+## The errors
+
+Each error reaches the route as the SDK's exception. An `except` with the name in either column
+catches the same thing.
+
+| Client | SDK exception | Status | `code` |
+| --- | --- | --- | --- |
+| `KeycloakError` | `KeycloakException` | 502 | `KEYCLOAK_ERROR` |
+| `KeycloakUnavailableError` | `KeycloakUnavailableException` | 503 | `KEYCLOAK_UNAVAILABLE` |
+| `KeycloakAuthError` | `KeycloakAuthException` | 502 | `KEYCLOAK_AUTH_ERROR` |
+| `KeycloakRefusedError` | `KeycloakRefusedException` | Keycloak's | `KEYCLOAK_REQUEST_REFUSED` |
+| `KeycloakNotFoundError` | `KeycloakNotFoundException` | 404 | `KEYCLOAK_NOT_FOUND` |
+| `KeycloakConflictError` | `KeycloakConflictException` | 409 | `KEYCLOAK_CONFLICT` |
+| `KeycloakAttributesIgnoredError` | `KeycloakAttributesIgnoredException` | 502 | `KEYCLOAK_ATTRIBUTES_IGNORED` |
+
+`KeycloakError` is the base of them all, and `KeycloakRefusedError`, of `NotFound` and `Conflict`.
+The SDK's exceptions are in `tempest_fastapi_sdk.exceptions`, in the same hierarchy.
+
+- `detail` is Keycloak's message. With the [message catalog](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/i18n.md) it becomes a translated
+  text; in `KEYCLOAK_REQUEST_REFUSED` Keycloak's message stays inside it, because it is what says,
+  for example, which password rule failed.
+- `details["status"]` is what Keycloak answered. `KEYCLOAK_AUTH_ERROR` goes out as `502`, not
+  `401`, so your user's app does not think **its** session expired.
+- `details["maybe_applied"]` equal to `true` says the write may have counted: its answer was lost.
+  The client does not repeat that write. Check with `find_user_by_username` before trying again.
+
+!!! tip "Set an alert on the `CRITICAL` log"
+    If deleting the account fails, a `CRITICAL` with its id comes out on the
+    `tempest_integrations.identity.keycloak.client` logger, and the error raised is still the
+    original one.
+
+## Recap
+
+- Give the service account the `manage-users` role and, since Keycloak 26.8.2, the
+  `kc-admin-api` client scope.
+- One client per process, with `aclose()` on shutdown.
+- `provisioned_user` with the commit **inside** the block.
+- Declare in the realm the attributes the service writes.
+- `maybe_applied`: check before repeating.
+
+Reference: [`integrations.identity.keycloak`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/integrations-identity-keycloak/).
 
 
 ---
@@ -73635,6 +74461,142 @@ obj=order)` and pull the whole registry inside `@requires`.
 
 ---
 
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/pix-fallback.md
+
+# Pix fallback (another provider when one fails)
+
+The Pix gateway went down mid-afternoon, and your service has an account at
+another one.
+[`PixProviderRouter`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/pix-protocol.md#turning-the-second-provider-on-without-turning-the-first-off)
+creates the charge at the second provider without you writing that loop.
+
+`fallbacks` lists, in order, the providers the router tries when the chosen one
+fails **without having created the charge**. It applies after the
+`candidate_percent` slice, and the chosen provider is skipped if listed.
+
+!!! warning "An ambiguous failure is not retried at another provider"
+    A timeout or a cut connection **after the request was sent** does not say
+    whether the charge was created. The router **stops there** and raises
+    `PixCreateUncertainException`: creating the same charge at another provider
+    would leave two open for one order, and both can be paid. Repeat at the
+    **same** provider, with the same request: the `reference` makes it answer
+    the charge that already exists.
+
+## The minimal path
+
+One file, with the SDK's fakes, no network:
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.exceptions import (
+    PixCreateException,
+    PixCreateUnavailableException,
+    PixCreateUncertainException,
+)
+from tempest_fastapi_sdk.integrations.payment import (
+    PixCharge,
+    PixChargeRequest,
+    PixProviderRouter,
+)
+from tempest_fastapi_sdk.testing.fakes import FakePixProvider
+
+
+async def charge_order(
+    router: PixProviderRouter, request: PixChargeRequest
+) -> PixCharge:
+    """Create the charge; when in doubt, repeat at the same provider."""
+    try:
+        return await router.create_pix_charge(request)
+    except PixCreateUncertainException as error:
+        same_provider = router.provider_for(error.provider)
+        return await same_provider.create_pix_charge(request)
+
+
+async def main() -> None:
+    """A provider that is down and, later, a lost answer."""
+    mercado_pago = FakePixProvider(provider_name="mercado_pago")
+    openpix = FakePixProvider(provider_name="openpix")
+    router = PixProviderRouter(
+        [mercado_pago, openpix], primary="mercado_pago", fallbacks=["openpix"]
+    )
+
+    first = PixChargeRequest(amount_cents=1990, reference="order-1")
+    mercado_pago.fail_next(
+        PixCreateUnavailableException.build("mercado_pago", first.reference)
+    )
+    charge = await charge_order(router, first)
+    print("down:", charge.provider)
+
+    second = PixChargeRequest(amount_cents=1990, reference="order-2")
+    mercado_pago.fail_after_next_create(TimeoutError())
+    try:
+        await router.create_pix_charge(second)
+    except PixCreateException as error:
+        print("lost answer:", error.status_code, error.code, error.provider)
+    charge = await charge_order(router, second)
+    print(charge.provider, openpix.calls.count("create_pix_charge"))
+
+
+asyncio.run(main())
+```
+
+```text
+down: openpix
+lost answer: 502 PIX_CREATE_UNCERTAIN mercado_pago
+mercado_pago 1
+```
+
+On the first order Mercado Pago was down and the charge was born at OpenPix. On
+the second the answer was lost: the router did not call OpenPix (the count
+stays at 1), and repeating at Mercado Pago returned the charge open there.
+
+## What each failure proves
+
+Use this table to decide what to answer the customer:
+
+| Exception | Status | Is there a charge? | The router |
+| --- | --- | --- | --- |
+| `PixCreateRejectedException` (wrong credential, account not allowed) | `502` | no | tries the next |
+| `PixCreateUnavailableException` (the request never left, as in a connection timeout) | `503` | no | tries the next |
+| `PixCreateInvalidException` (data refused) | `422` | not from this request | stops: another provider would get the same data |
+| `PixCreateUncertainException` (timeout after sending, cut connection, `5xx`, `408`, `409`, `429`) | `502` | **maybe** | stops |
+| `PixCreateExhaustedException` (all failed, none created) | `503` | no | the list is over |
+
+All inherit from `PixCreateException` and carry `provider`, `reference`,
+`upstream_status` and `failures`: the failure of each provider tried, with the
+original exception in `__cause__`.
+
+## What changes in your service
+
+Before turning `fallbacks` on, check these points:
+
+- **Without `fallbacks`, nothing changes.** The provider's exception surfaces
+  as always, `httpx.HTTPStatusError` for example. Whoever turns `fallbacks` on
+  switches the `except` to `PixCreateException`.
+- **Store `charge.provider`.** With `fallbacks`, it is what says who created it.
+- **`fallback_on_uncertain=True`** moves on even when in doubt. The customer
+  may end up with two payable charges; `charge.maybe_open_at` lists the other
+  providers where one may exist, for you to check and cancel.
+- **Your own adapter** takes part by raising the right exception, for example
+  `raise PixCreateRejectedException.build("my_psp", request.reference)`. Any
+  other exception counts as uncertain.
+
+!!! note "Tested with fakes"
+    The classification was tested without a network, not yet against the real
+    Mercado Pago and OpenPix APIs.
+
+## Recap
+
+- `fallbacks` tries the next provider only when the failure proves the charge
+  does not exist.
+- An ambiguous failure is not retried: handle `PixCreateUncertainException` by
+  repeating at the same provider.
+- `PixCreateException` catches them all, and `failures` keeps each cause.
+
+
+---
+
 Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/pix-protocol.md
 
 # Pix protocol: one contract, many providers
@@ -74702,6 +75664,13 @@ pass `router.provider_for(order.provider)`.
     behind both. Details in
     [Mercado Pago »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/mercado-pago.md#the-webhook-through-the-contract-re-reading-the-order).
 
+### When the chosen provider is down
+
+`fallbacks=["openpix"]` on `PixProviderRouter` tries another provider when the
+charge provably was not created. A timeout after the request was sent is not
+retried at another provider.
+See [Pix fallback (another provider when one fails)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/pix-fallback.md).
+
 ## States
 
 You branch on `PaymentStatusEnum`, never on the provider's string:
@@ -75042,6 +76011,9 @@ there, and not on the day of the first charge.
   in-memory fake above is the one you write first, to test without a network.
 - To migrate provider, `PixProviderRouter` sends a stable slice of new orders
   to the candidate and reads each charge from the provider that created it.
+- With `fallbacks`, the router tries another provider only when the failure
+  proves the charge does not exist. When in doubt it raises
+  `PixCreateUncertainException` and you repeat at the same provider.
 - In the architecture: the provider is assembled in `api/dependencies` and
   leaves it as a `PixProvider`. One `HTTPClient` per process, in the
   `lifespan` — and `app.state` is `Any`, so re-annotate the type on the way
@@ -79063,6 +80035,22 @@ app: FastAPI = FastAPI(title=settings.TITLE, lifespan=lifespan)
     takes over on the first `acquire` that begins after the leader
     releases the lease, without waiting for the TTL to lapse.
 
+### When something fails
+
+| What happens | What you see |
+| --- | --- |
+| the Redis of the lease goes down or stops answering | nobody schedules; one `WARNING` in the log, and the replicas ask again until it is back |
+| the scheduler loop dies with an error | the error is logged at `ERROR`; the replica gives the lease back, and it or another one starts over |
+| the replica loses the lease | it stops scheduling and keeps enqueuing from the API |
+
+A tick that fell inside the failure is not made up for later. The replicas ask
+at a third of `lease_ttl_seconds` (10 s by default) or, when that is shorter, at
+a third of the `ttl_seconds` of your `scheduler_lock`.
+
+`tests/tasks/test_scheduler_resilience.py` covers the three rows, and
+`tests/tasks/test_scheduler_lease_live.py` stops, freezes and brings back a
+Redis 7 with two replicas up.
+
 ### Where the lease comes from
 
 The lease is a Redis lock, and `TaskQueue` derives its URL from wherever one
@@ -82211,7 +83199,85 @@ The `app_user_id` reaches the path encoded as a single segment, and `""`,
 escaped, and up to v0.334.1 `".."` climbed one level up the path with the
 secret key. `FakeRevenueCatClient` refuses the same three.
 
-For tests, `FakeRevenueCatClient` answers what you seed and fails when told
+#### The state right now: `subscription_state`
+
+The answer also lists expired entitlements, a null `expires_date` means
+lifetime, and the intent to renew lives on the `subscription`, not on the
+entitlement. `subscription_state(info, at)` reads all of that and returns one
+`SubscriptionState`, which is what you store after missing a webhook:
+
+```python
+import asyncio
+from datetime import UTC, datetime
+
+from tempest_fastapi_sdk.integrations.subscriptions.revenuecat import (
+    SubscriptionState,
+    subscription_state,
+)
+from tempest_fastapi_sdk.testing.fakes import FakeRevenueCatClient
+
+
+async def main() -> None:
+    """A cancelled subscription, before and at the end of the paid period."""
+    client = FakeRevenueCatClient()
+    client.set_subscriber(
+        "user-1",
+        {
+            "entitlements": {
+                "pro": {
+                    "expires_date": "2027-01-10T00:00:00Z",
+                    "product_identifier": "pro_monthly",
+                }
+            },
+            "subscriptions": {
+                "pro_monthly": {
+                    "expires_date": "2027-01-10T00:00:00Z",
+                    "unsubscribe_detected_at": "2026-12-20T00:00:00Z",
+                    "is_sandbox": False,
+                }
+            },
+        },
+    )
+    info = await client.get_subscriber("user-1")
+    for at in (datetime(2026, 12, 25, tzinfo=UTC), datetime(2027, 1, 10, tzinfo=UTC)):
+        state: SubscriptionState = subscription_state(
+            info, at, entitlement_ids="pro"
+        )
+        print(state.is_active, state.will_renew, state.product_id, state.expires_at)
+
+
+asyncio.run(main())
+```
+
+```text
+True False pro_monthly 2027-01-10 00:00:00+00:00
+False False pro_monthly 2027-01-10 00:00:00+00:00
+```
+
+Cancelling does not cut access: `is_active` stays `True` until `expires_at`,
+and `will_renew` is already `False`. In production, swap the fake for
+`RevenueCatClient` and pass `datetime.now(UTC)`; an `at` without a timezone
+raises `ValueError`.
+
+- **`entitlement_ids`** narrows it to the ones you care about. Without it, all
+  count: an active lifetime one comes first, then the one that expires last.
+  `active_entitlement_ids` lists every active one.
+- **None active:** `is_active=False`, and the fields describe the one that ended
+  last. A customer with no entitlement has `entitlement_id=None`.
+- **Grace period:** access goes on until it ends, with `in_grace_period=True`
+  and `expires_at` already extended.
+- **Refund:** `refunded_at` only informs. Access ends when RevenueCat moves
+  `expires_date`; read `is_active`.
+- **Purchase missing from the answer:** `will_renew` and `is_sandbox` are
+  `None`, with no exception.
+- **Sandbox:** check `is_sandbox` before granting a plan in production.
+
+The rules come from RevenueCat's documentation and were tested with hand-made
+answers, not with a real account.
+
+#### In tests
+
+`FakeRevenueCatClient` answers what you seed and fails when told
 to:
 
 ```python
@@ -82288,6 +83354,8 @@ every delivery with `401` — nothing is accepted silently. See
 - `subscriber_attributes` is not stored.
 - `RevenueCatClient.get_subscriber` reconciles — remembering that the endpoint
   creates the customer when it does not exist.
+- `subscription_state` reads the state right now from that answer: active or
+  not, until when, and whether it renews.
 
 
 ---
@@ -95015,13 +96083,15 @@ to HTML. No Jinja, no loose strings: the same type checker that covers
 your schemas and services now covers your UI too.
 
 !!! info "What you'll need"
-    The SSR layer lives in the optional `[ssr]` extra, which pulls in the
-    [`tempestweb`](https://pypi.org/project/tempestweb/) renderer (and,
-    transitively, `tempest-core` with the typed widgets).
+    Just the SDK. The [`tempestweb`](https://mauriciobenjamin700.github.io/tempestweb/en/)
+    renderer and `tempest-core`, with the typed widgets, come with the base
+    install since 1.12.0.
 
     ```bash
-    uv add "tempest-fastapi-sdk[ssr]"
+    uv add tempest-fastapi-sdk
     ```
+
+    The `[ssr]` extra still works and installs the same thing.
 
 ## Why this exists
 
@@ -95278,8 +96348,8 @@ Column(
 - The Python renderer's (SSR) `Style → CSS` conversion is a port of the
   JS client's (WASM/server) `styleToCss`, and `tempestweb` declares both
   outputs byte-identical, so the page does not "jump" when the client
-  re-renders it. Measured on `tempestweb` 0.127.0 (then the `[ssr]`
-  extra's floor) with three `Style`s — this example's, an `Edge.symmetric` with
+  re-renders it. Measured on `tempestweb` 0.127.0 (then the SDK's
+  floor) with three `Style`s — this example's, an `Edge.symmetric` with
   `radius`, and one with margin, border, colors, `font_size` and a
   fractional `width` —, both functions emitted the same string for all
   three. That is a sample, not proof for every `Style` field.
@@ -95855,11 +96925,14 @@ def view(app: App[object]) -> Widget:
   hosts a **server** (WebSocket/SSE) build as a mountable sub-app;
   `theme=` hands the palette to every session's `App`, and the components
   the `view` builds resolve against it (capability since 0.67.0; declared
-  floor `tempestweb>=0.141.1`).
+  floor `tempestweb>=0.143.0`).
   **`detect_build_mode(dir)`** tells them apart.
-- Everything lives in the `[ssr]` extra
-  (`uv add "tempest-fastapi-sdk[ssr]"`), loaded on demand —
-  `import tempest_fastapi_sdk` never requires the extra.
+- `tempestweb` comes with the SDK and loads only when you import the layer:
+  `import tempest_fastapi_sdk` does not load it.
+- `Page`, `htmx`, `aria`, `data` and `confirm` live in `tempestweb.ssr_kit` and
+  work on their own outside FastAPI
+  ([tempestweb site](https://mauriciobenjamin700.github.io/tempestweb/en/)). The SDK re-exports the
+  same objects.
 
 
 ---
@@ -97851,6 +98924,10 @@ checked, because nothing reads them.
     putting the `JWT_SECRET` value in `STORAGE_LOCAL_SIGNING_SECRET` is safe:
     a link never works as a token, and the other way round.
 
+!!! tip "Switching backends later"
+    `tempest storage copy local s3` takes the files from disk to S3, and back:
+    see [Storage: copy, migrate and audit](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage-migration.md).
+
 ## Public × private bucket
 
 A file served by the API goes out with `Cross-Origin-Resource-Policy:
@@ -98272,6 +99349,241 @@ It does not protect:
   `tempest storage reencrypt-local` closes a rotation; both are idempotent.
 * The encryption protects the disk, snapshots and backups; it does not protect
   the process or a key kept next to the data.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage-migration.md
+
+# Storage: copy, migrate and audit
+
+The database keeps `/documents/id.pdf`. This page shows how to get the bucket
+and the link of that path without writing the mapping by hand, how to move the
+files from disk to S3 (and back), and how to find the path left without a file.
+
+The core comes from [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/)
+and works over any `ObjectStorageClient`: `AsyncS3Client`,
+`BucketRoutedS3Client` and `LocalObjectStorageClient`.
+
+## Declaring the kinds of file
+
+Use this when a table keeps a path and the code has to know which bucket it is
+in and whether it is public. Declare each kind once:
+
+```python
+# src/core/storage.py
+from tempest_fastapi_sdk.storage import StoredPathKind, StoredPathLayout
+
+from src.core.settings import settings
+
+layout: StoredPathLayout = StoredPathLayout(
+    settings.build_storage_client(),
+    {
+        "images": StoredPathKind(
+            path_prefix="/images/",
+            bucket="images",
+            public_base_url="https://cdn.example.com/images",
+        ),
+        "documents": StoredPathKind(path_prefix="/documents/", bucket="documents"),
+    },
+)
+```
+
+`path_prefix` is how the path saved in the database starts. With
+`public_base_url` the kind is public; without it, it is private and only opens
+with a signed link.
+
+Now the path answers by itself:
+
+```python
+import asyncio
+from datetime import timedelta
+
+from src.core.storage import layout
+
+
+async def main() -> None:
+    """Save a document and ask about it."""
+    await layout.ensure_buckets()
+    path: str = await layout.save("documents", b"%PDF-1.7", "application/pdf")
+    print(path)
+    print(layout.bucket_of(path), layout.key_of(path))
+    print(await layout.link(path, timedelta(minutes=10)))
+    print(layout.public_url("/images/ana.png"))
+    print(await layout.find_missing([path, "/images/ana.png"]))
+
+
+asyncio.run(main())
+```
+
+```text
+/documents/b084ddcbf4824eceb800de074d00ea0c.pdf
+documents b084ddcbf4824eceb800de074d00ea0c.pdf
+http://127.0.0.1:9000/documents/b084ddcbf4824eceb800de074d00ea0c.pdf?X-Amz-Algorithm=...
+https://cdn.example.com/images/ana.png
+['/images/ana.png']
+```
+
+- `ensure_buckets()` creates the missing buckets. Call it when the service
+  starts.
+- `save()` returns the path to write in the column.
+- `link()` is for a private kind; `public_url()`, for a public one. Asking for
+  the public URL of a private kind raises `ValueError`.
+- `find_missing()` lists each bucket **once**, however many paths there are.
+- An unsafe key, such as `/documents/../x`, raises `ValueError`.
+
+!!! warning "`ensure_buckets()` does not open the bucket"
+    It sets no access policy. Making the bucket behind `public_base_url` public
+    is up to whoever runs the store.
+
+## Copying between disk and S3
+
+Use this when the project changes backends. The database keeps the key, not the
+URL, so copying the objects and switching `STORAGE_BACKEND` is the whole
+migration.
+
+```console
+$ tempest storage copy s3:documents local:documents --dry-run
+s3:documents -> local:documents
+would copy 1 object(s), 8 byte(s); skipped 0 already at the target
+  b084ddcbf4824eceb800de074d00ea0c.pdf
+$ tempest storage copy s3:documents local:documents
+s3:documents -> local:documents
+copied 1 object(s), 8 byte(s); skipped 0 already at the target
+  b084ddcbf4824eceb800de074d00ea0c.pdf
+$ tempest storage copy s3:documents local:documents
+s3:documents -> local:documents
+copied 0 object(s), 0 byte(s); skipped 1 already at the target
+```
+
+Source and target are always explicit: `s3`, `local`, `s3:<bucket>` or
+`local:<bucket>`. Without a bucket, `STORAGE_DEFAULT_BUCKET` is used. `s3` reads
+the `STORAGE_*` variables and `local` the `STORAGE_LOCAL_*` ones, whatever
+`STORAGE_BACKEND` says.
+
+!!! info "No credential on the command line"
+    Endpoint, key and secret come from the project's settings. The command only
+    accepts the name of the backend and of the bucket, so no secret ends up in
+    the shell history.
+
+What the copy guarantees:
+
+- the source is only read;
+- each object is read back from the target and compared by SHA-256; if it
+  differs, the command exits with code 1, names the key, and the bad copy is
+  deleted;
+- `Content-Type` and user metadata go along;
+- running it again picks up where it stopped: a key already at the target with
+  the same size is skipped;
+- a large object never sits whole in memory.
+
+| Option | What it does |
+| --- | --- |
+| `--dry-run` | compares both sides and writes nothing, not even the bucket |
+| `--prefix` / `-p` | only the keys starting with this |
+| `--compare-content` | skips only what has the same bytes, not just the same size; reads both sides |
+
+!!! tip "One bucket at a time"
+    With several buckets, run it once for each. Two `s3` sides are the same
+    server; to copy between two servers, use the function with two
+    `AsyncS3Client`s.
+
+!!! warning "A file rewritten with the same size"
+    The default test is the size. If a file was replaced by another of the same
+    size between two runs, use `--compare-content`. Do the same if the previous
+    process was killed in the middle of an object.
+
+### In code
+
+The same, without the CLI:
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.storage import (
+    AsyncS3Client,
+    LocalObjectStorageClient,
+    StorageCopyReport,
+    copy_storage,
+)
+
+from src.core.settings import settings
+
+
+async def main() -> None:
+    """Show what would be copied from disk to S3."""
+    source = LocalObjectStorageClient(**settings.local_storage_kwargs())
+    async with AsyncS3Client(**settings.storage_kwargs()) as target:
+        report: StorageCopyReport = await copy_storage(source, target, dry_run=True)
+    print(report.render())
+
+
+asyncio.run(main())
+```
+
+A mismatch raises `StorageIntegrityException`, with the key in `failed_keys`.
+
+## Migrating a plain folder
+
+Use this when the files were written straight to disk, without the SDK's
+client. The key is the path relative to the folder and the `Content-Type` comes
+from the file name:
+
+```console
+$ tempest storage migrate-dir legacy s3:documents
+legacy -> s3:documents
+copied 2 object(s), 5 byte(s); skipped 0 already at the target
+  2026/a.txt
+  b.txt
+```
+
+It is the same copy, with the same options and guarantees. Symbolic links are
+not followed.
+
+!!! note "The folder of `LocalObjectStorageClient` is another thing"
+    `STORAGE_LOCAL_DIR` has a layout of its own, with metadata and maybe
+    encryption. For that one, use `tempest storage copy local ...`.
+    `migrate-dir` refuses to copy the store into itself.
+
+## Auditing the paths in the database
+
+Use this after a migration, or in a periodic job, to find rows that point to a
+file that does not exist:
+
+```console
+$ tempest storage audit --layout src.core.storage:layout \
+    --column src.db.models:UserModel.photo_path \
+    --column src.db.models:UserModel.document_path
+missing /images/ana.png
+unmatched /avatars/x.png
+s3: 2 path(s) checked, 1 missing, 1 unmatched
+```
+
+- `missing`: the object is not in the bucket.
+- `unmatched`: no declared kind resolves the path.
+
+`--layout` takes the `StoredPathLayout`, a `dict` of `StoredPathKind`, or a
+zero-argument function returning one of them. Only the declaration is used: the
+command builds its own client. `--column` may be repeated, and `NULL` or empty
+text does not count. The database is the one in `DATABASE_URL`.
+
+The command only reads. It exits with code 1 if it found a path of either type,
+so it works as a check in a script.
+
+!!! tip "Check before you flip the switch"
+    `--store local` or `--store s3` picks where to look. Copy, audit the target,
+    and only then change `STORAGE_BACKEND`.
+
+## Recap
+
+- `StoredPathLayout` gives the bucket, the key and the link of a saved path.
+- `tempest storage copy <source> <target>` copies a bucket, checking every
+  object; run it with `--dry-run` first.
+- `tempest storage migrate-dir <folder> <target>` does the same with a folder.
+- `tempest storage audit` lists the paths in the database without a file.
+- To switch backends without changing the code that stores and serves, see
+  [File store](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/file-store.md); for the on-disk client,
+  [Storage on local disk](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md).
 
 
 ---
@@ -99612,9 +100924,9 @@ client.
 ## The backend (SDK)
 
 !!! info "Installation"
-    The API and the HTTP primitives ship with `tempest-fastapi-sdk`. Serving
-    the frontend build with `make_web_app_router` needs the `[ssr]` extra —
-    `uv add "tempest-fastapi-sdk[ssr]"` (pulls in `tempestweb`).
+    Everything ships with `tempest-fastapi-sdk`. `make_web_app_router`, which
+    serves the frontend build, uses `tempestweb`, part of the base install
+    since 1.12.0; before that it needed the `[ssr]` extra.
 
 A task API with `BaseRepository`, `IdempotencyMiddleware` to deduplicate
 POSTs, and the frontend build served by `make_web_app_router` (included
@@ -103856,6 +105168,12 @@ decides a business rule.
     [SSR (typed pages)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/ssr.md) and
     [Fullstack web](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/fullstack-web.md).
 
+!!! info "The layer lives in `tempestweb.ssr_kit`"
+    Pages, components, layout, forms and CSS belong to
+    [`tempestweb`](https://mauriciobenjamin700.github.io/tempestweb/en/), which
+    comes with the SDK. Outside FastAPI, use `tempestweb.ssr_kit` directly.
+    Here the imports stay `tempest_fastapi_sdk.ui`, with the same objects.
+
 ## The tree, and what lives where
 
 ```text
@@ -104290,7 +105608,7 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/fil
 
 Storing a file, serving it back and signing a temporary URL usually means
 wiring **three** pieces by hand: `UploadUtils` (validate + persist),
-`DownloadUtils` (serve bytes through the API) and `AsyncS3Client`
+`DownloadUtils` (serve bytes through the API) and the storage client
 (presigned URLs). `FileStoreUtils` wraps all three behind **one object**, with
 **one configuration**, targeting the **same storage backend**.
 
@@ -104372,6 +105690,51 @@ asyncio.run(main())
     To target a specific bucket, set the `AsyncS3Client`'s
     `default_bucket` — both halves (upload and download) read it.
 
+## The backend picked by configuration
+
+Use this when the service runs on local disk in development and on S3 in
+production. `FileStoreUtils` takes any `ObjectStorageClient`, so pass the client
+that `STORAGE_BACKEND` picks:
+
+```python
+from tempest_fastapi_sdk.utils import FileStoreUtils
+
+from src.core.settings import settings
+
+store: FileStoreUtils = FileStoreUtils(settings.build_storage_client())
+```
+
+Storing, serving, deleting and signing URLs work the same with
+[`LocalObjectStorageClient`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md) and with `AsyncS3Client`. Create
+the bucket at startup with `ensure_bucket()`, which both have:
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.storage import ObjectStorageClient
+
+from src.core.settings import settings
+
+client: ObjectStorageClient = settings.build_storage_client()
+
+
+async def main() -> None:
+    """Create the default bucket when it does not exist yet."""
+    await client.ensure_bucket()
+
+
+asyncio.run(main())
+```
+
+!!! note "Two differences between the clients"
+    - `delete` of a file that does not exist returns `False` with the local
+      client and `True` on S3, which answers both cases the same way.
+    - On S3, `save` builds the file in memory before sending it. The other
+      clients receive the upload as a stream.
+
+`UploadUtils` and `DownloadUtils` take the same clients. A file that does not
+exist becomes a `404` (`STORAGE_OBJECT_NOT_FOUND`) with any of them.
+
 ## Presigned URLs
 
 On the S3 backend, `FileStoreUtils` exposes both presign shortcuts — let the
@@ -104406,10 +105769,10 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-!!! note "Local returns `None`"
-    Local disk has no public URL, so `presigned_get_url` and
+!!! note "A directory returns `None`"
+    A directory (`FileStoreUtils("var/uploads")`) has nobody to sign, so `presigned_get_url` and
     `presigned_put_url` return `None` — the same call site works for both
-    backends, no `if backend == ...`.
+    cases, no `if backend == ...`.
 
 !!! tip "Many keys at once *(v0.133.0+)*"
     `presigned_get_url` signs **one** key. For a whole page (one key per row),
@@ -104486,19 +105849,20 @@ store = FileStoreUtils(source="./uploads")
 store.uploader     # UploadUtils     — save/replace/delete/validate
 store.downloader   # DownloadUtils   — download/file_response/stream/resolve
 store.backend      # UploadStorage   — write_stream/delete/exists/presigned_url
-store.client       # AsyncS3Client | None  — None for local disk
+store.object_client  # ObjectStorageClient | None — the client you passed; None with a directory
+store.client       # AsyncS3Client | None  — the same, only when it is S3
 ```
 
 ## Recap
 
 - `FileStoreUtils(source, ...)` — **one** object to store, serve and sign.
-- `source` is a directory (local disk) **or** an `AsyncS3Client` (S3);
-  the rest of your code is identical between the two.
+- `source` is a directory, an `AsyncS3Client`, a `LocalObjectStorageClient` or
+  any `ObjectStorageClient`; the rest of your code does not change.
 - A single `UploadStorage` backend is built and **shared** with the upload
-  half; on S3 the **same** client goes to the download half (shared
+  half; with a client, the **same** object goes to the download half (shared
   connection pool).
-- Presign exists only on S3 — local disk returns `None`, keeping the call
-  site uniform.
+- Presign comes from the storage client — a directory returns `None`, keeping
+  the call site uniform.
 - Only need one half? `UploadUtils` / `DownloadUtils` are still standalone.
 
 
@@ -104510,8 +105874,9 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/upl
 
 `UploadUtils` validates and stores FastAPI's `UploadFile`. The backend is
 chosen **once, in the constructor**: a **directory** stores on local disk, an
-**`AsyncS3Client`** stores in an S3 bucket, and the rest of the code
-does not change. Requires the `[upload]` extra (and `[s3]` for S3).
+**`AsyncS3Client`** stores in an S3 bucket, a
+[`LocalObjectStorageClient`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md) stores in the on-disk bucket, and
+the rest of the code does not change. Requires the `[upload]` extra (and `[s3]` for S3).
 
 !!! info "Sniffing and media types come from `tempest-common`"
     `sniff_mime`, `SNIFFABLE_MIMETYPES`, `HEIC_BRANDS`, `ImageMediaTypeEnum` and `guess_media_type` are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/media/) and re-exported from `tempest_fastapi_sdk.utils`, as the same objects. `UploadUtils` and `read_upload_capped` stay in the SDK, because they read FastAPI's `UploadFile`.
@@ -104538,7 +105903,7 @@ status of each refusal.
 
 ```text
 UploadUtils(
-    source: str | Path | AsyncS3Client | None = None,
+    source: str | Path | ObjectStorageClient | None = None,
     *,
     backend: UploadStorage | None = None,
     max_size_bytes: int | None = None,
@@ -104552,7 +105917,7 @@ UploadUtils(
 
 | Parameter | What it does |
 | --- | --- |
-| `source` | Directory (local disk, created if missing) or `AsyncS3Client` (bucket). `None` only with `backend=` |
+| `source` | Directory (local disk, created if missing) or a storage client (`AsyncS3Client`, `LocalObjectStorageClient`, any `ObjectStorageClient`). `None` only with `backend=` |
 | `backend` | A ready backend (`GoogleDriveUploadStorage`, your own `UploadStorage`); bypasses the `source`-based selection |
 | `max_size_bytes` | File ceiling, checked while the stream is read. `None` or `0` disables it |
 | `allowed_extensions` | Extension allowlist. Dot and case are normalized (`{"PNG", ".jpg"}` works). `None` or `set()` disables it |
@@ -105244,6 +106609,525 @@ In v0.41.0 the backend moved to the constructor and the per-call
   `.matches(data)`.
 - `replace` swaps without leaving an orphan; `write_stream` stores without
   loading into memory; above ~50 MB, presigned PUT.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/invitations.md
+
+# User invitations
+
+Someone invites Ana by e-mail, with her role already set. Ana opens the link, checks
+it and accepts. It looks like a token with an expiry, but four details usually go
+wrong:
+
+- the token stored in plain text: whoever reads the table accepts any invitation;
+- `EXPIRED` written when somebody opens the link: an invitation nobody opened never
+  shows as expired;
+- two clicks on the same link creating two accounts;
+- the account failing to be created after the invitation was already spent.
+
+The `tempest_fastapi_sdk.invitations` module takes care of all four. What the accept
+creates is yours, in a function you pass.
+
+!!! info "No extra"
+    The module uses only the SDK core. The example below also uses `[auth]` (password
+    hashing), `[email]` (delivery), `[sqlite]` (database) and `uvicorn`:
+    `uv add "tempest-fastapi-sdk[auth,email,sqlite]" uvicorn`.
+
+## The whole example
+
+Copy it into `main.py`. It uses SQLite, creates the tables and takes the user from a
+header, so you can try it without a login.
+
+```python
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta
+from typing import Annotated
+from uuid import UUID, uuid4
+
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, Query, status
+from pydantic import EmailStr, Field, SecretStr
+from sqlalchemy import ForeignKey, String
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import (
+    AsyncDatabaseManager,
+    BaseModel,
+    BaseRepository,
+    BaseSchema,
+    ForbiddenException,
+    TempestAPIRouter,
+    register_exception_handlers,
+)
+from tempest_fastapi_sdk.core import BaseStrEnum
+from tempest_fastapi_sdk.db import BaseUserModel
+from tempest_fastapi_sdk.invitations import (
+    BaseInvitationModel,
+    InvitationPreviewSchema,
+    InvitationService,
+    InvitationStatusEnum,
+    IssuedInvitation,
+)
+from tempest_fastapi_sdk.schemas import BasePaginationSchema
+from tempest_fastapi_sdk.utils import EmailUtils, PasswordUtils, utcnow
+
+ACCEPT_PAGE: str = "https://app.example.com/invitation"
+
+db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///./app.db")
+mailer: EmailUtils = EmailUtils("localhost", 1025, from_addr="no-reply@example.com")
+passwords: PasswordUtils = PasswordUtils()
+
+
+class RoleEnum(BaseStrEnum):
+    MEMBER = "member"
+    APPROVER = "approver"
+
+
+class UserModel(BaseUserModel):
+    __tablename__ = "users"
+
+    role: Mapped[str] = mapped_column(String(20), default=RoleEnum.MEMBER.value)
+
+
+class InvitationModel(BaseInvitationModel):
+    __tablename__ = "invitations"
+
+    invited_by: Mapped[UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+
+
+class InvitationCreateSchema(BaseSchema):
+    email: EmailStr
+    team: str
+    role: RoleEnum
+
+
+class InvitationResponseSchema(BaseSchema):
+    id: UUID
+    email: str
+    status: InvitationStatusEnum
+    expires_at: datetime
+
+
+class InvitationTokenSchema(BaseSchema):
+    token: str
+
+
+class InvitationAcceptSchema(InvitationTokenSchema):
+    password: SecretStr = Field(min_length=12)
+
+
+class AccountResponseSchema(BaseSchema):
+    id: UUID
+    email: str
+    role: str
+
+
+class TeamInvitationService:
+    def __init__(self, session: AsyncSession) -> None:
+        self.repository: BaseRepository[InvitationModel] = BaseRepository(
+            session, model=InvitationModel
+        )
+        self.invitations: InvitationService[InvitationModel] = InvitationService(
+            self.repository,
+            ttl=timedelta(days=7),
+            public_payload_keys=frozenset({"team"}),
+        )
+
+    async def create(
+        self, data: InvitationCreateSchema, invited_by: UUID
+    ) -> IssuedInvitation[InvitationModel]:
+        return await self.invitations.create(
+            email=data.email,
+            invited_by=invited_by,
+            payload={"team": data.team, "role": str(data.role)},
+        )
+
+    async def paginate(
+        self, status: InvitationStatusEnum | None, page: int
+    ) -> BasePaginationSchema[InvitationResponseSchema]:
+        found = await self.repository.paginate(
+            filters={"status": status} if status is not None else None, page=page
+        )
+        return BasePaginationSchema[InvitationResponseSchema](
+            items=[
+                InvitationResponseSchema.model_validate(item) for item in found["items"]
+            ],
+            total=found["total"],
+            page=found["page"],
+            page_size=found["page_size"],
+            pages=found["pages"],
+        )
+
+    async def accept(self, data: InvitationAcceptSchema) -> AccountResponseSchema:
+        async def create_account(
+            session: AsyncSession, invitation: InvitationModel
+        ) -> AccountResponseSchema:
+            user = UserModel(
+                email=invitation.email,
+                hashed_password=await passwords.hash_async(
+                    data.password.get_secret_value()
+                ),
+                role=str(invitation.payload["role"]),
+                email_verified_at=utcnow(),
+            )
+            await BaseRepository(session, model=UserModel).add(user)
+            return AccountResponseSchema.model_validate(user)
+
+        return await self.invitations.accept(data.token, provision=create_account)
+
+
+async def send_invitation(email: str, token: str) -> None:
+    await mailer.send(
+        email,
+        subject="You have been invited",
+        body=f"Accept the invitation: {ACCEPT_PAGE}#token={token}",
+    )
+
+
+async def get_service() -> AsyncIterator[TeamInvitationService]:
+    async with db.get_session_context() as session:
+        yield TeamInvitationService(session)
+
+
+async def current_admin(x_user_id: Annotated[UUID, Header()]) -> UserModel:
+    async with db.get_session_context() as session:
+        user = await BaseRepository(session, model=UserModel).get_or_none(
+            {"id": x_user_id, "is_admin": True, "is_active": True}
+        )
+    if user is None:
+        raise ForbiddenException()
+    return user
+
+
+Service = Annotated[TeamInvitationService, Depends(get_service)]
+Admin = Annotated[UserModel, Depends(current_admin)]
+
+router = TempestAPIRouter(prefix="/api/invitations", tags=["invitations"])
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+async def create_invitation(
+    data: InvitationCreateSchema,
+    admin: Admin,
+    service: Service,
+    background: BackgroundTasks,
+) -> InvitationResponseSchema:
+    issued = await service.create(data, admin.id)
+    background.add_task(send_invitation, issued.invitation.email, issued.token)
+    return InvitationResponseSchema.model_validate(issued.invitation)
+
+
+@router.get("")
+async def list_invitations(
+    admin: Admin,
+    service: Service,
+    status: InvitationStatusEnum | None = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+) -> BasePaginationSchema[InvitationResponseSchema]:
+    return await service.paginate(status, page)
+
+
+@router.post("/preview")
+async def preview_invitation(
+    data: InvitationTokenSchema, service: Service
+) -> InvitationPreviewSchema:
+    return await service.invitations.preview(data.token)
+
+
+@router.post("/accept", status_code=status.HTTP_201_CREATED)
+async def accept_invitation(
+    data: InvitationAcceptSchema, service: Service
+) -> AccountResponseSchema:
+    return await service.accept(data)
+
+
+@router.post("/{invitation_id}/cancel")
+async def cancel_invitation(
+    invitation_id: UUID, admin: Admin, service: Service
+) -> InvitationResponseSchema:
+    cancelled = await service.invitations.cancel(invitation_id)
+    return InvitationResponseSchema.model_validate(cancelled)
+
+
+@router.post("/{invitation_id}/reissue")
+async def reissue_invitation(
+    invitation_id: UUID,
+    admin: Admin,
+    service: Service,
+    background: BackgroundTasks,
+) -> InvitationResponseSchema:
+    issued = await service.invitations.reissue(invitation_id)
+    background.add_task(send_invitation, issued.invitation.email, issued.token)
+    return InvitationResponseSchema.model_validate(issued.invitation)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    await db.connect()
+    async with db.engine.begin() as connection:
+        await connection.run_sync(BaseModel.metadata.create_all)
+    yield
+    await db.disconnect()
+
+
+app = FastAPI(lifespan=lifespan)
+register_exception_handlers(app)
+app.include_router(router)
+
+
+@app.post("/demo/setup")
+async def setup() -> dict[str, UUID]:
+    async with db.get_session_context() as session:
+        admin = UserModel(
+            email=f"{uuid4()}@example.com", hashed_password="demo", is_admin=True
+        )
+        session.add(admin)
+        await session.flush()
+        admin_id: UUID = admin.id
+    return {"admin_id": admin_id}
+```
+
+Start a test mail server and the application:
+
+```bash
+docker run -d --rm -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit
+uv run uvicorn main:app
+
+curl -X POST localhost:8000/demo/setup
+# {"admin_id":"2f1b..."}
+
+curl -X POST localhost:8000/api/invitations \
+  -H "X-User-Id: 2f1b..." -H "Content-Type: application/json" \
+  -d '{"email": "ana@example.com", "team": "Finance", "role": "approver"}'
+```
+
+The e-mail shows up at `http://localhost:8025`, with the link. Copy its token and see
+what the accept page gets:
+
+```bash
+curl -X POST localhost:8000/api/invitations/preview \
+  -H "Content-Type: application/json" -d '{"token": "..."}'
+```
+
+```json
+{
+  "email": "ana@example.com",
+  "expires_at": "2027-01-01T12:00:00Z",
+  "payload": {"team": "Finance"}
+}
+```
+
+The role is not there: the preview shows only the `payload` keys you listed in
+`public_payload_keys`. Accept by sending `{"token": "...", "password": "..."}` to
+`/api/invitations/accept`: the account is born with the `approver` role.
+
+!!! danger "Replace the header with a real login"
+    `X-User-Id` is only for the example. Use the user dependency from the
+    [Auth flow](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow.md) on the inviter's routes. `preview` and `accept` stay
+    public: there, the token is the proof.
+
+## The token shows up once
+
+`create` returns an `IssuedInvitation`: the stored row in `invitation` and the
+plaintext token in `token`. The database keeps only the SHA-256. The object's `repr`
+leaves the token out, so logging the object does not leak the link.
+
+Two choices in the example are worth noticing:
+
+- the inviter's response **does not carry the token**. Whoever opens the link proves
+  they read that mailbox, which is why the accept may fill `email_verified_at`;
+- the link puts the token after the `#`. The browser does not send that part to the
+  server, so it reaches no access log; the page reads it and sends it in the `POST`
+  body.
+
+## Sending the e-mail
+
+The SDK sends nothing: you choose the channel. The example uses `EmailUtils`
+([Transactional email](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/email.md)) in a `BackgroundTasks`, which runs after the commit.
+
+!!! warning "Send after the commit"
+    Inside an open transaction, the e-mail would leave even if the transaction were
+    undone later, with a link that does not exist. If the delivery fails, use
+    `reissue`: the old token cannot be recovered.
+
+## The accept
+
+`accept` marks the invitation and calls your function in the same transaction:
+
+- if it raises, the invitation goes back to pending and what it wrote is undone. In
+  the example, an address that already has an account answers `409` and the invitation
+  stays valid;
+- if two accepts arrive together, the second waits for the first. When the first
+  succeeds, the second gets `INVITATION_ALREADY_ACCEPTED`; when it fails, the second
+  takes over.
+
+`accept` returns whatever your function returns.
+
+!!! warning "Write through the `session` you receive"
+    What is written on another session is not undone when something fails. Do not
+    commit or send e-mail inside the function either: the transaction may still roll
+    back.
+
+### Inviting someone who already has an account
+
+To join a group, the function creates the membership instead of the account. Compare
+the invitation's address with the logged-in one, or a forwarded link gives somebody
+else access:
+
+```python
+from uuid import UUID
+
+from sqlalchemy import ForeignKey, Uuid
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import BaseModel, BaseRepository, ForbiddenException
+from tempest_fastapi_sdk.db import BaseUserModel
+from tempest_fastapi_sdk.invitations import BaseInvitationModel, InvitationService
+
+
+class MembershipModel(BaseModel):
+    __tablename__ = "memberships"
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    team_id: Mapped[UUID] = mapped_column(Uuid)
+
+
+class InvitationForAnotherAccountException(ForbiddenException):
+    code = "INVITATION_FOR_ANOTHER_ACCOUNT"
+    message = "This invitation was sent to another address"
+
+
+async def join_team(
+    invitations: InvitationService[BaseInvitationModel],
+    token: str,
+    user: BaseUserModel,
+) -> UUID:
+    async def add_membership(
+        session: AsyncSession, invitation: BaseInvitationModel
+    ) -> UUID:
+        if invitation.email != user.email:
+            raise InvitationForAnotherAccountException()
+        team_id = UUID(str(invitation.payload["team_id"]))
+        await BaseRepository(session, model=MembershipModel).add(
+            MembershipModel(user_id=user.id, team_id=team_id)
+        )
+        return team_id
+
+    return await invitations.accept(token, provision=add_membership)
+```
+
+## Listing by status
+
+`status` is computed on read, in Python and in SQL, from `accepted_at`,
+`cancelled_at`, `is_active` and `expires_at`. There is no status column and no job to
+mark expired ones, and the filter works as on any column:
+
+```bash
+curl "localhost:8000/api/invitations?status=expired" -H "X-User-Id: 2f1b..."
+```
+
+| `status` | When |
+| --- | --- |
+| `pending` | can be accepted |
+| `accepted` | was accepted |
+| `cancelled` | was cancelled, or its row was deactivated (`is_active`) |
+| `expired` | went past `expires_at` without being accepted or cancelled |
+
+## Cancelling and resending
+
+`cancel` only takes a pending invitation. `reissue` replaces the token and restarts the
+lifetime, of an expired invitation too. The old link stops working right away.
+
+Checking **who** may cancel or resend is yours; in the example, administrators only.
+
+!!! tip "More than one invitation for the same address"
+    It is allowed, because the same person may be invited to two groups. If only one
+    makes sense for you, look before creating, with
+    `filters={"email": ..., "status": "pending"}`, and call `reissue`. Two requests at
+    the same instant can still create two invitations; what prevents the double account
+    is the unique e-mail of the user table.
+
+## The errors
+
+| Code | HTTP | When |
+| --- | --- | --- |
+| `INVITATION_NOT_FOUND` | 404 | unknown token or id, or a token replaced by `reissue` |
+| `INVITATION_ALREADY_ACCEPTED` | 409 | was accepted before |
+| `INVITATION_CANCELLED` | 410 | was cancelled or deactivated |
+| `INVITATION_EXPIRED` | 410 | went past its lifetime |
+
+The last three only show up for whoever has the token or the id. The public routes
+take no e-mail address, so they cannot be used to find out who was invited.
+
+## The migration
+
+`tempest db revision -m "invitations"` generates it from your model:
+
+```python
+import sqlalchemy as sa
+from alembic import op
+
+from tempest_fastapi_sdk.db import UtcDateTime
+
+
+def upgrade() -> None:
+    """Create the invitations."""
+    op.create_table(
+        "invitations",
+        sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("is_active", sa.Boolean(), nullable=False),
+        sa.Column(
+            "created_at",
+            UtcDateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
+        sa.Column(
+            "updated_at",
+            UtcDateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
+        sa.Column("invited_by", sa.Uuid(), nullable=True),
+        sa.Column("email", sa.String(length=320), nullable=False),
+        sa.Column("token_hash", sa.String(length=128), nullable=False),
+        sa.Column("payload", sa.JSON(), nullable=False),
+        sa.Column("expires_at", UtcDateTime(timezone=True), nullable=False),
+        sa.Column("accepted_at", UtcDateTime(timezone=True), nullable=True),
+        sa.Column("cancelled_at", UtcDateTime(timezone=True), nullable=True),
+        sa.ForeignKeyConstraint(["invited_by"], ["users.id"], ondelete="SET NULL"),
+        sa.PrimaryKeyConstraint("id", name="pk_invitations"),
+        sa.UniqueConstraint("token_hash", name="uq_invitations_token_hash"),
+    )
+    op.create_index("ix_invitations_email", "invitations", ["email"])
+    op.create_index("ix_invitations_invited_by", "invitations", ["invited_by"])
+
+
+def downgrade() -> None:
+    """Drop the invitations."""
+    op.drop_table("invitations")
+```
+
+!!! tip "Without a class of your own"
+    `make_invitation_model()` builds the same table. If your user's `id` is an integer,
+    pass `user_id_type=int`.
+
+## Recap
+
+- `create` returns the token once; the database keeps only the hash.
+- `preview` shows only what you chose.
+- `accept` marks and creates in the same transaction: both or neither.
+- `status` is computed on read and filters in SQL.
+- `reissue` invalidates the old link; the e-mail is yours.
+
+Full reference at
+[`tempest_fastapi_sdk.invitations`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/invitations/).
 
 
 ---
@@ -116345,6 +118229,53 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.12.0] — 2026-12-25
+
+### Added
+
+- **`tempest_fastapi_sdk.invitations`** (#1281): convite por e-mail com token de uso único, validade e aceite. `InvitationService.create` devolve o token em claro uma vez e o banco guarda só o SHA-256; `preview` mostra e-mail, validade e as chaves do `payload` que o serviço escolheu; `accept(token, provision=...)` marca o convite e roda a função do projeto na mesma transação, então dois aceites simultâneos criam uma conta só e a falha do `provision` mantém o convite pendente; `cancel` e `reissue` (token novo, o antigo para de funcionar) completam. `status` (`pending`, `accepted`, `cancelled`, `expired`) é calculado na leitura e filtra em SQL, sem job. Erros novos em `tempest_fastapi_sdk.exceptions`: `INVITATION_NOT_FOUND` (404), `INVITATION_ALREADY_ACCEPTED` (409), `INVITATION_CANCELLED` e `INVITATION_EXPIRED` (410). O e-mail é do projeto. Testes: `tests/invitations/`, com a disputa em PostgreSQL. Receita: `docs/recipes/invitations.md`.
+- **`EnumList`: coluna para uma lista de valores de enum** (#1283), em `tempest_fastapi_sdk.db`. `roles: Mapped[list[RoleEnum]] = mapped_column(EnumList(RoleEnum), default=list)` grava um array JSON com os `.value` (`JSONB` no PostgreSQL) e devolve membros do enum. `append`, `remove`, `sort` e as outras mudanças no lugar são gravadas sem `MutableList` à mão. Valor fora do enum levanta `UnknownEnumValueError`, com a coluna, o valor e o enum, na escrita e na leitura; `drop_unknown=True` descarta na leitura e registra um `WARNING`. A migration do autogenerate roda sem ajuste de import, e o admin edita, lista, exporta e importa a coluna. Linha com valor que saiu do enum abre no admin com o array do banco e um aviso, e só é salva depois de corrigida. Receita: `docs/recipes/enum-columns.md`.
+- **Cliente administrativo do Keycloak** (#1280), em `tempest_fastapi_sdk.integrations.identity.keycloak`, reexportado do `tempest-integrations`: `KeycloakAdminClient` cria, lê e apaga contas, `provisioned_user` apaga a conta quando o bloco falha ou é cancelado, `sync_realm_roles` só mexe nas roles de `managed`, `merge_attributes` preserva o que não foi passado e `send_required_actions` pede o e-mail de troca de senha. O app chama `aclose()` no shutdown. Desde o Keycloak 26.8.2 a service account precisa do client scope `kc-admin-api`. `FakeKeycloakServer` e `KeycloakActionsEmail`, em `testing.fakes`, testam sem servidor. Testes: `tests/integrations/identity/`. Receita: `docs/recipes/keycloak.md`.
+- **Exceções do Keycloak** (#1280), em `tempest_fastapi_sdk.exceptions`: `KeycloakException` (`502`), `KeycloakUnavailableException` (`503`), `KeycloakAuthException` (`502`), `KeycloakRefusedException` (o status que o Keycloak deu), `KeycloakNotFoundException` (`404`), `KeycloakConflictException` (`409`) e `KeycloakAttributesIgnoredException` (`502`). Cada uma tem `code` próprio (`KEYCLOAK_*`) e texto em PT-BR e EN no catálogo.
+- Guard `tests/test_extras_install_guard.py` (#1252): cada extra instala as bibliotecas que a tabela de `docs/installation.md` promete, seguindo os pacotes extraídos, e nenhum extra aponta para outro que não existe.
+- **`PixProviderRouter(fallbacks=...)`** (#1205), em `tempest_fastapi_sdk.integrations.payment`, reexportado do `tempest-integrations`: quando o provedor escolhido falha **sem ter criado a cobrança** (recusa ou pedido que não saiu), o router tenta o próximo da lista. Na falha ambígua (timeout depois do envio, conexão cortada, `5xx`) **não há nova tentativa** em outro provedor: sai `PixCreateUncertainException`, e quem chama repete no mesmo provedor com a mesma `reference`. `fallback_on_uncertain=True` muda isso e preenche `PixCharge.maybe_open_at`. Sem `fallbacks`, sobe a mesma exceção de antes. Testes: `tests/integrations/payment/test_routing_fallbacks.py`. Receita: `docs/recipes/pix-fallback.md`.
+- **Exceções da criação de Pix** (#1205), em `tempest_fastapi_sdk.exceptions`: `PixCreateException` (`502`) e as subclasses `PixCreateRejectedException` (`502`), `PixCreateUnavailableException` (`503`), `PixCreateUncertainException` (`502`), `PixCreateInvalidException` (`422`) e `PixCreateExhaustedException` (`503`). Cada uma tem `code` próprio (`PIX_CREATE_*`) e texto em PT-BR e EN no catálogo, e `failures` guarda a falha de cada provedor tentado.
+- **`subscription_state` e `SubscriptionState`** (#1194), em `tempest_fastapi_sdk.integrations.subscriptions.revenuecat`, reexportados do `tempest-integrations`: leem a resposta de `RevenueCatClient.get_subscriber` e dizem o que o cliente tem agora (ativo ou não, até quando, se renova, trial, carência, reembolso e sandbox). Serve para reconciliar a assinatura cujo webhook se perdeu. Testes: `tests/integrations/subscriptions/revenuecat/test_state.py`. Receita: `docs/recipes/revenuecat.md`, seção "O estado de agora".
+- `FakePixProvider.fail_after_next_create(error)`: cria a cobrança e perde a resposta, para testar a falha ambígua.
+- **`tempest storage copy`, `migrate-dir` e `audit`** (#1213, #1247): `copy` leva um bucket do disco para o S3 ou de volta, `migrate-dir` leva uma pasta comum para um bucket, e `audit` lista os caminhos do banco cujo arquivo não existe, pelo `StoredPathLayout` do projeto. Origem e destino vão na linha como `s3`, `local`, `s3:<bucket>` ou `local:<bucket>`; endpoint e credencial saem só das settings. Cada objeto copiado é conferido por SHA-256, rodar de novo pula o que já está no destino, e `--dry-run` não escreve nada. Testes: `tests/cli/test_storage_transfer.py` e, contra um servidor S3, `tests/storage/test_transfer_live.py`. Receita: `docs/recipes/storage-migration.md`.
+- **`FileStoreUtils`, `UploadUtils` e `DownloadUtils` aceitam qualquer cliente de storage** (#1245): além da pasta e do `AsyncS3Client`, o `LocalObjectStorageClient` e qualquer `ObjectStorageClient`, então `FileStoreUtils(settings.build_storage_client())` serve aos dois backends. `FileStoreUtils.object_client` é o cliente passado; `client` continua sendo só o `AsyncS3Client`. Com qualquer cliente, arquivo ausente no `download` levanta `StorageObjectNotFoundException` (`404`). Testes: `tests/utils/test_file_store_clients.py` e `tests/utils/test_storage_client_typing.py`. Receita: `docs/recipes/file-store.md`.
+- **`StoredPathLayout.ensure_buckets()`**, do `tempest-common` 0.8.0: cria os buckets dos tipos declarados que ainda não existem.
+- **`deletion_impact(session, Model, id)`** (#1282), em `tempest_fastapi_sdk.db`: conta por tabela o que a exclusão de um registro apaga (`deleted`), desvincula (`detached`) ou o que a impede (`blocking`, `blocked`), para a tela de confirmação. Tabela nova com chave entra na conta sem configuração, e cada linha é contada uma vez. O padrão responde pelo `BaseRepository.delete`, em que só o `ON DELETE` das chaves vale; `orm_cascade=True` responde pelo `session.delete` e pelo `delete_audited`, em que os `relationship()` agem primeiro. Linha com soft delete entra. Só lê: não dispara `flush` nem carrega entidade. Testes: `tests/db/test_deletion_impact.py` e `tests/db/test_deletion_impact_differential.py`, que exclui de verdade em esquemas gerados e compara, em SQLite e PostgreSQL 16 e 18. Receita: `docs/recipes/database/deletion-impact.md`.
+### Changed
+
+- **Pisos `tempest-integrations>=0.3.0`** (antes, `>=0.1.1`; também em `[websocket]` e `[google-drive]`), **`tempest-rooms>=0.1.1`** e **`tempest-modelops>=0.1.1`** (antes, `>=0.1.0`). A mensagem de dependência ausente do `modelops` passa a nomear também o extra do SDK: `(tempest-fastapi-sdk[modelops-onnx] brings it too)`.
+- **A camada `ui` vem do `tempestweb.ssr_kit`** (tempestweb#249). O `tempestweb` (`>=0.143.0`) vira dependência base e traz só o `tempest-core`; o extra `[ssr]` continua e instala o mesmo. `tempest_fastapi_sdk.ui` e os submódulos, `tempest_fastapi_sdk.ssr.attributes` e `Page` reexportam os mesmos objetos; `parse_form`, `form_dependency`, `make_css_router`, `css_response` e o resto de `ssr` continuam no SDK. Nenhum nome de `__all__` muda, e o HTML e o CSS são os mesmos. Guard: `tests/test_ui_reexport_guard.py`. O que muda para quem usa:
+  - nome que um submódulo de `ui` só importava de outro, fora do `__all__`, deixa de existir nele, e um `monkeypatch` no que foi movido passa a mirar o `tempestweb.ssr_kit`;
+  - `ui` e `ssr` funcionam na instalação base; antes, montar um componente sem o extra `[ssr]` levantava `ImportError`;
+  - o piso do `tempestweb` sobe de `0.141.1` para `0.143.0`;
+  - `tempest_fastapi_sdk.ssr` carrega cada nome no primeiro acesso, e o admin não carrega o `tempestweb`.
+- `PixCharge` ganha o campo `maybe_open_at`, uma lista vazia por padrão: a rota que devolve o `PixCharge` inteiro passa a mostrar `"maybe_open_at": []` no JSON e no OpenAPI.
+- **O piso do `tempest-common` sobe para 0.8.0.** O que muda no storage:
+  - `FileStoreUtils`, `UploadUtils` e `DownloadUtils` com um cliente que a assinatura da 1.11.0 recusava (`LocalObjectStorageClient`, `FakeObjectStorageClient`, um cliente seu com `write_stream`): `FileStoreUtils.client` passa a ser `None`, use `object_client`; `delete` de arquivo ausente devolve `False`, antes `True`;
+  - `copy_storage` ganha `compare_content=`, falha quando a origem entrega outro número de bytes, apaga a cópia que não pôde conferir e anota no erro a chave em que parou;
+  - `ensure_bucket()` no S3 devolve `False`, em vez de levantar erro, quando outro processo cria o bucket ao mesmo tempo;
+  - `stat_object()` no S3 devolve os nomes dos metadados sempre em minúsculas, também atrás de um proxy que os reescreve;
+  - `check_object_key` recusa a chave que fica insegura depois de decodificada, como `%2e%2e%2fa`.
+### Fixed
+
+- **A task que libera a vaga de quem caiu numa sala fica referenciada até terminar, e a falha dela aparece no log** (#1227), pelo `tempest-rooms` 0.1.1: sai em `ERROR` no logger `tempest_common.lifecycle`, com `tempest-rooms grace window` no campo `background_task`. O `ping` do servidor TCP segue a mesma regra. Teste: `tests/rooms/test_background_tasks.py`.
+- **O agendamento de `tq.lifespan(scheduler=True)` volta sozinho depois de uma queda do Redis.** Uma falha ao pedir ou renovar o lease encerrava em silêncio o supervisor daquela réplica, e nenhuma tarefa periódica rodava mais nela até o processo reiniciar. Agora sai um `WARNING`, a réplica para de agendar e pergunta de novo no próximo intervalo. Redis que aceita a conexão e não responde também conta como falha: antes a réplica seguia agendando sem lease. O limite vale também para um `SchedulerLock` seu: a chamada que passa de um terço do tempo do lease é cancelada. Testes: `tests/tasks/test_scheduler_resilience.py` e `tests/tasks/test_scheduler_lease_live.py`, com um Redis parado, congelado e religado.
+- **O loop do agendador que morre aparece no log.** O erro sai em `ERROR`, pelo logger `tempest_common.lifecycle`; antes nada era dito, e `disconnect()` o descartava. Com `scheduler=True`, a réplica devolve o lease e recomeça, ou outra assume; antes ela renovava o lease para sempre sem agendar nada, e nenhuma outra assumia.
+- **Perder o lease não fecha mais o broker.** A réplica que para de agendar continua enfileirando pela API.
+- **`RedisSchedulerLock` com `ttl_seconds` menor que `lease_ttl_seconds` é renovado a tempo.** A renovação seguia só o `lease_ttl_seconds` (30 s), o lease vencia entre duas renovações e duas réplicas podiam agendar juntas.
+- O traceback de uma falha do lease não mostra mais o valor que o banco ou a validação recusou.
+- **Admin: apagar a caixa de uma coluna `JSON` obrigatória ao editar é erro de campo.** Com `default=` no model, o form respondia sucesso e mantinha o valor antigo; agora pede `[]` ou `{}`. No criar, o default continua valendo. Teste: `tests/admin/test_enum_list_admin_stored.py`.
+- **Admin: lista e objeto no histórico saem como JSON**, e não como o `repr` do Python (`{'a': True}`).
+- **Admin: o erro de campo fica legível no tema escuro.** O contraste sobre o fundo do form passa de 2,74:1 para 6,41:1; no claro continua 6,47:1.
+- **A auditoria registra a mudança no lugar em coluna JSON.** Com `MutableList` ou `MutableDict`, `row.tags.append(...)` seguido de `update_audited` gravava a linha e deixava a entrada de auditoria com `changes` vazio: o `snapshot_model` devolvia a própria lista da linha, e o "antes" mudava junto. Agora ele devolve uma cópia independente, em qualquer profundidade. Entrada gravada vazia antes desta versão não é recuperável. Teste: `tests/db/test_audit_mutable_json.py`.
+- **Admin: o import de CSV e XLSX usa o default da coluna sim/não que o arquivo não traz.** Sem a coluna `is_active`, ou com a célula vazia, a linha entrava **inativa**; agora entra com o default do model. Coluna booleana sem default continua entrando como `False`.
+- **Admin: no criar, o checkbox começa como o default da coluna.** "Is active" (e todo booleano com default `True`) vinha desmarcado, e salvar sem mexer nele gravava `False`: o registro nascia inativo. Agora vem marcado no form de criação, no link "Adicionar" do inline e na linha nova do inline editável; desmarcar continua gravando `False`. Vale para `default=True` e para `server_default` escrito como `sa.true()`, `"1"` ou `"true"`; função em `default=` não é executada. No inline, a linha nova só é criada quando algum outro campo é preenchido. Teste: `tests/admin/test_create_defaults.py`.
 
 ## [1.11.0] — 2026-12-25
 

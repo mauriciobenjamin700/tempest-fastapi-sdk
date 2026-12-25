@@ -282,6 +282,10 @@ checked, because nothing reads them.
     putting the `JWT_SECRET` value in `STORAGE_LOCAL_SIGNING_SECRET` is safe:
     a link never works as a token, and the other way round.
 
+!!! tip "Switching backends later"
+    `tempest storage copy local s3` takes the files from disk to S3, and back:
+    see [Storage: copy, migrate and audit](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage-migration.md).
+
 ## Public × private bucket
 
 A file served by the API goes out with `Cross-Origin-Resource-Policy:

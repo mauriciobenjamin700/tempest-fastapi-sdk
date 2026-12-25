@@ -9,13 +9,15 @@ verificador de tipos que cobre seus schemas e services cobre também a
 sua interface.
 
 !!! info "O que você vai precisar"
-    A camada de SSR mora no extra opcional `[ssr]`, que traz o
-    renderizador [`tempestweb`](https://pypi.org/project/tempestweb/)
-    (e, transitivamente, o `tempest-core` com os widgets tipados).
+    Só o SDK. O renderizador [`tempestweb`](https://mauriciobenjamin700.github.io/tempestweb/)
+    e o `tempest-core`, com os widgets tipados, vêm na instalação base
+    desde a 1.12.0.
 
     ```bash
-    uv add "tempest-fastapi-sdk[ssr]"
+    uv add tempest-fastapi-sdk
     ```
+
+    O extra `[ssr]` continua valendo e instala a mesma coisa.
 
 ## Por que isso existe
 
@@ -273,7 +275,7 @@ Column(
   `styleToCss` do cliente JS (WASM/server), e o `tempestweb` declara as
   duas saídas idênticas byte a byte, para a página não "pular" quando o
   cliente re-renderiza. Medido no `tempestweb` 0.127.0 (então o piso do
-  extra `[ssr]`) com três `Style` — o deste exemplo, um `Edge.symmetric` com
+  SDK) com três `Style` — o deste exemplo, um `Edge.symmetric` com
   `radius`, e um com margem, borda, cores, `font_size` e `width`
   fracionário —, as duas funções emitiram a mesma string nos três. É uma
   amostra, não prova para todo campo do `Style`.
@@ -820,8 +822,7 @@ def view(app: App[object]) -> Widget:
     a página pinta baseline em silêncio.
 
     A 0.67.0 é onde a capacidade nasceu, não o que o SDK declara hoje: o
-    piso declarado é `tempestweb>=0.141.1`, a versão contra a qual esta
-    release foi medida.
+    piso declarado é `tempestweb>=0.143.0`.
 
 !!! tip "Um `theme=` explícito no widget ainda vence"
     O tema da sessão é o piso, não a gaiola: passar `theme=` direto num
@@ -850,7 +851,11 @@ def view(app: App[object]) -> Widget:
   hospeda um build **server** (WebSocket/SSE) como sub-app pra montar;
   `theme=` entrega a paleta ao `App` de cada sessão, e os componentes que a
   `view` constrói resolvem contra ela (capacidade desde a 0.67.0; piso
-  declarado `tempestweb>=0.141.1`).
+  declarado `tempestweb>=0.143.0`).
   **`detect_build_mode(dir)`** distingue os dois.
-- Tudo mora no extra `[ssr]` (`uv add "tempest-fastapi-sdk[ssr]"`),
-  carregado sob demanda — `import tempest_fastapi_sdk` nunca exige o extra.
+- O `tempestweb` vem com o SDK e só é carregado quando você importa a camada:
+  `import tempest_fastapi_sdk` não o carrega.
+- `Page`, `htmx`, `aria`, `data` e `confirm` moram no `tempestweb.ssr_kit` e
+  servem sozinhos fora do FastAPI
+  ([site do tempestweb](https://mauriciobenjamin700.github.io/tempestweb/)). O SDK reexporta os
+  mesmos objetos.

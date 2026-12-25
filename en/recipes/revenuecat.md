@@ -469,7 +469,85 @@ The `app_user_id` reaches the path encoded as a single segment, and `""`,
 escaped, and up to v0.334.1 `".."` climbed one level up the path with the
 secret key. `FakeRevenueCatClient` refuses the same three.
 
-For tests, `FakeRevenueCatClient` answers what you seed and fails when told
+#### The state right now: `subscription_state`
+
+The answer also lists expired entitlements, a null `expires_date` means
+lifetime, and the intent to renew lives on the `subscription`, not on the
+entitlement. `subscription_state(info, at)` reads all of that and returns one
+`SubscriptionState`, which is what you store after missing a webhook:
+
+```python
+import asyncio
+from datetime import UTC, datetime
+
+from tempest_fastapi_sdk.integrations.subscriptions.revenuecat import (
+    SubscriptionState,
+    subscription_state,
+)
+from tempest_fastapi_sdk.testing.fakes import FakeRevenueCatClient
+
+
+async def main() -> None:
+    """A cancelled subscription, before and at the end of the paid period."""
+    client = FakeRevenueCatClient()
+    client.set_subscriber(
+        "user-1",
+        {
+            "entitlements": {
+                "pro": {
+                    "expires_date": "2027-01-10T00:00:00Z",
+                    "product_identifier": "pro_monthly",
+                }
+            },
+            "subscriptions": {
+                "pro_monthly": {
+                    "expires_date": "2027-01-10T00:00:00Z",
+                    "unsubscribe_detected_at": "2026-12-20T00:00:00Z",
+                    "is_sandbox": False,
+                }
+            },
+        },
+    )
+    info = await client.get_subscriber("user-1")
+    for at in (datetime(2026, 12, 25, tzinfo=UTC), datetime(2027, 1, 10, tzinfo=UTC)):
+        state: SubscriptionState = subscription_state(
+            info, at, entitlement_ids="pro"
+        )
+        print(state.is_active, state.will_renew, state.product_id, state.expires_at)
+
+
+asyncio.run(main())
+```
+
+```text
+True False pro_monthly 2027-01-10 00:00:00+00:00
+False False pro_monthly 2027-01-10 00:00:00+00:00
+```
+
+Cancelling does not cut access: `is_active` stays `True` until `expires_at`,
+and `will_renew` is already `False`. In production, swap the fake for
+`RevenueCatClient` and pass `datetime.now(UTC)`; an `at` without a timezone
+raises `ValueError`.
+
+- **`entitlement_ids`** narrows it to the ones you care about. Without it, all
+  count: an active lifetime one comes first, then the one that expires last.
+  `active_entitlement_ids` lists every active one.
+- **None active:** `is_active=False`, and the fields describe the one that ended
+  last. A customer with no entitlement has `entitlement_id=None`.
+- **Grace period:** access goes on until it ends, with `in_grace_period=True`
+  and `expires_at` already extended.
+- **Refund:** `refunded_at` only informs. Access ends when RevenueCat moves
+  `expires_date`; read `is_active`.
+- **Purchase missing from the answer:** `will_renew` and `is_sandbox` are
+  `None`, with no exception.
+- **Sandbox:** check `is_sandbox` before granting a plan in production.
+
+The rules come from RevenueCat's documentation and were tested with hand-made
+answers, not with a real account.
+
+#### In tests
+
+`FakeRevenueCatClient` answers what you seed and fails when told
 to:
 
 ```python
@@ -546,3 +624,5 @@ every delivery with `401` — nothing is accepted silently. See
 - `subscriber_attributes` is not stored.
 - `RevenueCatClient.get_subscriber` reconciles — remembering that the endpoint
   creates the customer when it does not exist.
+- `subscription_state` reads the state right now from that answer: active or
+  not, until when, and whether it renews.

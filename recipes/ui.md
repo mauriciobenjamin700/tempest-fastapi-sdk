@@ -16,6 +16,12 @@ não decide regra de negócio.
     [SSR (páginas tipadas)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/ssr.md) e
     [Fullstack web](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/fullstack-web.md).
 
+!!! info "A camada mora no `tempestweb.ssr_kit`"
+    Páginas, componentes, layout, formulários e CSS são do
+    [`tempestweb`](https://mauriciobenjamin700.github.io/tempestweb/), que vem
+    com o SDK. Fora do FastAPI, use `tempestweb.ssr_kit` direto. Aqui os
+    imports continuam `tempest_fastapi_sdk.ui`, com os mesmos objetos.
+
 ## A árvore, e o que vive em cada pasta
 
 ```text

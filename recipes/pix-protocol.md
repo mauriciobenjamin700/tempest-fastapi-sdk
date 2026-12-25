@@ -1057,6 +1057,13 @@ passe `router.provider_for(order.provider)`.
     mesmo `service.settle` atrás dos dois. Detalhes em
     [Mercado Pago »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/mercado-pago.md#o-webhook-pelo-contrato-relendo-a-order).
 
+### Quando o provedor escolhido está fora do ar
+
+`fallbacks=["openpix"]` no `PixProviderRouter` tenta outro provedor quando a
+cobrança comprovadamente não foi criada. Num timeout depois do envio não há
+nova tentativa em outro provedor. Veja
+[Fallback de Pix (outro provedor quando um falha)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/pix-fallback.md).
+
 ## Estados
 
 Você decide sobre `PaymentStatusEnum`, não sobre a string do provedor:
@@ -1393,6 +1400,9 @@ type-checker exige de você. Se um método sair com a assinatura errada,
   que você escreve primeiro, para testar sem rede.
 - Para migrar de provedor, `PixProviderRouter` manda uma fatia estável dos
   pedidos novos ao candidato e lê cada cobrança no provedor que a criou.
+- Com `fallbacks`, o router tenta outro provedor só quando a falha prova que a
+  cobrança não existe. Na dúvida, levanta `PixCreateUncertainException` e você
+  repete no mesmo provedor.
 - Na arquitetura: o provider é montado em `api/dependencies` e sai de lá como
   `PixProvider`. Um `HTTPClient` por processo, no `lifespan` — e `app.state`
   é `Any`, então reanote o tipo na leitura.

@@ -1,9 +1,10 @@
 # Downloads
 
 `DownloadUtils` serve arquivos para download/inline — de **disco local** ou
-direto de um **bucket S3**. Escolha o backend **uma vez no
-construtor** (igual ao [Uploads](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/uploads.md)): passe uma pasta, ou um
-`AsyncS3Client`. Depois chame `download(key)` — funciona igual nos dois.
+direto de um **bucket**. Escolha o backend **uma vez no
+construtor** (igual ao [Uploads](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/uploads.md)): passe uma pasta, um
+`AsyncS3Client` ou um [`LocalObjectStorageClient`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/local-storage.md). Depois
+chame `download(key)` — funciona igual em todos.
 Faz parte do SDK base (sem extra; S3 precisa do `[s3]`).
 
 No modo local há **proteção contra path traversal**: qualquer caminho que
@@ -283,7 +284,7 @@ sai `attachment` — a mesma regra dos helpers de download.
 
 ## Recap
 
-- `DownloadUtils(pasta)` ou `DownloadUtils(s3_client)` — backend no construtor.
+- `DownloadUtils(pasta)` ou `DownloadUtils(client)`, com qualquer cliente de storage — backend no construtor.
 - `await downloads.download(key, ...)` — unificado: `FileResponse` (local) ou streaming (S3).
 - `stream(content, filename=...)` para bytes/geradores produzidos na hora (qualquer modo).
 - `file_response(...)` é local-only (controle fino); S3 usa `download()`.
