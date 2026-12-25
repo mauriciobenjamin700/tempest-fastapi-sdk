@@ -132,6 +132,27 @@ from tempest_fastapi_sdk.exceptions.jwt import (
 from tempest_fastapi_sdk.exceptions.jwt import (
     InvalidTokenException as InvalidTokenException,
 )
+from tempest_fastapi_sdk.exceptions.keycloak import (
+    KeycloakAttributesIgnoredException as KeycloakAttributesIgnoredException,
+)
+from tempest_fastapi_sdk.exceptions.keycloak import (
+    KeycloakAuthException as KeycloakAuthException,
+)
+from tempest_fastapi_sdk.exceptions.keycloak import (
+    KeycloakConflictException as KeycloakConflictException,
+)
+from tempest_fastapi_sdk.exceptions.keycloak import (
+    KeycloakException as KeycloakException,
+)
+from tempest_fastapi_sdk.exceptions.keycloak import (
+    KeycloakNotFoundException as KeycloakNotFoundException,
+)
+from tempest_fastapi_sdk.exceptions.keycloak import (
+    KeycloakRefusedException as KeycloakRefusedException,
+)
+from tempest_fastapi_sdk.exceptions.keycloak import (
+    KeycloakUnavailableException as KeycloakUnavailableException,
+)
 from tempest_fastapi_sdk.exceptions.legal import (
     LegalDocumentNotFoundException as LegalDocumentNotFoundException,
 )
@@ -360,6 +381,13 @@ __all__: list[str] = [
     "InvitationCancelledException",
     "InvitationExpiredException",
     "InvitationNotFoundException",
+    "KeycloakAttributesIgnoredException",
+    "KeycloakAuthException",
+    "KeycloakConflictException",
+    "KeycloakException",
+    "KeycloakNotFoundException",
+    "KeycloakRefusedException",
+    "KeycloakUnavailableException",
     "LegalDocumentNotFoundException",
     "LegalVersionOutdatedException",
     "LinkedInApiException",

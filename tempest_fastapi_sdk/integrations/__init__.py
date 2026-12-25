@@ -2,7 +2,7 @@
 
 Everything under here talks to somebody else's API. The grouping is by
 **what the third party does** (``payment``, ``messaging``, ``storage``,
-``subscriptions``, and whatever follows), not by vendor name, so a service
+``identity``, ``subscriptions``, and whatever follows), not by vendor name, so a service
 that swaps providers changes one import segment instead of hunting through a
 flat namespace.
 
@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING, Any
 from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
 
 if TYPE_CHECKING:
+    from tempest_fastapi_sdk.integrations import identity as identity
     from tempest_fastapi_sdk.integrations import messaging as messaging
     from tempest_fastapi_sdk.integrations import payment as payment
     from tempest_fastapi_sdk.integrations import places as places
@@ -45,6 +46,7 @@ if TYPE_CHECKING:
 register_extracted_errors("tempest_integrations", "tempest_common.storage")
 
 __all__: list[str] = [
+    "identity",
     "messaging",
     "payment",
     "places",

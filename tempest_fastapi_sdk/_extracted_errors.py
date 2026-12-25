@@ -282,6 +282,29 @@ EXTRACTED_ERRORS: Mapping[str, Mapping[str, str]] = {
             "tempest_fastapi_sdk.exceptions.payment:PixRefundReferenceConflictException"
         ),
     },
+    "tempest_integrations.identity": {
+        "tempest_integrations.identity.keycloak.errors:KeycloakAttributesIgnoredError": (  # noqa: E501
+            "tempest_fastapi_sdk.exceptions.keycloak:KeycloakAttributesIgnoredException"
+        ),
+        "tempest_integrations.identity.keycloak.errors:KeycloakAuthError": (
+            "tempest_fastapi_sdk.exceptions.keycloak:KeycloakAuthException"
+        ),
+        "tempest_integrations.identity.keycloak.errors:KeycloakConflictError": (
+            "tempest_fastapi_sdk.exceptions.keycloak:KeycloakConflictException"
+        ),
+        "tempest_integrations.identity.keycloak.errors:KeycloakError": (
+            "tempest_fastapi_sdk.exceptions.keycloak:KeycloakException"
+        ),
+        "tempest_integrations.identity.keycloak.errors:KeycloakNotFoundError": (
+            "tempest_fastapi_sdk.exceptions.keycloak:KeycloakNotFoundException"
+        ),
+        "tempest_integrations.identity.keycloak.errors:KeycloakRefusedError": (
+            "tempest_fastapi_sdk.exceptions.keycloak:KeycloakRefusedException"
+        ),
+        "tempest_integrations.identity.keycloak.errors:KeycloakUnavailableError": (
+            "tempest_fastapi_sdk.exceptions.keycloak:KeycloakUnavailableException"
+        ),
+    },
 }
 """Extracted package → its framework-free errors → the SDK class of each.
 

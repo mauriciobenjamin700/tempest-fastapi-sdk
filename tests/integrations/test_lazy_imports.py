@@ -11,6 +11,7 @@ import pytest
 REPO_ROOT: Path = Path(__file__).resolve().parents[2]
 
 LIGHTWEIGHT_CLIENT_MODULES: tuple[str, ...] = (
+    "tempest_fastapi_sdk.integrations.identity.keycloak",
     "tempest_fastapi_sdk.integrations.scraping.apify.client",
     "tempest_fastapi_sdk.integrations.subscriptions.revenuecat.client",
     "tempest_fastapi_sdk.integrations.places.google_places.client",

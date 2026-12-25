@@ -103,6 +103,7 @@ class TestClients:
             f"{PACKAGE}.payment.adapters.openpix",
             f"{PACKAGE}.payment.adapters.mercado_pago",
             f"{PACKAGE}.payment.base",
+            f"{PACKAGE}.identity.keycloak",
             f"{PACKAGE}.messaging.zap.client",
             f"{PACKAGE}.messaging.zap_ws.stream",
             f"{PACKAGE}.places.google_places.client",

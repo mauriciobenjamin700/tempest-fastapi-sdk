@@ -284,6 +284,17 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "GOOGLE_PLACES_ERROR": "O Google Places recusou a requisição",
         "APIFY_REQUEST_FAILED": "O Apify recusou a requisição",
+        "KEYCLOAK_ERROR": "O Keycloak não conseguiu processar a requisição",
+        "KEYCLOAK_UNAVAILABLE": (
+            "O Keycloak está indisponível; tente de novo mais tarde"
+        ),
+        "KEYCLOAK_AUTH_ERROR": "O Keycloak recusou a credencial deste serviço",
+        "KEYCLOAK_REQUEST_REFUSED": "O Keycloak recusou a requisição: {message}",
+        "KEYCLOAK_NOT_FOUND": "Conta ou role não encontrada no Keycloak",
+        "KEYCLOAK_CONFLICT": "Já existe uma conta com este usuário ou e-mail",
+        "KEYCLOAK_ATTRIBUTES_IGNORED": (
+            "O Keycloak não guardou todos os atributos da conta"
+        ),
         "LINKEDIN_API_ERROR": "O LinkedIn recusou a requisição",
         "LINKEDIN_UNAUTHORIZED": "O LinkedIn recusou ou expirou o token de acesso",
         "LINKEDIN_FORBIDDEN": (
@@ -483,6 +494,15 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "GOOGLE_PLACES_ERROR": "Google Places refused the request",
         "APIFY_REQUEST_FAILED": "Apify refused the request",
+        "KEYCLOAK_ERROR": "Keycloak failed to process the request",
+        "KEYCLOAK_UNAVAILABLE": "Keycloak is unavailable; try again later",
+        "KEYCLOAK_AUTH_ERROR": "Keycloak refused this service's credential",
+        "KEYCLOAK_REQUEST_REFUSED": "Keycloak refused the request: {message}",
+        "KEYCLOAK_NOT_FOUND": "Account or role not found in Keycloak",
+        "KEYCLOAK_CONFLICT": "An account with this username or e-mail already exists",
+        "KEYCLOAK_ATTRIBUTES_IGNORED": (
+            "Keycloak did not store every attribute of the account"
+        ),
         "LINKEDIN_API_ERROR": "LinkedIn refused the request",
         "LINKEDIN_UNAUTHORIZED": "LinkedIn rejected or expired the access token",
         "LINKEDIN_FORBIDDEN": (

@@ -64,6 +64,12 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.testing.fakes.gmaps_scraper import (
         FakeGmapsScraperClient as FakeGmapsScraperClient,
     )
+    from tempest_fastapi_sdk.testing.fakes.keycloak import (
+        FakeKeycloakServer as FakeKeycloakServer,
+    )
+    from tempest_fastapi_sdk.testing.fakes.keycloak import (
+        KeycloakActionsEmail as KeycloakActionsEmail,
+    )
     from tempest_fastapi_sdk.testing.fakes.linkedin import (
         FakeLinkedInClient as FakeLinkedInClient,
     )
@@ -120,7 +126,9 @@ if TYPE_CHECKING:
         sign_zap_webhook as sign_zap_webhook,
     )
 
-register_extracted_errors("tempest_integrations", "tempest_common.storage")
+register_extracted_errors(
+    "tempest_integrations", "tempest_integrations.identity", "tempest_common.storage"
+)
 
 _EXPORTS: dict[str, str] = {
     "ApifyActorCall": "apify",
@@ -129,6 +137,7 @@ _EXPORTS: dict[str, str] = {
     "FakeEmailUtils": "email",
     "FakeGeocodingBackend": "geo",
     "FakeGmapsScraperClient": "gmaps_scraper",
+    "FakeKeycloakServer": "keycloak",
     "FakeLinkedInClient": "linkedin",
     "FakeMercadoPagoOrdersAPI": "mercado_pago",
     "FakeModerationBackend": "genai",
@@ -144,6 +153,7 @@ _EXPORTS: dict[str, str] = {
     "FakeToolStreamingBackend": "genai",
     "FakeWebSearchBackend": "search",
     "FakeZapClient": "zap",
+    "KeycloakActionsEmail": "keycloak",
     "MercadoPagoDelivery": "mercado_pago",
     "PublishedLinkedInPost": "linkedin",
     "SentEmail": "email",

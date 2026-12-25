@@ -118,6 +118,15 @@ from tempest_fastapi_sdk.exceptions.integration import (
     LinkedInRateLimitException,
     LinkedInUnauthorizedException,
 )
+from tempest_fastapi_sdk.exceptions.keycloak import (
+    KeycloakAttributesIgnoredException,
+    KeycloakAuthException,
+    KeycloakConflictException,
+    KeycloakException,
+    KeycloakNotFoundException,
+    KeycloakRefusedException,
+    KeycloakUnavailableException,
+)
 from tempest_fastapi_sdk.exceptions.oauth import (
     OAuthError,
     OAuthProviderUnavailableException,
@@ -240,6 +249,17 @@ PINNED_SPECIFIC: dict[type[HTTPException], tuple[int, str, type[HTTPException]]]
         GoogleDriveException,
     ),
     GooglePlacesException: (502, "GOOGLE_PLACES_ERROR", AppException),
+    KeycloakException: (502, "KEYCLOAK_ERROR", AppException),
+    KeycloakAttributesIgnoredException: (
+        502,
+        "KEYCLOAK_ATTRIBUTES_IGNORED",
+        KeycloakException,
+    ),
+    KeycloakAuthException: (502, "KEYCLOAK_AUTH_ERROR", KeycloakException),
+    KeycloakRefusedException: (400, "KEYCLOAK_REQUEST_REFUSED", KeycloakException),
+    KeycloakConflictException: (409, "KEYCLOAK_CONFLICT", KeycloakRefusedException),
+    KeycloakNotFoundException: (404, "KEYCLOAK_NOT_FOUND", KeycloakRefusedException),
+    KeycloakUnavailableException: (503, "KEYCLOAK_UNAVAILABLE", KeycloakException),
     LinkedInApiException: (502, "LINKEDIN_API_ERROR", AppException),
     LinkedInForbiddenException: (502, "LINKEDIN_FORBIDDEN", LinkedInApiException),
     LinkedInRateLimitException: (503, "LINKEDIN_RATE_LIMITED", LinkedInApiException),
