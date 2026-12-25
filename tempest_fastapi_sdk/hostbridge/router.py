@@ -31,13 +31,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Query
-
-from tempest_fastapi_sdk.api.error_docs import error_responses
-from tempest_fastapi_sdk.api.route_docs import RouteDocs
-from tempest_fastapi_sdk.core.url_redaction import register_credential_query_keys
-from tempest_fastapi_sdk.exceptions import ForbiddenException, UnauthorizedException
-from tempest_fastapi_sdk.hostbridge.protocol import HostBridgeProtocol
-from tempest_fastapi_sdk.hostbridge.schemas import (
+from tempest_hostbridge.protocol import HostBridgeProtocol
+from tempest_hostbridge.schemas import (
     CommandResultSchema,
     CommandSchema,
     DirectoryListingSchema,
@@ -51,6 +46,11 @@ from tempest_fastapi_sdk.hostbridge.schemas import (
     HostPdfSchema,
     PowerActionSchema,
 )
+
+from tempest_fastapi_sdk.api.error_docs import error_responses
+from tempest_fastapi_sdk.api.route_docs import RouteDocs
+from tempest_fastapi_sdk.core.url_redaction import register_credential_query_keys
+from tempest_fastapi_sdk.exceptions import ForbiddenException, UnauthorizedException
 from tempest_fastapi_sdk.pdf.pages import PdfExtractorEnum
 
 if TYPE_CHECKING:

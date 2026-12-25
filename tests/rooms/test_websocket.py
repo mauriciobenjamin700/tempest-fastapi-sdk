@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, WebSocket
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
@@ -16,6 +16,7 @@ from tempest_fastapi_sdk.rooms import (
     RoomPolicy,
     RoomRegistry,
     make_game_room_router,
+    peer_address,
     ping_message,
 )
 from tempest_fastapi_sdk.settings import WebSocketSettings
@@ -265,3 +266,84 @@ class TestJwtIdentity:
         resolve = make_jwt_room_identity_resolver(tokens)
         assert await resolve(tokens.encode(claims)) is None
         assert await resolve("not-a-jwt") is None
+
+
+class TestControlLimit:
+    """A frame that is not a message spends the connection's control limit."""
+
+    @pytest.mark.parametrize("frame", ["not json", "[]", '{"type": 7}', "[" * 900])
+    def test_invalid_frames_are_limited(self, frame: str) -> None:
+        policy = RoomPolicy(control_messages_per_second=0.001, control_burst=2)
+        with (
+            _client(RoomRegistry(policy)) as client,
+            client.websocket_connect("/rooms/ws") as ws,
+        ):
+            ws.receive_json()
+            for _ in range(5):
+                ws.send_text(frame)
+            codes = [_until(ws, "error")["code"] for _ in range(3)]
+
+            assert codes == ["bad_request", "bad_request", "rate_limited"]
+
+    def test_a_deeply_nested_frame_does_not_close_the_connection(self) -> None:
+        app = FastAPI()
+        roomy = SETTINGS.model_copy(update={"WS_MAX_MESSAGE_BYTES": 100_000})
+        app.include_router(make_game_room_router(RoomRegistry(), settings=roomy))
+        with TestClient(app) as client, client.websocket_connect("/rooms/ws") as ws:
+            ws.receive_json()
+            ws.send_text("[" * 60_000)
+            assert _until(ws, "error")["code"] == "bad_request"
+            ws.send_json({"type": "echo", "t": 1})
+            assert _until(ws, "echo")["t"] == 1
+
+
+class TestGuestKey:
+    """A guest is one owner per IPv4 address, or per ``/64`` over IPv6."""
+
+    @staticmethod
+    def _second_create(first: str, second: str) -> str:
+        """Open a room from each address, with one room allowed per owner.
+
+        Args:
+            first (str): Address of the guest that opens the first room.
+            second (str): Address of the guest that asks for another.
+
+        Returns:
+            str: ``"welcome"``, or the ``code`` the second one is refused with.
+        """
+        registry = RoomRegistry(RoomPolicy(max_rooms_per_owner=1))
+        app = FastAPI()
+        app.include_router(make_game_room_router(registry, settings=SETTINGS))
+        with (
+            TestClient(app, client=(first, 1)) as one,
+            TestClient(app, client=(second, 2)) as two,
+            one.websocket_connect("/rooms/ws") as host,
+            two.websocket_connect("/rooms/ws") as other,
+        ):
+            host.send_json({"type": "create"})
+            _until(host, "welcome")
+            other.receive_json()
+            other.send_json({"type": "create"})
+            answer = other.receive_json()
+            return str(answer.get("code") or answer["type"])
+
+    @pytest.mark.parametrize(
+        ("first", "second", "expected"),
+        [
+            ("2001:db8:1:2::a", "2001:db8:1:2:ffff::b", "too_many_rooms"),
+            ("2001:db8:1:2::a", "2001:db8:1:3::a", "welcome"),
+            ("203.0.113.7", "::ffff:203.0.113.7", "too_many_rooms"),
+            ("203.0.113.7", "203.0.113.8", "welcome"),
+            ("unix-peer", "unix-peer", "too_many_rooms"),
+        ],
+    )
+    def test_who_shares_a_budget(self, first: str, second: str, expected: str) -> None:
+        assert self._second_create(first, second) == expected
+
+    def test_peer_address_still_returns_the_whole_address(self) -> None:
+        scope = {"type": "websocket", "client": ("2001:db8:1:2::a", 1), "headers": []}
+
+        async def unused(*_: Any) -> Any:
+            """Stand in for the ASGI channels, which nothing reads."""
+
+        assert peer_address(WebSocket(scope, unused, unused)) == "2001:db8:1:2::a"

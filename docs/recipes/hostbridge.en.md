@@ -29,6 +29,13 @@ them **with layout and tables** needs `[pdf-layout]`.
     dependencies, refusing an empty list. The write side (commands, writes,
     deletes, power) is behind `destructive=True` and off by default.
 
+!!! info "The core comes from `tempest-hostbridge`"
+    Since 1.11.0 `HostBridge`, `RemoteHostBridge`, the schemas and the config
+    live in [`tempest-hostbridge`](https://mauriciobenjamin700.github.io/tempest-hostbridge/en/),
+    which the SDK installs and re-exports: these imports serve the same
+    objects. A Django project, a worker or a script uses the package directly.
+    The router, the agent and the `tempest hostbridge` command stay here.
+
 ## The first read
 
 `HostBridge` takes a `HostBridgeConfig` and nothing else. Everything is
@@ -185,7 +192,7 @@ with no extra wiring — in PT-BR or en-US, per `Accept-Language`:
 | `HOST_FILE_TOO_LARGE` | 413 | Over `max_file_read_bytes` |
 | `HOST_FILE_DECODE_FAILED` | 400 | Bytes do not decode — a PDF or an image |
 | `HOST_COMMAND_FAILED` | 500 | The command exited non-zero |
-| `HOST_COMMAND_TIMEOUT` | 504 | The command ran past its timeout and was killed |
+| `HOST_COMMAND_TIMEOUT` | 504 | The command ran past its timeout and was killed; a process it left in the background stays alive |
 | `HOST_UNAVAILABLE` | 503 | The executable the action calls (PowerShell, `wslpath`, `shutdown.exe`) does not exist here — one missing is enough |
 
 `HOST_UNAVAILABLE` is what tells "this machine has no Windows host" apart
@@ -428,7 +435,7 @@ the host:
 | --- | --- | --- | --- |
 | Agent down, port closed, connection dropped | `HostUnavailableError` | `HOST_UNAVAILABLE` | 503 |
 | Agent refused the token (`401`/`403`) | `HostBridgeUnauthorizedError` | `HOST_BRIDGE_UNAUTHORIZED` | 503 |
-| Unknown code — an unhandled error on the host, a write route on a `--read-only` agent (`404`), a proxy in between | `HostBridgeRemoteError` | `HOST_BRIDGE_REMOTE_ERROR` | 502 |
+| Unknown code — an unhandled error on the host, a write route on a `--read-only` agent (`404`, or `405` on `/files`, which exists for reading), a proxy in between | `HostBridgeRemoteError` | `HOST_BRIDGE_REMOTE_ERROR` | 502 |
 
 A refused token becomes `503`, not `401`, on purpose: whoever receives the
 response is the service's end user, and a `401` would tell them **their**

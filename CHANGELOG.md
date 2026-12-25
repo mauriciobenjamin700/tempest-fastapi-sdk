@@ -17,11 +17,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Data e hora no fuso local** (#1201), em `tempest_fastapi_sdk.utils`, reexportadas do `tempest-common`: `to_local`, `local_date`, `local_day_start`, `local_day_end`, `format_local_date`, `format_local_time`, `format_local_datetime`, `month_key`, `iso_week_key` e `timezone_for_uf`. Recebem o instante e o fuso (`ZoneInfo` ou o nome IANA); `datetime` sem fuso é lido como UTC, igual ao `to_utc`, e o fim do dia é exclusivo, pronto para o filtro `__lt` do repository. `timezone_for_uf` cobre as 27 UFs com o fuso da capital. Funcionam em imagem sem base de fusos, pelo `tzdata` que vem com o SDK. Testes: `tests/utils/test_local_time.py`. Receita: `docs/recipes/utilities.md`, seção "Datas no fuso local".
 - **`mask_email`, `mask_person_name` e `mask_ip`** (#1199), em `tempest_fastapi_sdk.utils`, ao lado do `mask_cpf_cnpj`, reexportados do `tempest-common`: `a***@example.com` (ou `a***@e***.com`, com `mask_domain=True`), `Maria B. S.` e `203.0.113.0/24`. Vazio, `None` ou um valor que não é aquele dado vira `***`, sem exceção. A máscara é para **um valor conhecido** que uma pessoa precisa reconhecer; texto livre, log e Sentry continuam com a `RedactionPolicy`, que não mexe no valor já mascarado. Testes: `tests/utils/test_masking.py`. Receita: `docs/recipes/utilities.md`, seção "Máscara de exibição".
 - **`OptionalTextField` e `CollapsedStrField`** em `tempest_fastapi_sdk.utils`, reexportados do `tempest-common`: tipos de campo para texto vindo de formulário. No primeiro, texto em branco vira `None`, na criação e na atribuição; no segundo, o texto é aparado e fica com um espaço só entre as palavras. `min_length` e `max_length` medem o texto já normalizado. O limite do `OptionalTextField` vai no `= Field(...)`: dentro do `Annotated`, um valor em branco levanta `TypeError`. Testes: `tests/utils/test_fields.py`. Receita: `docs/recipes/fields.md`, seção "Texto de formulário".
+- **Limite de conexões e TLS no servidor TCP de salas** (#1239): `serve_game_rooms_tcp` ganha `max_connections=`, `max_connections_per_host=` e `ssl=`, todos `None` por padrão, e `TCPRoomPeer` ganha `drain_timeout=`. Receita: `docs/recipes/game-rooms-tcp.md`.
+- **Limite de mensagens de controle por conexão nas salas** (#1239): `RoomPolicy(control_messages_per_second=120.0, control_burst=240)`. Vale no TCP e no WebSocket, e conta também o frame que não é uma mensagem (JSON inválido, sem `type`). Acima do limite, a conexão recebe `rate_limited` no máximo uma vez por segundo e o resto é descartado. Teste: `tests/rooms/test_websocket.py`.
+
+### Changed
+
+- **O núcleo de `rooms` vem do `tempest-rooms`** (#1239, #1252), dependência base nova (`>=0.1.0`), que só depende do `tempest-common`. `tempest_fastapi_sdk.rooms` e os submódulos `registry`, `session`, `tcp`, `policy`, `errors` e `snapshots` reexportam os mesmos objetos; o endpoint WebSocket continua no SDK. Nenhum import muda. O que muda no comportamento:
+  - `serve_game_rooms_tcp(heartbeat_seconds=0)` levanta `ValueError`; antes o servidor mandava `ping` sem parar;
+  - o `close()` do servidor TCP encerra também as conexões abertas; antes o `wait_closed()` esperava o último jogador sair;
+  - no TCP, um convidado em IPv6 é contado pela rede `/64`, não pelo endereço inteiro;
+  - token recusado no `create` ou no `join` conta em `max_failed_joins`;
+  - `NaN` e `Infinity` não são JSON e recebem `bad_request`;
+  - os loggers passam a ser `tempest_rooms.registry` e `tempest_rooms.tcp`.
+- **O núcleo de `hostbridge` vem do `tempest-hostbridge`** (#1240, #1252), dependência base nova (`>=0.1.0`). `tempest_fastapi_sdk.hostbridge` e os submódulos `bridge`, `config`, `paths`, `protocol`, `remote`, `schemas` e `shell` reexportam os mesmos objetos; router, agente, `hostbridge_from_settings` e a CLI continuam no SDK. Nenhum import muda, e cada recusa mantém a classe, o status e o `code` (`tests/hostbridge/test_refusal_statuses.py`). O que muda no comportamento:
+  - limite menor que 1 no `HostBridgeConfig` levanta `ValueError`;
+  - `read_text` devolve o `\r\n` do arquivo em vez de trocá-lo por `\n`;
+  - `write_text` com um caractere que a codificação não tem deixa o arquivo como estava, em vez de esvaziá-lo;
+  - `delete` num link apaga o link, não o alvo, e o espaço nas pontas do caminho é preservado;
+  - caminho com byte NUL ou `~` de usuário inexistente responde `HOST_INVALID_PATH` (`400`);
+  - cancelar uma chamada mata o processo que ela iniciou;
+  - resposta do agente fora do formato esperado vira `HostBridgeRemoteError` (`502`).
 
 ### Fixed
 
 - **`tempest_fastapi_sdk.flags` pode ser o primeiro import do processo.** Até a 1.10.0, `from tempest_fastapi_sdk.flags import FeatureFlags` antes de qualquer outro import do SDK levantava `ImportError` (import circular com `tempest_fastapi_sdk.api`). Os 806 módulos restantes, até dois níveis abaixo da raiz, já importavam sozinhos. Guard: `tests/test_first_import_guard.py`.
 - **A falha do heartbeat de WebSocket aparece no log** (#1227). `heartbeat`, que o `make_websocket_router` e o router WebSocket de salas usam, dispara a task do ping com `spawn_background`: uma exceção nela sai em `ERROR` no logger `tempest_common.lifecycle`, com `websocket heartbeat` no campo `background_task` e o traceback. Antes a conexão ficava sem heartbeat e nada aparecia no log. A task que expira a vaga de quem caiu, em `rooms/registry.py`, ainda usa `asyncio.create_task`. Testes: `tests/websockets/test_heartbeat.py`. Receita: `docs/recipes/websocket.md`, seção "Heartbeat sem o router".
+- **WebSocket fechava com JSON muito aninhado**: um frame com 60 000 níveis derrubava a conexão, porque a leitura do `pong` em `heartbeat` não tratava `RecursionError`. Agora ele chega ao handler como qualquer outro texto; nas salas, responde `bad_request`. Testes: `tests/websockets/test_heartbeat.py` e `tests/rooms/test_websocket.py`.
+- **Salas: convidado em IPv6 tinha um orçamento novo a cada endereço no WebSocket**. O `make_game_room_router` agora conta pela rede `/64`, como o servidor TCP, e o IPv4 mapeado em IPv6 conta como IPv4. `peer_address` continua devolvendo o endereço inteiro; quem passa `client_key=` não muda. Teste: `tests/rooms/test_websocket.py`.
+- **Documentação do `hostbridge`**: escrever ou apagar em `/files` num agente `--read-only` responde `405`, não `404`; e o comando que passa do tempo é morto, mas um processo que ele deixou em segundo plano continua vivo.
 
 ## [1.10.0] — 2026-12-24
 

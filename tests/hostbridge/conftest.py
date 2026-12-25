@@ -1,12 +1,32 @@
 """Fixtures shared by the host bridge suite."""
 
 import asyncio
+import os
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
 from tempest_fastapi_sdk.hostbridge import HostBridge, HostBridgeConfig
+
+
+@pytest.fixture(autouse=True)
+def no_real_host(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hide the Windows binaries from every test of the bridge.
+
+    Under WSL the inherited ``PATH`` reaches ``/mnt/c/WINDOWS/system32``, so a
+    bridge that is not given a fake process runs the real ``shutdown.exe`` and
+    turns the developer's machine off.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): Restores ``PATH`` afterwards.
+    """
+    kept = [
+        entry
+        for entry in os.environ.get("PATH", "").split(os.pathsep)
+        if entry and not entry.startswith("/mnt/")
+    ]
+    monkeypatch.setenv("PATH", os.pathsep.join(kept))
 
 
 @pytest.fixture

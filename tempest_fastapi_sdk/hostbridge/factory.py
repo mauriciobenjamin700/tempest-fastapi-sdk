@@ -20,9 +20,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from tempest_fastapi_sdk.hostbridge.bridge import HostBridge
-from tempest_fastapi_sdk.hostbridge.config import HostBridgeConfig
-from tempest_fastapi_sdk.hostbridge.remote import RemoteHostBridge
+from tempest_hostbridge.bridge import HostBridge
+from tempest_hostbridge.config import HostBridgeConfig
+from tempest_hostbridge.remote import RemoteHostBridge
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.settings.mixins import HostBridgeSettings

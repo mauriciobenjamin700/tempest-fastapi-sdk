@@ -65,6 +65,8 @@ from pathlib import Path
 import pytest
 import tempest_common
 import tempest_geo
+import tempest_hostbridge
+import tempest_rooms
 
 PACKAGE_ROOT: Path = Path(__file__).resolve().parent.parent / "tempest_fastapi_sdk"
 """The package this guard walks."""
@@ -87,6 +89,12 @@ stores to its consumers' ``redis.asyncio.Redis``, and ``tempest-geo`` has
 no protocol-shape guard of its own, so dropping them from the walk would
 stop checking them.
 """
+
+HOSTBRIDGE_ROOT: Path = Path(tempest_hostbridge.__file__).resolve().parent
+"""The installed ``tempest-hostbridge``, walked too, for ``HostBridgeProtocol``."""
+
+ROOMS_ROOT: Path = Path(tempest_rooms.__file__).resolve().parent
+"""The installed ``tempest-rooms``, walked too: ``RoomPeer`` moved there."""
 
 SKIP_MARKER: str = "protocol-shape-guard: skip"
 """Comment opting one member out, for a case that is genuinely not this."""
@@ -261,12 +269,14 @@ def _walked_files() -> list[Path]:
     """List every module this guard reads.
 
     Returns:
-        list[Path]: The SDK's modules, then ``tempest-geo``'s
-        (:data:`GEO_ROOT`).
+        list[Path]: The SDK's modules, then those of the
+        extracted packages that define protocols.
     """
     return [
         *sorted(PACKAGE_ROOT.rglob("*.py")),
         *sorted(GEO_ROOT.rglob("*.py")),
+        *sorted(HOSTBRIDGE_ROOT.rglob("*.py")),
+        *sorted(ROOMS_ROOT.rglob("*.py")),
         *sorted((COMMON_ROOT / "metrics").rglob("*.py")),
         *sorted((COMMON_ROOT / "alerts").rglob("*.py")),
     ]
@@ -300,7 +310,13 @@ def _label(path: Path) -> str:
         str: A repo-relative path when possible, the absolute one otherwise
         — this guard's own tests point it at a temporary directory.
     """
-    for root in (PACKAGE_ROOT.parent, GEO_ROOT.parent, COMMON_ROOT.parent):
+    for root in (
+        PACKAGE_ROOT.parent,
+        GEO_ROOT.parent,
+        HOSTBRIDGE_ROOT.parent,
+        ROOMS_ROOT.parent,
+        COMMON_ROOT.parent,
+    ):
         if path.is_relative_to(root):
             return str(path.relative_to(root))
     return str(path)

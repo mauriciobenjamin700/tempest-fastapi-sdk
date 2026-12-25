@@ -28,6 +28,10 @@ from typing import NoReturn
 
 import typer
 
+from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
+
+register_extracted_errors("tempest_hostbridge", "tempest_common.pdf")
+
 DEFAULT_AGENT_PORT: int = 8765
 """TCP port the agent listens on when neither flag nor variable names one."""
 
@@ -133,11 +137,10 @@ def serve_command(
     from dataclasses import replace
 
     from pydantic import ValidationError
+    from tempest_hostbridge import HostBridge, HostBridgeConfig
 
     from tempest_fastapi_sdk.exceptions.i18n import DEFAULT_LOCALE
     from tempest_fastapi_sdk.hostbridge import (
-        HostBridge,
-        HostBridgeConfig,
         make_hostbridge_agent_app,
         validate_agent_token,
     )

@@ -215,6 +215,35 @@ EXTRACTED_ERRORS: Mapping[str, Mapping[str, str]] = {
             "tempest_fastapi_sdk.exceptions.tus:TusInvalidHeaderException"
         ),
     },
+    "tempest_hostbridge": {
+        "tempest_hostbridge.exceptions:HostBridgeRemoteError": (
+            "tempest_fastapi_sdk.hostbridge.exceptions:HostBridgeRemoteError"
+        ),
+        "tempest_hostbridge.exceptions:HostBridgeUnauthorizedError": (
+            "tempest_fastapi_sdk.hostbridge.exceptions:HostBridgeUnauthorizedError"
+        ),
+        "tempest_hostbridge.exceptions:HostCommandError": (
+            "tempest_fastapi_sdk.hostbridge.exceptions:HostCommandError"
+        ),
+        "tempest_hostbridge.exceptions:HostCommandTimeoutError": (
+            "tempest_fastapi_sdk.hostbridge.exceptions:HostCommandTimeoutError"
+        ),
+        "tempest_hostbridge.exceptions:HostFileDecodeError": (
+            "tempest_fastapi_sdk.hostbridge.exceptions:HostFileDecodeError"
+        ),
+        "tempest_hostbridge.exceptions:HostFileNotFoundError": (
+            "tempest_fastapi_sdk.hostbridge.exceptions:HostFileNotFoundError"
+        ),
+        "tempest_hostbridge.exceptions:HostFileTooLargeError": (
+            "tempest_fastapi_sdk.hostbridge.exceptions:HostFileTooLargeError"
+        ),
+        "tempest_hostbridge.exceptions:HostUnavailableError": (
+            "tempest_fastapi_sdk.hostbridge.exceptions:HostUnavailableError"
+        ),
+        "tempest_hostbridge.exceptions:InvalidHostPathError": (
+            "tempest_fastapi_sdk.hostbridge.exceptions:InvalidHostPathError"
+        ),
+    },
 }
 """Extracted package → its framework-free errors → the SDK class of each.
 

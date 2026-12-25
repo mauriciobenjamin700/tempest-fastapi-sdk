@@ -6,7 +6,36 @@ standard ``{detail, code, details}`` shape with no extra wiring. Every
 ``code`` below ships a PT-BR and an en-US sentence in
 :func:`default_message_catalog`, which is what keeps a raise site from
 having to build prose it cannot translate.
+
+Each one also subclasses its framework-free namesake in
+:mod:`tempest_hostbridge.exceptions`, and
+:mod:`tempest_fastapi_sdk._extracted_errors` registers it, so the bridge that
+lives in ``tempest-hostbridge`` raises the classes below.
 """
+
+from tempest_hostbridge.exceptions import (
+    HostBridgeRemoteError as CoreHostBridgeRemoteError,
+)
+from tempest_hostbridge.exceptions import (
+    HostBridgeUnauthorizedError as CoreHostBridgeUnauthorizedError,
+)
+from tempest_hostbridge.exceptions import HostCommandError as CoreHostCommandError
+from tempest_hostbridge.exceptions import (
+    HostCommandTimeoutError as CoreHostCommandTimeoutError,
+)
+from tempest_hostbridge.exceptions import HostFileDecodeError as CoreHostFileDecodeError
+from tempest_hostbridge.exceptions import (
+    HostFileNotFoundError as CoreHostFileNotFoundError,
+)
+from tempest_hostbridge.exceptions import (
+    HostFileTooLargeError as CoreHostFileTooLargeError,
+)
+from tempest_hostbridge.exceptions import (
+    HostUnavailableError as CoreHostUnavailableError,
+)
+from tempest_hostbridge.exceptions import (
+    InvalidHostPathError as CoreInvalidHostPathError,
+)
 
 from tempest_fastapi_sdk.exceptions.base import AppException
 from tempest_fastapi_sdk.exceptions.not_found import NotFoundException
@@ -14,7 +43,7 @@ from tempest_fastapi_sdk.exceptions.upload import FileTooLargeException
 from tempest_fastapi_sdk.exceptions.validation import ValidationException
 
 
-class InvalidHostPathError(ValidationException):
+class InvalidHostPathError(ValidationException, CoreInvalidHostPathError):
     """Path resolves outside every allowed base path, or cannot be translated."""
 
     message: str = "Path is not allowed."
@@ -22,21 +51,21 @@ class InvalidHostPathError(ValidationException):
     status_code: int = 400
 
 
-class HostFileNotFoundError(NotFoundException):
+class HostFileNotFoundError(NotFoundException, CoreHostFileNotFoundError):
     """Target does not exist on the host filesystem."""
 
     message: str = "File not found on host."
     code: str = "HOST_FILE_NOT_FOUND"
 
 
-class HostFileTooLargeError(FileTooLargeException):
+class HostFileTooLargeError(FileTooLargeException, CoreHostFileTooLargeError):
     """File is larger than the configured read ceiling."""
 
     message: str = "File exceeds maximum allowed size."
     code: str = "HOST_FILE_TOO_LARGE"
 
 
-class HostFileDecodeError(ValidationException):
+class HostFileDecodeError(ValidationException, CoreHostFileDecodeError):
     """File bytes do not decode with the requested text encoding.
 
     This is what pointing the text reader at a PDF or an image looks like.
@@ -52,7 +81,7 @@ class HostFileDecodeError(ValidationException):
     status_code: int = 400
 
 
-class HostCommandError(AppException):
+class HostCommandError(AppException, CoreHostCommandError):
     """A host command exited with a non-zero status."""
 
     message: str = "Command execution failed."
@@ -60,15 +89,18 @@ class HostCommandError(AppException):
     status_code: int = 500
 
 
-class HostCommandTimeoutError(AppException):
-    """A host command outlived its timeout and was killed."""
+class HostCommandTimeoutError(AppException, CoreHostCommandTimeoutError):
+    """A host command outlived its timeout and was killed.
+
+    A process that command started on its own is not, and can outlive it.
+    """
 
     message: str = "Command execution timed out."
     code: str = "HOST_COMMAND_TIMEOUT"
     status_code: int = 504
 
 
-class HostUnavailableError(AppException):
+class HostUnavailableError(AppException, CoreHostUnavailableError):
     """The host control surface is not reachable from this process.
 
     Raised when the configured shell or ``wslpath`` is missing — which is
@@ -83,7 +115,9 @@ class HostUnavailableError(AppException):
     status_code: int = 503
 
 
-class HostBridgeUnauthorizedError(HostUnavailableError):
+class HostBridgeUnauthorizedError(
+    HostUnavailableError, CoreHostBridgeUnauthorizedError
+):
     """The host agent refused this service's token.
 
     A :class:`~tempest_fastapi_sdk.hostbridge.RemoteHostBridge` raises it
@@ -99,7 +133,7 @@ class HostBridgeUnauthorizedError(HostUnavailableError):
     status_code: int = 503
 
 
-class HostBridgeRemoteError(AppException):
+class HostBridgeRemoteError(AppException, CoreHostBridgeRemoteError):
     """The host agent answered with a failure this SDK does not know.
 
     Raised by :class:`~tempest_fastapi_sdk.hostbridge.RemoteHostBridge` for a

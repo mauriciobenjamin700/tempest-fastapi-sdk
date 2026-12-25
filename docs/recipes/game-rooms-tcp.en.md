@@ -15,6 +15,12 @@ Read the WebSocket recipe first: the messages (`create`, `join`, `resume`,
 `send`, `welcome`, `player_left`…), the slots, the host, reconnection and the
 limits are the same. Only the transport changes here.
 
+!!! info "The core comes from `tempest-rooms`"
+    Since 1.11.0 the registry, the protocol and the TCP server live in
+    [`tempest-rooms`](https://mauriciobenjamin700.github.io/tempest-rooms/en/),
+    which the SDK installs and re-exports: these imports serve the same
+    objects. A TCP-only server, without FastAPI, uses the package directly.
+
 ## Why frames, not loose bytes
 
 TCP is a byte stream with no message boundaries, and PokeBudokai's
@@ -87,8 +93,8 @@ What it does on every connection:
 - turns on **`TCP_NODELAY`**: lockstep sends a small frame every tick, and
   Nagle's algorithm would hold that frame back waiting for more data;
 - sends `{"type": "ping"}` every `heartbeat_seconds` (15 s by default); any
-  frame the client sends counts as a sign of life, and `{"type": "pong"}` is
-  swallowed;
+  frame the client sends counts as a sign of life, and `{"type": "pong"}`
+  gets no answer;
 - closes a client silent for `heartbeat_timeout_seconds` (45 s), without a
   word — their seat waits for the `resume`, as on the WebSocket;
 - raw TCP has no close code, so when the server ends a connection on
@@ -226,12 +232,17 @@ needs to build its `FRAME`. A kind `0` frame is control: handle `welcome`
 `{"type":"pong"}` while the game sits in a menu) and `close` (another
 connection took the seat over: do not `resume` again).
 
-!!! warning "Raw TCP has no TLS"
-    The TCP server talks in the clear. Over the internet, put a TCP proxy
-    that terminates TLS in front (nginx `stream` with `ssl`, or HAProxy) and
-    connect the app with `SSLSocket`, or prefer the
-    [WebSocket](game-rooms-websocket.md) with `wss://`, which goes through
-    any HTTP proxy.
+!!! warning "Without `ssl=`, TCP goes in the clear"
+    Over the internet, pass an `ssl.SSLContext` in
+    `serve_game_rooms_tcp(..., ssl=context)` or put a TCP proxy that
+    terminates TLS in front (nginx `stream` with `ssl`, or HAProxy), and
+    connect the app with `SSLSocket`. The
+    [WebSocket](game-rooms-websocket.md) with `wss://` goes through any HTTP
+    proxy.
+
+!!! tip "How many connections fit"
+    `max_connections=` and `max_connections_per_host=` cap the connections
+    open at once, in total and per address. The default, `None`, sets no cap.
 
 ## Accounts and reconnection
 
@@ -243,7 +254,7 @@ connection took the seat over: do not `resume` again).
   back over TCP or over WebSocket — measured: a TCP player that dropped
   resumed its slot through the WebSocket.
 - **Per-owner limits:** without an account, the owner of a room and of a
-  failed `join` is the `peername` address. `max_rooms_per_owner`,
+  failed `join` is the `peername` address (over IPv6, its `/64` network). `max_rooms_per_owner`,
   `max_failed_joins` and `max_failed_joins_per_owner` apply as on the
   WebSocket; the connection that runs out of failed `join`s gets
   `too_many_attempts` and then `{"type": "close", "code": 4429}`. Details in
@@ -265,6 +276,6 @@ and then gets end of stream.
 - Every message goes in a frame `[u32 length][u8 kind][payload]`: kind `0`
   is JSON control, kind `1` is binary relay with the slot in front.
 - Same `registry` = same rooms: TCP and WebSocket play together.
-- `TCP_NODELAY`, server ping and drop on silence come built in; TLS belongs
-  to a TCP proxy in front.
+- `TCP_NODELAY`, server ping and drop on silence come built in; TLS comes
+  from `ssl=` or from a TCP proxy in front.
 - `encode_frame` / `read_frame` build a test client in a few lines.

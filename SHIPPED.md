@@ -7112,3 +7112,28 @@ funções puras `advance_streak`, `effective_streak`, `forgive_missed_days`,
 `replay_streak` e `calendar_days_between`. O perdão é um contador por `month_key`,
 cobrado do mês do dia perdido. Tabela, pontos, níveis e medalhas ficam no serviço.
 Testes: `tests/streak/test_streak.py`. Receita: `docs/recipes/streak.md`.
+
+## O núcleo de `rooms` vem do `tempest-rooms` (#1239)
+
+`rooms/registry`, `session`, `tcp`, `policy`, `errors`, `snapshots` e o privado
+`_delivery` são reexport do `tempest-rooms`, dependência base. No SDK fica
+`rooms/websocket.py`: `make_game_room_router`, `WebSocketRoomPeer`,
+`make_jwt_room_identity_resolver` e `peer_address`. `RoomError` nunca foi
+`AppException`, então não há registro de exceção para as salas. O frame de texto
+que não é mensagem gasta o limite de controle também no WebSocket, porque o
+router entrega o texto cru ao `RoomSession`. Guard:
+`tests/test_rooms_reexport_guard.py`. Teste: `tests/rooms/test_websocket.py`.
+O convidado é contado pela rede `/64` em IPv6 nos dois transportes;
+`peer_address` devolve o endereço inteiro.
+
+## O núcleo de `hostbridge` vem do `tempest-hostbridge` (#1240)
+
+`hostbridge/bridge`, `config`, `paths`, `protocol`, `remote`, `schemas` e `shell`
+são reexport do `tempest-hostbridge`, dependência base. No SDK ficam `router.py`,
+`agent.py`, `factory.py`, a CLI e as nove exceções HTTP de `exceptions.py`, que
+herdam das homônimas do pacote e estão em `EXTRACTED_ERRORS`. Guards:
+`tests/test_hostbridge_reexport_guard.py` e
+`tests/test_extracted_errors_guard.py`, que passa a ler também os atalhos
+`make_<área>_error`. Status e `code` por rota:
+`tests/hostbridge/test_refusal_statuses.py`, com a criação de processo
+substituída, porque no WSL o `PATH` alcança o `shutdown.exe` do Windows.

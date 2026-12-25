@@ -18,6 +18,10 @@ It also brings [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-
 
 Since 1.3.5 it also brings [`tempest-geo`](https://mauriciobenjamin700.github.io/tempest-geo/en/) (only `pydantic`, `httpx` and `tempest-common`), where the geolocation core lives: distance, routing, geocoding, live position, fleet traffic and the offline Brazil data, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.geo` re-exports the same objects from its usual paths and keeps the database mixins and the routers. The `[geo]` extra installs that same `tempest-geo`.
 
+Since 1.11.0 it also brings [`tempest-rooms`](https://mauriciobenjamin700.github.io/tempest-rooms/en/) (only `tempest-common`), where the game-room core lives: registry, protocol and TCP server. `tempest_fastapi_sdk.rooms` re-exports the same objects and keeps the WebSocket endpoint.
+
+Also since 1.11.0 comes [`tempest-hostbridge`](https://mauriciobenjamin700.github.io/tempest-hostbridge/en/), the host control (files, commands, PDF, power) without FastAPI. `tempest_fastapi_sdk.hostbridge` re-exports the same objects and keeps the router, the agent and the HTTP exceptions.
+
 !!! tip "Use `uv` instead"
     `uv add tempest-fastapi-sdk` is faster and writes to `pyproject.toml` for you.
 
