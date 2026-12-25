@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **O agendamento de `tq.lifespan(scheduler=True)` volta sozinho depois de uma queda do Redis.** Uma falha ao pedir ou renovar o lease encerrava em silêncio o supervisor daquela réplica, e nenhuma tarefa periódica rodava mais nela até o processo reiniciar. Agora sai um `WARNING`, a réplica para de agendar e pergunta de novo no próximo intervalo. Redis que aceita a conexão e não responde também conta como falha: antes a réplica seguia agendando sem lease. Testes: `tests/tasks/test_scheduler_resilience.py` e `tests/tasks/test_scheduler_lease_live.py`, com um Redis parado, congelado e religado.
+- **O loop do agendador que morre aparece no log.** O erro sai em `ERROR`, pelo logger `tempest_common.lifecycle`; antes nada era dito, e `disconnect()` o descartava. Com `scheduler=True`, a réplica devolve o lease e recomeça, ou outra assume; antes ela renovava o lease para sempre sem agendar nada, e nenhuma outra assumia.
+- **Perder o lease não fecha mais o broker.** A réplica que para de agendar continua enfileirando pela API.
+- **`RedisSchedulerLock` com `ttl_seconds` menor que `lease_ttl_seconds` é renovado a tempo.** A renovação seguia só o `lease_ttl_seconds` (30 s), o lease vencia entre duas renovações e duas réplicas podiam agendar juntas.
+- O traceback de uma falha do lease não mostra mais o valor que o banco ou a validação recusou.
+
 ## [1.11.0] — 2026-12-25
 
 ### Added

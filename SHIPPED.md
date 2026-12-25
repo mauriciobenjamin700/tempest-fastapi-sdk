@@ -2505,7 +2505,10 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   fires each schedule once — `SchedulerLock` (three calls, transport-free)
   + `RedisSchedulerLock` over the lock `redis-py` ships. With no derivable
   lease it refuses at startup rather than firing N times;
-  `scheduler="unlocked"` is the typed opt-out for a single replica.
+  `scheduler="unlocked"` is the typed opt-out for a single replica. A lease
+  store that fails or hangs, and a loop that dies, stop the schedule in that
+  replica, are logged, and are tried again on the next poll
+  (`tests/tasks/test_scheduler_resilience.py`).
   **`TaskQueue.from_settings` (v0.282.0):** transport from the URL scheme,
   result backend from `TASKIQ_RESULT_BACKEND_URL` (which had no consumer),
   in-memory broker for an empty URL, `ValueError` for an unknown scheme.
