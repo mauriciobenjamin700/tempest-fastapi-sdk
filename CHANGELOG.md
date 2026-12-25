@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`EnumList`: coluna para uma lista de valores de enum** (#1283), em `tempest_fastapi_sdk.db`. `roles: Mapped[list[RoleEnum]] = mapped_column(EnumList(RoleEnum), default=list)` grava um array JSON com os `.value` (`JSONB` no PostgreSQL) e devolve membros do enum. `append`, `remove`, `sort` e as outras mudanças no lugar são gravadas sem `MutableList` à mão. Valor fora do enum levanta `UnknownEnumValueError`, com a coluna, o valor e o enum, na escrita e na leitura; `drop_unknown=True` descarta na leitura e registra um `WARNING`. A migration do autogenerate roda sem ajuste de import, e o admin edita, lista, exporta e importa a coluna. Receita: `docs/recipes/enum-columns.md`.
+
 ## [1.11.0] — 2026-12-25
 
 ### Added

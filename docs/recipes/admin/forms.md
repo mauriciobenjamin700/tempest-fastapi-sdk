@@ -519,7 +519,9 @@ configuração: `bool` → checkbox, `Enum` → select, `int`/`float`/`Decimal`
 → number, `datetime`/`date`/**`time`** → inputs nativos, string longa →
 textarea, **coluna `JSON`** → editor JSON monoespaçado (pretty-print ao
 abrir, `json.loads` + validação no submit — JSON inválido vira erro de
-campo, não uma string salva no lugar). FK vira `<select>` (ou
+campo, não uma string salva no lugar). Uma coluna
+[`EnumList`](../enum-columns.md#lista-de-valores-de-enum) usa o mesmo editor, com
+os valores (`["admin", "viewer"]`), e um valor fora do enum vira erro de campo. FK vira `<select>` (ou
 autocomplete, via `autocomplete_fields`), e `upload_fields` vira input de
 arquivo.
 
