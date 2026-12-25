@@ -16,6 +16,12 @@ must survive it, because the module stays cached. So only **stale** entries
 go — an SDK object that is no longer the one its module, as cached in
 ``sys.modules``, defines — and each is put back to the value it had before
 the test, when that one is still live.
+
+The credential query names of ``tempest_common.redaction`` are also
+process-wide and only grow. A test that builds a router with
+``ticket_param="t"`` made every later access-log test of the worker read
+``t=[REDACTED]``, depending on the order. No SDK module registers a name on
+import, only router factories do, so the names a test added are dropped.
 """
 
 import contextlib
@@ -94,7 +100,8 @@ def _clean_list(current: list[Any], before: list[Any]) -> None:
 def restored_common_registries() -> Iterator[None]:
     """Yield, then drop the stale SDK objects the test left registered.
 
-    Covers ``_CLASS_FACTORIES`` and ``_FACTORIES`` (error classes and kind
+    Also drops the credential query names the test registered. Covers
+    ``_CLASS_FACTORIES`` and ``_FACTORIES`` (error classes and kind
     factories) and ``_USER_TYPES``/``_DENIAL_TYPES`` (``@requires``), edited
     in place because the common code reads them by reference.
 
@@ -102,6 +109,8 @@ def restored_common_registries() -> Iterator[None]:
         None: Control to the test.
     """
     factories, requires = _modules()
+    url_redaction = importlib.import_module("tempest_common.redaction.url_redaction")
+    query_keys: set[str] = set(url_redaction._registered_keys)
     class_factories: dict[Any, Any] = dict(factories._CLASS_FACTORIES)
     kind_factories: dict[Any, Any] = dict(factories._FACTORIES)
     user_types: list[Any] = list(requires._USER_TYPES)
@@ -109,6 +118,7 @@ def restored_common_registries() -> Iterator[None]:
     try:
         yield
     finally:
+        url_redaction._registered_keys.intersection_update(query_keys)
         _clean_mapping(factories._CLASS_FACTORIES, class_factories)
         _clean_mapping(factories._FACTORIES, kind_factories)
         _clean_list(requires._USER_TYPES, user_types)

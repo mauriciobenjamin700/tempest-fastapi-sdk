@@ -57,8 +57,12 @@ def test_a_subpackage_imports_first(name: str) -> None:
 
 
 def test_the_check_catches_a_cycle(tmp_path: Path) -> None:
-    """The shape that shipped: each side needs a name of the other."""
+    """The shape that shipped: each side needs a name of the other.
+
+    Python 3.13 no longer says "circular import" when the module sits in the
+    working directory, so the check reads the part every version prints.
+    """
     (tmp_path / "left.py").write_text("from right import b\na = 1\n")
     (tmp_path / "right.py").write_text("from left import a\nb = 1\n")
 
-    assert "circular import" in _import_alone("left", tmp_path)
+    assert "cannot import name 'a' from" in _import_alone("left", tmp_path)
