@@ -36,9 +36,9 @@ from fastapi import Request
 from starlette.datastructures import MutableHeaders
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from tempestweb.ssr_kit.components.alert import AlertVariant
+from tempestweb.ssr_kit.components.flash import FlashMessage
 
-from tempest_fastapi_sdk.ui.components.alert import AlertVariant
-from tempest_fastapi_sdk.ui.components.flash import FlashMessage
 from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 
 FLASH_COOKIE_NAME: Final[str] = "tempest_flash"

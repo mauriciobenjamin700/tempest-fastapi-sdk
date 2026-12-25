@@ -12,6 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`tempest_fastapi_sdk.invitations`** (#1281): convite por e-mail com token de uso único, validade e aceite. `InvitationService.create` devolve o token em claro uma vez e o banco guarda só o SHA-256; `preview` mostra e-mail, validade e as chaves do `payload` que o serviço escolheu; `accept(token, provision=...)` marca o convite e roda a função do projeto na mesma transação, então dois aceites simultâneos criam uma conta só e a falha do `provision` mantém o convite pendente; `cancel` e `reissue` (token novo, o antigo para de funcionar) completam. `status` (`pending`, `accepted`, `cancelled`, `expired`) é calculado na leitura e filtra em SQL, sem job. Erros novos em `tempest_fastapi_sdk.exceptions`: `INVITATION_NOT_FOUND` (404), `INVITATION_ALREADY_ACCEPTED` (409), `INVITATION_CANCELLED` e `INVITATION_EXPIRED` (410). O e-mail é do projeto. Testes: `tests/invitations/`, com a disputa em PostgreSQL. Receita: `docs/recipes/invitations.md`.
 - **`EnumList`: coluna para uma lista de valores de enum** (#1283), em `tempest_fastapi_sdk.db`. `roles: Mapped[list[RoleEnum]] = mapped_column(EnumList(RoleEnum), default=list)` grava um array JSON com os `.value` (`JSONB` no PostgreSQL) e devolve membros do enum. `append`, `remove`, `sort` e as outras mudanças no lugar são gravadas sem `MutableList` à mão. Valor fora do enum levanta `UnknownEnumValueError`, com a coluna, o valor e o enum, na escrita e na leitura; `drop_unknown=True` descarta na leitura e registra um `WARNING`. A migration do autogenerate roda sem ajuste de import, e o admin edita, lista, exporta e importa a coluna. Receita: `docs/recipes/enum-columns.md`.
 
+### Changed
+
+- **A camada `ui` vem do `tempestweb.ssr_kit`** (tempestweb#249). O `tempestweb` (`>=0.143.0`) vira dependência base e traz só o `tempest-core`; o extra `[ssr]` continua e instala o mesmo. `tempest_fastapi_sdk.ui` e os submódulos, `tempest_fastapi_sdk.ssr.attributes` e `Page` reexportam os mesmos objetos; `parse_form`, `form_dependency`, `make_css_router`, `css_response` e o resto de `ssr` continuam no SDK. Nenhum import muda e o HTML e o CSS são os mesmos. Guard: `tests/test_ui_reexport_guard.py`. O que muda para quem usa:
+  - `ui` e `ssr` funcionam na instalação base; antes, montar um componente sem o extra `[ssr]` levantava `ImportError`;
+  - o piso do `tempestweb` sobe de `0.141.1` para `0.143.0`;
+  - `tempest_fastapi_sdk.ssr` carrega cada nome no primeiro acesso, e o admin não carrega o `tempestweb`.
+
 ## [1.11.0] — 2026-12-25
 
 ### Added

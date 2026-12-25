@@ -12,13 +12,15 @@ to HTML. No Jinja, no loose strings: the same type checker that covers
 your schemas and services now covers your UI too.
 
 !!! info "What you'll need"
-    The SSR layer lives in the optional `[ssr]` extra, which pulls in the
-    [`tempestweb`](https://pypi.org/project/tempestweb/) renderer (and,
-    transitively, `tempest-core` with the typed widgets).
+    Just the SDK. The [`tempestweb`](https://mauriciobenjamin700.github.io/tempestweb/en/)
+    renderer and `tempest-core`, with the typed widgets, come with the base
+    install since 1.12.0.
 
     ```bash
-    uv add "tempest-fastapi-sdk[ssr]"
+    uv add tempest-fastapi-sdk
     ```
+
+    The `[ssr]` extra still works and installs the same thing.
 
 ## Why this exists
 
@@ -275,8 +277,8 @@ Column(
 - The Python renderer's (SSR) `Style → CSS` conversion is a port of the
   JS client's (WASM/server) `styleToCss`, and `tempestweb` declares both
   outputs byte-identical, so the page does not "jump" when the client
-  re-renders it. Measured on `tempestweb` 0.127.0 (then the `[ssr]`
-  extra's floor) with three `Style`s — this example's, an `Edge.symmetric` with
+  re-renders it. Measured on `tempestweb` 0.127.0 (then the SDK's
+  floor) with three `Style`s — this example's, an `Edge.symmetric` with
   `radius`, and one with margin, border, colors, `font_size` and a
   fractional `width` —, both functions emitted the same string for all
   three. That is a sample, not proof for every `Style` field.
@@ -852,8 +854,11 @@ def view(app: App[object]) -> Widget:
   hosts a **server** (WebSocket/SSE) build as a mountable sub-app;
   `theme=` hands the palette to every session's `App`, and the components
   the `view` builds resolve against it (capability since 0.67.0; declared
-  floor `tempestweb>=0.141.1`).
+  floor `tempestweb>=0.143.0`).
   **`detect_build_mode(dir)`** tells them apart.
-- Everything lives in the `[ssr]` extra
-  (`uv add "tempest-fastapi-sdk[ssr]"`), loaded on demand —
-  `import tempest_fastapi_sdk` never requires the extra.
+- `tempestweb` comes with the SDK and loads only when you import the layer:
+  `import tempest_fastapi_sdk` does not load it.
+- `Page`, `htmx`, `aria`, `data` and `confirm` live in `tempestweb.ssr_kit` and
+  work on their own outside FastAPI
+  ([tempestweb site](https://mauriciobenjamin700.github.io/tempestweb/en/)). The SDK re-exports the
+  same objects.

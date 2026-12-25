@@ -7266,3 +7266,15 @@ linha. Fora: operador portável de "contém este membro" (a receita mostra o do
 PostgreSQL). Testes: `tests/db/test_enum_list.py`,
 `tests/db/test_enum_list_migration.py` (SQLite e, com `docker`, PostgreSQL) e
 `tests/admin/test_enum_list_admin.py`.
+
+## A camada `ui` vem do `tempestweb.ssr_kit` (tempestweb#249)
+
+Os módulos de `ui/` (`components`, `css.rules`, `css.tokens`, `forms`, `layout`,
+`pages`, `stylesheet`) e `ssr/attributes` são reexport do `tempestweb.ssr_kit`
+0.143.0, dependência base. No SDK fica o que recebe `Request` ou devolve
+`Response`: `ui/forms/parse.py` (`parse_form`, `form_dependency`),
+`ui/css/router.py` (`make_css_router`, `css_response`) e o resto de `ssr`. O
+`ssr/__init__` é preguiçoso, então o admin serve o HTMX sem carregar o
+`tempestweb`. A borda lê três nomes privados do pacote (`_VERSION_PARAM`,
+`_ui_overrides`, `_upload_annotation`), fixados em `PRIVATE_IMPORTS`. Guard:
+`tests/test_ui_reexport_guard.py`. Testes: `tests/ui` e `tests/ssr`.

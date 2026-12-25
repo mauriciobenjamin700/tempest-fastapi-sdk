@@ -8,6 +8,6 @@ the rendering and HTTP side (``html_response``, HTMX assets, compiled
 builds).
 """
 
-from tempest_fastapi_sdk.ui.pages.page import Page as Page
+from tempestweb.ssr_kit.pages.page import Page as Page
 
 __all__: list[str] = ["Page"]

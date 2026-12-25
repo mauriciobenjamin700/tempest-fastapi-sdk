@@ -621,6 +621,7 @@ plugins:
               - tempest_integrations
               - tempest_modelops
               - tempest_rooms
+              - tempestweb
             show_source: false
             show_root_heading: true
             show_root_full_path: false

@@ -45,6 +45,7 @@ dependencies = [
     "tempest-integrations>=0.1.1",
     "tempest-modelops>=0.1.0",
     "tempest-rooms>=0.1.0",
+    "tempestweb>=0.143.0",
 ]
 
 [project.optional-dependencies]
@@ -315,7 +316,7 @@ google-drive = [
     "tempest-integrations[google-drive]>=0.1.1",
 ]
 ssr = [
-    "tempestweb>=0.141.1",
+    "tempestweb>=0.143.0",
 ]
 sqlite = [
     "aiosqlite>=0.22.1",
@@ -399,7 +400,7 @@ all = [
     "opentelemetry-instrumentation-sqlalchemy>=0.65b0",
     "opentelemetry-instrumentation-httpx>=0.65b0",
     "ort-vision-sdk[compose]>=0.12.0",
-    "tempestweb>=0.141.1",
+    "tempestweb>=0.143.0",
     "tempest-geo>=0.3.0",
     "chromadb>=1.5.9",
     "pyyaml>=6.0.3",
@@ -525,7 +526,7 @@ dev = [
     "opentelemetry-instrumentation-fastapi>=0.65b0",
     "opentelemetry-instrumentation-sqlalchemy>=0.65b0",
     "opentelemetry-instrumentation-httpx>=0.65b0",
-    "tempestweb>=0.141.1",
+    "tempestweb>=0.143.0",
     "chromadb>=1.5.9",
     "lupa>=2.8",
     "zxing-cpp>=3.1.1",
