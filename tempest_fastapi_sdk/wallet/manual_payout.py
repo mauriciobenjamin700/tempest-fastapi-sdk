@@ -24,17 +24,17 @@ from typing import TYPE_CHECKING, Any, Final
 from uuid import UUID
 
 from tempest_common.br import mask_pix_key as mask_pix_key
+from tempest_integrations.payment.base import (
+    PayoutRequest,
+    PayoutResult,
+    PayoutStatusEnum,
+)
 
 from tempest_fastapi_sdk.alerts.protocols import AdminMailer as AdminMailer
 from tempest_fastapi_sdk.exceptions import (
     EmailDeliveryException,
     IntegrationDisabledException,
     PayoutRejectedException,
-)
-from tempest_fastapi_sdk.integrations.payment.base import (
-    PayoutRequest,
-    PayoutResult,
-    PayoutStatusEnum,
 )
 from tempest_fastapi_sdk.utils.regex import PixKeyType
 from tempest_fastapi_sdk.wallet.manual_payout_models import ManualPayoutStatusEnum

@@ -123,26 +123,28 @@ _EXPORTS: dict[str, str] = {
 """Public name to the adapter module that defines it."""
 
 
-def __getattr__(name: str) -> Any:
-    """Resolve an adapter, or an adapter module, on first access.
+if not TYPE_CHECKING:
 
-    Args:
-        name (str): The attribute being looked up.
+    def __getattr__(name: str) -> Any:
+        """Resolve an adapter, or an adapter module, on first access.
 
-    Returns:
-        Any: The adapter class or module.
+        Args:
+            name (str): The attribute being looked up.
 
-    Raises:
-        AttributeError: If no adapter module defines ``name``.
-    """
-    from importlib import import_module
+        Returns:
+            Any: The adapter class or module.
 
-    module_name = _EXPORTS.get(name)
-    if module_name is None:
-        if name in set(_EXPORTS.values()):
-            return import_module(f"{__name__}.{name}")
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    return getattr(import_module(f"{__name__}.{module_name}"), name)
+        Raises:
+            AttributeError: If no adapter module defines ``name``.
+        """
+        from importlib import import_module
+
+        module_name = _EXPORTS.get(name)
+        if module_name is None:
+            if name in set(_EXPORTS.values()):
+                return import_module(f"{__name__}.{name}")
+            raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        return getattr(import_module(f"{__name__}.{module_name}"), name)
 
 
 def __dir__() -> list[str]:

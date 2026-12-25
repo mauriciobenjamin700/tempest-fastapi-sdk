@@ -10,18 +10,20 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Sequence
 
 from fastapi import Depends
-
-from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_client import (
+from tempest_integrations.payment.adapters._mercado_pago_client import (
     MercadoPagoOrderDelivery,
 )
-from tempest_fastapi_sdk.integrations.payment.adapters.mercado_pago import (
+from tempest_integrations.payment.adapters.mercado_pago import (
     MercadoPagoCardProvider,
     MercadoPagoPixProvider,
 )
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
+from tempest_integrations.payment.mercado_pago.webhooks import (
     DEFAULT_SIGNATURE_VERSIONS,
     DEFAULT_TOLERANCE_SECONDS,
     MercadoPagoWebhookEvent,
+)
+
+from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
     make_mercado_pago_webhook_dependency,
 )
 

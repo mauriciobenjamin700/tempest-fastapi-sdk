@@ -33,14 +33,18 @@ from uuid import UUID
 import httpx
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+from tempest_integrations.payment.adapters.mercado_pago import (
+    MercadoPagoCardProvider,
+    MercadoPagoOrderDelivery,
+    MercadoPagoPixProvider,
+)
+from tempest_integrations.payment.base import PayoutProvider
+from tempest_integrations.payment.mercado_pago.webhooks import DEFAULT_TOLERANCE_SECONDS
 
 from tempest_fastapi_sdk.api.dependencies._session import session_provider_for
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
 from tempest_fastapi_sdk.db.repository import BaseRepository
 from tempest_fastapi_sdk.integrations.payment.adapters.mercado_pago import (
-    MercadoPagoCardProvider,
-    MercadoPagoOrderDelivery,
-    MercadoPagoPixProvider,
     make_mercado_pago_webhook_delivery_dependency,
 )
 from tempest_fastapi_sdk.integrations.payment.adapters.mercado_pago_simulation import (
@@ -54,10 +58,6 @@ from tempest_fastapi_sdk.integrations.payment.adapters.mercado_pago_simulator im
     add_simulation_routes,
     resolve_webhook_secret,
 )
-from tempest_fastapi_sdk.integrations.payment.base import PayoutProvider
-from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
-    DEFAULT_TOLERANCE_SECONDS,
-)
 from tempest_fastapi_sdk.schemas import BaseSchema
 from tempest_fastapi_sdk.utils.regex import PixKeyType
 from tempest_fastapi_sdk.wallet.manual_payout import AdminMailer, ManualPayoutProvider
@@ -67,10 +67,9 @@ from tempest_fastapi_sdk.wallet.schemas import PixDestinationSchema, WithdrawalS
 from tempest_fastapi_sdk.wallet.service import WalletService
 
 if TYPE_CHECKING:
+    from tempest_integrations.testing.mercado_pago import FakeMercadoPagoOrdersAPI
+
     from tempest_fastapi_sdk.settings.mixins import MercadoPagoSettings
-    from tempest_fastapi_sdk.testing.fakes.mercado_pago import (
-        FakeMercadoPagoOrdersAPI,
-    )
 
 DEFAULT_WEBHOOK_PATH: Final[str] = "/webhooks/mercado-pago"
 """Where the webhook route is mounted by default."""

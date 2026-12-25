@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import tempest_integrations
 
 from tempest_fastapi_sdk.openapi.generate import generate_integration
 from tempest_fastapi_sdk.openapi.loader import SpecError
@@ -29,10 +30,8 @@ from tempest_fastapi_sdk.openapi.source import (
     docstring_text,
 )
 
-_INTEGRATIONS: Path = (
-    Path(__file__).resolve().parents[2] / "tempest_fastapi_sdk" / "integrations"
-)
-"""The SDK's own integrations, whose generated modules the check must accept."""
+_INTEGRATIONS: Path = Path(tempest_integrations.__file__).resolve().parent
+"""The generated modules of tempest-integrations, which the check must accept."""
 
 
 def _payload(marker: Path, tag: str) -> str:

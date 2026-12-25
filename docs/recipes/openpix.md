@@ -19,6 +19,11 @@ Ao final você terá:
 Assinaturas e planos (mensalidade, Pix Automático) estão na receita ao lado:
 [OpenPix (assinaturas e planos)](openpix-subscriptions.md).
 
+!!! info "O cliente vem do `tempest-integrations`"
+    O núcleo mora no [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/), que o SDK instala e
+    reexporta. Fora do FastAPI, como em Django ou num script, importe de
+    `tempest_integrations.payment.openpix`.
+
 ## O que já vem no pacote
 
 Instalar o SDK já traz a OpenPix inteira: **686 schemas** e **125 operações**
@@ -678,7 +683,7 @@ próprio e deixa a propriedade como `anyOf` dele com string, então a classe
 !!! check "A correção se aposenta sozinha"
     Toda correção destas famílias só aplica quando o que está declarado
     **difere** do corrigido. No dia em que a Woovi arrumar o documento, a linha
-    correspondente some do log de `make openpix-regen` — sem ninguém precisar
+    correspondente some do log de regeneração — sem ninguém precisar
     lembrar de remover a entrada.
 
 !!! warning "Uma quinta família foi removida na v0.260.0"
@@ -816,11 +821,11 @@ diferentes:
 | **À mão** | `OpenPixEnvironmentEnum`, `OpenPixEventEnum`, webhook, helpers de dinheiro | O que a spec **não** diz |
 
 !!! info "A metade gerada é versionada, não escrita à mão"
-    `scripts/regen_openpix.py` produz `schemas.py` e `client.py` a partir da
-    spec fixada em `vendor/openpix-openapi.json`, e **um teste falha se os
-    arquivos em disco divergirem** do que o script produz. Para atualizar
-    quando a OpenPix mexer na API: troque o arquivo em `vendor/`, rode `make
-    openpix-regen`, e o diff mostra exatamente o que o terceiro mudou.
+    A geração mora no repositório do
+    [`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations):
+    `schemas.py` e `client.py` saem da spec fixada lá, e **um teste falha se os
+    arquivos em disco divergirem** do que o script produz. O SDK reexporta o
+    resultado, então atualizar a OpenPix é subir a versão do pacote.
 
 !!! note "Os modelos carregam no primeiro uso, não no import"
     Construir as 684 classes Pydantic custa perto de um terço de segundo.

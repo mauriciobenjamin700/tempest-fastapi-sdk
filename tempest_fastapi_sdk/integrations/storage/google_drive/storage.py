@@ -31,15 +31,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import httpx
-
-from tempest_fastapi_sdk.integrations.storage.google_drive.auth import (
+from tempest_integrations.storage.google_drive.auth import (
     DRIVE_SCOPE,
     GOOGLE_TOKEN_URI,
     OAuthRefreshTokenProvider,
     ServiceAccountCredentials,
     ServiceAccountTokenProvider,
 )
-from tempest_fastapi_sdk.integrations.storage.google_drive.client import (
+from tempest_integrations.storage.google_drive.client import (
     DEFAULT_HTTP_TIMEOUT_SECONDS,
     DEFAULT_UPLOAD_CHUNK_SIZE,
     UPLOAD_SESSION_NOT_FOUND_REASON,
@@ -47,6 +46,7 @@ from tempest_fastapi_sdk.integrations.storage.google_drive.client import (
     GoogleDriveFile,
     escape_query_value,
 )
+
 from tempest_fastapi_sdk.utils.storage_backends import ContentValidator, UploadResult
 
 if TYPE_CHECKING:

@@ -70,11 +70,17 @@ from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
+from tempest_integrations.messaging.zap.client import ZapClient
+from tempest_integrations.messaging.zap.webhooks import (
+    ZapInboundMessage,
+    ZapJidServerEnum,
+    ZapStatusCallback,
+    ZapWebhookDelivery,
+)
 
 from tempest_fastapi_sdk.api.dependencies._session import session_provider_for
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
 from tempest_fastapi_sdk.db.repository import BaseRepository
-from tempest_fastapi_sdk.integrations.messaging.zap.client import ZapClient
 from tempest_fastapi_sdk.integrations.messaging.zap.inbox import (
     DEFAULT_ACCEPTED_SERVERS,
     DeliveryT,
@@ -86,10 +92,6 @@ from tempest_fastapi_sdk.integrations.messaging.zap.inbox import (
     is_replyable,
 )
 from tempest_fastapi_sdk.integrations.messaging.zap.webhooks import (
-    ZapInboundMessage,
-    ZapJidServerEnum,
-    ZapStatusCallback,
-    ZapWebhookDelivery,
     make_zap_webhook_dependency,
 )
 from tempest_fastapi_sdk.schemas import BaseSchema

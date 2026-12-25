@@ -28,7 +28,8 @@ Since ``tempest-common`` 0.4.0 the common also declares specific errors
 fall back from a specific class to its category's registration. So the guard
 also holds, for **every** ``TempestError`` subclass defined in
 ``tempest_common`` (every subpackage imported first, so ``__subclasses__``
-sees ``security``, ``schemas`` and ``eventsourcing``):
+sees ``security``, ``schemas`` and ``eventsourcing``) and in
+``tempest_integrations``:
 
 * it has an SDK class registered (``COMMON_ERROR_CLASSES`` or
   ``SPECIFIC_ERROR_CLASSES``), and ``make_error(cls)`` returns that class, a
@@ -66,6 +67,7 @@ from tempest_common.errors import (
     make_error,
     register_error_class,
 )
+from tempest_integrations.errors import UpstreamError
 
 from tempest_fastapi_sdk.exceptions import (
     ConflictException,
@@ -105,9 +107,24 @@ from tempest_fastapi_sdk.exceptions._common_errors import (
     register_common_error_classes,
 )
 from tempest_fastapi_sdk.exceptions.base import AppException
+from tempest_fastapi_sdk.exceptions.integration import (
+    ApifyRequestException,
+    GmapsScraperJobError,
+    GoogleDriveAuthRevokedException,
+    GoogleDriveException,
+    GooglePlacesException,
+    LinkedInApiException,
+    LinkedInForbiddenException,
+    LinkedInRateLimitException,
+    LinkedInUnauthorizedException,
+)
 from tempest_fastapi_sdk.exceptions.oauth import (
     OAuthError,
     OAuthProviderUnavailableException,
+)
+from tempest_fastapi_sdk.exceptions.payment import (
+    PixRefundExceedsBalanceException,
+    PixRefundReferenceConflictException,
 )
 from tempest_fastapi_sdk.exceptions.pdf import (
     AssetRefused,
@@ -128,6 +145,7 @@ from tempest_fastapi_sdk.exceptions.spreadsheet import (
     SpreadsheetRowError,
     SpreadsheetTooLargeError,
 )
+from tempest_fastapi_sdk.exceptions.wallet import PayoutRejectedException
 
 ROOT: Path = Path(__file__).resolve().parent.parent
 
@@ -213,8 +231,31 @@ PINNED_SPECIFIC: dict[type[HTTPException], tuple[int, str, type[HTTPException]]]
     SpreadsheetTooLargeError: (413, "SPREADSHEET_TOO_LARGE", FileTooLargeException),
     GoogleSheetAccessError: (502, "GOOGLE_SHEET_UNAVAILABLE", AppException),
     GoogleSheetRowError: (422, "GOOGLE_SHEET_ROW_INVALID", SpreadsheetRowError),
+    ApifyRequestException: (502, "APIFY_REQUEST_FAILED", AppException),
+    GmapsScraperJobError: (502, "GMAPS_SCRAPER_JOB_ERROR", AppException),
+    GoogleDriveException: (502, "GOOGLE_DRIVE_ERROR", AppException),
+    GoogleDriveAuthRevokedException: (
+        502,
+        "GOOGLE_DRIVE_AUTH_REVOKED",
+        GoogleDriveException,
+    ),
+    GooglePlacesException: (502, "GOOGLE_PLACES_ERROR", AppException),
+    LinkedInApiException: (502, "LINKEDIN_API_ERROR", AppException),
+    LinkedInForbiddenException: (502, "LINKEDIN_FORBIDDEN", LinkedInApiException),
+    LinkedInRateLimitException: (503, "LINKEDIN_RATE_LIMITED", LinkedInApiException),
+    LinkedInUnauthorizedException: (502, "LINKEDIN_UNAUTHORIZED", LinkedInApiException),
+    PayoutRejectedException: (502, "WALLET_PAYOUT_REJECTED", AppException),
+    PixRefundExceedsBalanceException: (409, "PIX_REFUND_EXCEEDS_BALANCE", AppException),
+    PixRefundReferenceConflictException: (
+        409,
+        "PIX_REFUND_REFERENCE_CONFLICT",
+        AppException,
+    ),
 }
 """Status, ``code`` and SDK parent of each specific SDK exception."""
+
+ERROR_PACKAGES: tuple[str, ...] = ("tempest_common.", "tempest_integrations.")
+"""Base dependencies whose errors the SDK registers when it is imported."""
 
 ALL_REGISTERED: dict[type[TempestError], type[TempestError]] = {
     **COMMON_ERROR_CLASSES,
@@ -224,9 +265,12 @@ ALL_REGISTERED: dict[type[TempestError], type[TempestError]] = {
 
 
 def all_common_errors() -> set[type[TempestError]]:
-    """Return every ``TempestError`` subclass defined in ``tempest_common``.
+    """Return every ``TempestError`` subclass of ``common`` and ``integrations``.
 
-    Every subpackage is imported first: a specific error (``security.errors``,
+    ``tempest_integrations`` keeps its own in ``errors``, except the
+    abstract ``UpstreamError``, which no code raises: only its subclasses
+    are answers of a provider. Every subpackage of ``tempest_common`` is
+    imported first: a specific error (``security.errors``,
     ``schemas.query_errors``, ``eventsourcing.errors``) only shows up in
     ``__subclasses__`` once its module ran.
 
@@ -239,10 +283,10 @@ def all_common_errors() -> set[type[TempestError]]:
     pending: list[type[TempestError]] = [TempestError]
     while pending:
         for sub in pending.pop().__subclasses__():
-            if sub.__module__.startswith("tempest_common.") and sub not in found:
+            if sub.__module__.startswith(ERROR_PACKAGES) and sub not in found:
                 found.add(sub)
                 pending.append(sub)
-    return found
+    return found - {UpstreamError}
 
 
 def common_categories() -> set[type[TempestError]]:

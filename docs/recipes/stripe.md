@@ -10,6 +10,11 @@ redigitados à mão, e uma verificação de webhook que cada um derivava do
 seu jeito. `tempest_fastapi_sdk.integrations.payment.stripe` entrega essa
 camada pronta.
 
+!!! info "O cliente vem do `tempest-integrations`"
+    O núcleo mora no [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/), que o SDK instala e
+    reexporta. Fora do FastAPI, como em Django ou num script, importe de
+    `tempest_integrations.payment.stripe`.
+
 !!! info "Instalação"
     Nenhum extra. A integração usa o `HTTPClient` que o SDK já tem, e o
     `httpx` vem no pacote base. O extra `[http]` existe e é opcional: só
@@ -395,9 +400,9 @@ asyncio.run(main())
       existe subconjunto pequeno.
 
     Então o que vem da spec continua vindo dela — versão da API, base URL
-    e os 265 eventos, via `make stripe-fetch` — e o resto é código que
-    cabe na cabeça. Os números e como refazê-los estão em
-    `scripts/regen_stripe.py`.
+    e os 265 eventos — e o resto é código que cabe na cabeça. Os números e
+    como refazê-los estão em `scripts/regen_stripe.py`, no repositório do
+    [`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations).
 
 ## Configuração
 

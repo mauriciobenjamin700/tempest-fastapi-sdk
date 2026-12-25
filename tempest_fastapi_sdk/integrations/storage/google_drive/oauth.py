@@ -34,6 +34,11 @@ from dataclasses import dataclass, field
 import httpx
 from fastapi import APIRouter, Request, Response, status
 from fastapi.responses import RedirectResponse
+from tempest_integrations.storage.google_drive.auth import (
+    DRIVE_FILE_SCOPE,
+    GOOGLE_TOKEN_URI,
+    _parse_token_error,
+)
 
 from tempest_fastapi_sdk.api.cookies import clear_cookie, set_cookie
 from tempest_fastapi_sdk.api.oauth import (
@@ -49,11 +54,6 @@ from tempest_fastapi_sdk.exceptions.oauth import (
     OAuthCodeMissingException,
     OAuthProviderDeniedException,
     OAuthStateMismatchException,
-)
-from tempest_fastapi_sdk.integrations.storage.google_drive.auth import (
-    DRIVE_FILE_SCOPE,
-    GOOGLE_TOKEN_URI,
-    _parse_token_error,
 )
 from tempest_fastapi_sdk.schemas.base import BaseSchema
 from tempest_fastapi_sdk.utils._constant_time import constant_time_equal

@@ -16,7 +16,7 @@ leaves three things able to rot in silence:
    improvement while the pointers resolve — including the ``#anchor`` half,
    which MkDocs itself downgrades to a mere ``INFO``.
 3. **Paths and targets quoted as fact.** ``make docs-build``,
-   ``scripts/regen_openpix.py``, ``tests/test_alias_guard.py``: an instruction
+   ``scripts/openpix_overlay.py``, ``tests/test_alias_guard.py``: an instruction
    naming something that no longer exists sends the reader down a dead end.
 
 Every check is a helper that returns the problems it found, so the suite can
@@ -338,7 +338,7 @@ class TestTheGuardFires:
         page = tmp_path / "CLAUDE.md"
         page.write_text(
             "O guard é `tests/test_nonexistent_guard.py`, e o gerador "
-            "`scripts/regen_openpix.py`. Forma: `tests/<pkg>/test_x.py`.\n",
+            "`scripts/openpix_overlay.py`. Forma: `tests/<pkg>/test_x.py`.\n",
             "utf-8",
         )
         assert _missing_paths(page) == ["tests/test_nonexistent_guard.py"]

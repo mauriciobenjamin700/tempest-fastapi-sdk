@@ -35,19 +35,17 @@ from typing import TYPE_CHECKING, Any, Final, Literal, Protocol, overload
 from urllib.parse import quote
 
 import httpx
-
-from tempest_fastapi_sdk.integrations.payment.adapters.mercado_pago import (
+from tempest_integrations.payment.adapters.mercado_pago import (
     MercadoPagoCardProvider,
     MercadoPagoPixProvider,
 )
+
 from tempest_fastapi_sdk.schemas import BaseSchema
 from tempest_fastapi_sdk.settings.mixins import MercadoPagoSettings
 from tempest_fastapi_sdk.utils.http_client import HTTPClient
 
 if TYPE_CHECKING:
-    from tempest_fastapi_sdk.testing.fakes.mercado_pago import (
-        FakeMercadoPagoOrdersAPI,
-    )
+    from tempest_integrations.testing.mercado_pago import FakeMercadoPagoOrdersAPI
 
 SIMULATION_ENVIRONMENTS: Final[frozenset[str]] = frozenset({"development", "test"})
 """Values of ``ENV`` under which a simulation may be built."""
@@ -182,9 +180,7 @@ def mercado_pago_provider_for(
     if not simulate:
         return provider_class(HTTPClient(**resolved.mercado_pago_kwargs()))
     ensure_simulation_allowed(settings, "mercado_pago_provider_for with simulate=True")
-    from tempest_fastapi_sdk.testing.fakes.mercado_pago import (
-        FakeMercadoPagoOrdersAPI,
-    )
+    from tempest_integrations.testing.mercado_pago import FakeMercadoPagoOrdersAPI
 
     api = simulation_api
     if api is None:
@@ -370,9 +366,7 @@ class RemoteMercadoPagoSimulation:
                 client per call.
             timeout (float): Seconds per request when ``client`` is ``None``.
         """
-        from tempest_fastapi_sdk.testing.fakes.mercado_pago import (
-            FAKE_CONTROL_PREFIX,
-        )
+        from tempest_fastapi_sdk.testing.fakes.mercado_pago import FAKE_CONTROL_PREFIX
 
         self.base_url: str = base_url.rstrip("/")
         self.timeout: float = timeout

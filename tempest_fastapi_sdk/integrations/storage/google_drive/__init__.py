@@ -64,6 +64,9 @@ from tempest_fastapi_sdk.integrations.storage.google_drive.auth import (
     AccessTokenProvider as AccessTokenProvider,
 )
 from tempest_fastapi_sdk.integrations.storage.google_drive.auth import (
+    GoogleDriveSettingsProtocol as GoogleDriveSettingsProtocol,
+)
+from tempest_fastapi_sdk.integrations.storage.google_drive.auth import (
     OAuthRefreshTokenProvider as OAuthRefreshTokenProvider,
 )
 from tempest_fastapi_sdk.integrations.storage.google_drive.auth import (
@@ -237,6 +240,7 @@ __all__: list[str] = [
     "GoogleDriveClient",
     "GoogleDriveConnectResponseSchema",
     "GoogleDriveFile",
+    "GoogleDriveSettingsProtocol",
     "GoogleDriveUploadStorage",
     "OAuthRefreshTokenProvider",
     "PKCEPair",

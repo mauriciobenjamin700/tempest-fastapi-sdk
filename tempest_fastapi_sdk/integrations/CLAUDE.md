@@ -3,6 +3,31 @@
 Regras deste subpacote. O `CLAUDE.md` da raiz vale também; aqui fica o que só
 importa quando você mexe em integração com API de terceiro.
 
+## O núcleo mora no `tempest-integrations`
+
+Cliente, schema, verificação de webhook, adapter e dublê de provedor são do
+[`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations).
+Aqui o módulo é um reexport fino, e correção no comportamento de um provedor
+nasce lá. **Fica no SDK** o que precisa de FastAPI, de tabela ou de settings:
+
+- `messaging/zap/{inbox,router}.py`;
+- `payment/adapters/{_mercado_pago_delivery,mercado_pago_router,mercado_pago_simulation,mercado_pago_simulator}.py`;
+- `storage/google_drive/{oauth,storage}.py`;
+- a metade FastAPI de `subscriptions/revenuecat/webhooks.py`;
+- todo `make_*_webhook_dependency` e os `webhook_verifier`, que somam o
+  `dependency()` do SDK ao verificador do pacote.
+
+Ao mexer aqui:
+
+- Nome novo no pacote entra no módulo espelho com `from x import Y as Y` **e**
+  `__all__`. Guard: `tests/test_integrations_reexport_guard.py`, que compara os
+  objetos com `is` e cobra a lista do que é borda.
+- O que ficou importa do pacote, não do caminho antigo do SDK.
+- O `integrations/__init__.py` registra as exceções do SDK
+  (`register_extracted_errors`), então `raise ApifyRequestError.build(...)` no
+  pacote chega como `ApifyRequestException`. Erro novo segue os quatro passos do
+  `CLAUDE.md` da raiz.
+
 ## Forma do namespace
 
 `integrations/<tipo>/<provedor>` — agrupado pelo **que o terceiro faz**
@@ -13,7 +38,7 @@ cada integração é alcançada pelo caminho do provedor.
 ## Cliente não carrega framework
 
 Importar um cliente, um adapter ou o contrato não carrega `fastapi` nem
-`sqlalchemy` (#1233) — é o que permite este subpacote sair do SDK. Três regras:
+`sqlalchemy` (#1233). Três regras:
 
 - **`__init__` que alcança dependency, router ou tabela é lazy** (PEP 562):
   import sob `TYPE_CHECKING` e nome resolvido no `__getattr__`. Um import de
@@ -27,21 +52,20 @@ Importar um cliente, um adapter ou o contrato não carrega `fastapi` nem
 
 Guard: `tests/test_integrations_framework_free_guard.py`.
 
-## Metade gerada: versionada, nunca editada à mão
+## Regenerar é no `tempest-integrations`
 
-O gerado vem de spec pinada em `vendor/<provedor>-openapi.yaml` via
-`scripts/regen_<provedor>.py` (`make openpix-regen`, `make mercadopago-regen`),
-e é **commitado**. Um teste de drift
-(`tests/integrations/payment/<provedor>/test_generated_drift.py`) falha se o
-disco divergir do que o script produz — editar o arquivo gerado é como código
-gerado versionado apodrece.
+`make <provedor>-regen`, `-fetch` e `-diff`, a spec pinada, os overlays que
+corrigem a spec e o teste de drift moram lá. O SDK recebe o resultado subindo o
+piso do pacote; depois de subir, o guard de reexport diz quais nomes faltam.
 
-Ao mexer no gerador:
+O **gerador** (`tempest_fastapi_sdk/openapi/`, `tempest_fastapi_sdk/asyncapi/`)
+continua aqui, porque é ele que o `tempest openapi-client` roda no serviço do
+usuário e que o pacote usa para gerar. Por isso ficaram em `scripts/` os dois
+overlays com o `overlay_enums.py`, e em `vendor/` as specs: são a entrada real
+de `tests/openapi/test_runtime_target.py`. Ao mexer no gerador:
 
-- **O codegen espelha o formatter.** O gerador mora fora deste diretório
-  (`tempest_fastapi_sdk/openapi/generate.py` + `scripts/regen_openpix.py`), mas
-  a regra vale ao mexer nele: teste com `run_format=False`, porque o `ruff`
-  normaliza aspas por escape, nunca quebra string longa e junta literal
+- **O codegen espelha o formatter.** Teste com `run_format=False`, porque o
+  `ruff` normaliza aspas por escape, nunca quebra string longa e junta literal
   solto, então gerador validado só com formatação ligada esconde o que ele de
   fato emite.
 - **O formatter também desfaz quebra — e sem reconferir a régua.** Docstring
@@ -50,10 +74,9 @@ Ao mexer no gerador:
   ([medição](../../LESSONS.md#o-formatter-desfaz-quebra-de-docstring-v02490)).
   Emissor que mira exatamente a régua entrega `E501`; o alvo da última linha
   de conteúdo é `MAX_LINE - 3`, ou duas linhas de conteúdo.
-- **A spec fica fora da wheel.** `vendor/` é insumo de build, não payload de
-  runtime.
-- Regenerou? Rode o drift test **e** o `make check` — o gerado passa pelos
-  mesmos guards do resto.
+- **Mudou a saída do gerador?** Regenere os clientes no `tempest-integrations`
+  com o SDK novo e leia o diff antes da release: nenhum teste daqui compara os
+  dois.
 
 ## A direção do dado decide a regra do campo
 
@@ -81,11 +104,12 @@ ao type-checker com `from ...schemas import *` sob `TYPE_CHECKING` — **isso n�
 exporta nada** para o consumidor
 ([medição](../../LESSONS.md#wildcard-não-é-re-export-v02320)).
 
-O que fazer aqui: `__all__` é a única forma disponível, e é suficiente. Ele é
-**gerado** por `scripts/regen_openpix.py` e pinado pelo drift test — símbolo
-novo entra pelo gerador, nunca editando `__init__.py` na mão.
+O que fazer aqui: `__all__` é a única forma disponível, e é suficiente. Nos dois
+`schemas.py` (OpenPix e Mercado Pago) o módulo é `from ... import *` mais o
+`__all__` literal, liberado do `F405` no `pyproject.toml`; o guard de reexport
+falha se o pacote exportar um nome que a lista não tem.
 
-Fora da metade gerada, vale a regra da raiz: `from x import Y as Y` **e**
+Fora da superfície gerada, vale a regra da raiz: `from x import Y as Y` **e**
 `__all__`, as duas formas.
 
 ## `Field(alias=...)` é defeito

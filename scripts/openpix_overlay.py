@@ -1,5 +1,10 @@
 """What this repo corrects in the pinned OpenPix specification.
 
+The published client is generated in the ``tempest-integrations`` repository,
+which has its own copy of this module; the ``make`` targets named below run
+there. This copy prepares the document the SDK's own generator is tested with
+(``tests/openapi/test_runtime_target.py``).
+
 ``vendor/openpix-openapi.json`` stays byte for byte the document the
 provider publishes, so refreshing it is a reviewable diff of *their*
 changes. Everything we know the document gets wrong lives here instead,

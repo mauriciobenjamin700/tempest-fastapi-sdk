@@ -44,11 +44,9 @@ from tempest_fastapi_sdk.integrations.payment.adapters.mercado_pago_simulation i
 
 if TYPE_CHECKING:
     from starlette.types import ASGIApp
+    from tempest_integrations.testing.mercado_pago import FakeMercadoPagoOrdersAPI
 
     from tempest_fastapi_sdk.settings.mixins import MercadoPagoSettings
-    from tempest_fastapi_sdk.testing.fakes.mercado_pago import (
-        FakeMercadoPagoOrdersAPI,
-    )
 
 LOCAL_BASE_URL: str = "http://localhost"
 """Base URL of an in-process delivery whose ``webhook_url`` is a bare path."""
@@ -156,9 +154,7 @@ class MercadoPagoSimulator:
                 network ``webhook_url`` is not absolute.
         """
         ensure_simulation_allowed(settings, "MercadoPagoSimulator")
-        from tempest_fastapi_sdk.testing.fakes.mercado_pago import (
-            FakeMercadoPagoOrdersAPI,
-        )
+        from tempest_integrations.testing.mercado_pago import FakeMercadoPagoOrdersAPI
 
         if app is not None and webhook_url is None:
             raise ValueError("`app` needs `webhook_url`, the webhook route's path")
@@ -287,7 +283,7 @@ class MercadoPagoSimulator:
             httpx.HTTPError: When a remote backend cannot be reached, or the
                 delivery cannot reach the service.
         """
-        from tempest_fastapi_sdk.testing.fakes.mercado_pago import (
+        from tempest_integrations.testing.mercado_pago import (
             build_mercado_pago_delivery,
         )
 

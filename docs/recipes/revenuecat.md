@@ -22,6 +22,11 @@ O SDK entrega as três: o adapter em
 genérico `WebhookInbox` em `tempest_fastapi_sdk.db`, que serve para qualquer
 provedor.
 
+!!! info "O cliente vem do `tempest-integrations`"
+    O núcleo mora no [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/), que o SDK instala e
+    reexporta. Fora do FastAPI, como em Django ou num script, importe de
+    `tempest_integrations.subscriptions.revenuecat`.
+
 !!! info "Instalação"
     Nenhum extra. O cliente usa o `HTTPClient` do SDK, e o `httpx` já vem no
     pacote base.

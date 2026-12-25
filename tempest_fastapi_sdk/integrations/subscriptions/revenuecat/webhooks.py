@@ -36,13 +36,15 @@ answers ``200`` before any business logic runs.
 
 None of the RevenueCat behaviour above was measured against a live account:
 it is what the documentation states, at the URL cited.
+
+The checks themselves are re-exported from
+:mod:`tempest_integrations.subscriptions.revenuecat.webhooks`
+(``tempest-integrations``); the dependency and the router are the SDK's.
 """
 
 from __future__ import annotations
 
-import json
 import logging
-import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -50,178 +52,48 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
+from tempest_integrations.subscriptions.revenuecat.events import RevenueCatEventTypeEnum
+from tempest_integrations.subscriptions.revenuecat.schemas import RevenueCatWebhook
+from tempest_integrations.subscriptions.revenuecat.webhooks import (
+    DEFAULT_SIGNATURE_TOLERANCE_SECONDS as DEFAULT_SIGNATURE_TOLERANCE_SECONDS,
+)
+from tempest_integrations.subscriptions.revenuecat.webhooks import (
+    REVENUECAT_AUTHORIZATION_HEADER as REVENUECAT_AUTHORIZATION_HEADER,
+)
+from tempest_integrations.subscriptions.revenuecat.webhooks import (
+    REVENUECAT_SIGNATURE_HEADER as REVENUECAT_SIGNATURE_HEADER,
+)
+from tempest_integrations.subscriptions.revenuecat.webhooks import _without_bearer
+from tempest_integrations.subscriptions.revenuecat.webhooks import (
+    parse_signature_header as parse_signature_header,
+)
+from tempest_integrations.subscriptions.revenuecat.webhooks import (
+    parse_webhook as parse_webhook,
+)
+from tempest_integrations.subscriptions.revenuecat.webhooks import (
+    sign_payload as sign_payload,
+)
+from tempest_integrations.subscriptions.revenuecat.webhooks import (
+    verify_authorization as verify_authorization,
+)
+from tempest_integrations.subscriptions.revenuecat.webhooks import (
+    verify_signature as verify_signature,
+)
 
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
-from tempest_fastapi_sdk.api.webhooks import WebhookSignatureVerifier
-from tempest_fastapi_sdk.exceptions import UnauthorizedException, ValidationException
-from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.events import (
-    RevenueCatEventTypeEnum,
-)
-from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.schemas import (
-    RevenueCatWebhook,
-)
-from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
+from tempest_fastapi_sdk.exceptions import UnauthorizedException
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.db.webhook_inbox import WebhookInbox
+
 
 logger = logging.getLogger("tempest_fastapi_sdk.integrations.subscriptions.revenuecat")
 
 REVENUECAT_PROVIDER: str = "revenuecat"
 """``provider`` value the router records events under in the inbox."""
 
-REVENUECAT_AUTHORIZATION_HEADER: str = "Authorization"
-"""Header carrying the value configured in the RevenueCat dashboard."""
-
-REVENUECAT_SIGNATURE_HEADER: str = "X-RevenueCat-Webhook-Signature"
-"""Header carrying ``t=<timestamp>,v1=<hex>`` when HMAC signing is on."""
-
-DEFAULT_SIGNATURE_TOLERANCE_SECONDS: int = 300
-"""Accepted distance between ``t`` and now: the documentation's 5 minutes."""
-
 SecretSource = str | Callable[[Request], str]
 """A secret, or a function reading it per request (rotation, multi-tenant)."""
-
-
-def verify_authorization(header: str, secret: str) -> bool:
-    """Check the ``Authorization`` header against the configured value.
-
-    Accepts the value with or without a ``Bearer `` prefix, on either side:
-    the dashboard field is free text, and services store both spellings.
-
-    Args:
-        header (str): The received header value.
-        secret (str): The value configured in the dashboard.
-
-    Returns:
-        bool: ``True`` only when ``secret`` is non-empty and the header
-        matches it, compared in constant time.
-    """
-    expected = _without_bearer(secret)
-    if not expected:
-        return False
-    return constant_time_equal(_without_bearer(header), expected)
-
-
-def _without_bearer(value: str) -> str:
-    """Strip whitespace and one leading ``Bearer `` (any case).
-
-    Applied to both sides, so a secret stored with or without the prefix
-    matches a header sent with or without it.
-
-    Args:
-        value (str): A header value or a configured secret.
-
-    Returns:
-        str: The bare credential.
-    """
-    parts = value.split(maxsplit=1)
-    if parts and parts[0].lower() == "bearer":
-        return parts[1].strip() if len(parts) == 2 else ""
-    return value.strip()
-
-
-def parse_signature_header(header: str) -> tuple[int | None, tuple[str, ...]]:
-    """Split ``X-RevenueCat-Webhook-Signature`` into timestamp and signatures.
-
-    Args:
-        header (str): The raw header value.
-
-    Returns:
-        tuple[int | None, tuple[str, ...]]: ``t`` as an integer (``None``
-        when absent or not a number) and every ``v1`` value.
-    """
-    timestamp: int | None = None
-    signatures: list[str] = []
-    for part in header.split(","):
-        key, _, value = part.strip().partition("=")
-        if key == "t":
-            try:
-                timestamp = int(value)
-            except ValueError:
-                timestamp = None
-        elif key == "v1" and value:
-            signatures.append(value)
-    return timestamp, tuple(signatures)
-
-
-def sign_payload(body: bytes, secret: str, *, timestamp: int) -> str:
-    """Build the signature header RevenueCat would send for ``body``.
-
-    For tests: a suite that signs by hand re-derives the
-    ``"<timestamp>.<body>"`` detail, and a test that signs the wrong thing
-    passes against a verifier that checks the wrong thing.
-
-    Args:
-        body (bytes): The raw body.
-        secret (str): The integration's signing secret.
-        timestamp (int): Epoch seconds.
-
-    Returns:
-        str: A ``t=...,v1=...`` header value.
-    """
-    verifier = WebhookSignatureVerifier(secret, algorithm="sha256")
-    return f"t={timestamp},v1={verifier.expected(f'{timestamp}.'.encode() + body)}"
-
-
-def verify_signature(
-    body: bytes,
-    header: str,
-    secret: str,
-    *,
-    tolerance_seconds: int = DEFAULT_SIGNATURE_TOLERANCE_SECONDS,
-    now: float | None = None,
-) -> bool:
-    """Check an HMAC-signed RevenueCat delivery.
-
-    Args:
-        body (bytes): The raw body, exactly as received. Re-serialized JSON
-            changes the bytes and fails, as the documentation warns.
-        header (str): The ``X-RevenueCat-Webhook-Signature`` value.
-        secret (str): The integration's signing secret.
-        tolerance_seconds (int): Maximum ``abs(now - t)``. ``0`` disables the
-            window, and with it the replay protection.
-        now (float | None): Current epoch seconds; injectable for tests.
-
-    Returns:
-        bool: ``True`` when ``secret`` is non-empty, ``t`` is inside the
-        window and a ``v1`` matches in constant time.
-    """
-    if not secret.strip():
-        return False
-    timestamp, signatures = parse_signature_header(header)
-    if timestamp is None or not signatures:
-        return False
-    if tolerance_seconds > 0:
-        current = time.time() if now is None else now
-        earliest, latest = current - tolerance_seconds, current + tolerance_seconds
-        if not earliest <= timestamp <= latest:
-            return False
-    verifier = WebhookSignatureVerifier(secret, algorithm="sha256")
-    expected = verifier.expected(f"{timestamp}.".encode() + body)
-    return any(constant_time_equal(expected, candidate) for candidate in signatures)
-
-
-def parse_webhook(body: bytes) -> RevenueCatWebhook:
-    """Decode an authenticated body into :class:`RevenueCatWebhook`.
-
-    Args:
-        body (bytes): The raw body.
-
-    Returns:
-        RevenueCatWebhook: The parsed body.
-
-    Raises:
-        ValidationException: (422) When the body is not JSON or has no
-            ``event.id`` / ``event.type`` — without an id there is nothing to
-            deduplicate on, and RevenueCat will retry the delivery.
-    """
-    try:
-        return RevenueCatWebhook.model_validate(json.loads(body))
-    except (ValueError, RecursionError) as exc:
-        raise ValidationException(
-            "RevenueCat webhook body is not a valid event"
-        ) from exc
 
 
 @dataclass(frozen=True, slots=True)

@@ -181,17 +181,12 @@ porque os dois saem do mesmo schema.
 
 ## Mantendo em dia
 
-Como no gerador de OpenAPI, o documento é vendorizado e os arquivos gerados
-são commitados, para que o consumidor não rode codegen:
+Guarde o documento no seu repositório e commite os arquivos gerados: quem usa
+o cliente não roda codegen, e o diff do documento mostra o que o gateway mudou.
+Para atualizar, rode o `tempest asyncapi-client` de novo com `--force`.
 
-```bash
-make zap-ws-fetch    # relê o documento do gateway (precisa dele no ar)
-make zap-ws-regen    # regenera a partir do vendorizado, offline
-```
-
-O `SPEC_SHA256` registra de quais bytes este checkout gerou, e
-`tests/integrations/messaging/zap_ws/test_generated_drift.py` falha se
-alguém editar o gerado à mão ou esquecer de atualizar o digest.
+O cliente `zap_ws` que vem pronto segue a mesma regra, no repositório do
+[`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations), de onde o SDK o reexporta.
 
 !!! note "Duas superfícies, dois documentos"
     Um serviço que fala HTTP **e** WebSocket publica os dois: o

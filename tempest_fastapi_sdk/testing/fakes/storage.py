@@ -16,6 +16,8 @@ from types import MappingProxyType
 from typing import BinaryIO
 from urllib.parse import urlencode
 
+from tempest_integrations.testing._control import _Steerable
+
 from tempest_fastapi_sdk.exceptions.upload import FileTooLargeException
 from tempest_fastapi_sdk.storage.presign import (
     PresignedPost,
@@ -23,7 +25,6 @@ from tempest_fastapi_sdk.storage.presign import (
     download_overrides,
 )
 from tempest_fastapi_sdk.storage.s3_client import ObjectDeleteError, ObjectStat
-from tempest_fastapi_sdk.testing.fakes._control import _Steerable
 
 DEFAULT_FAKE_BUCKET: str = "fake-bucket"
 """Bucket an operation lands in when it passes no ``bucket``."""

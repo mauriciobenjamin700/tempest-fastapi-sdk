@@ -38,22 +38,22 @@ from typing import TYPE_CHECKING, Generic, Literal, TypeAlias, TypeVar
 
 from sqlalchemy import String, Text
 from sqlalchemy.orm import Mapped, mapped_column
-
-from tempest_fastapi_sdk.core.enums import BaseStrEnum
-from tempest_fastapi_sdk.db.repository import BaseRepository
-from tempest_fastapi_sdk.exceptions.integration import ZapSendFailedException
-from tempest_fastapi_sdk.integrations.messaging.zap.client import ZapClient
-from tempest_fastapi_sdk.integrations.messaging.zap.schemas import (
+from tempest_integrations.messaging.zap.client import ZapClient
+from tempest_integrations.messaging.zap.schemas import (
     AcceptedResponse,
     AcceptedResponseStatus,
     SendTextRequest,
 )
-from tempest_fastapi_sdk.integrations.messaging.zap.webhooks import (
+from tempest_integrations.messaging.zap.webhooks import (
     ZapInboundMessage,
     ZapJidServerEnum,
     ZapStatusCallback,
     is_forward_transition,
 )
+
+from tempest_fastapi_sdk.core.enums import BaseStrEnum
+from tempest_fastapi_sdk.db.repository import BaseRepository
+from tempest_fastapi_sdk.exceptions.integration import ZapSendFailedException
 from tempest_fastapi_sdk.schemas import BaseResponseSchema, BaseSchema
 from tempest_fastapi_sdk.utils import RawTextField
 

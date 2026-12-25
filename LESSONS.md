@@ -994,7 +994,7 @@ registrada, uma afirmação sobre a org inteira.
 ### O repositório já sabia
 
 Pior que a sonda: a resposta certa estava escrita no próprio arquivo que
-carregava a frase errada. `scripts/regen_mercado_pago.py`, docstring do
+carregava a frase errada. `tempest-integrations/scripts/regen_mercado_pago.py`, docstring do
 módulo:
 
 > The specification comes from Mercado Pago's own repository,
@@ -1007,7 +1007,7 @@ Trinta linhas abaixo, `SPEC_PATH`:
 
 As duas conviveram por três releases. Nenhum guard lê prosa, então nada
 comparou uma com a outra — e a segunda se propagou para `vendor/PROVENANCE.md`,
-`vendor/mercadopago-evidence.md`, `scripts/mercadopago_diff.py`, as duas
+`vendor/mercadopago-evidence.md`, `tempest-integrations/scripts/mercadopago_diff.py`, as duas
 línguas da receita, o `SHIPPED.md` e o docstring do guard de digest.
 
 O custo composto: o `SPEC_SHA256` do Mercado Pago foi deliberadamente
@@ -1028,7 +1028,7 @@ do provedor. A garantia sempre foi a mesma.
 - **Contradição dentro do mesmo arquivo é o sinal mais barato que existe** — e
   passou. Ao corrigir prosa, `grep` pelo assunto no repositório inteiro antes
   de acreditar na frase que está na sua frente.
-- Guard: `tests/integrations/payment/mercado_pago/test_provenance.py`, que
+- Guard: `tempest-integrations/tests/integrations/payment/mercado_pago/test_provenance.py`, que
   afirma o fato positivo (URL registrada, digest batendo, alvo de refresh
   existindo, receita nomeando o upstream) em vez de proibir a redação antiga —
   as notas de correção precisam poder citá-la.
@@ -1236,8 +1236,8 @@ visíveis ao type-checker com `from ...schemas import *` sob
 `from ...openpix import ChargePayload` de um consumidor recebeu
 *"ChargePayload" is not exported from module*, com conselho de importar do
 submódulo privado. mypy aceitou — daí ter shippado. A correção é `__all__`,
-gerado por `scripts/regen_openpix.py` e pinado por
-`tests/integrations/payment/openpix/test_generated_drift.py`.
+gerado por `tempest-integrations/scripts/regen_openpix.py` e pinado por
+`tempest-integrations/tests/integrations/payment/openpix/test_generated_drift.py`.
 
 ## O rollback expira a sessão inteira, não a linha que falhou (v0.240.0)
 

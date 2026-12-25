@@ -616,6 +616,7 @@ plugins:
               - tempest_common
               - tempest_geo
               - tempest_hostbridge
+              - tempest_integrations
               - tempest_modelops
               - tempest_rooms
             show_source: false

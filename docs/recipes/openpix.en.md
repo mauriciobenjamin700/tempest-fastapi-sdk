@@ -19,6 +19,11 @@ By the end you will have:
 Subscriptions and plans (monthly billing, Pix Automático) live in the recipe
 next door: [OpenPix (subscriptions and plans)](openpix-subscriptions.md).
 
+!!! info "The client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.payment.openpix`.
+
 ## What already ships in the package
 
 Installing the SDK gives you the whole of OpenPix: **686 schemas** and **125
@@ -682,7 +687,7 @@ existing and the field accepts whatever Woovi sends.
 !!! check "The correction retires by itself"
     Every correction in these families applies only when what is declared
     **differs** from the correction. The day Woovi fixes the document, the
-    matching line disappears from the `make openpix-regen` log — nobody has to
+    matching line disappears from the regeneration log — nobody has to
     remember to remove the entry.
 
 !!! warning "A fifth family was removed in v0.260.0"
@@ -820,11 +825,12 @@ differently:
 | **Hand-written** | `OpenPixEnvironmentEnum`, `OpenPixEventEnum`, the webhook, the money helpers | What the spec does **not** say |
 
 !!! info "The generated half is checked in, not written by hand"
-    `scripts/regen_openpix.py` produces `schemas.py` and `client.py` from the
-    specification pinned in `vendor/openpix-openapi.json`, and **a test fails
-    if the files on disk drift** from what the script produces. To update when
-    OpenPix changes the API: swap the file in `vendor/`, run `make
-    openpix-regen`, and the diff shows exactly what the third party changed.
+    Generation lives in the
+    [`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations)
+    repository: `schemas.py` and `client.py` come from the specification pinned
+    there, and **a test fails if the files on disk drift** from what the script
+    produces. The SDK re-exports the result, so refreshing OpenPix is raising
+    the package's version.
 
 !!! note "The models load on first use, not on import"
     Building the 684 Pydantic classes costs about a third of a second.

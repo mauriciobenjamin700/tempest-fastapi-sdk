@@ -5,8 +5,29 @@ from typing import Any, ClassVar, overload
 
 from tempest_common.email.errors import EmailDeliveryError
 from tempest_common.storage.errors import IntegrationDisabledError
+from tempest_integrations.errors import (
+    ApifyRequestError,
+    GoogleDriveAuthRevokedError,
+    GoogleDriveError,
+    GooglePlacesError,
+)
+from tempest_integrations.errors import (
+    GmapsScraperJobError as _GmapsScraperJobError,
+)
 
 from tempest_fastapi_sdk.exceptions.base import AppException
+from tempest_fastapi_sdk.exceptions.linkedin import (
+    LinkedInApiException as LinkedInApiException,
+)
+from tempest_fastapi_sdk.exceptions.linkedin import (
+    LinkedInForbiddenException as LinkedInForbiddenException,
+)
+from tempest_fastapi_sdk.exceptions.linkedin import (
+    LinkedInRateLimitException as LinkedInRateLimitException,
+)
+from tempest_fastapi_sdk.exceptions.linkedin import (
+    LinkedInUnauthorizedException as LinkedInUnauthorizedException,
+)
 
 
 class IntegrationDisabledException(AppException, IntegrationDisabledError):  # noqa: N818
@@ -172,7 +193,7 @@ class ZapSendFailedException(AppException):
         super().__init__(details={"idempotency_key": idempotency_key})
 
 
-class GoogleDriveException(AppException):
+class GoogleDriveException(AppException, GoogleDriveError):  # noqa: N818
     """Raised when Google Drive, or Google's token endpoint, refuses a call.
 
     The Google Drive upload backend
@@ -201,28 +222,64 @@ class GoogleDriveException(AppException):
         "reason": "insufficientFilePermissions",
     }
 
+    @overload
     def __init__(
         self,
         *,
         upstream_status: int | None,
         reason: str | None,
         message: str | None = None,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self,
+        message: str | None = None,
+        /,
+        *,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> None: ...
+
+    def __init__(
+        self,
+        text: str | None = None,
+        *,
+        upstream_status: int | None = None,
+        reason: str | None = None,
+        message: str | None = None,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
     ) -> None:
         """Initialize the exception.
 
+        Accepts the SDK's form and ``make_error``'s
+        ``(message, /, *, code, details)``, chosen when ``details`` is passed:
+        the attributes are then read from it.
+
         Args:
+            text (str | None): The message, passed positionally.
             upstream_status (int | None): Google's HTTP status, or ``None``
                 when the request never got an answer.
             reason (str | None): Google's reason string, when the body had
                 one.
             message (str | None): Override the message. Already redacted
                 by the caller when it quotes an upstream body.
+            code (str | None): Override the class-level ``code``.
+            details (dict[str, Any] | None): ``make_error``'s form only:
+                ``status`` and ``reason``.
         """
-        self.upstream_status: int | None = upstream_status
-        self.reason: str | None = reason
+        context: dict[str, Any] = (
+            {"status": upstream_status, "reason": reason}
+            if details is None
+            else dict(details)
+        )
+        self.upstream_status: int | None = context.get("status")
+        self.reason: str | None = context.get("reason")
         super().__init__(
-            message=message,
-            details={"status": upstream_status, "reason": reason},
+            message=message if message is not None else text,
+            code=code,
+            details=context,
         )
 
 
@@ -273,7 +330,9 @@ class GoogleDriveFolderNotFoundException(GoogleDriveException):
         self.details["folder_id"] = folder_id
 
 
-class GoogleDriveAuthRevokedException(GoogleDriveException):
+class GoogleDriveAuthRevokedException(  # noqa: N818
+    GoogleDriveException, GoogleDriveAuthRevokedError
+):
     """Raised when Google's token endpoint rejects a refresh token (``invalid_grant``).
 
     A user OAuth refresh token stops working when the user revokes access,
@@ -297,36 +356,70 @@ class GoogleDriveAuthRevokedException(GoogleDriveException):
         "reason": "invalid_grant",
     }
 
+    @overload
     def __init__(
         self,
         *,
         upstream_status: int | None = 400,
         reason: str | None = "invalid_grant",
         message: str | None = None,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self,
+        message: str | None = None,
+        /,
+        *,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> None: ...
+
+    def __init__(
+        self,
+        text: str | None = None,
+        *,
+        upstream_status: int | None = 400,
+        reason: str | None = "invalid_grant",
+        message: str | None = None,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
     ) -> None:
         """Initialize the exception.
 
+        Accepts the SDK's form and ``make_error``'s
+        ``(message, /, *, code, details)``, chosen when ``details`` is passed:
+        the attributes are then read from it.
+
         Args:
+            text (str | None): The message, passed positionally.
             upstream_status (int | None): Google's HTTP status, normally
                 ``400``.
             reason (str | None): Google's OAuth error string, normally
                 ``"invalid_grant"``.
             message (str | None): Override the message. Already redacted
                 by the caller when it quotes an upstream body.
+            code (str | None): Override the class-level ``code``.
+            details (dict[str, Any] | None): ``make_error``'s form only:
+                ``status`` and ``reason``.
         """
+        if details is None:
+            details = {"status": upstream_status, "reason": reason}
+            message = (
+                message
+                or text
+                or (
+                    "Google Drive authorization was revoked or expired "
+                    f"({reason or 'invalid_grant'}). Reconnect Google Drive "
+                    "to grant a new refresh token."
+                )
+            )
         super().__init__(
-            upstream_status=upstream_status,
-            reason=reason,
-            message=message
-            or (
-                "Google Drive authorization was revoked or expired "
-                f"({reason or 'invalid_grant'}). Reconnect Google Drive "
-                "to grant a new refresh token."
-            ),
+            message if message is not None else text, code=code, details=details
         )
 
 
-class ApifyRequestException(AppException):
+class ApifyRequestException(AppException, ApifyRequestError):  # noqa: N818
     """Raised when an Apify actor request fails over HTTP or returns invalid data.
 
     :class:`~tempest_fastapi_sdk.integrations.scraping.apify.ApifyClient`
@@ -358,6 +451,7 @@ class ApifyRequestException(AppException):
         "detail": "user-or-token-not-found",
     }
 
+    @overload
     def __init__(
         self,
         *,
@@ -365,10 +459,37 @@ class ApifyRequestException(AppException):
         actor_id: str | None = None,
         detail: str | None = None,
         message: str | None = None,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self,
+        message: str | None = None,
+        /,
+        *,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> None: ...
+
+    def __init__(
+        self,
+        text: str | None = None,
+        *,
+        upstream_status: int | None = None,
+        actor_id: str | None = None,
+        detail: str | None = None,
+        message: str | None = None,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
     ) -> None:
         """Initialize the exception.
 
+        Accepts the SDK's form and ``make_error``'s
+        ``(message, /, *, code, details)``, chosen when ``details`` is passed:
+        the attributes are then read from it.
+
         Args:
+            text (str | None): The message, passed positionally.
             upstream_status (int | None): Apify's HTTP status code, or ``None``
                 when no response was received.
             actor_id (str | None): Normalized actor identifier invoked.
@@ -376,212 +497,28 @@ class ApifyRequestException(AppException):
                 transport failure. Stored in ``upstream_detail`` and
                 ``details["detail"]``.
             message (str | None): Optional message override.
+            code (str | None): Override the class-level ``code``.
+            details (dict[str, Any] | None): ``make_error``'s form only:
+                ``status``, ``actor_id`` and ``detail``.
         """
-        self.upstream_status: int | None = upstream_status
-        self.actor_id: str | None = actor_id
-        self.upstream_detail: str | None = detail
-        details: dict[str, Any] = {"status": upstream_status}
-        if actor_id is not None:
-            details["actor_id"] = actor_id
-        if detail is not None:
-            details["detail"] = detail
-        super().__init__(message=message, details=details)
-
-
-class LinkedInApiException(AppException):
-    """Raised when LinkedIn's API or OAuth endpoint refuses a call.
-
-    :mod:`tempest_fastapi_sdk.integrations.social.linkedin` raises this
-    hierarchy for every non-2xx or transport failure. ``details`` carries
-    the upstream HTTP status in ``details["status"]`` (``None`` when the
-    request never reached LinkedIn) and a machine-readable classification
-    or upstream error code in ``details["reason"]``. When LinkedIn returns
-    a numeric ``serviceErrorCode`` or a ``Retry-After`` header, they are
-    attached as ``details["service_error_code"]`` and
-    ``details["retry_after"]`` respectively.
-
-    It answers ``502`` because the caller's request reached this service
-    fine and the downstream social API failed. Access tokens and client
-    secrets never appear in the message or ``details``.
-
-    Attributes:
-        upstream_status (int | None): LinkedIn's HTTP status, or ``None``.
-        reason (str | None): Classification or upstream error code.
-        service_error_code (int | None): LinkedIn's ``serviceErrorCode``,
-            when present in the JSON error payload.
-        retry_after (float | None): Seconds from the ``Retry-After``
-            header when numeric, or ``None``.
-    """
-
-    status_code: int = 502
-    message: str = "LinkedIn refused the request"
-    code: str = "LINKEDIN_API_ERROR"
-    details_example: ClassVar[dict[str, Any]] = {
-        "status": 500,
-        "reason": "upstream_error",
-    }
-
-    def __init__(
-        self,
-        *,
-        upstream_status: int | None,
-        reason: str | None = None,
-        service_error_code: int | None = None,
-        retry_after: float | None = None,
-        message: str | None = None,
-    ) -> None:
-        """Initialize the exception.
-
-        Args:
-            upstream_status (int | None): LinkedIn's HTTP status, or
-                ``None`` for a transport failure.
-            reason (str | None): Machine-readable classification or
-                upstream error code.
-            service_error_code (int | None): LinkedIn's numeric
-                ``serviceErrorCode``, when present.
-            retry_after (float | None): Numeric ``Retry-After`` value in
-                seconds, when present.
-            message (str | None): Optional human-readable override.
-        """
-        self.upstream_status: int | None = upstream_status
-        self.reason: str | None = reason
-        self.service_error_code: int | None = service_error_code
-        self.retry_after: float | None = retry_after
-        details: dict[str, Any] = {
-            "status": upstream_status,
-            "reason": reason,
-        }
-        if service_error_code is not None:
-            details["service_error_code"] = service_error_code
-        if retry_after is not None:
-            details["retry_after"] = retry_after
-        super().__init__(message=message, details=details)
-
-
-class LinkedInUnauthorizedException(LinkedInApiException):
-    """Raised when LinkedIn answers ``401`` (invalid or expired token).
-
-    Subclasses :class:`LinkedInApiException`, so ``except
-    LinkedInApiException`` still catches it. Keeps ``status_code = 502``
-    rather than ``401`` so a downstream LinkedIn token expiration is not
-    mistaken by the end user's client for their own session expiring.
-    """
-
-    status_code: int = 502
-    message: str = "LinkedIn rejected or expired the access token"
-    code: str = "LINKEDIN_UNAUTHORIZED"
-    details_example: ClassVar[dict[str, Any]] = {
-        "status": 401,
-        "reason": "unauthorized",
-    }
-
-    def __init__(
-        self,
-        *,
-        reason: str | None = "unauthorized",
-        service_error_code: int | None = None,
-        message: str | None = None,
-    ) -> None:
-        """Initialize the exception.
-
-        Args:
-            reason (str | None): Upstream error code or ``"unauthorized"``.
-            service_error_code (int | None): LinkedIn's numeric
-                ``serviceErrorCode``, when present.
-            message (str | None): Optional human-readable override.
-        """
+        context: dict[str, Any] = dict(details or {})
+        if details is None:
+            context["status"] = upstream_status
+            if actor_id is not None:
+                context["actor_id"] = actor_id
+            if detail is not None:
+                context["detail"] = detail
+        self.upstream_status: int | None = context.get("status")
+        self.actor_id: str | None = context.get("actor_id")
+        self.upstream_detail: str | None = context.get("detail")
         super().__init__(
-            upstream_status=401,
-            reason=reason or "unauthorized",
-            service_error_code=service_error_code,
-            message=message,
+            message=message if message is not None else text,
+            code=code,
+            details=context,
         )
 
 
-class LinkedInForbiddenException(LinkedInApiException):
-    """Raised when LinkedIn answers ``403`` (missing scope or permission).
-
-    Typical causes are publishing on behalf of an organization without
-    ``w_organization_social`` approved, or posting to an author URN the
-    token owner cannot administer.
-    """
-
-    status_code: int = 502
-    message: str = "LinkedIn denied the request due to missing permissions or scopes"
-    code: str = "LINKEDIN_FORBIDDEN"
-    details_example: ClassVar[dict[str, Any]] = {
-        "status": 403,
-        "reason": "forbidden",
-    }
-
-    def __init__(
-        self,
-        *,
-        reason: str | None = "forbidden",
-        service_error_code: int | None = None,
-        message: str | None = None,
-    ) -> None:
-        """Initialize the exception.
-
-        Args:
-            reason (str | None): Upstream error code or ``"forbidden"``.
-            service_error_code (int | None): LinkedIn's numeric
-                ``serviceErrorCode``, when present.
-            message (str | None): Optional human-readable override.
-        """
-        super().__init__(
-            upstream_status=403,
-            reason=reason or "forbidden",
-            service_error_code=service_error_code,
-            message=message,
-        )
-
-
-class LinkedInRateLimitException(LinkedInApiException):
-    """Raised when LinkedIn answers ``429`` (rate limit exceeded).
-
-    Answers ``503`` to signal a transient upstream throttle; when LinkedIn
-    supplies a numeric ``Retry-After`` header, it is preserved in
-    :attr:`retry_after` and ``details["retry_after"]``.
-    """
-
-    status_code: int = 503
-    message: str = "LinkedIn rate limit reached; try again later"
-    code: str = "LINKEDIN_RATE_LIMITED"
-    details_example: ClassVar[dict[str, Any]] = {
-        "status": 429,
-        "reason": "rate_limited",
-        "retry_after": 60.0,
-    }
-
-    def __init__(
-        self,
-        *,
-        reason: str | None = "rate_limited",
-        service_error_code: int | None = None,
-        retry_after: float | None = None,
-        message: str | None = None,
-    ) -> None:
-        """Initialize the exception.
-
-        Args:
-            reason (str | None): Upstream error code or ``"rate_limited"``.
-            service_error_code (int | None): LinkedIn's numeric
-                ``serviceErrorCode``, when present.
-            retry_after (float | None): Numeric ``Retry-After`` seconds,
-                when supplied by LinkedIn.
-            message (str | None): Optional human-readable override.
-        """
-        super().__init__(
-            upstream_status=429,
-            reason=reason or "rate_limited",
-            service_error_code=service_error_code,
-            retry_after=retry_after,
-            message=message,
-        )
-
-
-class GooglePlacesException(AppException):
+class GooglePlacesException(AppException, GooglePlacesError):  # noqa: N818
     """Raised when the Google Places API (New) v1 refuses a request or fails.
 
     :class:`~tempest_fastapi_sdk.integrations.places.google_places.GooglePlacesClient`
@@ -608,32 +545,68 @@ class GooglePlacesException(AppException):
         "reason": "PERMISSION_DENIED",
     }
 
+    @overload
     def __init__(
         self,
         *,
         upstream_status: int | None = None,
         reason: str | None = None,
         message: str | None = None,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self,
+        message: str | None = None,
+        /,
+        *,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> None: ...
+
+    def __init__(
+        self,
+        text: str | None = None,
+        *,
+        upstream_status: int | None = None,
+        reason: str | None = None,
+        message: str | None = None,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
     ) -> None:
         """Initialize the exception.
 
+        Accepts the SDK's form and ``make_error``'s
+        ``(message, /, *, code, details)``, chosen when ``details`` is passed:
+        the attributes are then read from it.
+
         Args:
+            text (str | None): The message, passed positionally.
             upstream_status (int | None): Google Places HTTP status code, or
                 ``None`` when no response arrived.
             reason (str | None): Machine-readable error status or reason, when
                 available.
             message (str | None): Optional message override, already redacted
                 when quoting upstream text.
+            code (str | None): Override the class-level ``code``.
+            details (dict[str, Any] | None): ``make_error``'s form only:
+                ``status`` and ``reason``.
         """
-        self.upstream_status: int | None = upstream_status
-        self.reason: str | None = reason
+        context: dict[str, Any] = (
+            {"status": upstream_status, "reason": reason}
+            if details is None
+            else dict(details)
+        )
+        self.upstream_status: int | None = context.get("status")
+        self.reason: str | None = context.get("reason")
         super().__init__(
-            message=message,
-            details={"status": upstream_status, "reason": reason},
+            message=message if message is not None else text,
+            code=code,
+            details=context,
         )
 
 
-class GmapsScraperJobError(AppException):
+class GmapsScraperJobError(AppException, _GmapsScraperJobError):
     """Raised when a ``gosom/google-maps-scraper`` job fails or times out.
 
     :meth:`~tempest_fastapi_sdk.integrations.places.gmaps_scraper.GmapsScraperClient.scrape`
@@ -660,6 +633,7 @@ class GmapsScraperJobError(AppException):
         "reason": "timeout",
     }
 
+    @overload
     def __init__(
         self,
         *,
@@ -667,22 +641,58 @@ class GmapsScraperJobError(AppException):
         status: str | None = None,
         reason: str | None = None,
         message: str | None = None,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self,
+        message: str | None = None,
+        /,
+        *,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> None: ...
+
+    def __init__(
+        self,
+        text: str | None = None,
+        *,
+        job_id: str | None = None,
+        status: str | None = None,
+        reason: str | None = None,
+        message: str | None = None,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
     ) -> None:
         """Initialize the exception.
 
+        Accepts the SDK's form and ``make_error``'s
+        ``(message, /, *, code, details)``, chosen when ``details`` is passed:
+        the attributes are then read from it.
+
         Args:
+            text (str | None): The message, passed positionally.
             job_id (str | None): Sidecar job identifier, when known.
             status (str | None): Last status reported by the sidecar.
             reason (str | None): Failure reason or ``"timeout"``.
             message (str | None): Override the default human-readable message.
+            code (str | None): Override the class-level ``code``.
+            details (dict[str, Any] | None): ``make_error``'s form only:
+                ``job_id``, ``status`` and ``reason``.
         """
-        self.job_id: str | None = job_id
-        self.status: str | None = status
-        self.reason: str | None = reason
-        details: dict[str, Any] = {"job_id": job_id, "status": status}
-        if reason is not None:
-            details["reason"] = reason
-        super().__init__(message=message, details=details)
+        context: dict[str, Any] = dict(details or {})
+        if details is None:
+            context = {"job_id": job_id, "status": status}
+            if reason is not None:
+                context["reason"] = reason
+        self.job_id: str | None = context.get("job_id")
+        self.status: str | None = context.get("status")
+        self.reason: str | None = context.get("reason")
+        super().__init__(
+            message=message if message is not None else text,
+            code=code,
+            details=context,
+        )
 
 
 __all__: list[str] = [

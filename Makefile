@@ -7,7 +7,7 @@ PACKAGE := tempest_fastapi_sdk
 PYTHON_VERSION := 3.12
 
 .DEFAULT_GOAL := help
-.PHONY: help install sync clean openpix-regen mercadopago-regen mercadopago-fetch stripe-regen stripe-fetch zap-regen zap-fetch zap-ws-regen zap-ws-fetch test test-cov test-model test-gpu cov lint fix fmt fmt-check type check ci build smoke release publish tag version docs docs-serve docs-build docs-deploy
+.PHONY: help install sync clean test test-cov test-model test-gpu cov lint fix fmt fmt-check type check ci build smoke release publish tag version docs docs-serve docs-build docs-deploy
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -153,42 +153,6 @@ audit: ## Fail on any known advisory in the locked resolution (all extras, pip-a
 build: ## Build sdist + wheel into dist/
 	rm -rf dist
 	uv build
-
-openpix-regen: ## Regenerate the vendored OpenPix schemas + client from vendor/openpix-openapi.json
-	uv run python scripts/regen_openpix.py
-
-openpix-fetch: ## Refresh vendor/openpix-openapi.json from Woovi's published spec (network)
-	uv run python scripts/regen_openpix.py --fetch
-
-openpix-diff: ## Report the distance between the vendored spec and the published one (network)
-	uv run python scripts/openpix_diff.py
-
-zap-regen: ## Regenerate the zap-api schemas + client from vendor/zap-openapi.yaml
-	uv run python scripts/regen_zap.py
-
-zap-fetch: ## Refresh vendor/zap-openapi.yaml from a running gateway (ZAP_OPENAPI_URL, default 127.0.0.1:3000)
-	uv run python scripts/regen_zap.py --fetch
-
-zap-ws-regen: ## Regenerate the zap-api WebSocket client from vendor/zap-asyncapi.yaml
-	uv run python scripts/regen_zap_ws.py
-
-zap-ws-fetch: ## Refresh vendor/zap-asyncapi.yaml from a running gateway (ZAP_ASYNCAPI_URL, default 127.0.0.1:3000)
-	uv run python scripts/regen_zap_ws.py --fetch
-
-mercadopago-regen: ## Regenerate the vendored Mercado Pago schemas + client from vendor/mercadopago-openapi.yaml
-	uv run python scripts/regen_mercado_pago.py
-
-mercadopago-fetch: ## Refresh vendor/mercadopago-openapi.yaml from the provider's spec repository (network)
-	uv run python scripts/regen_mercado_pago.py --fetch
-
-mercadopago-diff: ## Validate the vendored Mercado Pago spec against the provider's official SDK (network)
-	uv run python scripts/mercadopago_diff.py
-
-stripe-regen: ## Regenerate Stripe's event enum from vendor/stripe-api-facts.yaml (offline)
-	uv run python scripts/regen_stripe.py
-
-stripe-fetch: ## Refresh vendor/stripe-api-facts.yaml from Stripe's published spec (network)
-	uv run python scripts/regen_stripe.py --fetch
 
 .PHONY: bench bench-quick
 bench: ## Full SDK benchmark (long; needs oha + docker). ARGS="--areas http" narrows it

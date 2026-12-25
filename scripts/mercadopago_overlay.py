@@ -1,5 +1,10 @@
 """What this repo corrects in the vendored Mercado Pago specification.
 
+The published client is generated in the ``tempest-integrations`` repository,
+which has its own copy of this module; the ``make`` targets named below run
+there. This copy prepares the document the SDK's own generator is tested with
+(``tests/openapi/test_runtime_target.py``).
+
 ``vendor/mercadopago-openapi.yaml`` **does** have an upstream —
 ``spec3.yaml`` in ``github.com/mercadopago/openapi``, refreshed by ``make
 mercadopago-fetch`` (see ``vendor/PROVENANCE.md``). What a refresh cannot do
@@ -169,7 +174,7 @@ SDK_COVERAGE_URL: str = (
 )
 """The provider's second spec variant, annotated per operation.
 
-``spec3.yaml`` — the document :mod:`regen_mercado_pago` vendors — carries no
+``spec3.yaml`` — the document this repository vendors — carries no
 statement about which official SDK implements what. ``spec3.sdk.yaml`` does,
 as ``x-mp-sdk-coverage`` on every operation::
 

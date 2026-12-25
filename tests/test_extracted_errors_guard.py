@@ -24,8 +24,12 @@ What this guard holds:
 A new extraction is covered without touching this file: its re-export
 modules are found by the ``tempest_*`` package they import from.
 
+An error class that carries its own ``build`` classmethod, as every class of
+``tempest_integrations.errors`` does, counts as a raise site too:
+``raise ApifyRequestError.build(...)`` ends in ``make_error``.
+
 Blind spots: an extracted module that raises an exception class directly,
-without ``make_error`` or a ``make_<area>_error`` wrapper of it; and a raise
+without ``make_error``, a ``make_<area>_error`` wrapper of it or ``build``; and a raise
 site that names the class through a variable (``make_error(error_class)`` in
 ``tempest_common.storage._errors``), which is covered only because its package
 is registered as a whole.
@@ -102,6 +106,9 @@ NOT_YET_FREE: dict[str, str] = {
     "tempest_fastapi_sdk.storage": (
         "the package __init__ imports the download responses and the routers"
     ),
+    "tempest_fastapi_sdk.testing.fakes": (
+        "the tempest_fastapi_sdk.testing __init__ imports the app fixtures"
+    ),
     "tempest_fastapi_sdk.testing.fakes.email": (
         "the tempest_fastapi_sdk.testing __init__ imports the app fixtures"
     ),
@@ -172,8 +179,39 @@ def _defining_modules(source: str) -> set[str]:
     return found
 
 
+def _error_named(
+    name: str, namespace: dict[str, object], tree: ast.AST
+) -> type[TempestError] | None:
+    """Resolve a name a raise site uses to the error class it stands for.
+
+    Args:
+        name (str): The bare name, e.g. ``ApifyRequestError``.
+        namespace (dict[str, object]): The module's globals.
+        tree (ast.AST): The module, searched for an import inside a function
+            when the name is not global.
+
+    Returns:
+        type[TempestError] | None: The class, or ``None`` when the name is a
+        variable or not an error.
+    """
+    value = namespace.get(name)
+    if value is None:
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.module and not node.level:
+                for alias in node.names:
+                    if (alias.asname or alias.name) == name:
+                        value = getattr(
+                            importlib.import_module(node.module), alias.name, None
+                        )
+    if isinstance(value, type) and issubclass(value, TempestError):
+        return value
+    return None
+
+
 def _named_errors(module: str) -> set[type[TempestError]]:
-    """List the errors the ``make_error`` calls of an extracted module name.
+    """List the errors the raise sites of an extracted module name.
+
+    A raise site is a ``make_error(Name, ...)`` or a ``Name.build(...)``.
 
     Args:
         module (str): Dotted name of the extracted module.
@@ -183,12 +221,27 @@ def _named_errors(module: str) -> set[type[TempestError]]:
         category. A call that names a variable is skipped.
     """
     source = _source(module)
-    if source is None or ERROR_FACTORY.search(source) is None:
+    if source is None or (
+        ERROR_FACTORY.search(source) is None and ".build(" not in source
+    ):
         return set()
     errors: set[type[TempestError]] = set()
     namespace = vars(importlib.import_module(module))
-    for node in ast.walk(ast.parse(source)):
-        if not (isinstance(node, ast.Call) and node.args):
+    tree = ast.parse(source)
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        builder = node.func
+        if (
+            isinstance(builder, ast.Attribute)
+            and builder.attr == "build"
+            and isinstance(builder.value, ast.Name)
+        ):
+            built = _error_named(builder.value.id, namespace, tree)
+            if built is not None:
+                errors.add(built)
+            continue
+        if not node.args:
             continue
         if not ERROR_FACTORY.fullmatch(ast.unparse(node.func).rpartition(".")[2] + "("):
             continue
@@ -198,8 +251,8 @@ def _named_errors(module: str) -> set[type[TempestError]]:
         ):
             errors.add(DEFAULT_ERRORS[ErrorKindEnum[named.attr]])
         elif isinstance(named, ast.Name):
-            value = namespace.get(named.id)
-            if isinstance(value, type) and issubclass(value, TempestError):
+            value = _error_named(named.id, namespace, tree)
+            if value is not None:
                 errors.add(value)
     return errors
 
@@ -614,6 +667,16 @@ class TestGuardFires:
             "ExpiredSignedURLError",
             "InvalidSignedURLError",
         ]
+
+    def test_an_error_built_by_its_own_classmethod(self) -> None:
+        """``raise ApifyRequestError.build(...)`` names the class too."""
+        source = (
+            "from tempest_integrations.scraping.apify.client import "
+            "ApifyClient as ApifyClient\n"
+        )
+        registered = self.REGISTER.format("tempest_integrations")
+        assert "ApifyRequestError" in _unregistered(source, [])
+        assert "ApifyRequestError" not in _unregistered(source, [registered])
 
     def test_the_three_accepted_forms(self) -> None:
         registered = self.REGISTER.format("tempest_common.security")

@@ -9,6 +9,11 @@ layer: a synchronous HTTP client called from inside an async route,
 hand-retyped schemas, and a webhook verification each one derived its own
 way. `tempest_fastapi_sdk.integrations.payment.stripe` ships that layer.
 
+!!! info "The client comes from `tempest-integrations`"
+    The core lives in [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/), which the SDK
+    installs and re-exports. Outside FastAPI, as in Django or a script, import
+    from `tempest_integrations.payment.stripe`.
+
 !!! info "Installation"
     No extra. The integration uses the `HTTPClient` the SDK already has,
     and `httpx` ships in the base package. The `[http]` extra exists and is
@@ -398,9 +403,10 @@ asyncio.run(main())
       1020. There is no small subset.
 
     So what comes from the specification still comes from it — API
-    version, base URL and the 265 events, via `make stripe-fetch` — and
-    the rest is code that fits in your head. The numbers, and how to
-    reproduce them, are in `scripts/regen_stripe.py`.
+    version, base URL and the 265 events — and the rest is code that fits
+    in your head. The numbers, and how to reproduce them, are in
+    `scripts/regen_stripe.py`, in the
+    [`tempest-integrations`](https://github.com/mauriciobenjamin700/tempest-integrations) repository.
 
 ## Configuration
 
