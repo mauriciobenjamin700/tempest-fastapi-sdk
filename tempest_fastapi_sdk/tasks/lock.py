@@ -27,6 +27,8 @@ import logging
 from collections.abc import Awaitable
 from typing import Protocol, runtime_checkable
 
+from tempest_common.redaction import safe_exc_info
+
 logger = logging.getLogger("tempest_fastapi_sdk.tasks")
 
 DEFAULT_LOCK_NAME = "tempest:tasks:scheduler"
@@ -289,11 +291,11 @@ class RedisSchedulerLock:
                 self.ttl_seconds,
                 replace_ttl=True,
             )
-        except Exception:
+        except Exception as error:
             logger.warning(
                 "scheduler lease %r could not be renewed; standing down",
                 self.name,
-                exc_info=True,
+                exc_info=safe_exc_info(error),
             )
             await self.release()
             return False
@@ -313,12 +315,12 @@ class RedisSchedulerLock:
         self._held = False
         try:
             await self._lock.release()
-        except Exception:
+        except Exception as error:
             logger.warning(
                 "scheduler lease %r could not be released; it expires in %.0fs",
                 self.name,
                 self.ttl_seconds,
-                exc_info=True,
+                exc_info=safe_exc_info(error),
             )
 
 

@@ -319,6 +319,22 @@ app: FastAPI = FastAPI(title=settings.TITLE, lifespan=lifespan)
     assume na primeira tentativa de `acquire` que começa depois que o
     líder solta o lease, sem esperar o TTL lapsar.
 
+### Quando algo falha
+
+| O que acontece | O que você vê |
+| --- | --- |
+| o Redis do lease cai ou para de responder | ninguém agenda; um `WARNING` no log, e as réplicas perguntam de novo até ele voltar |
+| o loop do scheduler morre com um erro | o erro sai em `ERROR`; a réplica devolve o lease, e ela ou outra recomeça |
+| a réplica perde o lease | ela para de agendar e continua enfileirando pela API |
+
+O horário que caiu na falha não é compensado depois. O intervalo entre as
+perguntas é um terço de `lease_ttl_seconds` (10 s no padrão) ou, se for menor,
+um terço do `ttl_seconds` do seu `scheduler_lock`.
+
+`tests/tasks/test_scheduler_resilience.py` cobre as três linhas, e
+`tests/tasks/test_scheduler_lease_live.py` para, congela e religa um Redis 7 com
+duas réplicas no ar.
+
 ### De onde vem o lease
 
 O lease é um lock em Redis, e o `TaskQueue` deriva a URL de onde ela já está:
