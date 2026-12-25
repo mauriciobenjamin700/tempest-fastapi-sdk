@@ -258,6 +258,22 @@ def _origin_columns(
     return {key: value for key, value in values.items() if value is not None}
 
 
+def _plain_copy(value: object) -> object:
+    """Copy decoded JSON into plain ``dict`` and ``list``, at every depth.
+
+    Args:
+        value (object): Decoded JSON.
+
+    Returns:
+        object: The copy; a scalar is returned as it is.
+    """
+    if isinstance(value, dict):
+        return {key: _plain_copy(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_plain_copy(item) for item in value]
+    return value
+
+
 def _jsonable(value: Any) -> Any:
     """Return a JSON-serializable representation of a column value.
 
@@ -268,12 +284,15 @@ def _jsonable(value: Any) -> Any:
         Any: ``value`` coerced to something ``json``/``JSON`` accepts —
         ``UUID``/``Decimal`` become ``str``, ``datetime``/``date`` use
         ``isoformat()``, an :class:`~tempest_fastapi_sdk.db.EnumList` value
-        becomes a new list of the stored values (the row's own list changes
-        in place, and would take the "before" snapshot with it), everything
-        else is returned unchanged.
+        becomes its stored values, and a ``dict`` or ``list`` (a
+        ``MutableDict`` or ``MutableList`` included) a plain copy at every
+        depth: the row's own changes in place, and would take the "before"
+        snapshot with it. Everything else is returned unchanged.
     """
     if isinstance(value, TrackedEnumList):
-        return value.json_values()
+        return _plain_copy(value.json_values())
+    if isinstance(value, dict | list):
+        return _plain_copy(value)
     if isinstance(value, UUID | Decimal):
         return str(value)
     isoformat = getattr(value, "isoformat", None)
@@ -287,6 +306,8 @@ def snapshot_model(instance: BaseModel) -> dict[str, Any]:
 
     Only mapped columns are read (no relationships), and the instance is
     not refreshed — pass an instance whose attributes are already loaded.
+    The snapshot shares no list or dict with the row, so a later change in
+    place (``row.tags.append(...)``) does not reach it.
 
     Args:
         instance (BaseModel): The mapped instance to snapshot.
