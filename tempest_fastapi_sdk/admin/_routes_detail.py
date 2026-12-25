@@ -56,7 +56,7 @@ def install_detail_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         ctx (AdminRouterContext[PrincipalT]): The state built by
             :func:`~tempest_fastapi_sdk.admin.router.make_admin_router`.
     """
-    _db_session = ctx.db_session
+    _row_session = ctx.row_session
     _detail_response = ctx.detail_response
     _get_scoped = ctx.get_scoped
     _require_access = ctx.require_access
@@ -72,7 +72,7 @@ def install_detail_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         slug: str,
         identity: str,
         field: str,
-        db_session: AsyncSession = Depends(_db_session),
+        db_session: AsyncSession = Depends(_row_session),
         session: AdminSession = Depends(_require_session),
     ) -> Response:
         """Download the file an upload field of one row points at.
@@ -137,7 +137,7 @@ def install_detail_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         request: Request,
         slug: str,
         identity: str,
-        db_session: AsyncSession = Depends(_db_session),
+        db_session: AsyncSession = Depends(_row_session),
         session: AdminSession = Depends(_require_session),
     ) -> HTMLResponse:
         """Render the detail (read-only) view for one row.
@@ -171,7 +171,7 @@ def install_detail_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         slug: str,
         field: str,
         q: str = Query(default=""),
-        db_session: AsyncSession = Depends(_db_session),
+        db_session: AsyncSession = Depends(_row_session),
         session: AdminSession = Depends(_require_session),
     ) -> HTMLResponse:
         """Return matching related rows for an autocomplete FK field.

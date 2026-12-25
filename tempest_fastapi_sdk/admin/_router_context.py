@@ -6,13 +6,14 @@ Split out of ``admin/router.py`` (#1064).
 from __future__ import annotations
 
 import hmac
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Generic, cast
 from urllib.parse import urlencode
 
 from fastapi import (
     APIRouter,
+    Depends,
     HTTPException,
     Request,
     status,
@@ -20,6 +21,7 @@ from fastapi import (
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.exc import NoInspectionAvailable
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from tempest_fastapi_sdk.admin._router_base import (
     _SCRIPTS_SUBPATH,
@@ -58,6 +60,7 @@ from tempest_fastapi_sdk.admin.storage import (
     StorageBrowserService,
 )
 from tempest_fastapi_sdk.admin.tasks import TaskPanelService
+from tempest_fastapi_sdk.db.enum_list import unreadable_lists
 from tempest_fastapi_sdk.db.model import BaseModel
 from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 from tempest_fastapi_sdk.utils.throttle import (
@@ -65,10 +68,7 @@ from tempest_fastapi_sdk.utils.throttle import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncGenerator
-
     from fastapi.templating import Jinja2Templates
-    from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class AdminRouterContextBase(Generic[PrincipalT]):
@@ -162,6 +162,27 @@ class AdminRouterContextBase(Generic[PrincipalT]):
                 :func:`make_admin_router`.
         """
         self.db_session: Callable[[], AsyncGenerator[AsyncSession]] = db_session
+
+        async def row_session(
+            session: AsyncSession = Depends(db_session),
+        ) -> AsyncGenerator[AsyncSession]:
+            """Yield the request session to a route that shows model rows.
+
+            While it is open, a list an ``EnumList`` column cannot convert
+            is read as stored, so the page that fixes the row opens. The
+            principal, custom actions and create handlers still read
+            strictly (:func:`unreadable_lists`).
+
+            Args:
+                session (AsyncSession): The request session.
+
+            Yields:
+                AsyncSession: The same session.
+            """
+            with unreadable_lists(keep=True):
+                yield session
+
+        self.row_session: Callable[..., AsyncGenerator[AsyncSession]] = row_session
         self.mounted_surfaces: tuple[AdminSurfaceEnum, ...] = mounted_surfaces
         self.access_policy: AdminAccessPolicy | None = access_policy
         self.action_policy: AdminActionPolicy | None = action_policy
@@ -361,9 +382,10 @@ class AdminRouterContextBase(Generic[PrincipalT]):
         _visible_nav = self.visible_nav
         auth_backend = self.auth_backend
         prefix = self.prefix
-        principal = await auth_backend.load_principal(
-            db_session, admin_session.principal_id
-        )
+        with unreadable_lists(keep=False):
+            principal = await auth_backend.load_principal(
+                db_session, admin_session.principal_id
+            )
         if principal is None or not _credential_matches(admin_session, principal):
             raise HTTPException(
                 status_code=status.HTTP_303_SEE_OTHER,

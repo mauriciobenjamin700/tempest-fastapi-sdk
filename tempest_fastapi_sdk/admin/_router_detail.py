@@ -33,6 +33,7 @@ from tempest_fastapi_sdk.admin._router_records import (
 from tempest_fastapi_sdk.admin._router_views import InlineBlock, InlineCellRow
 from tempest_fastapi_sdk.admin.auth import PrincipalT
 from tempest_fastapi_sdk.admin.config import AdminModel
+from tempest_fastapi_sdk.admin.display import enum_list_error
 from tempest_fastapi_sdk.admin.forms import json_form_value
 from tempest_fastapi_sdk.admin.impersonation import (
     ADMIN_IMPERSONATION_EVENT,
@@ -44,7 +45,7 @@ from tempest_fastapi_sdk.admin.permissions import (
 from tempest_fastapi_sdk.admin.session import (
     AdminSession,
 )
-from tempest_fastapi_sdk.db.enum_list import EnumList
+from tempest_fastapi_sdk.db.enum_list import EnumList, UnreadableEnumList
 from tempest_fastapi_sdk.db.model import BaseModel
 
 if TYPE_CHECKING:
@@ -115,6 +116,7 @@ class AdminRouterContext(AdminRouterFormsContext[PrincipalT]):
         readonly = admin.readonly_field_names_for(instance)
         model_columns = sa_inspect(admin.model).columns
         json_columns: set[str] = set()
+        invalid_columns: dict[str, str] = {}
         fields: list[tuple[str, Any]] = []
         hidden_columns = admin.hidden_field_names()
         for column in columns:
@@ -130,6 +132,10 @@ class AdminRouterContext(AdminRouterFormsContext[PrincipalT]):
                 and isinstance(col.type, JSON | EnumList)
                 and raw_value is not None
             ):
+                if isinstance(raw_value, UnreadableEnumList):
+                    invalid_columns[column] = enum_list_error(
+                        raw_value.enum_class, raw_value.reason, self.site.locale
+                    )
                 raw_value = json.dumps(
                     json_form_value(raw_value),
                     indent=2,
@@ -230,6 +236,7 @@ class AdminRouterContext(AdminRouterFormsContext[PrincipalT]):
                 "identity": identity,
                 "fields": fields,
                 "json_columns": json_columns,
+                "invalid_columns": invalid_columns,
                 "upload_urls": {
                     name: f"{prefix}/m/{slug}/{identity}/upload/{name}"
                     for name in admin.upload_fields
@@ -360,6 +367,7 @@ class AdminRouterContext(AdminRouterFormsContext[PrincipalT]):
                         and await _allows(
                             principal, child_admin, AdminPermissionEnum.DELETE
                         ),
+                        locale=site.locale,
                     )
                 )
                 continue

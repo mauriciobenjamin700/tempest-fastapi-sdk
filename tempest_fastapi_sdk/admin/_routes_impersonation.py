@@ -59,7 +59,7 @@ def install_impersonation_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
     """
     _already_processed = ctx.already_processed
     _check_csrf = ctx.check_csrf
-    _db_session = ctx.db_session
+    _row_session = ctx.row_session
     _get_scoped = ctx.get_scoped
     _impersonation_account = ctx.impersonation_account
     _impersonation_refused = ctx.impersonation_refused
@@ -162,7 +162,7 @@ def install_impersonation_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         request: Request,
         slug: str,
         identity: str,
-        db_session: AsyncSession = Depends(_db_session),
+        db_session: AsyncSession = Depends(_row_session),
         session: AdminSession = Depends(_require_session),
     ) -> HTMLResponse:
         """Ask the operator to confirm entering the app as one row.
@@ -202,7 +202,7 @@ def install_impersonation_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         identity: str,
         csrf_token: str = Form(...),
         submission_nonce: str = Form(...),
-        db_session: AsyncSession = Depends(_db_session),
+        db_session: AsyncSession = Depends(_row_session),
         session: AdminSession = Depends(_require_session),
     ) -> Response:
         """Run the admin's ``impersonate`` handler and redirect to its URL.

@@ -14,10 +14,12 @@ from __future__ import annotations
 
 import csv
 import io
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
+from sqlalchemy import Boolean
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.exc import IntegrityError
 
 from tempest_fastapi_sdk.admin.forms import parse_submission
@@ -144,6 +146,29 @@ def read_import_payload(
     return text
 
 
+def _drop_blank_booleans(
+    admin: AdminModel[Any], row: Mapping[str, str | None], data: dict[str, Any]
+) -> None:
+    """Leave a boolean the file does not fill to the column default.
+
+    A form posts nothing for an unchecked box, so ``parse_submission`` reads
+    an absent value as ``False``. In a file, an absent column or a blank cell
+    says nothing about the value. A column without a default keeps ``False``.
+
+    Args:
+        admin (AdminModel[Any]): The admin being imported into.
+        row (Mapping[str, str | None]): The CSV row.
+        data (dict[str, Any]): The parsed values, changed in place.
+    """
+    for name, column in sa_inspect(admin.model).columns.items():
+        if (
+            isinstance(column.type, Boolean)
+            and not (row.get(name) or "").strip()
+            and (column.default is not None or column.server_default is not None)
+        ):
+            data.pop(name, None)
+
+
 async def run_import(
     admin: AdminModel[Any],
     db_session: AsyncSession,
@@ -157,7 +182,8 @@ async def run_import(
 ) -> ImportOutcome:
     """Validate and insert every CSV row inside one transaction.
 
-    Each row is parsed with the create form's rules, then inserted inside
+    Each row is parsed with the create form's rules, except that a boolean
+    the file leaves out or blank takes the column default, then inserted inside
     its own savepoint so a refused row leaves the others usable; a row the
     ``row_scope`` does not reach is refused like a validation error. The
     transaction is rolled back at the end unless ``commit`` is set **and**
@@ -199,6 +225,7 @@ async def run_import(
                 data, errors = parse_submission(
                     admin, row, creating=True, locale=locale
                 )
+                _drop_blank_booleans(admin, row, data)
                 if not errors and check is not None:
                     errors = await check(data)
                 if errors:

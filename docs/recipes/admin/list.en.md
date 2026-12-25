@@ -81,6 +81,8 @@ The import takes **two steps**:
    does not reach. Nothing is written. The page says how many rows go in,
    shows the first 20, and lists each refused row by number (the header is
    row 1, as in a spreadsheet) with each field's error.
+   A column missing from the file and a blank cell take the model default;
+   `is_active`, for example, goes in active.
 2. **Confirm.** The **Confirm import of N records** button posts the CSV
    back in a hidden field **signed** with the router's `secret_key` and
    bound to the model and the operator who previewed it: what goes in is

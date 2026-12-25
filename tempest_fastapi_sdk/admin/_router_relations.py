@@ -48,6 +48,7 @@ from tempest_fastapi_sdk.admin.forms import (
 from tempest_fastapi_sdk.admin.permissions import (
     AdminPermissionEnum,
 )
+from tempest_fastapi_sdk.db.enum_list import unreadable_lists
 from tempest_fastapi_sdk.db.model import BaseModel
 
 if TYPE_CHECKING:
@@ -749,9 +750,9 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
             scope = await owner.scope_for(principal)
             if scope is not None:
                 stmt = stmt.where(scope)
-            rows[slug] = {
-                str(row.id): row for row in (await db_session.execute(stmt)).scalars()
-            }
+            with unreadable_lists(keep=True):
+                found = (await db_session.execute(stmt)).scalars().all()
+            rows[slug] = {str(row.id): row for row in found}
         candidates.sort(key=lambda pair: pair[0].created_at, reverse=True)
         actors: dict[str, str | None] = {}
         feed: list[ActivityEntry] = []

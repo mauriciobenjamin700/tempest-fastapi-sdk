@@ -79,7 +79,8 @@ página mostra quais são. O import tem **dois passos**:
    [`row_scope`](permissions.md#escopo-por-linha-row_scope) não alcança. Nada é
    gravado. A página diz quantas linhas entram, mostra as primeiras 20 e
    lista cada linha recusada com o número (o cabeçalho é a linha 1, como
-   na planilha) e o erro de cada campo.
+   na planilha) e o erro de cada campo. Coluna que falta no arquivo e célula
+   vazia usam o default do model; `is_active`, por exemplo, entra ativo.
 2. **Confirmar.** O botão **Confirm import of N records** reenvia o CSV
    num campo oculto **assinado** com o `secret_key` do router e preso ao
    model e ao operador da prévia: o que entra é exatamente o arquivo que

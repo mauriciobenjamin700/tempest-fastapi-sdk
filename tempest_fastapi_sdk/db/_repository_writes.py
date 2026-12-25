@@ -264,6 +264,30 @@ class _RepositoryWrites(_RepositoryPagination[ModelType, ResponseT, PrimaryKeyT]
             await self._rollback_after_failure()
             raise
 
+    async def _reload_changed_json(
+        self, model: ModelType, before: dict[str, Any]
+    ) -> None:
+        """Flush, then read back the JSON values that differ from ``before``.
+
+        A list or dict in a column without ``MutableList`` / ``MutableDict``
+        can be changed in place without SQLAlchemy writing it. Reading it
+        back keeps the audit entry to what the database holds. Without such
+        a difference nothing is flushed or read.
+
+        Args:
+            model (ModelType): The mutated instance.
+            before (dict[str, Any]): Its earlier snapshot.
+        """
+        now = self.snapshot(model)
+        changed = [
+            key
+            for key, value in now.items()
+            if isinstance(value, dict | list) and before.get(key) != value
+        ]
+        if changed:
+            await self.session.flush()
+            await self.session.refresh(model, attribute_names=changed)
+
     async def update_audited(
         self,
         model: ModelType,
@@ -316,6 +340,7 @@ class _RepositoryWrites(_RepositoryPagination[ModelType, ResponseT, PrimaryKeyT]
         audit_model = self._require_snapshot_audit_model()
         try:
             await self._check_instance_write(model)
+            await self._reload_changed_json(model, before)
             entry = audit_model.for_update(
                 cast(BaseModel, model),
                 before,

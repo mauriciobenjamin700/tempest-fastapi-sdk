@@ -68,6 +68,7 @@ def install_tool_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
     _render = ctx.render
     _require_session = ctx.require_session
     _resolve_principal = ctx.resolve_principal
+    _row_session = ctx.row_session
     _t = ctx.t
     auth_backend = ctx.auth_backend
     prefix = ctx.prefix
@@ -81,7 +82,7 @@ def install_tool_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
     async def global_search(
         request: Request,
         q: str = "",
-        db_session: AsyncSession = Depends(_db_session),
+        db_session: AsyncSession = Depends(_row_session),
         session: AdminSession = Depends(_require_session),
     ) -> HTMLResponse:
         """Search every model with ``search_fields`` at once.

@@ -68,7 +68,7 @@ def install_list_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
             :func:`~tempest_fastapi_sdk.admin.router.make_admin_router`.
     """
     _allows = ctx.allows
-    _db_session = ctx.db_session
+    _row_session = ctx.row_session
     _filter_specs = ctx.filter_specs
     _parent_filter_chips = ctx.parent_filter_chips
     _parent_filter_fields = ctx.parent_filter_fields
@@ -97,7 +97,7 @@ def install_list_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         lens: str = "",
         flash: str = "",
         flash_cat: str = "success",
-        db_session: AsyncSession = Depends(_db_session),
+        db_session: AsyncSession = Depends(_row_session),
         session: AdminSession = Depends(_require_session),
     ) -> HTMLResponse:
         """Render the list view for a registered admin.
@@ -316,7 +316,7 @@ def install_list_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         q: str = "",
         sort: str = "",
         dir: str = "asc",
-        db_session: AsyncSession = Depends(_db_session),
+        db_session: AsyncSession = Depends(_row_session),
         session: AdminSession = Depends(_require_session),
     ) -> Response:
         """Export the current (filtered + sorted) result set as CSV/JSON/XLSX.

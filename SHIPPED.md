@@ -7309,6 +7309,12 @@ criação de roles). Testes: `tests/integrations/identity/`. Receita:
 `tests/test_extras_install_guard.py` segue os metadados dos pacotes instalados,
 extra por extra, e confere a coluna "Puxa" de `docs/installation.md` (+ `.en.md`).
 Não instala nada nem importa a superfície: isso continua fora.
+O admin lê a linha que o enum não cobre mais: as rotas de registro usam
+`ctx.row_session`, que liga `unreadable_lists(keep=True)` (`ContextVar`, porque o
+tipo não enxerga a sessão nem as execution options). O valor vira
+`UnreadableEnumList`, que mostra o JSON do banco e recusa ser gravada. Principal,
+ações, cards e `create_handler` leem no modo estrito. Testes:
+`tests/admin/test_enum_list_admin_stored.py`.
 
 ## A camada `ui` vem do `tempestweb.ssr_kit` (tempestweb#249)
 

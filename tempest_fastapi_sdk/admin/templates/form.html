@@ -34,7 +34,7 @@
         <textarea name="{{ f.name }}" rows="4" {% if f.required %}required{% endif %}>{{ f.value }}</textarea>
         {% elif f.widget == 'json' %}
         <textarea name="{{ f.name }}" rows="6" class="tempest-admin-form__json" spellcheck="false" {% if f.required %}required{% endif %}>{{ f.value }}</textarea>
-        <small class="tempest-admin-form__hint">{{ t("form.json_hint") }} <code>{}</code>, <code>[]</code>, <code>"text"</code>).</small>
+        <small class="tempest-admin-form__hint">{% if f.accepted_values is not none %}{{ t("form.enum_list_hint") }} {% for accepted in f.accepted_values %}<code>{{ accepted }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.{% else %}{{ t("form.json_hint") }} <code>{}</code>, <code>[]</code>, <code>"text"</code>).{% endif %}</small>
         {% elif f.widget == 'time' %}
         <input type="time" name="{{ f.name }}" value="{{ f.value }}" {% if f.required %}required{% endif %}>
         {% elif f.widget == 'select' %}

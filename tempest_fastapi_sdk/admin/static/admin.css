@@ -744,6 +744,18 @@ input[type="file"] {
   overflow-wrap: anywhere;
 }
 
+.tempest-admin-value--invalid {
+  color: var(--tempest-danger-text, var(--tempest-danger));
+  overflow-wrap: anywhere;
+}
+
+.tempest-admin-value--invalid small {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+}
+
 .tempest-admin-value__tz {
   color: var(--tempest-fg-soft);
   font-size: 0.75em;
@@ -1736,7 +1748,7 @@ input[type="file"] {
 }
 
 .tempest-admin-form__field-error {
-  color: var(--tempest-danger);
+  color: var(--tempest-danger-text, var(--tempest-danger));
   font-size: 0.8125rem;
 }
 

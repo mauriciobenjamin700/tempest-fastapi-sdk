@@ -61,6 +61,9 @@ class EnumListAudit(BaseAuditLogModel):
     __tablename__ = "admin_enum_list_audit"
 
 
+ACCEPTED: str = 'Accepted values: "read", "full".'
+"""The end of every error the form gives for ``levels``."""
+
 BASE: str = f"/admin/m/{EnumListPlan.__tablename__}"
 
 
@@ -193,9 +196,14 @@ async def test_restore_prefills_the_audited_list(world: World) -> None:
 @pytest.mark.parametrize(
     ("typed", "message"),
     [
-        ('["owner"]', "Invalid value for Levels (owner)."),
-        ('"full"', "Invalid value for Levels."),
-        ("null", "Invalid value for Levels."),
+        ('["owner", "full"]', f'Not accepted: "owner". {ACCEPTED}'),
+        ("[null]", f"Not accepted: null. {ACCEPTED}"),
+        ("[true]", f"Not accepted: true. {ACCEPTED}"),
+        ('[""]', f'Not accepted: "". {ACCEPTED}'),
+        ('[{"a": 1}]', f'Not accepted: {{"a": 1}}. {ACCEPTED}'),
+        ('"full"', f'Expected a JSON list, such as ["read"]. {ACCEPTED}'),
+        ("null", f'Expected a JSON list, such as ["read"]. {ACCEPTED}'),
+        ("{}", f'Expected a JSON list, such as ["read"]. {ACCEPTED}'),
         ("[full", "Invalid JSON for Levels."),
     ],
 )
@@ -207,7 +215,7 @@ async def test_a_bad_value_is_a_field_error(
     fields = await world.fields(url)
     answer = await world.client.post(url, data={**fields, "levels": typed})
     assert answer.status_code == 400
-    assert message in answer.text
+    assert message in html.unescape(answer.text)
     assert await world.levels("Pro") == [LevelEnum.FULL, LevelEnum.READ_ONLY]
 
 

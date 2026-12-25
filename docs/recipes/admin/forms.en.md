@@ -517,14 +517,15 @@ With a scope, the rule is the foreign key's on writes:
 ## Field widgets by column type
 
 The create/edit form picks the widget from the column type, no config:
-`bool` → checkbox, `Enum` → select, `int`/`float`/`Decimal` → number,
+`bool` → checkbox (on create, already checked if the column default is `True`), `Enum` → select, `int`/`float`/`Decimal` → number,
 `datetime`/`date`/**`time`** → native inputs, long string → textarea,
 **`JSON` column** → a monospaced JSON editor (pretty-printed on open,
 `json.loads` + validation on submit — invalid JSON becomes a field
 error, not a string stored in its place). An
 [`EnumList`](../enum-columns.md#a-list-of-enum-values) column uses the same editor,
-holding the values (`["admin", "viewer"]`), and a value outside the enum becomes
-a field error. A FK becomes a `<select>` (or
+holding the values (`["admin", "viewer"]`): the field's hint lists the accepted
+ones, and a value outside the enum becomes a field error. On edit, blanking the
+box of a required JSON column is an error too: write `[]` or `{}`. A FK becomes a `<select>` (or
 autocomplete, via `autocomplete_fields`), and `upload_fields` become file
 inputs.
 

@@ -12,7 +12,7 @@ import itsdangerous
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import Integer, String
+from sqlalchemy import Boolean, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
@@ -38,6 +38,7 @@ class Gadget(BaseModel):
     __tablename__ = "admin_import_gadget"
     name: Mapped[str] = mapped_column(String(64), nullable=False)
     qty: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    fragile: Mapped[bool] = mapped_column(Boolean, nullable=False)
 
 
 SECRET = "x" * 48
@@ -172,6 +173,46 @@ async def test_preview_writes_nothing_and_confirm_creates_rows(
     rows = await _gadgets(db)
     assert {r.name for r in rows} == {"Alpha", "Beta"}
     assert {r.qty for r in rows} == {3, 7}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("body", "active"),
+    [
+        pytest.param(b"name,qty\nAlpha,3\n", True, id="missing-column"),
+        pytest.param(b"name,qty,is_active\nAlpha,3,\n", True, id="blank-cell"),
+        pytest.param(b"name,qty,is_active\nAlpha,3,false\n", False, id="false"),
+        pytest.param(b"name,qty,is_active\nAlpha,3,true\n", True, id="true"),
+    ],
+)
+async def test_a_boolean_left_out_takes_the_model_default(
+    app_import: tuple[FastAPI, AsyncDatabaseManager], body: bytes, active: bool
+) -> None:
+    app, db = app_import
+    async with _client(app) as client:
+        token = await _login_csrf(client)
+        preview = await _preview(client, token, body)
+        confirm = await client.post(
+            f"/admin/m/{_SLUG}/import/confirm",
+            data={"csrf_token": token, **_confirm_fields(preview.text)},
+        )
+    assert confirm.status_code == 303
+    assert [row.is_active for row in await _gadgets(db)] == [active]
+
+
+@pytest.mark.asyncio
+async def test_a_boolean_without_default_left_out_is_false(
+    app_import: tuple[FastAPI, AsyncDatabaseManager],
+) -> None:
+    app, db = app_import
+    async with _client(app) as client:
+        token = await _login_csrf(client)
+        preview = await _preview(client, token, b"name,qty\nAlpha,3\n")
+        await client.post(
+            f"/admin/m/{_SLUG}/import/confirm",
+            data={"csrf_token": token, **_confirm_fields(preview.text)},
+        )
+    assert [row.fragile for row in await _gadgets(db)] == [False]
 
 
 @pytest.mark.asyncio
