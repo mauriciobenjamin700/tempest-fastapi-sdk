@@ -258,7 +258,7 @@ def admins() -> Select[tuple[InviteModel]]:
 ```
 
 O filtro por dicionário do repositório (`{"roles": ...}`) recusa um membro ou
-uma lista com `InvalidFilterValueException`: use o parâmetro `where=` com uma expressão como
+uma lista com itens, com `InvalidFilterValueException`, e `[]` não casa nenhuma linha. Use o parâmetro `where=` com uma expressão como
 a de cima.
 
 ## Mudou o enum? Isso é mudança de schema

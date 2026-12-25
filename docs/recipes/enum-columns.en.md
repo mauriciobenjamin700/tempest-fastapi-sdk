@@ -258,8 +258,8 @@ def admins() -> Select[tuple[InviteModel]]:
     return select(InviteModel).where(roles.contains([RoleEnum.ADMIN.value]))
 ```
 
-The repository's dict filter (`{"roles": ...}`) refuses a member or a list with
-`InvalidFilterValueException`: use the `where=` parameter with an expression like
+The repository's dict filter (`{"roles": ...}`) refuses a member or a non-empty list with
+`InvalidFilterValueException`, and `[]` matches no row. Use the `where=` parameter with an expression like
 the one above.
 
 ## Changed the enum? That is a schema change

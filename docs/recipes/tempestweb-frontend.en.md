@@ -33,9 +33,9 @@ client.
 ## The backend (SDK)
 
 !!! info "Installation"
-    The API and the HTTP primitives ship with `tempest-fastapi-sdk`. Serving
-    the frontend build with `make_web_app_router` needs the `[ssr]` extra —
-    `uv add "tempest-fastapi-sdk[ssr]"` (pulls in `tempestweb`).
+    Everything ships with `tempest-fastapi-sdk`. `make_web_app_router`, which
+    serves the frontend build, uses `tempestweb`, part of the base install
+    since 1.12.0; before that it needed the `[ssr]` extra.
 
 A task API with `BaseRepository`, `IdempotencyMiddleware` to deduplicate
 POSTs, and the frontend build served by `make_web_app_router` (included

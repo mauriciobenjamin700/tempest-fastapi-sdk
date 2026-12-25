@@ -19,7 +19,8 @@ creates is yours, in a function you pass.
 
 !!! info "No extra"
     The module uses only the SDK core. The example below also uses `[auth]` (password
-    hashing) and `[email]` (delivery).
+    hashing), `[email]` (delivery), `[sqlite]` (database) and `uvicorn`:
+    `uv add "tempest-fastapi-sdk[auth,email,sqlite]" uvicorn`.
 
 ## The whole example
 

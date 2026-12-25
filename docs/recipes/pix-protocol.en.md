@@ -1070,7 +1070,8 @@ pass `router.provider_for(order.provider)`.
 ### When the chosen provider is down
 
 `fallbacks=["openpix"]` on `PixProviderRouter` tries another provider when the
-charge provably was not created. A timeout is not retried at another provider.
+charge provably was not created. A timeout after the request was sent is not
+retried at another provider.
 See [Pix fallback (another provider when one fails)](pix-fallback.md).
 
 ## States

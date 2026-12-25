@@ -72,7 +72,7 @@ O repository **DEVE** ser uma subclasse (ou instância) de [`BaseRepository[Mode
     │   ├── configs/                 # names.py + connection.py (make_db_manager) + migrations.py (run_migrations)
     │   ├── models/<contexto>/       # modelos ORM SQLAlchemy
     │   └── repositories/<contexto>/ # camada de acesso a dados
-    ├── ui/ (opcional)               # camada de interface — só com o extra [ssr]
+    ├── ui/ (opcional)               # camada de interface — só quando o serviço serve HTML
     │   ├── pages/                   # uma classe por tela
     │   ├── layout/                  # o chrome que toda página herda
     │   ├── components/              # peças reutilizáveis
@@ -121,8 +121,8 @@ e [Erros da rota](service-standard.md#erros-da-rota-tempestapirouter-raises).
 ## A camada de interface (`ui/`)
 
 Quando o serviço entrega HTML — e não só JSON —, ele ganha uma quinta
-camada, **no mesmo nível** de `controllers` e `services`. Ela existe
-só com o extra `[ssr]`; sem ele, não crie o pacote vazio.
+camada, **no mesmo nível** de `controllers` e `services`. Serviço
+que só responde JSON não cria o pacote vazio.
 
 | Camada | Pode importar | Nunca importa |
 | --- | --- | --- |

@@ -14,7 +14,7 @@ fails **without having created the charge**. It applies after the
 `candidate_percent` slice, and the chosen provider is skipped if listed.
 
 !!! warning "An ambiguous failure is not retried at another provider"
-    A timeout, or a connection cut after the request was sent, does not say
+    A timeout or a cut connection **after the request was sent** does not say
     whether the charge was created. The router **stops there** and raises
     `PixCreateUncertainException`: creating the same charge at another provider
     would leave two open for one order, and both can be paid. Repeat at the
@@ -97,9 +97,9 @@ Use this table to decide what to answer the customer:
 | Exception | Status | Is there a charge? | The router |
 | --- | --- | --- | --- |
 | `PixCreateRejectedException` (wrong credential, account not allowed) | `502` | no | tries the next |
-| `PixCreateUnavailableException` (the request never left) | `503` | no | tries the next |
+| `PixCreateUnavailableException` (the request never left, as in a connection timeout) | `503` | no | tries the next |
 | `PixCreateInvalidException` (data refused) | `422` | not from this request | stops: another provider would get the same data |
-| `PixCreateUncertainException` (timeout, cut connection, `5xx`, `408`, `409`, `429`) | `502` | **maybe** | stops |
+| `PixCreateUncertainException` (timeout after sending, cut connection, `5xx`, `408`, `409`, `429`) | `502` | **maybe** | stops |
 | `PixCreateExhaustedException` (all failed, none created) | `503` | no | the list is over |
 
 All inherit from `PixCreateException` and carry `provider`, `reference`,

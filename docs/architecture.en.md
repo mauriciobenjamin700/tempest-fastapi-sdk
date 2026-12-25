@@ -72,7 +72,7 @@ The repository **MUST** be a [`BaseRepository[ModelType, ResponseT]`][tempest_fa
     │   ├── configs/                 # names.py + connection.py (make_db_manager) + migrations.py (run_migrations)
     │   ├── models/<context>/        # SQLAlchemy ORM models
     │   └── repositories/<context>/  # Data access layer
-    ├── ui/ (optional)               # interface layer — only with the [ssr] extra
+    ├── ui/ (optional)               # interface layer — only when the service serves HTML
     │   ├── pages/                   # one class per screen
     │   ├── layout/                  # the chrome every page inherits
     │   ├── components/              # reusable pieces
@@ -121,8 +121,8 @@ and [Route errors](service-standard.md#route-errors-tempestapirouter-raises).
 ## The interface layer (`ui/`)
 
 When the service serves HTML — not only JSON — it gains a fifth layer,
-**beside** `controllers` and `services`. It exists only with the `[ssr]`
-extra; without it, do not create the empty package.
+**beside** `controllers` and `services`. A service that
+only answers JSON does not create the empty package.
 
 | Layer | May import | Never imports |
 | --- | --- | --- |

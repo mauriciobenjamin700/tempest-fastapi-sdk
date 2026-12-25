@@ -13,7 +13,7 @@ escolhido falha **sem ter criado a cobrança**. A lista vale depois da fatia do
 `candidate_percent`, e o escolhido é pulado se aparecer nela.
 
 !!! warning "Na falha ambígua não há nova tentativa em outro provedor"
-    Um timeout, ou uma conexão cortada depois do envio, não diz se a cobrança
+    Um timeout ou uma conexão cortada **depois do envio** não diz se a cobrança
     foi criada. O router **para ali** e levanta `PixCreateUncertainException`:
     criar a mesma cobrança em outro provedor deixaria duas abertas para um
     pedido só, e as duas podem ser pagas. Repita no **mesmo** provedor, com o
@@ -95,9 +95,9 @@ Use esta tabela para decidir o que responder ao cliente:
 | Exceção | Status | Existe cobrança? | O router |
 | --- | --- | --- | --- |
 | `PixCreateRejectedException` (credencial errada, conta sem permissão) | `502` | não | tenta o próximo |
-| `PixCreateUnavailableException` (o pedido não chegou a sair) | `503` | não | tenta o próximo |
+| `PixCreateUnavailableException` (o pedido não chegou a sair, como no timeout de conexão) | `503` | não | tenta o próximo |
 | `PixCreateInvalidException` (dado recusado) | `422` | não por este pedido | para: outro provedor receberia o mesmo dado |
-| `PixCreateUncertainException` (timeout, conexão cortada, `5xx`, `408`, `409`, `429`) | `502` | **talvez** | para |
+| `PixCreateUncertainException` (timeout depois do envio, conexão cortada, `5xx`, `408`, `409`, `429`) | `502` | **talvez** | para |
 | `PixCreateExhaustedException` (todos falharam, nenhum criou) | `503` | não | acabou a lista |
 
 Todas herdam de `PixCreateException` e trazem `provider`, `reference`,

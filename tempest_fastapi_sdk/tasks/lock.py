@@ -54,7 +54,9 @@ class SchedulerLock(Protocol):
     knows about Redis.
 
     Every method is a coroutine because acquiring a lease is I/O in
-    every implementation worth having.
+    every implementation worth having. A call that takes longer than a third
+    of the lease's lifetime is cancelled and counts as a failure: the replica
+    stops scheduling and asks again later.
     """
 
     async def acquire(self) -> bool:

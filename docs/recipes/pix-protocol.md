@@ -1064,8 +1064,8 @@ passe `router.provider_for(order.provider)`.
 ### Quando o provedor escolhido está fora do ar
 
 `fallbacks=["openpix"]` no `PixProviderRouter` tenta outro provedor quando a
-cobrança comprovadamente não foi criada. Num timeout não há nova tentativa em
-outro provedor. Veja
+cobrança comprovadamente não foi criada. Num timeout depois do envio não há
+nova tentativa em outro provedor. Veja
 [Fallback de Pix (outro provedor quando um falha)](pix-fallback.md).
 
 ## Estados

@@ -99,11 +99,11 @@ uv run pytest
 
 -   **[Frontend em Python »](recipes/tempestweb-frontend.md)**
 
-    A UI também é Python: o **tempestweb** escreve a tela (WASM no browser ou server-mode) e o SDK serve o build compilado com `make_web_app_router` / `build_web_app`, na mesma origem da API. Para páginas renderizadas no servidor, a camada `ui` do extra `[ssr]`.
+    A UI também é Python: o **tempestweb** escreve a tela (WASM no browser ou server-mode) e o SDK serve o build compilado com `make_web_app_router` / `build_web_app`, na mesma origem da API. Para páginas renderizadas no servidor, a camada `ui`, que vem na instalação base.
 
 -   **[Receitas »](recipes/index.md)**
 
-    O coração da doc: o **tour do SDK** (um exemplo mínimo por bloco), o índice das **93 receitas**, os **exemplos completos** (checkout Pix, marketplace, admin, fullstack web, GenAI) e o **SSR tipado**.
+    O coração da doc: o **tour do SDK** (um exemplo mínimo por bloco), o índice das **receitas**, os **exemplos completos** (checkout Pix, marketplace, admin, fullstack web, GenAI) e o **SSR tipado**.
 
 -   **[Referência »](reference.md)**
 

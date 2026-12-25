@@ -19,7 +19,8 @@ seu, numa função que você passa.
 
 !!! info "Sem extra"
     O módulo usa só o núcleo do SDK. O exemplo abaixo também usa `[auth]` (hash de
-    senha) e `[email]` (envio).
+    senha), `[email]` (envio), `[sqlite]` (banco) e o `uvicorn`:
+    `uv add "tempest-fastapi-sdk[auth,email,sqlite]" uvicorn`.
 
 ## O exemplo inteiro
 
