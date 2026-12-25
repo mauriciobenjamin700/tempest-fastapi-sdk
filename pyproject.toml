@@ -42,9 +42,9 @@ dependencies = [
     "tempest-common>=0.7.1",
     "tempest-geo>=0.3.0",
     "tempest-hostbridge>=0.1.0",
-    "tempest-integrations>=0.1.1",
-    "tempest-modelops>=0.1.0",
-    "tempest-rooms>=0.1.0",
+    "tempest-integrations>=0.3.0",
+    "tempest-modelops>=0.1.1",
+    "tempest-rooms>=0.1.1",
 ]
 
 [project.optional-dependencies]
@@ -79,7 +79,7 @@ cache = [
     "tempest-common[redis]>=0.7.1",
 ]
 websocket = [
-    "tempest-integrations[zap-ws]>=0.1.1",
+    "tempest-integrations[zap-ws]>=0.3.0",
     "websockets>=17.1",
 ]
 webpush = [
@@ -288,16 +288,16 @@ genai-sound = [
 # The [modelops*] extras pass through to the tempest-modelops extra of the same
 # role, where the code that needs each library lives.
 modelops = [
-    "tempest-modelops[modelops]>=0.1.0",
+    "tempest-modelops[modelops]>=0.1.1",
 ]
 modelops-compose = [
-    "tempest-modelops[compose]>=0.1.0",
+    "tempest-modelops[compose]>=0.1.1",
 ]
 modelops-onnx = [
-    "tempest-modelops[onnx]>=0.1.0",
+    "tempest-modelops[onnx]>=0.1.1",
 ]
 modelops-sklearn = [
-    "tempest-modelops[sklearn]>=0.1.0",
+    "tempest-modelops[sklearn]>=0.1.1",
 ]
 # The framework-free geolocation core (`tempest_fastapi_sdk.geo` re-exports
 # it). Already in the base, because `tempest_fastapi_sdk.testing` imports the
@@ -312,7 +312,7 @@ geo = [
 # only when it signs the first assertion, so on the base install the module
 # still imports and that first call raises an ImportError naming the extra.
 google-drive = [
-    "tempest-integrations[google-drive]>=0.1.1",
+    "tempest-integrations[google-drive]>=0.3.0",
 ]
 ssr = [
     "tempestweb>=0.141.1",

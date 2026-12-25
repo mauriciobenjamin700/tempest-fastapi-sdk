@@ -7463,15 +7463,15 @@ requires-dist = [
     { name = "tempest-geo", marker = "extra == 'all'", specifier = ">=0.3.0" },
     { name = "tempest-geo", marker = "extra == 'geo'", specifier = ">=0.3.0" },
     { name = "tempest-hostbridge", specifier = ">=0.1.0" },
-    { name = "tempest-integrations", specifier = ">=0.1.1" },
-    { name = "tempest-integrations", extras = ["google-drive"], marker = "extra == 'google-drive'", specifier = ">=0.1.1" },
-    { name = "tempest-integrations", extras = ["zap-ws"], marker = "extra == 'websocket'", specifier = ">=0.1.1" },
-    { name = "tempest-modelops", specifier = ">=0.1.0" },
-    { name = "tempest-modelops", extras = ["compose"], marker = "extra == 'modelops-compose'", specifier = ">=0.1.0" },
-    { name = "tempest-modelops", extras = ["modelops"], marker = "extra == 'modelops'", specifier = ">=0.1.0" },
-    { name = "tempest-modelops", extras = ["onnx"], marker = "extra == 'modelops-onnx'", specifier = ">=0.1.0" },
-    { name = "tempest-modelops", extras = ["sklearn"], marker = "extra == 'modelops-sklearn'", specifier = ">=0.1.0" },
-    { name = "tempest-rooms", specifier = ">=0.1.0" },
+    { name = "tempest-integrations", specifier = ">=0.3.0" },
+    { name = "tempest-integrations", extras = ["google-drive"], marker = "extra == 'google-drive'", specifier = ">=0.3.0" },
+    { name = "tempest-integrations", extras = ["zap-ws"], marker = "extra == 'websocket'", specifier = ">=0.3.0" },
+    { name = "tempest-modelops", specifier = ">=0.1.1" },
+    { name = "tempest-modelops", extras = ["compose"], marker = "extra == 'modelops-compose'", specifier = ">=0.1.1" },
+    { name = "tempest-modelops", extras = ["modelops"], marker = "extra == 'modelops'", specifier = ">=0.1.1" },
+    { name = "tempest-modelops", extras = ["onnx"], marker = "extra == 'modelops-onnx'", specifier = ">=0.1.1" },
+    { name = "tempest-modelops", extras = ["sklearn"], marker = "extra == 'modelops-sklearn'", specifier = ">=0.1.1" },
+    { name = "tempest-rooms", specifier = ">=0.1.1" },
     { name = "tempestweb", marker = "extra == 'all'", specifier = ">=0.141.1" },
     { name = "tempestweb", marker = "extra == 'ssr'", specifier = ">=0.141.1" },
     { name = "typer", marker = "extra == 'all'", specifier = ">=0.27.2" },
@@ -7584,16 +7584,16 @@ wheels = [
 
 [[package]]
 name = "tempest-integrations"
-version = "0.1.1"
+version = "0.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
     { name = "pydantic", extra = ["email"] },
     { name = "tempest-common" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/af/4b/16fd3ecff95f71ee93e8bc2bc64314eb049e1d19aee50afd0ec540ebb8c3/tempest_integrations-0.1.1.tar.gz", hash = "sha256:ea18681db915419e61cdbba3b1b3b1fa7d1f913213d572ab2f36fe5714ca8460", size = 982850, upload-time = "2026-12-25T12:37:00.407Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/db/fe/cd965cddafcc358a54a735c72125f9a15ff4e6e76d877b72c8e8a994de11/tempest_integrations-0.3.0.tar.gz", hash = "sha256:aeb8f988bd899964f2428e34a2b33759e05bfaf73894f013979890ec808c9e22", size = 1042788, upload-time = "2026-12-25T14:32:19.839Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/92/3d/ad8230331d1d492d17d1e4b5b5ed8b5f4a8c148156eba3d66becf1a3f80e/tempest_integrations-0.1.1-py3-none-any.whl", hash = "sha256:0e140ddafcba670613b154b089523f6421605596936373ad55d565ca1280da12", size = 412916, upload-time = "2026-12-25T12:36:58.272Z" },
+    { url = "https://files.pythonhosted.org/packages/f5/2b/437a9873116787281833a789578dea287e6f567b8237fc2faf2bdfc28a09/tempest_integrations-0.3.0-py3-none-any.whl", hash = "sha256:b69a07377c5df0e8ec8cb9e7bef50aef1a62977c35e33b85aa9eb7d1af921fba", size = 446756, upload-time = "2026-12-25T14:32:18.021Z" },
 ]
 
 [package.optional-dependencies]
@@ -7607,16 +7607,16 @@ zap-ws = [
 
 [[package]]
 name = "tempest-modelops"
-version = "0.1.0"
+version = "0.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
     { name = "tempest-agents" },
     { name = "tempest-common" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/bc/50/96bf6b9a8f81ad6672282f5808a241bfe32ceb1d68d926b17712ebe0a05b/tempest_modelops-0.1.0.tar.gz", hash = "sha256:6c7a15fecc44fae5d54fabd7b7254448449fd5c8c2472630abd4f68ca9016903", size = 382604, upload-time = "2026-12-25T10:46:09.72Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7d/19/36c42f2dd965975735a221bc8853b592270c380118c0d375b1aff6ad1ee1/tempest_modelops-0.1.1.tar.gz", hash = "sha256:a96500e5b6a33cb44fc78cc0a6dfaa9ca458ad750ed72a9c4bae7e98043d6047", size = 384247, upload-time = "2026-12-25T14:31:05.664Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e2/a4/146dda7aa6ba87401b1b86fdbb3ddfb92bfd290e6432779389423ff51dfc/tempest_modelops-0.1.0-py3-none-any.whl", hash = "sha256:11c43c2b5f687c55769ee160547f6e6ba35e688bfc3c349c4373c4a57e5fbd78", size = 127091, upload-time = "2026-12-25T10:46:08.15Z" },
+    { url = "https://files.pythonhosted.org/packages/6d/9d/e64b9eaa385f6baef2ff24b2a3ca4f45d2bdff293032ff2f41a357a18489/tempest_modelops-0.1.1-py3-none-any.whl", hash = "sha256:a5e7fe0fa52d90ef8e15e23e7f21152f16ad96afb8b060a58e2bcc205de7800f", size = 127887, upload-time = "2026-12-25T14:30:50.357Z" },
 ]
 
 [package.optional-dependencies]
@@ -7639,14 +7639,14 @@ sklearn = [
 
 [[package]]
 name = "tempest-rooms"
-version = "0.1.0"
+version = "0.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "tempest-common" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f4/a0/09cfa8433920ec069aa421b5a5f957f25f601d237c0c9f3b57c9e26f8878/tempest_rooms-0.1.0.tar.gz", hash = "sha256:8962776afaac6ca77dabb8ff6a3e0c2c5942f89515e6184f5bcccc7b9780dfd2", size = 199207, upload-time = "2026-12-25T10:45:47.356Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b0/01/66dbe0faae4bfed862fcc42823d2ca4417e06cb1c5e2f9523adb67390f80/tempest_rooms-0.1.1.tar.gz", hash = "sha256:c767d10973c1f87d83983221c99450539ef4d7ac0da4353ba1e723325e4ad1d9", size = 201674, upload-time = "2026-12-25T14:27:03.935Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6a/e6/720c00b0c7c23a6a7e7f15e6d4eee6a3be1f4ce6be384655826df74c301f/tempest_rooms-0.1.0-py3-none-any.whl", hash = "sha256:1800307276f4d3740ff417b1f6d706666423ca59d6d105773001cee954ad0584", size = 38471, upload-time = "2026-12-25T10:45:40.59Z" },
+    { url = "https://files.pythonhosted.org/packages/0a/88/0bcd5eaf8ca94b59aebc5cf4d0aea1611830189d481ab4e20172d93cfa1f/tempest_rooms-0.1.1-py3-none-any.whl", hash = "sha256:b64563942c06ebc3aa55cc080a2dd5dbbf0e5c5d2ae534aaf43efe2a95199d2a", size = 38686, upload-time = "2026-12-25T14:27:02.522Z" },
 ]
 
 [[package]]
