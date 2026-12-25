@@ -77,7 +77,7 @@ class TestExportOnnxToOrt:
         reason="onnx installed; the missing-extra path can't be exercised",
     )
     def test_without_the_extra_it_names_the_extra(self, tmp_path: Path) -> None:
-        with pytest.raises(ImportError, match=r"\[modelops-onnx\]"):
+        with pytest.raises(ImportError, match=r"tempest-modelops\[onnx\]"):
             export_onnx_to_ort(tmp_path / "any.onnx")
 
 

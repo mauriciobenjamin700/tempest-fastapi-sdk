@@ -22,12 +22,15 @@ from typing import TYPE_CHECKING, Any
 from fastapi import APIRouter, HTTPException, status
 from fastapi.params import Depends
 from pydantic import Field
+from tempest_common.storage.digest import read_file_digest
+from tempest_modelops.monitoring import MonitoringReport
+from tempest_modelops.serving import OnnxPredictor, PredictorInfo
 
+from tempest_fastapi_sdk._extracted_errors import register_extracted_errors
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
-from tempest_fastapi_sdk.artifacts.digest import read_file_digest
-from tempest_fastapi_sdk.modelops.monitoring import MonitoringReport
-from tempest_fastapi_sdk.modelops.serving import OnnxPredictor, PredictorInfo
 from tempest_fastapi_sdk.schemas.base import BaseSchema
+
+register_extracted_errors("tempest_common.storage")
 
 _UNPROCESSABLE_CONTENT: int = 422
 """``422``, spelled as the number rather than a Starlette constant.
@@ -60,11 +63,9 @@ for a device that trusts its callers.
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from tempest_modelops.monitoring import PredictionMetrics, PredictionMonitor
+
     from tempest_fastapi_sdk.artifacts.registry import ArtifactRegistry
-    from tempest_fastapi_sdk.modelops.monitoring import (
-        PredictionMetrics,
-        PredictionMonitor,
-    )
 
 
 class PredictRequestSchema(BaseSchema):

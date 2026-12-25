@@ -215,9 +215,7 @@ class TestNvidiaSmiSampler:
     def test_unavailable_without_the_binary(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(
-            "tempest_fastapi_sdk.modelops.energy.shutil.which", lambda _name: None
-        )
+        monkeypatch.setattr("tempest_modelops.energy.shutil.which", lambda _name: None)
         sampler = NvidiaSmiPowerSampler()
         assert sampler.available is False
         sampler.start()
@@ -226,11 +224,11 @@ class TestNvidiaSmiSampler:
 
     def test_parses_the_csv_line(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(
-            "tempest_fastapi_sdk.modelops.energy.shutil.which",
+            "tempest_modelops.energy.shutil.which",
             lambda _name: "/usr/bin/nvidia-smi",
         )
         monkeypatch.setattr(
-            "tempest_fastapi_sdk.modelops.energy.subprocess.check_output",
+            "tempest_modelops.energy.subprocess.check_output",
             lambda *args, **kwargs: b"47.35, 1024\n",
         )
         sampler = NvidiaSmiPowerSampler()
@@ -238,11 +236,11 @@ class TestNvidiaSmiSampler:
 
     def test_skips_unsupported_readings(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(
-            "tempest_fastapi_sdk.modelops.energy.shutil.which",
+            "tempest_modelops.energy.shutil.which",
             lambda _name: "/usr/bin/nvidia-smi",
         )
         monkeypatch.setattr(
-            "tempest_fastapi_sdk.modelops.energy.subprocess.check_output",
+            "tempest_modelops.energy.subprocess.check_output",
             lambda *args, **kwargs: b"[Not Supported], 1024\n",
         )
         assert NvidiaSmiPowerSampler()._poll() is None
@@ -312,9 +310,7 @@ class TestResolvers:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         _patch_import(monkeypatch, "pynvml", None)
-        monkeypatch.setattr(
-            "tempest_fastapi_sdk.modelops.energy.shutil.which", lambda _name: None
-        )
+        monkeypatch.setattr("tempest_modelops.energy.shutil.which", lambda _name: None)
         assert isinstance(resolve_power_sampler(), NullPowerSampler)
 
     def test_gpu_resolver_prefers_nvml(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -326,7 +322,7 @@ class TestResolvers:
     ) -> None:
         _patch_import(monkeypatch, "pynvml", None)
         monkeypatch.setattr(
-            "tempest_fastapi_sdk.modelops.energy.shutil.which",
+            "tempest_modelops.energy.shutil.which",
             lambda _name: "/usr/bin/nvidia-smi",
         )
         assert isinstance(resolve_power_sampler(), NvidiaSmiPowerSampler)

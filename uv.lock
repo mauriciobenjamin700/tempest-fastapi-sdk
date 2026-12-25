@@ -6594,15 +6594,17 @@ wheels = [
 
 [[package]]
 name = "skl2onnx"
-version = "1.20.0"
+version = "1.21.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
+    { name = "numpy" },
     { name = "onnx" },
     { name = "scikit-learn" },
+    { name = "scipy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/cb/39/a5015fefb613d5172541740540851a301c53392b57051cf4d313cb6d5718/skl2onnx-1.20.0.tar.gz", hash = "sha256:c74ea827d92ba186fe659695e8fc989cd97bfc320edce3d32b9936a5878da10a", size = 956369, upload-time = "2026-01-30T10:52:07.694Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/9f/40/f7866ffd8d16ad726bc6a8cd5562559a75380e0933ab6ed874dca3e6ff6d/skl2onnx-1.21.0.tar.gz", hash = "sha256:d184eba0bb573ac5f59510b107b06672ec5c449f3b1e6f1a91df47d7bc550fc0", size = 1003440, upload-time = "2026-12-10T20:18:18.761Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/24/d3/b0db77025a4683ec1b9aafc301b78c7e2e2059a1e2543e918435f3d03582/skl2onnx-1.20.0-py3-none-any.whl", hash = "sha256:30cac34803d1776c14b336ae945e48ef28debfc339215acde1cc04b963ed3f7b", size = 317169, upload-time = "2026-01-30T10:52:05.824Z" },
+    { url = "https://files.pythonhosted.org/packages/53/83/7a860de64e6bf3d8220570886b3261ddb6f5da4c71b96b4b2562c4354cb6/skl2onnx-1.21.0-py3-none-any.whl", hash = "sha256:7f2176b79aa0a8b9700cb5e39412df1b9fa485aeae027ea3ba904a41903202c3", size = 338041, upload-time = "2026-12-10T20:18:16.871Z" },
 ]
 
 [[package]]
@@ -6984,6 +6986,7 @@ dependencies = [
     { name = "tempest-common" },
     { name = "tempest-geo" },
     { name = "tempest-hostbridge" },
+    { name = "tempest-modelops" },
     { name = "tempest-rooms" },
 ]
 
@@ -7152,19 +7155,16 @@ mfa = [
     { name = "segno" },
 ]
 modelops = [
-    { name = "numpy" },
-    { name = "nvidia-ml-py" },
-    { name = "psutil" },
+    { name = "tempest-modelops", extra = ["modelops"] },
 ]
 modelops-compose = [
-    { name = "ort-vision-sdk", extra = ["compose"] },
+    { name = "tempest-modelops", extra = ["compose"] },
 ]
 modelops-onnx = [
-    { name = "onnx" },
-    { name = "onnxruntime" },
+    { name = "tempest-modelops", extra = ["onnx"] },
 ]
 modelops-sklearn = [
-    { name = "skl2onnx" },
+    { name = "tempest-modelops", extra = ["sklearn"] },
 ]
 oidc = [
     { name = "cryptography" },
@@ -7380,14 +7380,10 @@ requires-dist = [
     { name = "markdown", marker = "extra == 'all'", specifier = ">=3.11.2" },
     { name = "minio", marker = "extra == 'all'", specifier = ">=7.2.20" },
     { name = "numpy", marker = "extra == 'faces'", specifier = ">=2.4.6" },
-    { name = "numpy", marker = "extra == 'modelops'", specifier = ">=2.4.6" },
     { name = "nvidia-ml-py", marker = "extra == 'all'", specifier = ">=13.610.43" },
     { name = "nvidia-ml-py", marker = "extra == 'metrics'", specifier = ">=13.610.43" },
-    { name = "nvidia-ml-py", marker = "extra == 'modelops'", specifier = ">=13.610.43" },
     { name = "onnx", marker = "extra == 'all'", specifier = ">=1.22.0" },
-    { name = "onnx", marker = "extra == 'modelops-onnx'", specifier = ">=1.22.0" },
     { name = "onnxruntime", marker = "extra == 'faces'", specifier = ">=1.29.0" },
-    { name = "onnxruntime", marker = "extra == 'modelops-onnx'", specifier = ">=1.29.0" },
     { name = "openpyxl", marker = "extra == 'all'", specifier = ">=3.1.5" },
     { name = "opentelemetry-exporter-otlp-proto-grpc", marker = "extra == 'all'", specifier = ">=1.44.0" },
     { name = "opentelemetry-exporter-otlp-proto-grpc", marker = "extra == 'otel'", specifier = ">=1.44.0" },
@@ -7401,7 +7397,6 @@ requires-dist = [
     { name = "opentelemetry-sdk", marker = "extra == 'otel'", specifier = ">=1.44.0" },
     { name = "ort-vision-sdk", marker = "extra == 'vision'", specifier = ">=0.12.0" },
     { name = "ort-vision-sdk", extras = ["compose"], marker = "extra == 'all'", specifier = ">=0.12.0" },
-    { name = "ort-vision-sdk", extras = ["compose"], marker = "extra == 'modelops-compose'", specifier = ">=0.12.0" },
     { name = "pdfplumber", marker = "extra == 'all'", specifier = ">=0.11.7" },
     { name = "pgvector", marker = "extra == 'genai-rag'", specifier = ">=0.5.0" },
     { name = "pillow", marker = "extra == 'all'", specifier = ">=13.0.0" },
@@ -7410,7 +7405,6 @@ requires-dist = [
     { name = "prometheus-client", marker = "extra == 'prometheus'", specifier = ">=0.26.0" },
     { name = "psutil", marker = "extra == 'all'", specifier = ">=7.2.2" },
     { name = "psutil", marker = "extra == 'metrics'", specifier = ">=7.2.2" },
-    { name = "psutil", marker = "extra == 'modelops'", specifier = ">=7.2.2" },
     { name = "pydantic", specifier = ">=2.13.5" },
     { name = "pydantic-settings", specifier = ">=2.15.0" },
     { name = "pyjwt", marker = "extra == 'all'", specifier = ">=2.13.0" },
@@ -7436,7 +7430,6 @@ requires-dist = [
     { name = "segno", marker = "extra == 'all'", specifier = ">=1.6.6" },
     { name = "segno", marker = "extra == 'mfa'", specifier = ">=1.6.6" },
     { name = "sentry-sdk", marker = "extra == 'all'", specifier = ">=2.56.0" },
-    { name = "skl2onnx", marker = "extra == 'modelops-sklearn'", specifier = ">=1.20.0" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.52" },
     { name = "sqlglot", marker = "extra == 'admin-sql'", specifier = ">=30.17.0" },
     { name = "taskiq", marker = "extra == 'all'", specifier = ">=0.12.6" },
@@ -7483,6 +7476,11 @@ requires-dist = [
     { name = "tempest-geo", marker = "extra == 'all'", specifier = ">=0.3.0" },
     { name = "tempest-geo", marker = "extra == 'geo'", specifier = ">=0.3.0" },
     { name = "tempest-hostbridge", specifier = ">=0.1.0" },
+    { name = "tempest-modelops", specifier = ">=0.1.0" },
+    { name = "tempest-modelops", extras = ["compose"], marker = "extra == 'modelops-compose'", specifier = ">=0.1.0" },
+    { name = "tempest-modelops", extras = ["modelops"], marker = "extra == 'modelops'", specifier = ">=0.1.0" },
+    { name = "tempest-modelops", extras = ["onnx"], marker = "extra == 'modelops-onnx'", specifier = ">=0.1.0" },
+    { name = "tempest-modelops", extras = ["sklearn"], marker = "extra == 'modelops-sklearn'", specifier = ">=0.1.0" },
     { name = "tempest-rooms", specifier = ">=0.1.0" },
     { name = "tempestweb", marker = "extra == 'all'", specifier = ">=0.141.1" },
     { name = "tempestweb", marker = "extra == 'ssr'", specifier = ">=0.141.1" },
@@ -7592,6 +7590,38 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/b0/58/c14561e9be5d5d4cfc0ee05e030d8a4237e8e507c1538963eb136ce1d3a1/tempest_hostbridge-0.1.0.tar.gz", hash = "sha256:79389e7074acf74b5753710fbb1128b6a05b961614c71f8626acdf6d97aeca58", size = 207767, upload-time = "2026-12-25T10:45:23.868Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/19/f5/1e38567bd6272282b32ff54d265ef091b3fa6586e6c82be4a3c360df3f9d/tempest_hostbridge-0.1.0-py3-none-any.whl", hash = "sha256:9e62a1cee4e5f9c6f195a7126c3feea81dd6a6d181678505ef03b6f95a58bad3", size = 36611, upload-time = "2026-12-25T10:45:18.346Z" },
+]
+
+[[package]]
+name = "tempest-modelops"
+version = "0.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "tempest-agents" },
+    { name = "tempest-common" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/bc/50/96bf6b9a8f81ad6672282f5808a241bfe32ceb1d68d926b17712ebe0a05b/tempest_modelops-0.1.0.tar.gz", hash = "sha256:6c7a15fecc44fae5d54fabd7b7254448449fd5c8c2472630abd4f68ca9016903", size = 382604, upload-time = "2026-12-25T10:46:09.72Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e2/a4/146dda7aa6ba87401b1b86fdbb3ddfb92bfd290e6432779389423ff51dfc/tempest_modelops-0.1.0-py3-none-any.whl", hash = "sha256:11c43c2b5f687c55769ee160547f6e6ba35e688bfc3c349c4373c4a57e5fbd78", size = 127091, upload-time = "2026-12-25T10:46:08.15Z" },
+]
+
+[package.optional-dependencies]
+compose = [
+    { name = "ort-vision-sdk", extra = ["compose"] },
+]
+modelops = [
+    { name = "numpy" },
+    { name = "nvidia-ml-py" },
+    { name = "psutil" },
+]
+onnx = [
+    { name = "onnx" },
+    { name = "onnxruntime" },
+]
+sklearn = [
+    { name = "packaging" },
+    { name = "skl2onnx" },
 ]
 
 [[package]]

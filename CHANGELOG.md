@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`OptionalTextField` e `CollapsedStrField`** em `tempest_fastapi_sdk.utils`, reexportados do `tempest-common`: tipos de campo para texto vindo de formulário. No primeiro, texto em branco vira `None`, na criação e na atribuição; no segundo, o texto é aparado e fica com um espaço só entre as palavras. `min_length` e `max_length` medem o texto já normalizado. O limite do `OptionalTextField` vai no `= Field(...)`: dentro do `Annotated`, um valor em branco levanta `TypeError`. Testes: `tests/utils/test_fields.py`. Receita: `docs/recipes/fields.md`, seção "Texto de formulário".
 - **Limite de conexões e TLS no servidor TCP de salas** (#1239): `serve_game_rooms_tcp` ganha `max_connections=`, `max_connections_per_host=` e `ssl=`, todos `None` por padrão, e `TCPRoomPeer` ganha `drain_timeout=`. Receita: `docs/recipes/game-rooms-tcp.md`.
 - **Limite de mensagens de controle por conexão nas salas** (#1239): `RoomPolicy(control_messages_per_second=120.0, control_burst=240)`. Vale no TCP e no WebSocket, e conta também o frame que não é uma mensagem (JSON inválido, sem `type`). Acima do limite, a conexão recebe `rate_limited` no máximo uma vez por segundo e o resto é descartado. Teste: `tests/rooms/test_websocket.py`.
+- `edge_pipeline(source=)` grava a origem do estimador no manifesto, e `PredictionMonitor.reset(model_version=)` troca a versão dos relatórios. Sem eles, nada muda.
 
 ### Changed
 
@@ -37,6 +38,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - caminho com byte NUL ou `~` de usuário inexistente responde `HOST_INVALID_PATH` (`400`);
   - cancelar uma chamada mata o processo que ela iniciou;
   - resposta do agente fora do formato esperado vira `HostBridgeRemoteError` (`502`).
+- **O núcleo de `tempest_fastapi_sdk.modelops` vem do `tempest-modelops`** (#1238), dependência base nova (`>=0.1.0`). Nenhum import muda: cada nome público é o mesmo objeto nos dois pacotes, e os extras `[modelops]`, `[modelops-onnx]`, `[modelops-sklearn]` e `[modelops-compose]` mantêm o nome e instalam os do pacote. O router de predição e o `tempest model` ficam no SDK. Guard: `tests/test_modelops_reexport_guard.py`.
+- **`[modelops-sklearn]` pede `skl2onnx>=1.21.0` e `packaging`** (antes, `skl2onnx>=1.20.0`).
+- **A verificação do export compara com as suas linhas antes de virarem `float32`.** `verify_sklearn_onnx`, `edge_bundle` e `edge_pipeline` podem recusar um modelo que passava, em especial `HistGradientBoosting` treinado em `float64` sobre valores grandes, como timestamp: o grafo respondia outra classe em parte das linhas. O que fazer: <https://mauriciobenjamin700.github.io/tempest-modelops/recipes/sklearn/>.
+- **`load_edge_package` confere mais o manifesto.** Levanta `ValueError` para arquivo fora da pasta do pacote e para `schema_version` maior que a suportada, e emite `UserWarning` quando falta o `sha256` do modelo ou o `baseline.json` citado. Com `filterwarnings = ["error"]`, o aviso vira exceção.
+- **`edge_pipeline` recusa `name` com separador de caminho** (`ValueError`). O pacote saía com um manifesto que não encontrava o modelo.
+- **`EdgeManifest.sdk_version` grava a versão do `tempest-modelops`** (hoje `0.1.0`), não a do SDK. O nome do campo e o `schema_version` não mudam, e pacotes gravados pela 1.10.0 continuam carregando.
+- **`TensorSpec.dtype` do `analyze_onnx` é `"tensor(float)"`**, como o `analyze_ort` já dizia, e não o número do protobuf (`"1"`). Quem compara com `"1"` precisa trocar.
+- **A mensagem de dependência ausente nomeia o extra do pacote**: `pip install tempest-modelops[onnx]` em vez de `tempest-fastapi-sdk[modelops-onnx]`. Os dois comandos instalam as mesmas bibliotecas.
+- **`optimize_hf_onnx` confere o torch antes dos argumentos**: sem torch, levanta `ImportError` com o comando de instalação mesmo quando a pasta não existe.
+- Teste seu que troca um global de módulo (`monkeypatch.setattr("tempest_fastapi_sdk.modelops.energy...")`) passa a apontar para `tempest_modelops.<módulo>`, onde o código roda.
 
 ### Fixed
 
@@ -45,6 +56,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **WebSocket fechava com JSON muito aninhado**: um frame com 60 000 níveis derrubava a conexão, porque a leitura do `pong` em `heartbeat` não tratava `RecursionError`. Agora ele chega ao handler como qualquer outro texto; nas salas, responde `bad_request`. Testes: `tests/websockets/test_heartbeat.py` e `tests/rooms/test_websocket.py`.
 - **Salas: convidado em IPv6 tinha um orçamento novo a cada endereço no WebSocket**. O `make_game_room_router` agora conta pela rede `/64`, como o servidor TCP, e o IPv4 mapeado em IPv6 conta como IPv4. `peer_address` continua devolvendo o endereço inteiro; quem passa `client_key=` não muda. Teste: `tests/rooms/test_websocket.py`.
 - **Documentação do `hostbridge`**: escrever ou apagar em `/files` num agente `--read-only` responde `405`, não `404`; e o comando que passa do tempo é morto, mas um processo que ele deixou em segundo plano continua vivo.
+- `edge_pipeline` publica o pacote inteiro ou nada: uma recusa deixa o pacote anterior como estava. Antes o modelo recusado ficava ao lado do manifesto antigo.
+- `edge_pipeline(dtype=TensorDtypeEnum.FLOAT64)` funciona; terminava em `Unexpected input data type`.
+- Regressor de alvo alto, como preço, não é mais recusado por diferença de arredondamento: a `tolerance` é relativa ao valor esperado quando ele passa de 1.
+- `export_torch_to_onnx`, `optimize_onnx_graph` e as medições de tamanho contam os pesos que o ONNX guarda em outro arquivo, e `analyze_ort` lê `.ort` vindo de scikit-learn. Lista completa no [CHANGELOG do `tempest-modelops`](https://github.com/mauriciobenjamin700/tempest-modelops/blob/main/CHANGELOG.md).
 
 ## [1.10.0] — 2026-12-24
 

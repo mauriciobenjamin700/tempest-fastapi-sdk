@@ -90,6 +90,9 @@ NOT_YET_FREE: dict[str, str] = {
     "tempest_fastapi_sdk.hostbridge": (
         "the package __init__ imports the router and the agent app"
     ),
+    "tempest_fastapi_sdk.modelops.router": (
+        "the module is the FastAPI prediction router itself"
+    ),
     "tempest_fastapi_sdk.privacy.storage": (
         "the package __init__ imports SubjectGraph, which reads SQLAlchemy metadata"
     ),

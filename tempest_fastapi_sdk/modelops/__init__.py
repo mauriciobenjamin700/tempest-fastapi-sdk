@@ -15,6 +15,11 @@ target device runs.
     profile = benchmark_onnx("m.int8.onnx", n_repetitions=50)
     mobile = export_onnx_to_ort("m.int8.onnx", "dist/", target_platform="arm")
 
+The framework-free core lives in ``tempest-modelops``
+(:mod:`tempest_modelops`): every name below is the same object there, so a
+script or a Django project can use that package alone. The FastAPI router
+stays here.
+
 Two extras, so you install only the weight you need:
 
 * ``[modelops]`` — psutil + nvidia-ml-py. Enough for :func:`benchmark` over

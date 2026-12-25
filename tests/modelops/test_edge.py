@@ -303,8 +303,8 @@ class TestVerificationGate:
         """
         from sklearn.datasets import make_classification
         from sklearn.linear_model import LogisticRegression
+        from tempest_modelops import edge as edge_module
 
-        from tempest_fastapi_sdk.modelops import edge as edge_module
         from tempest_fastapi_sdk.modelops.sklearn import ExportVerification
 
         features, target = make_classification(

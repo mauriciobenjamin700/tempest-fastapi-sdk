@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from tempest_modelops import sklearn as sklearn_export
 
-from tempest_fastapi_sdk.modelops import sklearn as sklearn_export
 from tempest_fastapi_sdk.modelops.sklearn import (
     DEFAULT_OPSET,
     TensorDtypeEnum,
@@ -558,5 +558,5 @@ class TestMissingExtra:
             return real_import(name, *args, **kwargs)
 
         monkeypatch.setattr(builtins, "__import__", fail)
-        with pytest.raises(ImportError, match=r"\[modelops-sklearn\]"):
+        with pytest.raises(ImportError, match=r"tempest-modelops\[sklearn\]"):
             module._require_skl2onnx()

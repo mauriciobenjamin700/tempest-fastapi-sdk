@@ -88,7 +88,7 @@ class TestQuantizeOnnxDynamic:
         reason="onnxruntime installed; the missing-extra path can't be exercised",
     )
     def test_without_the_extra_it_names_the_extra(self, tmp_path: Path) -> None:
-        with pytest.raises(ImportError, match=r"\[modelops-onnx\]"):
+        with pytest.raises(ImportError, match=r"tempest-modelops\[onnx\]"):
             quantize_onnx_dynamic(tmp_path / "a.onnx", tmp_path / "b.onnx")
 
 
@@ -253,7 +253,7 @@ class TestOptimizeHFOnnx:
         reason="onnxruntime installed; the missing-extra path can't be exercised",
     )
     def test_without_the_extra_it_names_the_extra(self, tmp_path: Path) -> None:
-        with pytest.raises(ImportError, match=r"\[modelops-onnx\]"):
+        with pytest.raises(ImportError, match=r"tempest-modelops\[onnx\]"):
             optimize_hf_onnx(tmp_path / "model", tmp_path / "out")
 
 
@@ -329,7 +329,7 @@ class TestQuantizeHFOnnx:
         reason="onnxruntime installed; the missing-extra path can't be exercised",
     )
     def test_without_the_extra_it_names_the_extra(self, tmp_path: Path) -> None:
-        with pytest.raises(ImportError, match=r"\[modelops-onnx\]"):
+        with pytest.raises(ImportError, match=r"tempest-modelops\[onnx\]"):
             quantize_hf_onnx(tmp_path / "model", tmp_path / "out")
 
 
@@ -343,5 +343,5 @@ class TestQuantizeHFBnb:
         reason="bitsandbytes installed; the missing-extra path can't be exercised",
     )
     def test_bnb_without_the_extras_names_them(self, tmp_path: Path) -> None:
-        with pytest.raises(ImportError, match=r"\[genai-quant\]"):
+        with pytest.raises(ImportError, match=r"tempest-agents\[local,quant\]"):
             quantize_hf_bnb("some/model", tmp_path / "out")

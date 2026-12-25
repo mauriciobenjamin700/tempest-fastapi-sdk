@@ -22,6 +22,8 @@ Desde a 1.11.0 traz também o [`tempest-rooms`](https://mauriciobenjamin700.gith
 
 Também desde a 1.11.0 vem o [`tempest-hostbridge`](https://mauriciobenjamin700.github.io/tempest-hostbridge/), com o controle do host (arquivos, comandos, PDF, energia) sem FastAPI. `tempest_fastapi_sdk.hostbridge` reexporta os mesmos objetos e mantém o router, o agente e as exceções HTTP.
 
+Traz também o [`tempest-modelops`](https://mauriciobenjamin700.github.io/tempest-modelops/) (só `pydantic`, `tempest-agents` e `tempest-common`), onde mora o núcleo de `tempest_fastapi_sdk.modelops`: exportar, quantizar, medir e monitorar modelos. O SDK reexporta os mesmos objetos e mantém o router de predição e o `tempest model`. Os extras `[modelops]`, `[modelops-onnx]`, `[modelops-sklearn]` e `[modelops-compose]` instalam os extras correspondentes dele.
+
 !!! tip "Use o `uv`"
     `uv add tempest-fastapi-sdk` é mais rápido e já escreve no `pyproject.toml` para você.
 
@@ -78,7 +80,7 @@ Os helpers mais ricos puxam dependências de terceiros que só são necessárias
 | `[modelops]` | `psutil`, `nvidia-ml-py`, `numpy` | benchmark de qualquer callable: latência, RAM, GPU e energia (`benchmark`, `NvmlPowerSampler`, `RaplEnergySampler`); monitoramento de deriva (`baseline_from_samples`, `PredictionMonitor`) e leitura do formato compacto (`read_compact`, `predict_compact`) |
 | `[modelops-compose]` | `ort-vision-sdk[compose]` | fundir um detector e um classificador num único `.onnx`: `fuse_detect_classify`. Rodar o grafo fundido é `[vision]` (`DetectClassify`), que não puxa `onnx` |
 | `[modelops-onnx]` | `onnx`, `onnxruntime` | análise estática, benchmark ONNX, `.onnx` → `.ort`, otimização de grafo e quantização — de grafos crus (`analyze_onnx`, `benchmark_onnx`, `export_onnx_to_ort`, `quantize_onnx_dynamic`) e de exports transformers (`optimize_hf_onnx`, `quantize_hf_onnx`) |
-| `[modelops-sklearn]` | `skl2onnx` | exportar modelos scikit-learn para ONNX (borda): `export_sklearn_to_onnx`, `verify_sklearn_onnx`, `edge_bundle` |
+| `[modelops-sklearn]` | `skl2onnx`, `packaging` | exportar modelos scikit-learn para ONNX (borda): `export_sklearn_to_onnx`, `verify_sklearn_onnx`, `edge_bundle` |
 | `[oidc]` | `PyJWT`, `cryptography` | verificação offline de access token de realm OIDC (Keycloak, Auth0, Okta …): `OIDCTokenVerifier`, e `OIDCProvider(token_verifier=...)` no login social |
 | `[otel]` | `opentelemetry-sdk`, exporter OTLP + instrumentações FastAPI/SQLAlchemy/httpx | instrumentação OpenTelemetry via `setup_tracing` |
 | `[pdf]` | `tempest-common[pdf]` (`weasyprint`, `jinja2`, `segno`) | geração de PDF a partir de templates HTML: `PdfRenderer`, cinco documentos prontos com schema tipado, `make_pdf_router`, `tempest pdf`. **Exige Pango + fontconfig no sistema** — veja a receita |

@@ -1,6 +1,6 @@
 """``tempest model`` — inspect, benchmark, convert and quantize models.
 
-The command-line face of :mod:`tempest_fastapi_sdk.modelops`. It exists so
+The command-line face of :mod:`tempest_modelops`. It exists so
 the measure/convert/quantize loop can run from a Makefile or a CI job
 without anyone writing a throwaway script:
 
@@ -116,7 +116,7 @@ def analyze_cmd(
     Reads the artifact only — no inference, no warm-up — so it is instant
     and gives identical numbers on any machine.
     """
-    from tempest_fastapi_sdk.modelops import analyze_model
+    from tempest_modelops import analyze_model
 
     try:
         metrics = analyze_model(model)
@@ -174,7 +174,7 @@ def bench_cmd(
     whose work varies with its input — a detector, an autoregressive
     decoder — drive it from Python with real ``feeds`` instead.
     """
-    from tempest_fastapi_sdk.modelops import benchmark_onnx
+    from tempest_modelops import benchmark_onnx
 
     try:
         profile = benchmark_onnx(
@@ -255,7 +255,7 @@ def export_ort_cmd(
     ONNX Runtime build reads it to compile only the kernels these models
     need.
     """
-    from tempest_fastapi_sdk.modelops import (
+    from tempest_modelops import (
         OrtOptimizationStyleEnum,
         export_onnx_to_ort,
     )
@@ -303,7 +303,7 @@ def optimize_cmd(
     result is specialized for the providers available on this machine, so
     optimize on a host that matches the deployment target.
     """
-    from tempest_fastapi_sdk.modelops import (
+    from tempest_modelops import (
         GraphOptimizationLevelEnum,
         optimize_onnx_graph,
     )
@@ -347,7 +347,7 @@ def quantize_cmd(
     it — how much accuracy int8 costs is a property of your model, and
     nothing here can predict it.
     """
-    from tempest_fastapi_sdk.modelops import QuantWeightTypeEnum, quantize_onnx_dynamic
+    from tempest_modelops import QuantWeightTypeEnum, quantize_onnx_dynamic
 
     try:
         result = quantize_onnx_dynamic(
@@ -386,12 +386,13 @@ def hardware_cmd(
     has nothing to do with the hardware — no driver in WSL2, no powercap in
     a container, root-only permissions on ``energy_uj``.
     """
-    from tempest_fastapi_sdk.genai import probe_hardware
-    from tempest_fastapi_sdk.genai.hardware import _ram_unmeasured_reason
-    from tempest_fastapi_sdk.modelops import (
+    from tempest_modelops import (
         resolve_cpu_energy_sampler,
         resolve_power_sampler,
     )
+
+    from tempest_fastapi_sdk.genai import probe_hardware
+    from tempest_fastapi_sdk.genai.hardware import _ram_unmeasured_reason
 
     info = probe_hardware()
     gpu_sampler = resolve_power_sampler()

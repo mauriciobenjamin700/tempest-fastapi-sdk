@@ -614,6 +614,7 @@ plugins:
               - tempest_common
               - tempest_geo
               - tempest_hostbridge
+              - tempest_modelops
               - tempest_rooms
             show_source: false
             show_root_heading: true
