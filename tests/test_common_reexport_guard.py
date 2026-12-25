@@ -147,6 +147,10 @@ PARTIAL_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
         "tempest_common.br",
         ("mask_pix_key",),
     ),
+    "tempest_fastapi_sdk.utils.client_ip": (
+        "tempest_common.redaction.client_ip",
+        ("hash_client_ip", "normalize_client_ip"),
+    ),
     "tempest_fastapi_sdk.utils.upload": (
         "tempest_common.media.sniff",
         ("HEIC_BRANDS", "HEIF_STRUCTURAL_BRANDS", "SNIFFABLE_MIMETYPES", "sniff_mime"),
@@ -180,7 +184,8 @@ PARTIAL_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
 """SDK modules that re-export some public names and define others (#1104).
 
 ``utils.upload`` keeps ``UploadUtils`` and ``read_upload_capped``, which read
-FastAPI's ``UploadFile``; ``exceptions.i18n`` keeps the SDK's own message
+FastAPI's ``UploadFile``; ``utils.client_ip`` keeps the functions that read the
+address from a request; ``exceptions.i18n`` keeps the SDK's own message
 table and :func:`default_message_catalog` (see :data:`OWN_NAMES`);
 ``api.oauth`` keeps the SDK's exceptions, ``OAuthError`` included. The
 ``metrics.rollup`` keeps the summary table, which needs SQLAlchemy. The

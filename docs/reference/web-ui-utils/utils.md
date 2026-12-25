@@ -113,6 +113,8 @@ Utilitários: validação BR, senha, HTTP client, retry, upload, datas e formata
 
 ::: tempest_fastapi_sdk.utils.client_ip.get_client_ip
 ::: tempest_fastapi_sdk.utils.client_ip.get_client_ip_from_scope
+::: tempest_fastapi_sdk.utils.client_ip.hash_client_ip
+::: tempest_fastapi_sdk.utils.client_ip.normalize_client_ip
 ::: tempest_fastapi_sdk.utils.client_ip.parse_client_ip
 ::: tempest_fastapi_sdk.utils.datetime.to_utc
 ::: tempest_fastapi_sdk.utils.datetime.utcnow

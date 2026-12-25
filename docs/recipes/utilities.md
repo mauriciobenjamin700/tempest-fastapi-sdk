@@ -359,6 +359,63 @@ for value in ["203.0.113.7", " 203.0.113.7 ", "203.0.113.7, 10.0.0.1", "::ffff:1
     em versões diferentes contariam o mesmo cliente em dois baldes de rate
     limit. `parse_client_ip` devolve a forma pontuada nas duas.
 
+### Contar sem guardar o IP: `hash_client_ip`
+
+Visitante único por dia não precisa do endereço. Guarde um hash que ninguém
+desfaz sem o segredo do serviço:
+
+```python
+from fastapi import FastAPI, Request
+from fastapi.testclient import TestClient
+
+from tempest_fastapi_sdk.utils import (
+    get_client_ip,
+    hash_client_ip,
+    local_date,
+    utcnow,
+)
+
+SECRET: str = "troque-por-uma-chave-do-ambiente"
+app: FastAPI = FastAPI()
+visitors: set[str] = set()
+
+
+@app.get("/landing")
+async def landing(request: Request) -> dict[str, int]:
+    """Count the distinct visitors of the day."""
+    ip: str = get_client_ip(request, trusted_header="x-real-ip")
+    today: str = local_date(utcnow(), "America/Sao_Paulo").isoformat()
+    visitor: str | None = hash_client_ip(ip, SECRET, f"visits:{today}")
+    if visitor is not None:
+        visitors.add(visitor)
+    return {"visitors": len(visitors)}
+
+
+client: TestClient = TestClient(app)
+for ip in ("2001:db8:1:2:aaaa::1", "2001:db8:1:2:bbbb::9", "203.0.113.7", "unknown"):
+    print(ip, client.get("/landing", headers={"X-Real-IP": ip}).json())
+```
+
+```text
+2001:db8:1:2:aaaa::1 {'visitors': 1}
+2001:db8:1:2:bbbb::9 {'visitors': 1}
+203.0.113.7 {'visitors': 2}
+unknown {'visitors': 2}
+```
+
+- Os dois IPv6 são **um** aparelho: ele troca os últimos 64 bits sozinho, então
+  o hash usa só o `/64`. IPv4 entra inteiro.
+- O terceiro argumento é a **finalidade**. Finalidades diferentes dão hashes sem
+  relação; com a data nela, um dia não cruza com o outro.
+- Sem endereço, o hash é `None`: quem não se identifica não vira um visitante só.
+
+`normalize_client_ip` devolve só o corte (`2001:db8:1:2::`), que **ainda é dado
+pessoal**. O hash tem 16 caracteres; `length=` aceita de 8 a 64.
+
+!!! warning "O segredo fica fora do banco"
+    Quem tem o segredo testa os 2³² endereços IPv4 e acha o original. Guarde-o
+    no ambiente, longe da tabela de hashes.
+
 ## Máscara de exibição
 
 A página pública que confere um ingresso precisa que a portaria reconheça o
@@ -713,6 +770,7 @@ Fundo claro (`True`) pede texto escuro. Cor que não é hex (`rebeccapurple`,
 - `modify_dict(data, exclude=, include=)`: filtra e estende sem mutar.
 - `get_client_ip` / `get_client_ip_from_scope`: um header confiável, opt-in,
   e só quando ele traz exatamente um IP; `parse_client_ip` é a regra.
+- `hash_client_ip`: conta um cliente por finalidade sem guardar o endereço.
 - `mask_email`, `mask_person_name`, `mask_cpf_cnpj`, `mask_ip`: um pedaço
   reconhecível de um valor conhecido; texto livre é da `RedactionPolicy`.
 - `generate_opaque_token()`: plaintext uma vez, hash no banco, verificação em

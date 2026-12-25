@@ -17,6 +17,8 @@ LAZY_ATTRIBUTES: dict[str, str] = {
     "get_client_ip": "tempest_fastapi_sdk.utils.client_ip",
     "get_client_ip_from_scope": "tempest_fastapi_sdk.utils.client_ip",
     "parse_client_ip": "tempest_fastapi_sdk.utils.client_ip",
+    "hash_client_ip": "tempest_fastapi_sdk.utils.client_ip",
+    "normalize_client_ip": "tempest_fastapi_sdk.utils.client_ip",
     "CENT": "tempest_fastapi_sdk.utils.currency",
     "HUNDRED": "tempest_fastapi_sdk.utils.currency",
     "format_currency_br": "tempest_fastapi_sdk.utils.currency",

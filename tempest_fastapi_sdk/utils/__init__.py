@@ -25,6 +25,12 @@ if TYPE_CHECKING:
         get_client_ip_from_scope as get_client_ip_from_scope,
     )
     from tempest_fastapi_sdk.utils.client_ip import (
+        hash_client_ip as hash_client_ip,
+    )
+    from tempest_fastapi_sdk.utils.client_ip import (
+        normalize_client_ip as normalize_client_ip,
+    )
+    from tempest_fastapi_sdk.utils.client_ip import (
         parse_client_ip as parse_client_ip,
     )
     from tempest_fastapi_sdk.utils.color import is_light as is_light
@@ -787,6 +793,7 @@ __all__: list[str] = [
     "get_client_ip_from_scope",
     "get_state",
     "guess_media_type",
+    "hash_client_ip",
     "hash_opaque_token",
     "image_media_type_field",
     "is_light",
@@ -816,6 +823,7 @@ __all__: list[str] = [
     "normalize_car_plate",
     "normalize_cep",
     "normalize_city",
+    "normalize_client_ip",
     "normalize_cnpj",
     "normalize_cpf",
     "normalize_cpf_cnpj",

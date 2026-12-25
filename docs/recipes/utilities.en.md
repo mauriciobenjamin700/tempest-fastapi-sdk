@@ -361,6 +361,64 @@ for value in ["203.0.113.7", " 203.0.113.7 ", "203.0.113.7, 10.0.0.1", "::ffff:1
     would count the same client in two rate-limit buckets. `parse_client_ip`
     returns the dotted form on both.
 
+### Counting without storing the IP: `hash_client_ip`
+
+Unique visitors per day do not need the address. Store a hash nobody undoes
+without the service's secret:
+
+```python
+from fastapi import FastAPI, Request
+from fastapi.testclient import TestClient
+
+from tempest_fastapi_sdk.utils import (
+    get_client_ip,
+    hash_client_ip,
+    local_date,
+    utcnow,
+)
+
+SECRET: str = "replace-with-a-key-from-the-environment"
+app: FastAPI = FastAPI()
+visitors: set[str] = set()
+
+
+@app.get("/landing")
+async def landing(request: Request) -> dict[str, int]:
+    """Count the distinct visitors of the day."""
+    ip: str = get_client_ip(request, trusted_header="x-real-ip")
+    today: str = local_date(utcnow(), "America/Sao_Paulo").isoformat()
+    visitor: str | None = hash_client_ip(ip, SECRET, f"visits:{today}")
+    if visitor is not None:
+        visitors.add(visitor)
+    return {"visitors": len(visitors)}
+
+
+client: TestClient = TestClient(app)
+for ip in ("2001:db8:1:2:aaaa::1", "2001:db8:1:2:bbbb::9", "203.0.113.7", "unknown"):
+    print(ip, client.get("/landing", headers={"X-Real-IP": ip}).json())
+```
+
+```text
+2001:db8:1:2:aaaa::1 {'visitors': 1}
+2001:db8:1:2:bbbb::9 {'visitors': 1}
+203.0.113.7 {'visitors': 2}
+unknown {'visitors': 2}
+```
+
+- The two IPv6 addresses are **one** device: it changes the last 64 bits by
+  itself, so the hash uses only the `/64`. An IPv4 address goes in whole.
+- The third argument is the **purpose**. Different purposes give unrelated
+  hashes; with the date in it, one day cannot be joined with another.
+- Without an address the hash is `None`: callers that are not identified do not
+  become one visitor.
+
+`normalize_client_ip` returns only the cut (`2001:db8:1:2::`), which **is still
+personal data**. The hash has 16 characters; `length=` takes 8 to 64.
+
+!!! warning "The secret stays out of the database"
+    Whoever has the secret tries the 2³² IPv4 addresses and finds the original.
+    Keep it in the environment, away from the table of hashes.
+
 ## Display mask
 
 The public page that checks a ticket needs the door staff to recognize the
@@ -719,6 +777,7 @@ dark.
   mutating.
 - `get_client_ip` / `get_client_ip_from_scope`: one trusted header, opt-in,
   and only when it carries exactly one IP; `parse_client_ip` is the rule.
+- `hash_client_ip`: counts a client per purpose without storing the address.
 - `mask_email`, `mask_person_name`, `mask_cpf_cnpj`, `mask_ip`: a recognizable
   piece of a known value; free text belongs to `RedactionPolicy`.
 - `generate_opaque_token()`: plaintext once, hash in the database,

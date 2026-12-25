@@ -7068,3 +7068,10 @@ chaves `month_key` e `iso_week_key`, os três `format_local_*`
 devolve o fuso da capital das 27 UFs. Sem constante `BRASILIA`: o nome já é do
 `CronOffsetEnum`. Testes: `tests/utils/test_local_time.py`. Receita:
 `docs/recipes/utilities.md`.
+
+## Contar um cliente sem guardar o IP (#1216)
+
+`utils/client_ip.py` reexporta do `tempest-common` o `hash_client_ip` (HMAC com
+chave por finalidade, 8 a 64 caracteres) e o `normalize_client_ip` (IPv6 cortado
+no `/64`, IPv4 inteiro), ao lado do `get_client_ip`. Testes:
+`tests/utils/test_client_ip.py`. Receita: `docs/recipes/utilities.md`.
