@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Query, WebSocket, status
 from starlette.websockets import WebSocketDisconnect, WebSocketState
+from tempest_common.redaction import normalize_client_ip
 from tempest_rooms.errors import UnauthorizedError
 from tempest_rooms.registry import IdentityResolver, RoomIdentity, RoomRegistry
 from tempest_rooms.session import RoomSession, hello_message, ping_message
@@ -42,7 +43,7 @@ DEFAULT_GAME_ROOM_PATH: str = "/rooms/ws"
 
 
 def peer_address(ws: WebSocket) -> str | None:
-    """Return the client address of a socket, the default room client key.
+    """Return the client address of a socket.
 
     It is the address the ASGI server reports. Behind a reverse proxy that
     is the proxy's unless the server rewrites it from a trusted forwarding
@@ -58,6 +59,24 @@ def peer_address(ws: WebSocket) -> str | None:
         client.
     """
     return ws.client.host if ws.client is not None else None
+
+
+def _guest_key(ws: WebSocket) -> str | None:
+    """Return who a guest is charged as: its address, or its IPv6 network.
+
+    An IPv6 customer picks the last 64 bits, so the whole address would give
+    one customer a new budget per connection. The TCP server counts the same
+    way, so a guest has one budget over both transports.
+
+    Args:
+        ws (WebSocket): The socket.
+
+    Returns:
+        str | None: The IPv4 address, the first address of the ``/64``, or
+        what :func:`peer_address` returned when that is not an IP.
+    """
+    address = peer_address(ws)
+    return normalize_client_ip(address) or address
 
 
 class WebSocketRoomPeer:
@@ -164,7 +183,7 @@ def make_game_room_router(
     settings: WebSocketSettings,
     path: str = DEFAULT_GAME_ROOM_PATH,
     tags: list[str] | None = None,
-    client_key: Callable[[WebSocket], str | None] = peer_address,
+    client_key: Callable[[WebSocket], str | None] = _guest_key,
     close_on_token_expiry: bool = True,
 ) -> APIRouter:
     """Build the router of a game room server.
@@ -184,7 +203,8 @@ def make_game_room_router(
         client_key (Callable[[WebSocket], str | None]): Who a guest
             connection is charged to under the policy's per-owner limits
             (``max_rooms_per_owner``, ``max_failed_joins_per_owner``).
-            Defaults to :func:`peer_address`; return ``None`` to charge
+            Defaults to :func:`peer_address`, reduced to the ``/64`` network
+            over IPv6 as the TCP server does; return ``None`` to charge
             guests to nobody.
         close_on_token_expiry (bool): With an identity resolver, close the
             socket with ``4401`` when the token's ``exp`` passes; a token

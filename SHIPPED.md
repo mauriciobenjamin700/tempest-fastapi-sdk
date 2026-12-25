@@ -7053,6 +7053,8 @@ no SDK, porque monta em FastAPI. `geo` reexporta `RetryingGeocoder` e
 que não é mensagem gasta o limite de controle também no WebSocket, porque o
 router entrega o texto cru ao `RoomSession`. Guard:
 `tests/test_rooms_reexport_guard.py`. Teste: `tests/rooms/test_websocket.py`.
+O convidado é contado pela rede `/64` em IPv6 nos dois transportes;
+`peer_address` devolve o endereço inteiro.
 
 ## O núcleo de `hostbridge` vem do `tempest-hostbridge` (#1240)
 

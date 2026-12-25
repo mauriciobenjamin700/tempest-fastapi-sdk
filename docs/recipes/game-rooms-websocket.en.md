@@ -401,7 +401,8 @@ opened all `max_rooms` rooms alone and every other `create` got
 possible codes on one connection, with no refusal, until it landed in someone's room. `RoomPolicy` charges both to
 an **owner**: the identity's `player_id` when there is an
 `identity_resolver`, otherwise the client address (`ws.client.host` on the
-WebSocket, the `peername` over TCP).
+WebSocket, the `peername` over TCP). Over IPv6 the `/64` network counts,
+because the client picks the rest of the address.
 
 | Field | Default | What it does |
 | --- | --- | --- |

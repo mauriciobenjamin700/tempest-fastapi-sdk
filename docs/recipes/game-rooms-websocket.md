@@ -399,7 +399,8 @@ convidado mandava `join` em sequência pelos `32**4` códigos possíveis na
 mesma conexão, sem nenhuma recusa, até cair
 na sala de alguém. O `RoomPolicy` cobra os dois de um **dono**: o
 `player_id` da identidade quando há `identity_resolver`, senão o endereço
-do cliente (o `ws.client.host` no WebSocket, o `peername` no TCP).
+do cliente (o `ws.client.host` no WebSocket, o `peername` no TCP). Em IPv6
+conta a rede `/64`, porque o cliente escolhe o resto do endereço.
 
 | Campo | Padrão | O que faz |
 | --- | --- | --- |
