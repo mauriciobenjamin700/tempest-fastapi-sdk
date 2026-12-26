@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`null` dentro de um `enum` deixa o campo anulável, em vez de virar membro.** O gerador de `tempest generate --openapi` escrevia `NONE = None` na classe, que num `StrEnum` vale a string `"None"` e não casa com valor nenhum da API. Agora o membro não é escrito e a anotação ganha `| None`, também quando o `enum` é um componente usado por `$ref`. Teste: `tests/openapi/test_parse.py::TestEnums`.
 - **O traceback do 500 com `include_traceback=True` passa pela redação do log** (#1290): `redact_exception` e a `RedactionPolicy` dos handlers do logger. Antes, o valor recusado por um schema interno voltava na resposta. Teste: `tests/api/test_traceback_redaction.py`.
 - **O `RedactionPolicy` padrão esconde `?ticket=`, `?key=` e os nomes de `register_credential_query_keys`** numa URL citada no log (#1287).
 - `IMP002` compara a origem do nome, e não acusa mais o módulo homônimo de um pacote (#1295). `TST004` não confunde mais `datetime.time()` com `time.time()` (#1295).
