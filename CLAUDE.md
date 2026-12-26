@@ -56,9 +56,9 @@ falha se um voltar. O fluxo inteiro roda nesta máquina:
 1. `make release VERSION=X.Y.Z SUBJECT="<assunto>"` é a autoridade do gate:
    recusa árvore suja e CHANGELOG sem entrada, bumpa os dois arquivos de
    versão, roda lint + format + mypy + a suíte em paralelo (`make check`,
-   ~7 min), audit, `docs-build` e `smoke`, commita e cria a tag. Se a árvore de partida já passou no `make check`, a
-   suíte não se repete: rodam lint, mypy e os guards. **É o único
-   lugar onde a suíte roda antes de uma tag.**
+   ~7 min), audit, `docs-build` e `smoke`, commita e cria a tag. Se a árvore de
+   partida já passou no `make check`, a suíte não se repete: rodam lint, mypy e
+   os guards. **Sem uma dessas duas rodadas não sai tag.**
 2. `git push origin main && git push origin vX.Y.Z` — manual, com
    confirmação do usuário.
 3. `make publish VERSION=X.Y.Z` (num checkout limpo da tag; o token do PyPI
