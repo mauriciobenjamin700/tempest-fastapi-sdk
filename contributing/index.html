@@ -13862,7 +13862,11 @@
 </tr>
 <tr>
 <td><code>make test-matrix</code></td>
-<td>a suíte em 3.12, 3.13 e 3.14, uma venv por versão</td>
+<td>a suíte em 3.12, 3.13 e 3.14, uma venv por versão; pula a versão em que os mesmos arquivos já passaram</td>
+</tr>
+<tr>
+<td><code>make ship</code></td>
+<td>a release inteira: gate, tag, push, PyPI, site e verificação (<code>VERSION=</code>, <code>SUBJECT=</code>)</td>
 </tr>
 <tr>
 <td><code>make check</code></td>

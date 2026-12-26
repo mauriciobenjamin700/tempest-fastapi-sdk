@@ -29574,6 +29574,10 @@ most <code>max_bytes</code> plus one chunk of memory before it is refused.</p>
     <div class="doc doc-contents first">
 
         <p>Return the WCAG relative luminance of a hex color.</p>
+<p>The formula is :func:<code>tempest_core.relative_luminance</code>, the single WCAG
+implementation shared by the Tempest packages. <code>tempest_core</code> is imported
+on the first hex color, not with this module: loading it costs about 150 ms,
+and the settings import this module only for :data:<code>HEX_COLOR_PATTERN</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>

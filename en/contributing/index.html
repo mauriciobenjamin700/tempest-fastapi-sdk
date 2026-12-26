@@ -13864,7 +13864,11 @@
 </tr>
 <tr>
 <td><code>make test-matrix</code></td>
-<td>the suite on 3.12, 3.13 and 3.14, one venv per version</td>
+<td>the suite on 3.12, 3.13 and 3.14, one venv per version; skips a version the same files already passed on</td>
+</tr>
+<tr>
+<td><code>make ship</code></td>
+<td>the whole release: gate, tag, push, PyPI, docs site and verification (<code>VERSION=</code>, <code>SUBJECT=</code>)</td>
 </tr>
 <tr>
 <td><code>make check</code></td>

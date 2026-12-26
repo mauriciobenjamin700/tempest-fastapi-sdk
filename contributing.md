@@ -71,7 +71,8 @@ uv sync --all-extras --group dev --group docs
 | `make test` | `pytest` em paralelo (um worker por núcleo lógico, `worksteal`, 1 thread de BLAS por worker), sem cobertura |
 | `make test-changed` | só os testes perto do que mudou desde `origin/main`, para usar enquanto edita; o gate continua sendo o `make check` |
 | `make test-cov` | `pytest` em paralelo com o relatório de cobertura |
-| `make test-matrix` | a suíte em 3.12, 3.13 e 3.14, uma venv por versão |
+| `make test-matrix` | a suíte em 3.12, 3.13 e 3.14, uma venv por versão; pula a versão em que os mesmos arquivos já passaram |
+| `make ship` | a release inteira: gate, tag, push, PyPI, site e verificação (`VERSION=`, `SUBJECT=`) |
 | `make check` | `lint + fmt-check + type + test` (para no primeiro erro) |
 | `make ci` | `check + build + smoke` (gate local completo antes de uma release) |
 

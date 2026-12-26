@@ -118950,7 +118950,8 @@ uv sync --all-extras --group dev --group docs
 | `make test` | `pytest` in parallel (one worker per logical core, `worksteal`, one BLAS thread per worker), no coverage |
 | `make test-changed` | only the tests near what changed since `origin/main`, for use while editing; the gate is still `make check` |
 | `make test-cov` | `pytest` in parallel with the coverage report |
-| `make test-matrix` | the suite on 3.12, 3.13 and 3.14, one venv per version |
+| `make test-matrix` | the suite on 3.12, 3.13 and 3.14, one venv per version; skips a version the same files already passed on |
+| `make ship` | the whole release: gate, tag, push, PyPI, docs site and verification (`VERSION=`, `SUBJECT=`) |
 | `make check` | `lint + fmt-check + type + test` (stops at first failure) |
 | `make ci` | `check + build + smoke` (full local gate before a release) |
 
@@ -119022,6 +119023,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.16.1] — 2026-12-26
+
+### Changed
+
+- **`relative_luminance` e `is_light` usam a fórmula do `tempest-core`** (#1243, tempestweb#249): `tempest_fastapi_sdk.utils.color` deixa de ter a própria cópia do cálculo WCAG e chama `tempest_core.relative_luminance`. A assinatura e o resultado não mudam: diferença zero contra a fórmula anterior em 144 704 cores (todo `#rgb` e a grade RGB de passo 5). O `tempest_core` é importado só na primeira cor hexadecimal, então importar o módulo continua sem carregá-lo. O `tempest-core>=0.24.0` passa a ser dependência base declarada; antes ele já vinha instalado pelo `tempestweb`. Teste: `tests/auth/test_email_templates.py`.
 
 ## [1.16.0] — 2026-12-26
 

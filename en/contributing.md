@@ -71,7 +71,8 @@ uv sync --all-extras --group dev --group docs
 | `make test` | `pytest` in parallel (one worker per logical core, `worksteal`, one BLAS thread per worker), no coverage |
 | `make test-changed` | only the tests near what changed since `origin/main`, for use while editing; the gate is still `make check` |
 | `make test-cov` | `pytest` in parallel with the coverage report |
-| `make test-matrix` | the suite on 3.12, 3.13 and 3.14, one venv per version |
+| `make test-matrix` | the suite on 3.12, 3.13 and 3.14, one venv per version; skips a version the same files already passed on |
+| `make ship` | the whole release: gate, tag, push, PyPI, docs site and verification (`VERSION=`, `SUBJECT=`) |
 | `make check` | `lint + fmt-check + type + test` (stops at first failure) |
 | `make ci` | `check + build + smoke` (full local gate before a release) |
 
