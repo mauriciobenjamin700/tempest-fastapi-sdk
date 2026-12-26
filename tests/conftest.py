@@ -7,6 +7,7 @@ import subprocess
 from collections.abc import AsyncGenerator, Callable, Iterator
 from pathlib import Path
 
+import bcrypt
 import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,6 +26,28 @@ Set at import, before any test module builds a settings class, and never
 inherited from the developer's shell. A test about the missing variable
 removes it with ``monkeypatch.delenv``.
 """
+
+_gensalt = bcrypt.gensalt
+
+
+def _cheap_gensalt(rounds: int = 12, prefix: bytes = b"2b") -> bytes:
+    """Make a salt of the lowest cost bcrypt takes, whatever was asked.
+
+    At the default cost one hash takes about 0.2 s of CPU, and hundreds of
+    tests create an account. An out-of-range cost still reaches bcrypt, which
+    refuses it.
+
+    Args:
+        rounds (int): The cost the code under test asked for.
+        prefix (bytes): Hash version.
+
+    Returns:
+        bytes: The salt.
+    """
+    return _gensalt(min(rounds, 4), prefix)
+
+
+bcrypt.gensalt = _cheap_gensalt
 
 
 @pytest.fixture(autouse=True)

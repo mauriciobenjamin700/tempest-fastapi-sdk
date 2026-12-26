@@ -5115,6 +5115,7 @@ tempest permissions --check --strict   # fail on warnings too
 ```bash
 make install     # uv sync --all-extras
 make test        # pytest in parallel, no coverage
+make test-changed  # only the tests near what changed, while editing
 make test-cov    # the same, with the coverage report
 make lint        # ruff check .
 make fmt         # ruff format .
