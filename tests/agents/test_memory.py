@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import hashlib
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
+
+from tests._mypy_cache import mypy_cache
 
 RECALL_CONSUMER_SNIPPET: str = """
 from typing import Any
@@ -48,9 +48,7 @@ class TestRecallPrompt:
         )
         module = tmp_path / "consumer_recall.py"
         module.write_text(RECALL_CONSUMER_SNIPPET, encoding="utf-8")
-        root: str = str(Path(__file__).resolve().parents[2])
-        digest: str = hashlib.sha256(root.encode("utf-8")).hexdigest()[:12]
-        cache: Path = Path(tempfile.gettempdir()) / f"tempest-mypy-{digest}-recall"
+        cache: Path = mypy_cache("recall")
         stdout, _stderr, _status = mypy_api.run(
             [
                 str(module),

@@ -7,13 +7,13 @@ attributes, their constructors and the ``make_error`` form.
 
 from __future__ import annotations
 
-import hashlib
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
+
+from tests._mypy_cache import SILENT, mypy_cache
 
 ROOT: Path = Path(__file__).resolve().parent.parent
 
@@ -103,8 +103,7 @@ def _mypy_errors(source: str, tmp_path: Path) -> list[str]:
     pytest.importorskip("mypy", reason="mypy is a dev-group dependency")
     module = tmp_path / "common_error_consumer.py"
     module.write_text(source, encoding="utf-8")
-    digest: str = hashlib.sha256(str(ROOT).encode("utf-8")).hexdigest()[:12]
-    cache: Path = Path(tempfile.gettempdir()) / f"tempest-mypy-{digest}-errors"
+    cache: Path = mypy_cache("errors", SILENT)
     completed: subprocess.CompletedProcess[str] = subprocess.run(
         [
             sys.executable,

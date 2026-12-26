@@ -13,6 +13,8 @@ from pathlib import Path
 
 from mypy import api as mypy_api
 
+from tests._mypy_cache import mypy_cache
+
 CONSUMER: str = textwrap.dedent(
     """
     import httpx
@@ -52,12 +54,13 @@ CONSUMER: str = textwrap.dedent(
 """What a consumer writes with each client the helpers document."""
 
 
-def _strict_errors(source: str, tmp_path: Path) -> list[str]:
+def _strict_errors(source: str, tmp_path: Path, tag: str) -> list[str]:
     """Run ``mypy --strict`` over ``source``, as a consumer's checker would.
 
     Args:
         source (str): The module to check.
         tmp_path (Path): Where to write it.
+        tag (str): Names the mypy cache.
 
     Returns:
         list[str]: The ``error:`` lines.
@@ -70,7 +73,7 @@ def _strict_errors(source: str, tmp_path: Path) -> list[str]:
             "--no-error-summary",
             "--no-color-output",
             "--cache-dir",
-            str(tmp_path / ".mypy_cache"),
+            str(mypy_cache(tag)),
             str(module),
         ]
     )
@@ -78,7 +81,7 @@ def _strict_errors(source: str, tmp_path: Path) -> list[str]:
 
 
 def test_every_documented_client_type_checks(tmp_path: Path) -> None:
-    assert _strict_errors(CONSUMER, tmp_path) == []
+    assert _strict_errors(CONSUMER, tmp_path, "admin-login") == []
 
 
 def test_a_non_client_is_still_refused(tmp_path: Path) -> None:
@@ -90,6 +93,6 @@ def test_a_non_client_is_still_refused(tmp_path: Path) -> None:
             admin_login_sync(object(), "a@x.io", "pw")
         """
     )
-    errors = _strict_errors(source, tmp_path)
+    errors = _strict_errors(source, tmp_path, "admin-login-refused")
     assert len(errors) == 1
     assert "admin_login_sync" in errors[0]

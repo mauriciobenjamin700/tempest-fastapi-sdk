@@ -27,6 +27,7 @@ from tempest_fastapi_sdk.core.deprecation import (
     DEPRECATIONS,
     TempestDeprecationWarning,
 )
+from tests._mypy_cache import mypy_cache
 
 ROOT: Path = Path(__file__).resolve().parent.parent
 """Repository root."""
@@ -256,7 +257,7 @@ def _mypy_strict(source: str, workdir: Path) -> str:
             "--no-error-summary",
             "--no-color-output",
             "--cache-dir",
-            str(workdir / ".mypy_cache"),
+            str(mypy_cache("lazy-init")),
             str(module),
         ]
     )

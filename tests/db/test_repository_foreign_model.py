@@ -1,9 +1,7 @@
 """``BaseRepository`` over models outside ``BaseModel`` with an integer key (#909)."""
 
-import hashlib
 import re
 import sys
-import tempfile
 from collections.abc import AsyncIterator
 from pathlib import Path
 
@@ -20,6 +18,7 @@ from tempest_fastapi_sdk.db import (
     NaiveTimestampMixin,
 )
 from tempest_fastapi_sdk.exceptions import NotFoundException
+from tests._mypy_cache import mypy_cache
 
 ROOT: Path = Path(__file__).resolve().parents[2]
 ERROR_LINE: re.Pattern[str] = re.compile(r":(\d+): error: .*\[([a-z-]+)\]$")
@@ -279,8 +278,7 @@ def test_type_checker_binds_the_key_type(tmp_path: Path) -> None:
     mypy_api = pytest.importorskip("mypy.api", reason="mypy is a dev-group dependency")
     module = tmp_path / "consumer_repository.py"
     module.write_text(TYPING_SNIPPET, encoding="utf-8")
-    digest: str = hashlib.sha256(str(ROOT).encode("utf-8")).hexdigest()[:12]
-    cache: Path = Path(tempfile.gettempdir()) / f"tempest-mypy-{digest}-repo-pk"
+    cache: Path = mypy_cache("repo-pk")
     stdout, _stderr, _status = mypy_api.run(
         [
             str(module),

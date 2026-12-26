@@ -28,12 +28,12 @@ control that the check is not vacuous.
 
 from __future__ import annotations
 
-import hashlib
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
+
+from tests._mypy_cache import mypy_cache
 
 DOWNSTREAM_SNIPPET: str = '''
 from dataclasses import dataclass
@@ -194,28 +194,6 @@ reveal_type(raw)
 """Downstream code reading every typed return of ``tasks`` (issue #550)."""
 
 
-def _shared_mypy_cache(tag: str) -> Path:
-    """Return a mypy cache directory that survives between runs.
-
-    A cache under ``tmp_path`` started cold on every run and re-checked the
-    whole SDK: 38 s for this test alone in the 2026-10-09 ``--durations``
-    report. mypy's incremental mode is sound -- a changed module is
-    re-analysed -- so a persistent cache only skips work whose inputs did not
-    move. The directory is keyed on the repository path (a worktree gets its
-    own) and on ``tag`` (no two tests write the same cache concurrently),
-    the same scheme ``tests/test_docs_type_guard.py`` uses.
-
-    Args:
-        tag (str): Name of the test owning the cache.
-
-    Returns:
-        Path: The cache directory.
-    """
-    root: str = str(Path(__file__).resolve().parents[2])
-    digest: str = hashlib.sha256(root.encode("utf-8")).hexdigest()[:12]
-    return Path(tempfile.gettempdir()) / f"tempest-mypy-{digest}-{tag}"
-
-
 def _run_mypy(
     tmp_path: Path,
     snippet: str = DOWNSTREAM_SNIPPET,
@@ -242,7 +220,7 @@ def _run_mypy(
             "--hide-error-context",
             "--no-color-output",
             "--cache-dir",
-            str(_shared_mypy_cache(tag)),
+            str(mypy_cache(tag)),
             "--python-executable",
             sys.executable,
         ]

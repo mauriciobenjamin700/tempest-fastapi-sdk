@@ -34,6 +34,7 @@ from tempest_fastapi_sdk.db import (
 )
 from tempest_fastapi_sdk.exceptions import ValidationException
 from tempest_fastapi_sdk.settings import AuthSettings, JWTSettings
+from tests._mypy_cache import mypy_cache
 
 
 class PlainOptionalColumnsUser(BaseUserModel):
@@ -292,7 +293,7 @@ def strict_errors(tmp_path_factory: pytest.TempPathFactory) -> dict[str, list[st
             "--no-error-summary",
             "--no-color-output",
             "--cache-dir",
-            str(root / ".mypy_cache"),
+            str(mypy_cache("user-model-columns")),
             *paths,
         ]
     )

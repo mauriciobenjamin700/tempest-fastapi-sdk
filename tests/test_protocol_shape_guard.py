@@ -56,10 +56,8 @@ the package must take its required parameters positionally.
 from __future__ import annotations
 
 import ast
-import hashlib
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
@@ -69,6 +67,8 @@ import tempest_hostbridge
 import tempest_rooms
 import tempest_workers
 import tempestweb.ssr_kit
+
+from tests._mypy_cache import mypy_cache
 
 PACKAGE_ROOT: Path = Path(__file__).resolve().parent.parent / "tempest_fastapi_sdk"
 """The package this guard walks."""
@@ -727,8 +727,7 @@ def test_a_renamed_sink_type_checks(tmp_path: Path) -> None:
     module = tmp_path / "consumer_sinks.py"
     module.write_text(SINK_CONSUMER_SNIPPET, encoding="utf-8")
     root: Path = PACKAGE_ROOT.parent
-    digest: str = hashlib.sha256(str(root).encode("utf-8")).hexdigest()[:12]
-    cache: Path = Path(tempfile.gettempdir()) / f"tempest-mypy-{digest}-sinks"
+    cache: Path = mypy_cache("sinks")
     completed: subprocess.CompletedProcess[str] = subprocess.run(
         [
             sys.executable,

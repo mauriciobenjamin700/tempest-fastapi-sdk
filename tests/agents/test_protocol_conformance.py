@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import hashlib
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
+
+from tests._mypy_cache import mypy_cache
 
 PACKAGE_ROOT: Path = (
     Path(__file__).resolve().parent.parent.parent / "tempest_fastapi_sdk"
@@ -245,9 +245,7 @@ def _run_mypy(tmp_path: Path, filename: str, source: str) -> list[str]:
     mypy_api = pytest.importorskip("mypy.api", reason="mypy is a dev-group dependency")
     module = tmp_path / filename
     module.write_text(source, encoding="utf-8")
-    root: str = str(PACKAGE_ROOT.parent)
-    digest: str = hashlib.sha256(root.encode("utf-8")).hexdigest()[:12]
-    cache: Path = Path(tempfile.gettempdir()) / f"tempest-mypy-{digest}-protocols"
+    cache: Path = mypy_cache("protocols")
     stdout, _stderr, _status = mypy_api.run(
         [
             str(module),

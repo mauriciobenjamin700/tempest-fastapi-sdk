@@ -22,13 +22,13 @@ and ``StoredFileServiceMixin`` enforce the entity primary-key type under
 
 from __future__ import annotations
 
-import hashlib
 import re
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
+
+from tests._mypy_cache import mypy_cache
 
 ROOT: Path = Path(__file__).resolve().parents[2]
 ERROR_LINE: re.Pattern[str] = re.compile(r":(\d+): error: .*\[([a-z-]+)\]$")
@@ -298,8 +298,7 @@ def test_type_checker_binds_generic_pk_across_layers(tmp_path: Path) -> None:
     mypy_api = pytest.importorskip("mypy.api", reason="mypy is a dev-group dependency")
     module: Path = tmp_path / "consumer_generic_pk_layers.py"
     module.write_text(TYPING_SNIPPET, encoding="utf-8")
-    digest: str = hashlib.sha256(str(ROOT).encode("utf-8")).hexdigest()[:12]
-    cache: Path = Path(tempfile.gettempdir()) / f"tempest-mypy-{digest}-layers-pk"
+    cache: Path = mypy_cache("layers-pk")
     stdout, _stderr, _status = mypy_api.run(
         [
             str(module),

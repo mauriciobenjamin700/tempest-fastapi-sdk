@@ -24,16 +24,16 @@ shebang would import the lock's Alembic).
 
 from __future__ import annotations
 
-import hashlib
 import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import tomllib
 from pathlib import Path
 
 import pytest
+
+from tests._mypy_cache import mypy_cache
 
 ROOT: Path = Path(__file__).resolve().parents[2]
 
@@ -162,8 +162,7 @@ def _mypy_args(module: Path, cache_name: str) -> list[str]:
     Returns:
         list[str]: The arguments after ``mypy``.
     """
-    digest: str = hashlib.sha256(str(ROOT).encode("utf-8")).hexdigest()[:12]
-    cache: Path = Path(tempfile.gettempdir()) / f"tempest-mypy-{digest}-{cache_name}"
+    cache: Path = mypy_cache(cache_name)
     return [
         str(module),
         "--strict",
