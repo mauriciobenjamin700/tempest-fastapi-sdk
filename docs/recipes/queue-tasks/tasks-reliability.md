@@ -172,6 +172,9 @@ probe: QueueBacklogProbe = QueueBacklogProbe(tq, sink=sink, interval_s=15)
 !!! tip "A fila crescendo nos últimos 30 minutos"
     O gauge guarda só o tamanho de agora. Para ver a curva, use como sink um `RedisLatencyStore(redis, gauge_history_s=1800)`: cada flush guarda também a leitura com o horário, e `await store.gauge_history("queue.backlog", labels={"queue": "taskiq"})` devolve as amostras da mais antiga para a mais nova. Veja [Histórico curto de um gauge](../latency-store.md#historico-curto-de-um-gauge).
 
+!!! tip "Média e pico da fila por hora, durante meses"
+    Com `QueueBacklogProbe(tq, sink=store, history=True)`, cada leitura vai também para o `sink.record()`, como nas [sondas de recurso](../metrics.md). O `LatencyRollup` guarda então a média e o máximo de cada janela no banco. No histograma o valor é a leitura, não milissegundos: `queue.backlog` conta mensagens e `queue.oldest_age_s` conta segundos.
+
 !!! warning "Os dois lados precisam do `enable_metrics`"
     O carimbo é gravado por quem envia. Se a API enfileira sem o mesmo `enable_metrics(TaskMetrics(measure_wait=True))` do worker, a mensagem chega sem label e o worker não registra espera para ela. Faça a chamada no módulo que a API, o worker e o scheduler importam.
 

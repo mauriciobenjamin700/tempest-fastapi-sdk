@@ -104,6 +104,19 @@ class TestRedisStreams:
         assert samples[PENDING_KEY].value == 0.0
         await fake.aclose()
 
+    @pytest.mark.parametrize("history", [False, True])
+    async def test_history_also_records_each_reading(self, history: bool) -> None:
+        tq, fake = _redis_queue()
+        await fake.xadd("taskiq", {"data": "x"})
+        sink = RecordingSink()
+
+        samples = await QueueBacklogProbe(tq, sink=sink, history=history).probe()
+
+        assert len(sink.gauges) == len(samples) == 3
+        expected = [(s.key, s.value, dict(s.labels)) for s in samples]
+        recorded = [(r.key, r.duration_ms, dict(r.labels)) for r in sink.records]
+        assert recorded == (expected if history else [])
+
     async def test_start_publishes_on_a_timer_and_stop_is_idempotent(self) -> None:
         tq, fake = _redis_queue()
         sink = RecordingSink()

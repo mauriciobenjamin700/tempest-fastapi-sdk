@@ -257,11 +257,14 @@ class QueueBacklogProbe:
     last minutes, give it a
     :class:`~tempest_fastapi_sdk.metrics.RedisLatencyStore` built with
     ``gauge_history_s`` and read
-    :meth:`~tempest_fastapi_sdk.metrics.RedisLatencyStore.gauge_history`.
+    :meth:`~tempest_fastapi_sdk.metrics.RedisLatencyStore.gauge_history`. For
+    the mean and the maximum per window over months, pass ``history=True`` and
+    let :class:`~tempest_fastapi_sdk.metrics.LatencyRollup` keep them.
 
     Attributes:
         sink (MetricSink): Where the gauges go.
         interval_s (float): Seconds between two probes.
+        history (bool): Whether each reading also goes to ``sink.record``.
     """
 
     def __init__(
@@ -270,6 +273,7 @@ class QueueBacklogProbe:
         *,
         sink: MetricSink,
         interval_s: float = DEFAULT_BACKLOG_INTERVAL_SECONDS,
+        history: bool = False,
         clock: Callable[[], float] = time.time,
     ) -> None:
         """Bind the probe to ``queue``.
@@ -281,6 +285,8 @@ class QueueBacklogProbe:
             sink (MetricSink): Receives one ``set_gauge`` per reading.
             interval_s (float): Seconds between two probes; must be
                 positive.
+            history (bool): Also pass each reading to ``sink.record``, as
+                the resource probes do.
             clock (Callable[[], float]): Wall clock in epoch seconds, for
                 the age of the oldest message.
 
@@ -293,6 +299,7 @@ class QueueBacklogProbe:
             raise ValueError("QueueBacklogProbe(interval_s=...) must be positive")
         self.sink: MetricSink = sink
         self.interval_s: float = interval_s
+        self.history: bool = history
         self._clock: Callable[[], float] = clock
         self._read: _Reader = _reader_for(getattr(queue, "broker", queue))
         self._task: asyncio.Task[None] | None = None
@@ -316,6 +323,8 @@ class QueueBacklogProbe:
         for sample in samples:
             try:
                 self.sink.set_gauge(sample.key, sample.value, labels=sample.labels)
+                if self.history:
+                    self.sink.record(sample.key, sample.value, labels=sample.labels)
             except Exception:
                 report_sink_failure(self.sink)
         return samples

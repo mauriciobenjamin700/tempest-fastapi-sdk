@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`QueueBacklogProbe(history=True)`**: passa cada leitura também ao `sink.record()`, como as sondas de recurso, para o `LatencyRollup` guardar média e máximo da fila por janela. O padrão continua só com gauges. Teste: `tests/tasks/test_backlog.py`. Receita: `docs/recipes/queue-tasks/tasks-reliability.md`.
+
 ## [1.12.0] — 2026-12-25
 
 ### Added
