@@ -31,6 +31,8 @@ Detecção e reconhecimento facial em ONNX Runtime: detector, reconhecedor, alin
 ::: tempest_fastapi_sdk.faces.models.ensure_models
 ::: tempest_fastapi_sdk.faces.models.resolve_pack
 ::: tempest_fastapi_sdk.faces.models.default_cache_dir
+::: tempest_fastapi_sdk.faces.models.default_pack
+::: tempest_fastapi_sdk.faces.models.register_pack
 ::: tempest_fastapi_sdk.faces.schemas.DetectedFace
 ::: tempest_fastapi_sdk.faces.schemas.BoundingBox
 ::: tempest_fastapi_sdk.faces.schemas.FaceMatch

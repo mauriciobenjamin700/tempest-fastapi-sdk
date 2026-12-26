@@ -39,7 +39,8 @@ dependencies = [
     "pydantic-settings>=2.15.0",
     "sqlalchemy[asyncio]>=2.0.52",
     "tempest-agents>=0.6.1",
-    "tempest-common>=0.9.0",
+    "tempest-common>=0.10.0",
+    "tempest-faces>=0.1.0",
     "tempest-geo>=0.3.0",
     "tempest-hostbridge>=0.1.0",
     "tempest-integrations>=0.3.0",
@@ -70,7 +71,7 @@ auth = [
     "pyjwt>=2.13.0",
 ]
 email = [
-    "tempest-common[email]>=0.9.0",
+    "tempest-common[email]>=0.10.0",
     "email-validator>=2.3.0",
 ]
 upload = [
@@ -78,7 +79,7 @@ upload = [
     "python-multipart>=0.0.32",
 ]
 cache = [
-    "tempest-common[redis]>=0.9.0",
+    "tempest-common[redis]>=0.10.0",
 ]
 websocket = [
     "tempest-integrations[zap-ws]>=0.3.0",
@@ -131,7 +132,7 @@ s3 = [
 # `LocalObjectStorageClient`): AES-256-GCM from `cryptography`, imported on
 # first use. The store itself needs no extra.
 storage-encryption = [
-    "tempest-common[storage-encryption]>=0.9.0",
+    "tempest-common[storage-encryption]>=0.10.0",
 ]
 http = [
     "httpx>=0.28.1",
@@ -176,31 +177,31 @@ fastmcp = [
     "tempest-agents[mcp]>=0.6.1",
 ]
 pdf = [
-    "tempest-common[pdf]>=0.9.0",
+    "tempest-common[pdf]>=0.10.0",
 ]
 pdf-read = [
-    "tempest-common[pdf-read]>=0.9.0",
+    "tempest-common[pdf-read]>=0.10.0",
 ]
 pdf-layout = [
     # Layout-aware extraction: columns recovered, tables recovered as grids.
     # Separate from [pdf-read] because it is markedly slower and pulls
     # pdfminer.six, and a service that only needs a document's prose should
     # not carry either.
-    "tempest-common[pdf-layout]>=0.9.0",
+    "tempest-common[pdf-layout]>=0.10.0",
 ]
 slides = [
     # Slide decks and answer keys parsed from structured text, rendered to
     # HTML, PDF, PPTX, DOCX and Markdown, plus Markdown -> PDF. WeasyPrint,
     # Jinja2, python-pptx, python-docx and markdown come from the extra of
     # tempest-common, where the renderers live.
-    "tempest-common[slides]>=0.9.0",
+    "tempest-common[slides]>=0.10.0",
 ]
 slides-mermaid = [
     # Renders ```mermaid blocks to inline SVG through headless Chromium.
     # Separate from [slides] because Playwright needs a browser download
     # (`playwright install chromium`) that a service rendering plain decks
     # should not carry, and kept out of [all] for the same reason.
-    "tempest-common[slides-mermaid]>=0.9.0",
+    "tempest-common[slides-mermaid]>=0.10.0",
 ]
 # `init_sentry`. The base install brings `markupsafe` (alembic -> mako) but
 # not `jinja2`; through 2.55.0 the Starlette integration takes `markupsafe`
@@ -208,17 +209,17 @@ slides-mermaid = [
 # raises `ImportError: jinja2 must be installed to use Jinja2Templates`
 # (Starlette 1.11.2). 2.56.0 is the first release that boots.
 sentry = [
-    "tempest-common[sentry]>=0.9.0",
+    "tempest-common[sentry]>=0.10.0",
 ]
 spreadsheet = [
-    "tempest-common[spreadsheet]>=0.9.0",
+    "tempest-common[spreadsheet]>=0.10.0",
 ]
 image = [
     # Re-encoding a user image without its metadata (strip_image_metadata),
     # drawing the link-preview card (share.ShareCardRenderer) and the
     # shareable QR frame (share.ShareFrameRenderer, share.render_qr). Pillow
     # and segno come from the extra of tempest-common.
-    "tempest-common[image]>=0.9.0",
+    "tempest-common[image]>=0.10.0",
 ]
 vision = [
     "ort-vision-sdk>=0.12.0",
@@ -249,9 +250,7 @@ genai-diarization = [
     "tempest-agents[diarization]>=0.6.1",
 ]
 faces = [
-    "onnxruntime>=1.29.0",
-    "pillow>=13.0.0",
-    "numpy>=2.4.6",
+    "tempest-faces[onnx]>=0.1.0",
 ]
 genai-ollama = [
     "tempest-agents[ollama]>=0.6.1",
@@ -325,7 +324,7 @@ postgres = [
 # tests/eventsourcing/test_kurrentdb_matrix.py). Imported only inside
 # `eventsourcing/kurrentdb.py` functions, so the rest of the SDK does not need it.
 kurrentdb = [
-    "tempest-common[kurrentdb]>=0.9.0",
+    "tempest-common[kurrentdb]>=0.10.0",
 ]
 otel = [
     "opentelemetry-sdk>=1.44.0",

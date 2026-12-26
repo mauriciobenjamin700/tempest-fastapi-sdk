@@ -19,11 +19,22 @@ dizer se duas fotos são da mesma pessoa.
     imagem original sem necessidade. A camada de cadastro persistente vem
     numa entrega separada, justamente para essa parte ser revisada à parte.
 
+!!! warning "Os pesos padrão são para uso interno e não comercial"
+    O código é MIT. Os pesos `buffalo_s` e `buffalo_l`, baixados por padrão,
+    são do [InsightFace](https://github.com/deepinsight/insightface), que os
+    libera só para pesquisa não comercial: *"The pretrained models provided
+    with this library are for non-commercial research only, whether downloaded
+    automatically or manually."* Uso comercial exige licença do InsightFace ou
+    [outros pesos](https://mauriciobenjamin700.github.io/tempest-faces/models/#usar-outros-pesos).
+
 !!! info "Extra necessário"
     ```bash
     uv add "tempest-fastapi-sdk[faces]"
     ```
-    Traz `onnxruntime`, `pillow` e `numpy`. **Nenhuma biblioteca de
+    Traz `onnxruntime`, `pillow` e `numpy`. O código mora no
+    [`tempest-faces`](https://mauriciobenjamin700.github.io/tempest-faces/)
+    *(desde a 1.15.0)*, que um projeto sem FastAPI usa sozinho; os imports de
+    `tempest_fastapi_sdk.faces` continuam os mesmos. **Nenhuma biblioteca de
     sistema** — diferente do `[pdf]`, aqui a imagem slim basta.
 
 ## Seu primeiro reconhecimento
@@ -94,7 +105,8 @@ resposta ruim, é um perfil permanentemente errado.
 
 ### A folga medida
 
-Rode você mesmo: `uv run python scripts/face_separation.py`. O script gera
+Rode você mesmo: num clone do `tempest-faces`,
+[`uv run python scripts/face_separation.py`](https://github.com/mauriciobenjamin700/tempest-faces/blob/main/scripts/face_separation.py). O script gera
 seis retratos com `sdxl-turbo` em seeds fixas (1000 a 1005) e mede as duas
 pontas — a mesma face sob cinco transformações, e os 15 pares de faces
 diferentes. As faces são geradas, e não fotografadas, por dois motivos:
@@ -145,6 +157,10 @@ from tempest_fastapi_sdk.faces import FaceRecognizer
 
 recognizer = FaceRecognizer(pack="buffalo_l")
 ```
+
+Sem `pack=`, vale a variável de ambiente `TEMPEST_FACE_PACK`, e sem ela o
+`buffalo_s`. Para usar pesos seus, registre o pack com `register_pack`. Vetor só
+se compara com vetor do mesmo pack, então quem guarda vetor fixa o `pack=`.
 
 ### Os modelos não vêm no wheel
 

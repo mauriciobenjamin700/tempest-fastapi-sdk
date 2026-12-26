@@ -16,6 +16,14 @@ sensitive personal data (Art. 5, II) whose processing needs specific,
 highlighted consent (Art. 11, I). This module produces the vectors;
 storing them is a decision with obligations attached, and the recipe
 covers what they are.
+
+**The default weights are for internal, non-commercial use only.** They
+belong to InsightFace, whose README limits them to non-commercial research.
+Commercial use needs its license or other weights: ``register_pack`` and
+``TEMPEST_FACE_PACK`` choose them.
+
+The code lives in ``tempest-faces``; every name here is the object defined
+there.
 """
 
 from tempest_fastapi_sdk.faces.detector import (
@@ -39,7 +47,9 @@ from tempest_fastapi_sdk.faces.models import LIGHT_PACK as LIGHT_PACK
 from tempest_fastapi_sdk.faces.models import PACKS as PACKS
 from tempest_fastapi_sdk.faces.models import FaceModelPack as FaceModelPack
 from tempest_fastapi_sdk.faces.models import default_cache_dir as default_cache_dir
+from tempest_fastapi_sdk.faces.models import default_pack as default_pack
 from tempest_fastapi_sdk.faces.models import ensure_models as ensure_models
+from tempest_fastapi_sdk.faces.models import register_pack as register_pack
 from tempest_fastapi_sdk.faces.models import resolve_pack as resolve_pack
 from tempest_fastapi_sdk.faces.recognizer import (
     DEFAULT_MATCH_THRESHOLD as DEFAULT_MATCH_THRESHOLD,
@@ -73,7 +83,9 @@ __all__: list[str] = [
     "align_face",
     "compare_faces",
     "default_cache_dir",
+    "default_pack",
     "ensure_models",
+    "register_pack",
     "resolve_pack",
     "similarity_transform",
 ]

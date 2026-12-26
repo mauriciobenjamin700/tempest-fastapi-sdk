@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`tempest_fastapi_sdk.faces` vem do pacote `tempest-faces`** (#1241), dependência base (`>=0.1.0`), e o extra `[faces]` instala o `tempest-faces[onnx]`. Os imports não mudam. Entram `register_pack()`, `default_pack()` e a variável `TEMPEST_FACE_PACK`. Os pesos padrão são do InsightFace e servem só para uso interno e não comercial: o aviso está na receita, no README e na docstring. `scripts/face_separation.py` foi para o repositório do pacote. Teste: `tests/test_faces_reexport_guard.py`.
 - O piso do `tempest-common` sobe para `>=0.10.0`.
 - **`validate_pix_key` com o tipo `PHONE` recusa telefone fixo** (#1286): chave PIX de telefone é celular.
 - `TST004` acusa também `from time import time as agora`, e deixa de acusar método homônimo de um objeto (`rng.randint()`), porque segue o import.

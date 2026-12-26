@@ -1087,7 +1087,8 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   Formato fixado por `httpx.MockTransport`, não por chamada a provedor real.
   Teste: `tests/genai/test_document_part.py`. Receita: seção "PDF" de
   `docs/recipes/genai-hosted.md`.
-- **Reconhecimento facial (v0.223.0, extra `[faces]`)** —
+- **Reconhecimento facial (v0.223.0, extra `[faces]`; desde a v1.15.0 é
+  reexport do `tempest-faces`, #1241)** —
   `tempest_fastapi_sdk.faces`: `FaceRecognizer` (`detect` sem biometria /
   `recognize` / `embed_face` que recusa entrada ruim), `compare_faces`,
   `FaceDetector` (SCRFD decodificado à mão + NMS), `align_face` +

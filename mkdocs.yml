@@ -625,6 +625,7 @@ plugins:
               - tempest_geo
               - tempest_hostbridge
               - tempest_integrations
+              - tempest_faces
               - tempest_modelops
               - tempest_rooms
               - tempest_workers

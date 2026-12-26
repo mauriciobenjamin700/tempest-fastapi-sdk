@@ -19,11 +19,23 @@ photos show the same person.
     keeping the original image longer than needed. The persistent enrolment
     layer ships separately, precisely so that part gets reviewed on its own.
 
+!!! warning "The default weights are for internal, non-commercial use only"
+    The code is MIT. The `buffalo_s` and `buffalo_l` weights, downloaded by
+    default, belong to [InsightFace](https://github.com/deepinsight/insightface),
+    which releases them for non-commercial research only: *"The pretrained
+    models provided with this library are for non-commercial research only,
+    whether downloaded automatically or manually."* Commercial use needs an
+    InsightFace license or
+    [other weights](https://mauriciobenjamin700.github.io/tempest-faces/en/models/#using-other-weights).
+
 !!! info "Required extra"
     ```bash
     uv add "tempest-fastapi-sdk[faces]"
     ```
-    Brings `onnxruntime`, `pillow` and `numpy`. **No system libraries** —
+    Brings `onnxruntime`, `pillow` and `numpy`. The code lives in
+    [`tempest-faces`](https://mauriciobenjamin700.github.io/tempest-faces/en/)
+    *(since 1.15.0)*, which a project without FastAPI uses on its own; the
+    `tempest_fastapi_sdk.faces` imports stay the same. **No system libraries** —
     unlike `[pdf]`, a slim image is enough here.
 
 ## Your first recognition
@@ -94,7 +106,8 @@ answer, it is a permanently wrong profile.
 
 ### The measured margin
 
-Run it yourself: `uv run python scripts/face_separation.py`. The script
+Run it yourself: in a clone of
+`tempest-faces`, [`uv run python scripts/face_separation.py`](https://github.com/mauriciobenjamin700/tempest-faces/blob/main/scripts/face_separation.py). The script
 generates six portraits with `sdxl-turbo` at fixed seeds (1000 to 1005) and
 measures both ends — the same face under five transformations, and the 15
 pairs of different faces. The faces are generated rather than photographed
@@ -146,6 +159,11 @@ from tempest_fastapi_sdk.faces import FaceRecognizer
 
 recognizer = FaceRecognizer(pack="buffalo_l")
 ```
+
+Without `pack=`, the `TEMPEST_FACE_PACK` environment variable applies, and
+without it `buffalo_s`. To use your own weights, register the pack with
+`register_pack`. A vector only compares with one of the same pack, so whoever
+stores vectors pins `pack=`.
 
 ### The models are not in the wheel
 
