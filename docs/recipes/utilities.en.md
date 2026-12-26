@@ -460,24 +460,15 @@ print(mask_person_name("52998224725 Silva"))  # ***
 print(mask_cpf_cnpj("52998224724"))  # ***
 print(mask_ip(None))  # ***
 print(mask_person_name("Maria"))  # M***
+print(mask_person_name("Maria", keep_single_name=True))  # Maria
 ```
 
 A CPF with a wrong check digit disappears too: if it is not a document, nobody
 knows what the characters left visible would be. A one-word name becomes its
 initial, because it may be a login.
-
-When someone checks the name against a document, as at an event gate, one
-initial is not enough. `keep_single_name=True` shows the word whole:
-
-```python
-from tempest_fastapi_sdk.utils import mask_person_name
-
-print(mask_person_name("Maria", keep_single_name=True))  # Maria
-print(mask_person_name("Maria Benedita dos Santos", keep_single_name=True))  # Maria B. S.
-print(mask_person_name("52998224725", keep_single_name=True))  # ***
-```
-
-Do not use it on a field that may hold a login: it would come out whole.
+Pass `keep_single_name=True` when someone checks
+the name against a document, as at an event gate, and never on a field that may
+hold a login: it would come out whole.
 
 ### Mask or `RedactionPolicy`?
 

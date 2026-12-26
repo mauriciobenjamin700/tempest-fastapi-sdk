@@ -457,24 +457,15 @@ print(mask_person_name("52998224725 Silva"))  # ***
 print(mask_cpf_cnpj("52998224724"))  # ***
 print(mask_ip(None))  # ***
 print(mask_person_name("Maria"))  # M***
+print(mask_person_name("Maria", keep_single_name=True))  # Maria
 ```
 
 O CPF com dígito verificador errado também some: se não é um documento, ninguém
 sabe o que são os caracteres que ficariam à mostra. Nome de uma palavra só vira
 a inicial, porque pode ser um login.
-
-Quando alguém confere o nome com um documento, como na portaria de um evento,
-a inicial não basta. `keep_single_name=True` mostra a palavra inteira:
-
-```python
-from tempest_fastapi_sdk.utils import mask_person_name
-
-print(mask_person_name("Maria", keep_single_name=True))  # Maria
-print(mask_person_name("Maria Benedita dos Santos", keep_single_name=True))  # Maria B. S.
-print(mask_person_name("52998224725", keep_single_name=True))  # ***
-```
-
-Não use no campo que pode guardar um login: ele sairia inteiro.
+Passe `keep_single_name=True` quando alguém
+confere o nome com um documento, como na portaria de um evento, e nunca no campo
+que pode guardar um login: ele sairia inteiro.
 
 ### Máscara ou `RedactionPolicy`?
 
