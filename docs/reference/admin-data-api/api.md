@@ -78,6 +78,7 @@ A integração com o FastAPI: app factory, middlewares, routers prontos, depend�
 ::: tempest_fastapi_sdk.api.middlewares.private_response.mark_private_response
 ::: tempest_fastapi_sdk.api.middlewares.rate_limit.RateLimitMiddleware
 ::: tempest_fastapi_sdk.api.middlewares.rate_limit.RateLimitStore
+::: tempest_fastapi_sdk.api.middlewares.rate_limit.BlockListingStore
 ::: tempest_fastapi_sdk.api.middlewares.rate_limit.RateLimitResult
 ::: tempest_fastapi_sdk.api.middlewares.rate_limit.MemoryRateLimitStore
 ::: tempest_fastapi_sdk.api.middlewares.rate_limit.FailOpenRateLimitStore

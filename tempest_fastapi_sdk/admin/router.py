@@ -205,6 +205,7 @@ from tempest_fastapi_sdk.admin._router_records import _upload_refusal as _upload
 from tempest_fastapi_sdk.admin._router_records import _uploaded_keys as _uploaded_keys
 from tempest_fastapi_sdk.admin._router_records import _xlsx_cell as _xlsx_cell
 from tempest_fastapi_sdk.admin._routes_auth import install_auth_routes
+from tempest_fastapi_sdk.admin._routes_blocks import install_block_routes
 from tempest_fastapi_sdk.admin._routes_bulk import install_bulk_routes
 from tempest_fastapi_sdk.admin._routes_create import install_create_routes
 from tempest_fastapi_sdk.admin._routes_detail import install_detail_routes
@@ -248,12 +249,14 @@ from tempest_fastapi_sdk.admin.storage import (
 )
 from tempest_fastapi_sdk.admin.tasks import TaskPanelService
 from tempest_fastapi_sdk.ssr.assets import make_htmx_router
+from tempest_fastapi_sdk.utils.blocks import BlockKeyKindEnum, BlockRegistry
 from tempest_fastapi_sdk.utils.throttle import (
     AttemptThrottle,
     InMemoryThrottleBackend,
 )
 
 if TYPE_CHECKING:
+    from tempest_fastapi_sdk.db.audit import BaseAuditLogModel
     from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
 
 
@@ -276,6 +279,8 @@ def make_admin_router(
     sql_shell: SqlShellService | None = None,
     tasks: TaskPanelService[Any] | None = None,
     storage: StorageBrowserService | None = None,
+    blocks: BlockRegistry | None = None,
+    blocks_audit_model: type[BaseAuditLogModel] | None = None,
     mfa_throttle: AttemptThrottle | None = None,
     login_throttle: AttemptThrottle | Literal[False] | None = None,
     login_ip_throttle: AttemptThrottle | Literal[False] | None = None,
@@ -403,6 +408,16 @@ def make_admin_router(
             ``{prefix}/storage/`` (upload, replace, edit, rename, delete),
             and adds its nav entry. A ``read_only`` service answers ``403``
             to every write.
+        blocks (BlockRegistry | None): When given, registers this router's
+            active login, IP and MFA throttles in it, mounts
+            ``GET {prefix}/blocks`` and ``POST {prefix}/blocks/release``,
+            and adds the sidebar entry gated by
+            :attr:`AdminSurfaceEnum.BLOCKS`.
+        blocks_audit_model (type[BaseAuditLogModel] | None): Optional audit
+            table receiving one ``EVENT`` row before each block release
+            (operator id, source and raw key — never a resolved e-mail),
+            and a second one when the release fails.
+            Only consulted when ``blocks`` is set.
         mfa_throttle (AttemptThrottle | None): Failure budget for the
             ``POST {prefix}/mfa`` challenge, keyed on the principal, so a
             fresh password login does not reset it. Once spent, the
@@ -499,6 +514,7 @@ def make_admin_router(
             (AdminSurfaceEnum.TASKS, tasks is not None),
             (AdminSurfaceEnum.STORAGE, storage is not None),
             (AdminSurfaceEnum.METRICS, bool(site.metrics_areas)),
+            (AdminSurfaceEnum.BLOCKS, blocks is not None),
         )
         if mounted
     )
@@ -557,6 +573,27 @@ def make_admin_router(
         )
     else:
         resolved_login_ip_throttle = None
+    if blocks is not None:
+        if resolved_login_throttle is not None:
+            blocks.add_throttle(
+                "admin-login",
+                resolved_login_throttle,
+                kind=BlockKeyKindEnum.IDENTIFIER,
+                prefix="login:",
+            )
+        if resolved_login_ip_throttle is not None:
+            blocks.add_throttle(
+                "admin-login-ip",
+                resolved_login_ip_throttle,
+                kind=BlockKeyKindEnum.IP,
+                prefix="admin-login-ip:",
+            )
+        blocks.add_throttle(
+            "admin-mfa",
+            resolved_mfa_throttle,
+            kind=BlockKeyKindEnum.ACCOUNT,
+            prefix="admin-mfa:",
+        )
 
     router = APIRouter(
         prefix=prefix,
@@ -614,6 +651,8 @@ def make_admin_router(
         stylesheet_version=stylesheet_version,
         surface_policy=surface_policy,
         tasks=tasks,
+        blocks=blocks,
+        blocks_audit_model=blocks_audit_model,
         templates=templates,
         trusted_ip_header=trusted_ip_header,
     )
@@ -628,6 +667,7 @@ def make_admin_router(
     install_restore_routes(ctx)
     install_tool_routes(ctx)
     install_storage_routes(ctx)
+    install_block_routes(ctx)
     return router
 
 

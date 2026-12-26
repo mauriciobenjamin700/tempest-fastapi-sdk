@@ -146,6 +146,9 @@ from tempest_fastapi_sdk.api.middlewares.quota import (
     plan_by_jwt_claim as plan_by_jwt_claim,
 )
 from tempest_fastapi_sdk.api.middlewares.rate_limit import (
+    BlockListingStore as BlockListingStore,
+)
+from tempest_fastapi_sdk.api.middlewares.rate_limit import (
     FailOpenRateLimitStore as FailOpenRateLimitStore,
 )
 from tempest_fastapi_sdk.api.middlewares.rate_limit import (
@@ -217,6 +220,7 @@ __all__: list[str] = [
     "UNMATCHED_ROUTE_LABEL",
     "AccessLogMiddleware",
     "BanStore",
+    "BlockListingStore",
     "BodySizeLimitMiddleware",
     "CSRFMiddleware",
     "CachedResponse",

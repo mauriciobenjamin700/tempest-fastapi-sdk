@@ -30,7 +30,7 @@ import uuid
 from collections import deque
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from starlette.datastructures import MutableHeaders
 from starlette.requests import Request
@@ -38,6 +38,35 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from tempest_fastapi_sdk.api.middlewares._exempt import PathExemption
+from tempest_fastapi_sdk.api.middlewares._rate_limit_blocks import (
+    BlockListingStore as BlockListingStore,
+)
+from tempest_fastapi_sdk.api.middlewares._rate_limit_blocks import (
+    _rate_limit_details as _rate_limit_details,
+)
+from tempest_fastapi_sdk.api.middlewares._rate_limit_blocks import (
+    _rate_limit_headers as _rate_limit_headers,
+)
+from tempest_fastapi_sdk.api.middlewares._rate_limit_blocks import (
+    collect_memory_blocked,
+    collect_redis_blocked,
+    reset_redis_key,
+)
+from tempest_fastapi_sdk.api.middlewares._rate_limit_keys import (
+    _bearer_token as _bearer_token,
+)
+from tempest_fastapi_sdk.api.middlewares._rate_limit_keys import (
+    key_by_header as key_by_header,
+)
+from tempest_fastapi_sdk.api.middlewares._rate_limit_keys import (
+    key_by_ip as key_by_ip,
+)
+from tempest_fastapi_sdk.api.middlewares._rate_limit_keys import (
+    key_by_jwt_claim as key_by_jwt_claim,
+)
+from tempest_fastapi_sdk.api.middlewares._rate_limit_keys import (
+    key_by_jwt_subject as key_by_jwt_subject,
+)
 from tempest_fastapi_sdk.api.middlewares._shared_ip import rate_limit_client_ip
 from tempest_fastapi_sdk.api.middlewares.quota import (
     _GC_EVERY,
@@ -50,6 +79,11 @@ from tempest_fastapi_sdk.api.middlewares.quota import (
 from tempest_fastapi_sdk.exceptions.too_many_requests import (
     TooManyRequestsException,
 )
+from tempest_fastapi_sdk.utils.blocks import BlockKeyKindEnum
+
+if TYPE_CHECKING:
+    from tempest_fastapi_sdk.utils.blocks import BlockRegistry
+    from tempest_fastapi_sdk.utils.throttle import BlockedKey
 
 logger = logging.getLogger(__name__)
 
@@ -166,6 +200,66 @@ class FailOpenRateLimitStore:
             return RateLimitResult(
                 allowed=True, remaining=max_requests - 1, retry_after=0
             )
+
+    @property
+    def process_local(self) -> bool:
+        """Whether the wrapped store holds counters in this process only.
+
+        Returns:
+            bool: Delegated to ``inner`` when it exposes ``process_local``,
+            otherwise ``False``.
+        """
+        return bool(getattr(self.inner, "process_local", False))
+
+    async def blocked(
+        self,
+        *,
+        max_requests: int,
+        window_seconds: float,
+        prefix: str = "",
+        max_keys: int = 500,
+    ) -> list[BlockedKey]:
+        """Delegate block listing to ``inner`` without catching failures.
+
+        Args:
+            max_requests (int): Request ceiling defining a blocked key.
+            window_seconds (float): Sliding-window length in seconds.
+            prefix (str): Restrict results to keys starting with this prefix.
+            max_keys (int): Maximum number of blocked keys to return.
+
+        Returns:
+            list[BlockedKey]: The blocked keys reported by ``inner``.
+
+        Raises:
+            NotImplementedError: When ``inner`` does not implement
+                :class:`BlockListingStore`.
+        """
+        if not isinstance(self.inner, BlockListingStore):
+            raise NotImplementedError(
+                f"{type(self.inner).__name__} does not implement BlockListingStore"
+            )
+        return await self.inner.blocked(
+            max_requests=max_requests,
+            window_seconds=window_seconds,
+            prefix=prefix,
+            max_keys=max_keys,
+        )
+
+    async def reset(self, key: str) -> None:
+        """Delegate clearing ``key`` to ``inner`` without catching failures.
+
+        Args:
+            key (str): The rate-limit bucket key to clear.
+
+        Raises:
+            NotImplementedError: When ``inner`` does not implement
+                :class:`BlockListingStore`.
+        """
+        if not isinstance(self.inner, BlockListingStore):
+            raise NotImplementedError(
+                f"{type(self.inner).__name__} does not implement BlockListingStore"
+            )
+        await self.inner.reset(key)
 
 
 class MemoryRateLimitStore:
@@ -289,6 +383,58 @@ class MemoryRateLimitStore:
                 remaining=max_requests - len(bucket),
                 retry_after=0,
             )
+
+    @property
+    def process_local(self) -> bool:
+        """Whether counters live in this worker process only.
+
+        Returns:
+            bool: Always ``True``.
+        """
+        return True
+
+    async def blocked(
+        self,
+        *,
+        max_requests: int,
+        window_seconds: float,
+        prefix: str = "",
+        max_keys: int = 500,
+    ) -> list[BlockedKey]:
+        """List keys at or above ``max_requests`` without altering state.
+
+        Reads ``_buckets`` under the store lock without recording a hit,
+        pruning queues, advancing ``_ops`` or changing eviction order.
+
+        Args:
+            max_requests (int): Request ceiling defining a blocked key.
+            window_seconds (float): Sliding-window length in seconds.
+            prefix (str): Restrict results to keys starting with this prefix.
+            max_keys (int): Maximum number of blocked keys to return.
+
+        Returns:
+            list[BlockedKey]: Blocked keys, longest wait first.
+        """
+        now = time.monotonic()
+        async with self._lock:
+            return collect_memory_blocked(
+                self._buckets,
+                now=now,
+                max_requests=max_requests,
+                window_seconds=window_seconds,
+                prefix=prefix,
+                max_keys=max_keys,
+            )
+
+    async def reset(self, key: str) -> None:
+        """Remove ``key`` and its expiration entry from this store.
+
+        Args:
+            key (str): The rate-limit bucket key to clear.
+        """
+        async with self._lock:
+            self._buckets.pop(key, None)
+            self._expires_at.pop(key, None)
 
 
 @runtime_checkable
@@ -445,63 +591,60 @@ class RedisRateLimitStore:
             retry_after=retry_after,
         )
 
+    @property
+    def process_local(self) -> bool:
+        """Whether counters live in this worker process only.
 
-def _rate_limit_headers(
-    *,
-    limit: int,
-    remaining: int,
-    reset: int | None,
-    retry_after: int | None,
-    limit_headers: bool = True,
-    retry_after_header: bool = True,
-) -> dict[str, str]:
-    """Build the ``RateLimit-*`` / ``Retry-After`` headers of a decision.
+        Returns:
+            bool: Always ``False``.
+        """
+        return False
 
-    Shared by :class:`RateLimitMiddleware` and
-    :func:`~tempest_fastapi_sdk.api.make_rate_limit_dependency`, so a route
-    limited by either one advertises its limit with the same headers.
+    async def blocked(
+        self,
+        *,
+        max_requests: int,
+        window_seconds: float,
+        prefix: str = "",
+        max_keys: int = 500,
+    ) -> list[BlockedKey]:
+        """List blocked keys from Redis without writing to the sorted sets.
 
-    Args:
-        limit (int): The ceiling that applied (``RateLimit-Limit``).
-        remaining (int): Requests left in the window
-            (``RateLimit-Remaining``).
-        reset (int | None): Seconds until the window frees capacity
-            (``RateLimit-Reset``). ``None`` omits the header: the
-            sliding-window store does not report it for an accepted
-            request, and a guessed number is worse than none.
-        retry_after (int | None): Seconds to wait before retrying
-            (``Retry-After``). ``None`` for an accepted request.
-        limit_headers (bool): Whether to emit the ``RateLimit-*`` trio.
-        retry_after_header (bool): Whether to emit ``Retry-After``.
+        Backend errors always propagate, even when ``fail_open`` is ``True``.
 
-    Returns:
-        dict[str, str]: The headers, possibly empty.
-    """
-    headers: dict[str, str] = {}
-    if limit_headers:
-        headers["RateLimit-Limit"] = str(limit)
-        headers["RateLimit-Remaining"] = str(remaining)
-        if reset is not None:
-            headers["RateLimit-Reset"] = str(reset)
-    if retry_after_header and retry_after is not None:
-        headers["Retry-After"] = str(retry_after)
-    return headers
+        Args:
+            max_requests (int): Request ceiling defining a blocked key.
+            window_seconds (float): Sliding-window length in seconds.
+            prefix (str): Restrict results to keys starting with this prefix.
+            max_keys (int): Maximum number of blocked keys to return.
 
+        Returns:
+            list[BlockedKey]: Blocked keys, longest wait first.
 
-def _rate_limit_details(*, retry_after: int, limit: int) -> dict[str, Any]:
-    """Build the ``details`` object of the ``429`` envelope.
+        Raises:
+            NotImplementedError: When the Redis client has no ``scan_iter``.
+        """
+        return await collect_redis_blocked(
+            self._redis,
+            key_prefix=self._key(""),
+            match_prefix=self._key(prefix),
+            max_requests=max_requests,
+            window_seconds=window_seconds,
+            max_keys=max_keys,
+        )
 
-    Shared by :class:`RateLimitMiddleware` and
-    :func:`~tempest_fastapi_sdk.api.make_rate_limit_dependency`.
+    async def reset(self, key: str) -> None:
+        """Delete the namespaced Redis key for ``key``.
 
-    Args:
-        retry_after (int): Seconds to wait — the ``Retry-After`` value.
-        limit (int): The ceiling that refused the request.
+        Backend errors always propagate, even when ``fail_open`` is ``True``.
 
-    Returns:
-        dict[str, Any]: ``{"retry_after_seconds": ..., "limit": ...}``.
-    """
-    return {"retry_after_seconds": retry_after, "limit": limit}
+        Args:
+            key (str): The rate-limit bucket key to clear.
+
+        Raises:
+            NotImplementedError: When the Redis client has no ``delete``.
+        """
+        await reset_redis_key(self._redis, self._key(key))
 
 
 @runtime_checkable
@@ -522,164 +665,6 @@ class _JWTDecoder(Protocol):
                 token is absent or undecodable.
         """
         ...
-
-
-def _bearer_token(request: Request) -> str | None:
-    """Extract the bearer token from the ``Authorization`` header.
-
-    Args:
-        request (Request): The inbound request.
-
-    Returns:
-        str | None: The token, or ``None`` when no bearer is present.
-    """
-    header = request.headers.get("authorization")
-    if not header:
-        return None
-    parts = header.split(maxsplit=1)
-    if len(parts) == 2 and parts[0].lower() == "bearer":
-        return parts[1].strip()
-    return None
-
-
-def key_by_ip(*, trusted_header: str | None = None) -> Callable[[Request], str]:
-    """Build a key function that buckets by client IP.
-
-    Args:
-        trusted_header (str | None): Single edge-set header to resolve
-            the real client IP from (e.g. ``"x-real-ip"``). ``None``
-            uses the transport peer only.
-
-    Returns:
-        Callable[[Request], str]: A key function yielding ``"ip:<addr>"``.
-    """
-
-    def _key(request: Request) -> str:
-        return f"ip:{rate_limit_client_ip(request, trusted_header)}"
-
-    return _key
-
-
-def key_by_header(
-    header_name: str,
-    *,
-    is_known: Callable[[str], bool],
-    scope: str = "key",
-    fallback_to_ip: bool = True,
-    trusted_ip_header: str | None = None,
-) -> Callable[[Request], str]:
-    """Build a key function that buckets by a **verified** header value.
-
-    Useful for per-API-key limits (e.g. ``header_name="x-api-key"``). The
-    middleware computes the key before any auth dependency runs, so the
-    header value is still whatever the client sent. ``is_known`` is what
-    turns it into an identity: only a value it accepts gets its own bucket.
-    Any other value is treated like a missing header, so a client that sends
-    a fresh made-up value on every request stays in its IP bucket instead of
-    getting a fresh budget (and a fresh store entry) each time.
-
-    Args:
-        header_name (str): Header whose value is the bucket key.
-        is_known (Callable[[str], bool]): Synchronous check that the value
-            names a real principal (a lookup in the set of issued API keys,
-            a checksum on the key format). Runs on every request, so keep it
-            cheap; it receives the stripped header value.
-        scope (str): Prefix for the key (keeps namespaces from
-            colliding, e.g. ``"apikey:<value>"``).
-        fallback_to_ip (bool): When the header is absent or not known, key
-            by client IP instead of collapsing every such caller into one
-            bucket.
-        trusted_ip_header (str | None): Header to resolve the client IP
-            from when falling back.
-
-    Returns:
-        Callable[[Request], str]: The key function.
-    """
-
-    def _key(request: Request) -> str:
-        value = (request.headers.get(header_name) or "").strip()
-        if value and is_known(value):
-            return f"{scope}:{value}"
-        if fallback_to_ip:
-            return f"ip:{rate_limit_client_ip(request, trusted_ip_header)}"
-        return f"{scope}:anonymous"
-
-    return _key
-
-
-def key_by_jwt_claim(
-    jwt: _JWTDecoder,
-    claim: str,
-    *,
-    scope: str | None = None,
-    fallback_to_ip: bool = True,
-    trusted_ip_header: str | None = None,
-) -> Callable[[Request], str]:
-    """Build a key function that buckets by a claim in the bearer token.
-
-    The token is decoded opportunistically (no exception on a
-    missing/invalid token) — anonymous traffic falls back to the client
-    IP so it is still limited.
-
-    Args:
-        jwt (_JWTDecoder): A decoder exposing
-            ``decode_or_none(token) -> dict | None`` (e.g.
-            :class:`tempest_fastapi_sdk.utils.JWTUtils`).
-        claim (str): Claim whose value is the bucket key (e.g.
-            ``"tenant_id"``).
-        scope (str | None): Prefix for the key. Defaults to ``claim``.
-        fallback_to_ip (bool): Key by client IP when no valid token
-            carries the claim.
-        trusted_ip_header (str | None): Header to resolve the client IP
-            from when falling back.
-
-    Returns:
-        Callable[[Request], str]: The key function.
-    """
-    label = scope or claim
-
-    def _key(request: Request) -> str:
-        token = _bearer_token(request)
-        if token:
-            claims = jwt.decode_or_none(token)
-            if claims is not None:
-                value = claims.get(claim)
-                if value is not None:
-                    return f"{label}:{value}"
-        if fallback_to_ip:
-            return f"ip:{rate_limit_client_ip(request, trusted_ip_header)}"
-        return f"{label}:anonymous"
-
-    return _key
-
-
-def key_by_jwt_subject(
-    jwt: _JWTDecoder,
-    *,
-    fallback_to_ip: bool = True,
-    trusted_ip_header: str | None = None,
-) -> Callable[[Request], str]:
-    """Build a key function that buckets by the JWT ``sub`` claim.
-
-    Convenience wrapper over :func:`key_by_jwt_claim` for per-user
-    limits, yielding keys like ``"user:<sub>"``.
-
-    Args:
-        jwt (_JWTDecoder): A decoder exposing ``decode_or_none``.
-        fallback_to_ip (bool): Key by client IP for anonymous traffic.
-        trusted_ip_header (str | None): Header to resolve the client IP
-            from when falling back.
-
-    Returns:
-        Callable[[Request], str]: The key function.
-    """
-    return key_by_jwt_claim(
-        jwt,
-        "sub",
-        scope="user",
-        fallback_to_ip=fallback_to_ip,
-        trusted_ip_header=trusted_ip_header,
-    )
 
 
 class RateLimitMiddleware:
@@ -749,6 +734,7 @@ class RateLimitMiddleware:
         only_paths: tuple[str, ...] = (),
         only_methods: tuple[str, ...] = (),
         name: str | None = None,
+        blocks: BlockRegistry | None = None,
         retry_after_header: bool = True,
         limit_headers: bool = True,
         error_message: str = "Too many requests",
@@ -806,9 +792,12 @@ class RateLimitMiddleware:
                 preflight out of the budget.
             name (str | None): Name of this limiter, prefixed to every
                 counter key (``"<name>:<key>"``). Required with
-                ``only_paths`` or ``only_methods``. Give each instance on
-                the same store its own; ``None`` (default) keeps the key as
-                ``key_func`` returned it.
+                ``only_paths``, ``only_methods`` or ``blocks``. Give each
+                instance on the same store its own; ``None`` (default) keeps
+                the key as ``key_func`` returned it.
+            blocks (BlockRegistry | None): Optional registry receiving this
+                limiter's store under ``name`` with prefix ``"<name>:"``.
+                Requires ``name`` and is incompatible with ``policy``.
             retry_after_header (bool): Whether to add a
                 ``Retry-After`` header on 429 responses.
             limit_headers (bool): Whether to advertise the limit with
@@ -832,8 +821,9 @@ class RateLimitMiddleware:
                 ``window_seconds`` is not a finite number > 0 (``nan`` and
                 ``inf`` included), both ``policy`` and ``store`` are passed (the two
                 select different counter backends, so honoring one would
-                silently ignore the other), or ``only_paths`` /
-                ``only_methods`` is set without a ``name``.
+                silently ignore the other), ``only_paths`` / ``only_methods``
+                is set without a ``name``, or ``blocks`` is passed without
+                ``name`` or together with ``policy``.
         """
         self.app: ASGIApp = app
         _validate_window(max_requests, window_seconds)
@@ -847,6 +837,16 @@ class RateLimitMiddleware:
                 "only_paths= and only_methods= need name=, which keeps this "
                 "limiter's counters apart from another one on the same store",
             )
+        if blocks is not None:
+            if not name:
+                raise ValueError(
+                    "blocks= requires name=, which identifies the limiter and "
+                    "prefixes its counter keys",
+                )
+            if policy is not None:
+                raise ValueError(
+                    "blocks= is supported only in single-window mode, not with policy=",
+                )
         self.max_requests: int = max_requests
         self.window_seconds: float = window_seconds
         if key_func is not None:
@@ -870,6 +870,18 @@ class RateLimitMiddleware:
         self._limit_headers: bool = limit_headers
         self._error_message: str = error_message
         self._error_code: str = error_code
+        if blocks is not None:
+            assert name is not None
+            blocks.add_rate_limit(
+                name,
+                self._store,
+                max_requests=self.max_requests,
+                window_seconds=self.window_seconds,
+                kind=(
+                    BlockKeyKindEnum.IP if key_func is None else BlockKeyKindEnum.CUSTOM
+                ),
+                prefix=f"{name}:",
+            )
 
     def _applies_to(self, request: Request) -> bool:
         """Tell whether the limit covers a request.
@@ -968,6 +980,7 @@ class RateLimitMiddleware:
 
 
 __all__: list[str] = [
+    "BlockListingStore",
     "MemoryRateLimitStore",
     "RateLimitMiddleware",
     "RateLimitResult",

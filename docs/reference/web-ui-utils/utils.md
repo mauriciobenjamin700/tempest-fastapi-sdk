@@ -79,7 +79,11 @@ Utilitários: validação BR, senha, HTTP client, retry, upload, datas e formata
 ::: tempest_fastapi_sdk.utils.file_store.FileStoreUtils
 ::: tempest_fastapi_sdk.utils.metrics.MetricsUtils
 ::: tempest_fastapi_sdk.utils.log.LogUtils
+::: tempest_fastapi_sdk.utils.blocks.BlockKeyKindEnum
+::: tempest_fastapi_sdk.utils.blocks.BlockRegistry
+::: tempest_fastapi_sdk.utils.blocks.BlockSourceReport
 ::: tempest_fastapi_sdk.utils.throttle.AttemptThrottle
+::: tempest_fastapi_sdk.utils.throttle.BlockedKey
 ::: tempest_fastapi_sdk.utils.throttle.InMemoryThrottleBackend
 ::: tempest_fastapi_sdk.utils.signed_url.sign_path
 ::: tempest_fastapi_sdk.utils.signed_url.verify_path

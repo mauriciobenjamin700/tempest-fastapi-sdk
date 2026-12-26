@@ -13,6 +13,7 @@ raises the SDK classes without loading FastAPI until one is raised.
 """
 
 from tempest_common.security.throttle import AttemptThrottle as AttemptThrottle
+from tempest_common.security.throttle import BlockedKey as BlockedKey
 from tempest_common.security.throttle import (
     InMemoryThrottleBackend as InMemoryThrottleBackend,
 )
@@ -26,6 +27,7 @@ register_extracted_errors("tempest_common.security")
 
 __all__: list[str] = [
     "AttemptThrottle",
+    "BlockedKey",
     "InMemoryThrottleBackend",
     "ThrottleBackend",
     "ThrottleStatus",

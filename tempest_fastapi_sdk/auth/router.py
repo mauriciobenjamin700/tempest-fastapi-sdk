@@ -125,6 +125,7 @@ from tempest_fastapi_sdk.exceptions import (
     UnauthorizedException,
 )
 from tempest_fastapi_sdk.utils._signature import accepts_keyword
+from tempest_fastapi_sdk.utils.blocks import BlockKeyKindEnum, BlockRegistry
 from tempest_fastapi_sdk.utils.throttle import (
     AttemptThrottle,
     InMemoryThrottleBackend,
@@ -168,6 +169,7 @@ def make_auth_router(
     login_ip_throttle: AttemptThrottle | None = None,
     signup_throttle: AttemptThrottle | None = None,
     trusted_ip_header: str | None = None,
+    blocks: BlockRegistry | None = None,
     docs_locale: str | None = None,
     exclude: Collection[AuthFlowEnum] = (),
 ) -> APIRouter:
@@ -356,6 +358,9 @@ def make_auth_router(
             real client IP (e.g. ``"x-real-ip"``) for the IP-keyed
             throttles. ``None`` uses the transport peer. See
             :func:`~tempest_fastapi_sdk.utils.get_client_ip`.
+        blocks (BlockRegistry | None): Optional registry receiving the
+            resolved login, IP, MFA and signup throttles that are active
+            on this router, each with its key prefix.
         docs_locale (str | None): Language of the OpenAPI ``summary``
             and ``description`` text — ``"en-US"`` or ``"pt-BR"``.
             ``None`` (default) reads ``API_DOCS_LOCALE`` through
@@ -580,6 +585,34 @@ def make_auth_router(
         )
     else:
         resolved_login_throttle = login_throttle
+    if blocks is not None:
+        if resolved_login_throttle is not None:
+            blocks.add_throttle(
+                "auth-login",
+                resolved_login_throttle,
+                kind=BlockKeyKindEnum.IDENTIFIER,
+                prefix="login:",
+            )
+        if login_ip_throttle is not None:
+            blocks.add_throttle(
+                "auth-login-ip",
+                login_ip_throttle,
+                kind=BlockKeyKindEnum.IP,
+                prefix="login-ip:",
+            )
+        blocks.add_throttle(
+            "auth-mfa",
+            resolved_mfa_throttle,
+            kind=BlockKeyKindEnum.ACCOUNT,
+            prefix="mfa:",
+        )
+        if signup_throttle is not None:
+            blocks.add_throttle(
+                "auth-signup",
+                signup_throttle,
+                kind=BlockKeyKindEnum.IP,
+                prefix="signup:",
+            )
     login_throttled = (
         resolved_login_throttle is not None or login_ip_throttle is not None
     )
