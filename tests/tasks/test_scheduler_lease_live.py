@@ -82,7 +82,7 @@ def _loops() -> int:
         int: Pending tasks with the scheduler loop's name.
     """
     return sum(
-        task.get_name() == "tempest-fastapi-sdk.tasks.scheduler" and not task.done()
+        task.get_name() == "tempest-workers.tasks.scheduler" and not task.done()
         for task in asyncio.all_tasks()
     )
 
