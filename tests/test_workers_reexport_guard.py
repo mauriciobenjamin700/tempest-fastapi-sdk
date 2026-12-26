@@ -47,6 +47,7 @@ EDGE: frozenset[str] = frozenset(
     {
         "tasks._job_models",
         "tasks._job_recovery",
+        "tasks._job_slots",
         "tasks.dead_letter",
         "tasks.jobs",
     }

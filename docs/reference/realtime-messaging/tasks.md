@@ -68,4 +68,5 @@ Tarefas em background sobre o TaskIQ: fila, agendador com lock e jobs persistido
 ::: tempest_fastapi_sdk.tasks.jobs.TERMINAL_JOB_STATUSES
 ::: tempest_fastapi_sdk.tasks.jobs.STALE_JOB_ERROR
 ::: tempest_fastapi_sdk.tasks.jobs.STORE_OWNED_JOB_COLUMNS
+::: tempest_fastapi_sdk.tasks.jobs.JobSlotMixin
 ::: tempest_fastapi_sdk.tasks.jobs.make_job_admin_model

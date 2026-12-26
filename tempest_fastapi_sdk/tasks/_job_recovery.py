@@ -12,10 +12,11 @@ import asyncio
 import logging
 from datetime import timedelta
 from time import monotonic
-from typing import TYPE_CHECKING, Any, Generic
+from typing import TYPE_CHECKING, Any, Generic, cast
 from uuid import UUID
 
 from sqlalchemy import (
+    CursorResult,
     select,
     update,
 )
@@ -39,6 +40,7 @@ from tempest_fastapi_sdk.tasks._job_models import (
     JobT,
     ReclaimedJobs,
 )
+from tempest_fastapi_sdk.tasks._job_slots import JobSlots, slot_of
 
 logger = logging.getLogger("tempest_fastapi_sdk.tasks.jobs")
 
@@ -58,6 +60,7 @@ class _JobRecoveryMixin(Generic[JobT]):
     _db: AsyncDatabaseManager
     _model: type[JobT]
     stale_after: timedelta | None
+    _slots: JobSlots
 
     if TYPE_CHECKING:
 
@@ -104,6 +107,9 @@ class _JobRecoveryMixin(Generic[JobT]):
 
         or let :meth:`redispatch_queued` find them on a later sweep.
 
+        With a limiter, a job given up on returns its slot and a requeued one
+        keeps it, renewed.
+
         Returns:
             ReclaimedJobs: The ids requeued and the ids given up on. Its
             ``len()`` is the old ``int`` count; comparing it with a number
@@ -120,47 +126,44 @@ class _JobRecoveryMixin(Generic[JobT]):
             )
         cutoff = utcnow() - self.stale_after
         async with self._db.get_session_context() as session:
-            given_up: list[UUID] = list(
-                (
-                    await session.execute(
-                        update(self._model)
-                        .where(
-                            self._model.status == JobStatusEnum.RUNNING.value,
-                            self._model.started_at < cutoff,
-                            self._model.attempts >= self._model.max_attempts,
-                        )
-                        .values(
-                            status=JobStatusEnum.FAILED.value,
-                            error=STALE_JOB_ERROR,
-                            payload=None,
-                            finished_at=utcnow(),
-                        )
-                        .returning(self._model.id),
+            given_up = (
+                await session.execute(
+                    update(self._model)
+                    .where(
+                        self._model.status == JobStatusEnum.RUNNING.value,
+                        self._model.started_at < cutoff,
+                        self._model.attempts >= self._model.max_attempts,
                     )
-                )
-                .scalars()
-                .all(),
-            )
-            requeued: list[UUID] = list(
-                (
-                    await session.execute(
-                        update(self._model)
-                        .where(
-                            self._model.status == JobStatusEnum.RUNNING.value,
-                            self._model.started_at < cutoff,
-                            self._model.attempts < self._model.max_attempts,
-                        )
-                        .values(
-                            status=JobStatusEnum.QUEUED.value,
-                            started_at=None,
-                        )
-                        .returning(self._model.id),
+                    .values(
+                        status=JobStatusEnum.FAILED.value,
+                        error=STALE_JOB_ERROR,
+                        payload=None,
+                        finished_at=utcnow(),
                     )
+                    .returning(self._model.id, *self._slots.columns),
                 )
-                .scalars()
-                .all(),
-            )
-        reclaimed = ReclaimedJobs(requeued=requeued, failed=given_up)
+            ).all()
+            requeued = (
+                await session.execute(
+                    update(self._model)
+                    .where(
+                        self._model.status == JobStatusEnum.RUNNING.value,
+                        self._model.started_at < cutoff,
+                        self._model.attempts < self._model.max_attempts,
+                    )
+                    .values(
+                        status=JobStatusEnum.QUEUED.value,
+                        started_at=None,
+                    )
+                    .returning(self._model.id, *self._slots.columns),
+                )
+            ).all()
+        await self._slots.release(*(token for row in given_up for token in row[1:]))
+        await self._slots.renew(*(token for row in requeued for token in row[1:]))
+        reclaimed = ReclaimedJobs(
+            requeued=[row[0] for row in requeued],
+            failed=[row[0] for row in given_up],
+        )
         if reclaimed:
             logger.warning(
                 "reclaimed %d stale job(s): %d requeued, %d failed",
@@ -206,7 +209,8 @@ class _JobRecoveryMixin(Generic[JobT]):
         every sweep. No session is held while ``dispatch`` runs — the
         candidate read is its own short transaction, and the refresh is a
         conditional ``UPDATE`` that skips a row a worker claimed in the
-        meantime.
+        meantime. With a limiter, a row still queued also gets its slot
+        renewed, so a long backlog does not cost the owner the place.
 
         Args:
             dispatch (Callable[[JobT], Awaitable[None]]): Sends one job to a
@@ -254,14 +258,19 @@ class _JobRecoveryMixin(Generic[JobT]):
             await dispatch(job)
             sent.append(job.id)
             async with self._db.get_session_context() as session:
-                await session.execute(
-                    update(self._model)
-                    .where(
-                        self._model.id == job.id,
-                        self._model.status == JobStatusEnum.QUEUED.value,
-                    )
-                    .values(updated_at=utcnow()),
+                result = cast(
+                    "CursorResult[Any]",
+                    await session.execute(
+                        update(self._model)
+                        .where(
+                            self._model.id == job.id,
+                            self._model.status == JobStatusEnum.QUEUED.value,
+                        )
+                        .values(updated_at=utcnow()),
+                    ),
                 )
+            if result.rowcount:
+                await self._slots.renew(slot_of(job))
         if sent:
             logger.info("redispatched %d queued job(s)", len(sent))
         return sent

@@ -769,8 +769,11 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   base). Cinco classes são subclasse fina, só para `lifespan_dependency`. Ficam
   no SDK: `tasks/jobs.py`, `tasks/dead_letter.py`, `alerts/dead_letter.py` (o
   padrão de redação registra os erros do FastAPI e do SQLAlchemy) e as settings.
-  Vieram junto `auto_connect`/`reset()` (#1210) e `OwnerSlotLimiter` (#1218;
-  falta a liberação automática no `JobStore`). Mudou comportamento numa minor:
+  Vieram junto `auto_connect`/`reset()` (#1210) e `OwnerSlotLimiter` (#1218).
+  Desde a versão seguinte, `JobStore(slots=...)` + `JobSlotMixin` (coluna
+  `slot_token`, opcional) reservam a vaga no `enqueue(owner=...)`, renovam e a
+  devolvem no fim do job; dono sem vaga recebe `JobOwnerLimitException` (429).
+  A 1.14.0 mudou comportamento numa minor:
   `docs/migration/1-14.md`. Guard: `tests/test_workers_reexport_guard.py`.
 - **Modelops (v0.173.0)** — `tempest_fastapi_sdk.modelops`, two extras
   (`[modelops]` psutil+nvidia-ml-py, `[modelops-onnx]` onnx+onnxruntime); the

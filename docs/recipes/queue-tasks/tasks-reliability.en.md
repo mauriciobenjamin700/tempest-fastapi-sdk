@@ -350,4 +350,78 @@ async def run(token: str) -> None:
         ...
 ```
 
-`JobStore` does not give the slot back by itself yet: keep the token and call `slots.release(token)`, or use `hold`. In a task that will be repeated, use `renew` and release only on the last failure, because `hold` gives the slot back on the first one. More on the [`tempest-workers`](https://mauriciobenjamin700.github.io/tempest-workers/en/recipes/slots/) site.
+In a task that will be repeated, use `renew` and release only on the last failure, because `hold` gives the slot back on the first one. More on the [`tempest-workers`](https://mauriciobenjamin700.github.io/tempest-workers/en/recipes/slots/) site.
+
+### With `JobStore`: the slot comes back by itself
+
+Use when the work is already a [job with a status](../jobs.md): `JobStore` reserves the slot on `enqueue` and gives it back when the job ends. It is optional and takes two things: `JobSlotMixin` on the model, which adds the `slot_token` column (generate the migration; it is nullable), and the limiter in `slots=`:
+
+```python
+from fastapi import APIRouter
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk.db import AsyncDatabaseManager
+from tempest_fastapi_sdk.tasks import (
+    BaseJobModel,
+    JobSlotMixin,
+    JobStore,
+    OwnerSlotLimiter,
+)
+
+
+class JobModel(JobSlotMixin, BaseJobModel):
+    """The job table, with the `slot_token` column."""
+
+    __tablename__ = "jobs"
+
+
+db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///./app.db")
+store: JobStore[JobModel] = JobStore(
+    db,
+    model=JobModel,
+    stale_after=300.0,
+    slots=OwnerSlotLimiter(
+        Redis.from_url("redis://localhost:6379/0"),
+        limit=3,
+        ttl_seconds=600,
+    ),
+)
+router: APIRouter = APIRouter(prefix="/api/exports")
+
+
+@router.post("/{user_id}")
+async def start_export(user_id: str) -> dict[str, str]:
+    """Accept the export, or answer 429.
+
+    Args:
+        user_id (str): The owner of the job.
+
+    Returns:
+        dict[str, str]: The id of the job.
+    """
+    job: JobModel = await store.enqueue("export", owner=f"user:{user_id}")
+    return {"job_id": str(job.id)}
+```
+
+With `slots=`, `owner` is required on `enqueue`. The fourth job of the same owner raises `JobOwnerLimitException` (`429`, `JOB_OWNER_LIMIT_REACHED`) and no row is written. Without the mixin on the model, `JobStore` refuses to be built, with a `TypeError`. Without `slots=`, nothing changes, and the table does not need the column.
+
+| What happens to the job | The slot |
+| --- | --- |
+| `enqueue` | reserved before the row is written; given back if the write fails |
+| `claim`, `report_progress`, `is_cancelled` on a running job | renewed |
+| back to `queued` in `reclaim_stale`, or resent by `redispatch_queued` | kept and renewed |
+| `succeed`, `fail`, `cancel`, `reclaim_stale` giving up | given back, after the new status is committed |
+
+!!! tip "Pick `ttl_seconds` from the longest stretch without a renewal"
+    `ProgressTracker` and `cancellation_watch` renew on every check, so a job longer than the TTL keeps its slot. Without either, the TTL has to cover the whole run. The wait in the queue counts too, until `claim` or the next `redispatch_queued`. If the slot runs out before `claim`, the job still runs, uncounted, and a `WARNING` says so.
+
+!!! warning "Redis down"
+    On `enqueue`, the error of the Redis client propagates and the job is **not** accepted: accepting it uncounted would switch the limit off exactly when nobody is looking. To accept it anyway, catch `redis.exceptions.RedisError` and enqueue through a second `JobStore` without `slots=`. Everywhere else the failure is only a `WARNING`: the job changes status as usual and the slot expires by TTL. Each call waits 5 seconds at most.
+
+Three things to watch:
+
+- **Every `JobStore` that closes jobs of that table needs the same `slots=`**, the admin panel's included. A store without it cancels the job, but the slot only comes back by TTL. Deleting the row does not give the slot back either.
+- **`cancel` gives the slot back right away**, and the worker still takes until its next check to stop. In between, the owner may have one more job running.
+- **The token has the owner in clear text** and stays on the row after the job ends. The column is in `__secret_columns__`, so the panel does not show it; do not return it from your API. If the owner is an IP, treat the table as personal data.
+
+The transitions, the race for the limit and Redis being down are in `tests/tasks/test_jobs_slots.py`.

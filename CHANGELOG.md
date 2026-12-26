@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **O `JobStore` devolve a vaga do dono sozinho** (#1218). `JobStore(db, model=..., slots=OwnerSlotLimiter(...))` reserva a vaga em `enqueue(..., owner=...)`, guarda o token na linha, renova enquanto o job espera ou roda e a devolve quando ele termina: `succeed`, `fail`, `cancel` ou `reclaim_stale` que desiste. Dono sem vaga recebe `JobOwnerLimitException` (`429`, `JOB_OWNER_LIMIT_REACHED`), e nenhuma linha é gravada. É opcional: a coluna `slot_token` vem do `JobSlotMixin`, que o serviço adiciona ao model, e sem `slots=` nada muda nem precisa de migração. Redis fora do ar recusa o `enqueue` e não impede nenhuma outra transição. Testes: `tests/tasks/test_jobs_slots.py`. Receita: `docs/recipes/queue-tasks/tasks-reliability.md`.
+
 ## [1.14.0] — 2026-12-26
 
 **Esta minor muda comportamento, e é uma exceção à regra do SDK.** Filas e tarefas passam a vir do pacote `tempest-workers`, com as correções que ele fez no caminho. Os imports não mudam. O que aconteceu e o passo a passo estão em `docs/migration/1-14.md`.

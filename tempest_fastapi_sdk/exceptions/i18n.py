@@ -128,6 +128,9 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "INVITATION_ALREADY_ACCEPTED": "Este convite já foi aceito",
         "INVITATION_CANCELLED": "Este convite foi cancelado",
         "INVITATION_EXPIRED": "Este convite expirou",
+        "JOB_OWNER_LIMIT_REACHED": (
+            "Você já tem o máximo de tarefas em andamento; espere uma terminar"
+        ),
         "LEGAL_DOCUMENT_NOT_FOUND": "Documento legal não encontrado",
         "LEGAL_VERSION_OUTDATED": "Leia a versão mais nova deste documento",
         "WALLET_INSUFFICIENT_BALANCE": "Saldo insuficiente na carteira",
@@ -372,6 +375,9 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "INVITATION_ALREADY_ACCEPTED": "This invitation was already accepted",
         "INVITATION_CANCELLED": "This invitation was cancelled",
         "INVITATION_EXPIRED": "This invitation has expired",
+        "JOB_OWNER_LIMIT_REACHED": (
+            "You already have as many tasks in progress as allowed; wait for one to end"
+        ),
         "LEGAL_DOCUMENT_NOT_FOUND": "Legal document not found",
         "LEGAL_VERSION_OUTDATED": "A newer version of this document must be read first",
         "WALLET_INSUFFICIENT_BALANCE": "Insufficient wallet balance",

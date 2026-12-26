@@ -89,6 +89,9 @@ That order is deliberate: **write the row, then send the task**. The row
 is what the interface reads, and it has to exist before the worker can
 claim it.
 
+To limit how many jobs each user has at a time, pass `slots=`:
+[the slot comes back by itself](queue-tasks/tasks-reliability.md#with-jobstore-the-slot-comes-back-by-itself).
+
 ## 3. The worker
 
 ```python
@@ -807,9 +810,10 @@ async def run(document: Any) -> None:
 | `JobNotFoundError` | the id does not exist (`get`, `succeed`, `fail`, `watch`) |
 | `JobAlreadyFinishedError` | closing a job that is already terminal — two workers believe it is theirs |
 | `JobCancelledError` | closing a job the user cancelled midway; a subclass of the above, so a worker can tell "we did as told" from "the concurrency is wrong" |
+| `JobOwnerLimitException` | `enqueue` with `slots=` and the owner out of slots; this one is an `AppException`, and the route answers `429` |
 | `StageInterruptedError` | `run_cancellable` saw the cancellation; not a failure, the handler just returns |
 
-They are `LookupError` / `RuntimeError`, not `AppException`: the store
+The others are `LookupError` / `RuntimeError`, not `AppException`: the store
 runs in the worker as often as in a request, and a worker has no HTTP
 status to answer with. Translate at the boundary with
 [`not_found_exception(...)`](openapi-errors.md#the-factory-not_found_exception-conflict_exception).

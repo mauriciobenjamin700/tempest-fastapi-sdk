@@ -126,6 +126,9 @@ from tempest_fastapi_sdk.exceptions.invitations import (
 from tempest_fastapi_sdk.exceptions.invitations import (
     InvitationNotFoundException as InvitationNotFoundException,
 )
+from tempest_fastapi_sdk.exceptions.jobs import (
+    JobOwnerLimitException as JobOwnerLimitException,
+)
 from tempest_fastapi_sdk.exceptions.jwt import (
     ExpiredTokenException as ExpiredTokenException,
 )
@@ -399,6 +402,7 @@ __all__: list[str] = [
     "InvitationCancelledException",
     "InvitationExpiredException",
     "InvitationNotFoundException",
+    "JobOwnerLimitException",
     "KeycloakAttributesIgnoredException",
     "KeycloakAuthException",
     "KeycloakConflictException",

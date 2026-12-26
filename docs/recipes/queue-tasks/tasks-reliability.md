@@ -348,4 +348,78 @@ async def run(token: str) -> None:
         ...
 ```
 
-O `JobStore` ainda não devolve a vaga sozinho: guarde o token e chame `slots.release(token)` ou use `hold`. Numa tarefa que será repetida, use `renew` e libere só na última falha, porque o `hold` devolve a vaga já na primeira. Mais no site do [`tempest-workers`](https://mauriciobenjamin700.github.io/tempest-workers/recipes/slots/).
+Numa tarefa que será repetida, use `renew` e libere só na última falha, porque o `hold` devolve a vaga já na primeira. Mais no site do [`tempest-workers`](https://mauriciobenjamin700.github.io/tempest-workers/recipes/slots/).
+
+### Com o `JobStore`: a vaga volta sozinha
+
+Use quando o trabalho já é um [job com status](../jobs.md): o `JobStore` reserva a vaga no `enqueue` e a devolve quando o job termina. É opcional e pede duas coisas: o `JobSlotMixin` no model, que cria a coluna `slot_token` (gere a migração; ela aceita nulo), e o limitador em `slots=`:
+
+```python
+from fastapi import APIRouter
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk.db import AsyncDatabaseManager
+from tempest_fastapi_sdk.tasks import (
+    BaseJobModel,
+    JobSlotMixin,
+    JobStore,
+    OwnerSlotLimiter,
+)
+
+
+class JobModel(JobSlotMixin, BaseJobModel):
+    """A tabela de jobs, com a coluna `slot_token`."""
+
+    __tablename__ = "jobs"
+
+
+db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///./app.db")
+store: JobStore[JobModel] = JobStore(
+    db,
+    model=JobModel,
+    stale_after=300.0,
+    slots=OwnerSlotLimiter(
+        Redis.from_url("redis://localhost:6379/0"),
+        limit=3,
+        ttl_seconds=600,
+    ),
+)
+router: APIRouter = APIRouter(prefix="/api/exports")
+
+
+@router.post("/{user_id}")
+async def start_export(user_id: str) -> dict[str, str]:
+    """Aceita a exportação, ou responde 429.
+
+    Args:
+        user_id (str): O dono do job.
+
+    Returns:
+        dict[str, str]: O id do job.
+    """
+    job: JobModel = await store.enqueue("export", owner=f"user:{user_id}")
+    return {"job_id": str(job.id)}
+```
+
+Com `slots=`, o `owner` é obrigatório no `enqueue`. O quarto job do mesmo dono levanta `JobOwnerLimitException` (`429`, `JOB_OWNER_LIMIT_REACHED`) e nenhuma linha é gravada. Sem o mixin no model, o `JobStore` recusa na construção, com `TypeError`. Sem `slots=`, nada muda, e a tabela não precisa da coluna.
+
+| O que acontece com o job | A vaga |
+| --- | --- |
+| `enqueue` | reservada antes de gravar a linha; volta se a gravação falhar |
+| `claim`, `report_progress`, `is_cancelled` com o job rodando | renovada |
+| volta para `queued` no `reclaim_stale`, ou é reenviado pelo `redispatch_queued` | mantida e renovada |
+| `succeed`, `fail`, `cancel`, `reclaim_stale` que desiste | devolvida, depois do commit do status novo |
+
+!!! tip "Escolha o `ttl_seconds` pelo maior intervalo sem renovação"
+    O `ProgressTracker` e o `cancellation_watch` renovam a cada verificação, então um job mais longo que o TTL mantém a vaga. Sem nenhum dos dois, o TTL precisa cobrir a execução inteira. A espera na fila também conta, até o `claim` ou o próximo `redispatch_queued`. Se a vaga expirar antes do `claim`, o job roda mesmo assim, fora da conta, e um `WARNING` avisa.
+
+!!! warning "Redis fora do ar"
+    No `enqueue`, o erro do cliente Redis sobe e o job **não** é aceito: aceitar sem contar desligaria o limite justamente quando ninguém está olhando. Para aceitar assim mesmo, capture `redis.exceptions.RedisError` e enfileire por um segundo `JobStore` sem `slots=`. Em todo o resto, a falha só vira um `WARNING`: o job muda de status normalmente e a vaga expira pelo TTL. Cada chamada espera no máximo 5 segundos.
+
+Três cuidados:
+
+- **Todo `JobStore` que fecha jobs dessa tabela precisa do mesmo `slots=`**, inclusive o do painel admin. Um store sem ele cancela o job, mas a vaga só volta pelo TTL. Apagar a linha também não devolve a vaga.
+- **O `cancel` devolve a vaga na hora**, e o worker ainda leva até a próxima verificação para parar. Nesse intervalo o dono pode ter um job a mais rodando.
+- **O token traz o dono em texto claro** e fica na linha depois que o job termina. A coluna está em `__secret_columns__`, então o painel não a mostra; não a devolva na sua API. Se o dono é um IP, trate a tabela como dado pessoal.
+
+As transições, a disputa pelo limite e o Redis fora do ar estão em `tests/tasks/test_jobs_slots.py`.
