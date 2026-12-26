@@ -10,7 +10,8 @@ the older lifecycle-only wrappers, kept for backward compatibility. The
 functions) have no third-party dependency and import without the extra.
 """
 
-from tempest_fastapi_sdk.tasks._queue_scheduling import RollupLike as RollupLike
+from tempest_workers.tasks._queue_scheduling import RollupLike as RollupLike
+
 from tempest_fastapi_sdk.tasks.backlog import BACKLOG_KEY as BACKLOG_KEY
 from tempest_fastapi_sdk.tasks.backlog import (
     DEFAULT_BACKLOG_INTERVAL_SECONDS as DEFAULT_BACKLOG_INTERVAL_SECONDS,

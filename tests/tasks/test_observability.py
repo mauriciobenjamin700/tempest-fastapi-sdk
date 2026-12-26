@@ -8,6 +8,7 @@ import sys
 import pytest
 from prometheus_client import CollectorRegistry
 from taskiq import InMemoryBroker
+from tempest_workers.tasks.observability import _is_terminal_failure
 
 from tempest_fastapi_sdk.metrics import SINK_LOGGER_NAME, RecordingSink
 from tempest_fastapi_sdk.tasks import (
@@ -16,7 +17,6 @@ from tempest_fastapi_sdk.tasks import (
     TaskMetrics,
     TaskQueue,
 )
-from tempest_fastapi_sdk.tasks.observability import _is_terminal_failure
 
 
 class _CollectingSink:

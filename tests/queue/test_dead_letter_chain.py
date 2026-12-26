@@ -320,7 +320,7 @@ class TestTheChainEnds:
         that is the loop. It used to be silent; one warning names the
         queue and the way out.
         """
-        with caplog.at_level(logging.WARNING, logger="tempest_fastapi_sdk.queue"):
+        with caplog.at_level(logging.WARNING, logger="tempest_workers.queue"):
             deliveries, sink, recorder = await self._run_chain(
                 declare=False, subscribe=_topology().main
             )

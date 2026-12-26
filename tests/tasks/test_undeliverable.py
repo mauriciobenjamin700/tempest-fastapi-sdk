@@ -177,14 +177,14 @@ class TestTaskQueueSettlesUndeliverable:
                 ackable("other", body("probe:other"), acked),
             ]
         )
-        with caplog.at_level(logging.WARNING, logger="tempest_fastapi_sdk.tasks"):
+        with caplog.at_level(logging.WARNING, logger="tempest_workers.tasks"):
             await consume(tq.broker)
 
         assert acked == []
         warnings: list[str] = [
             record.getMessage()
             for record in caplog.records
-            if record.name == "tempest_fastapi_sdk.tasks"
+            if record.name == "tempest_workers.tasks"
             and "no dead-letter sink is set" in record.getMessage()
         ]
         assert len(warnings) == 2
@@ -215,7 +215,7 @@ class TestTaskQueueSettlesUndeliverable:
             raise RuntimeError("sink down")
 
         tq.dead_letter(broken)
-        with caplog.at_level(logging.WARNING, logger="tempest_fastapi_sdk.tasks"):
+        with caplog.at_level(logging.WARNING, logger="tempest_workers.tasks"):
             await consume(tq.broker)
 
         assert acked == ["unknown"]

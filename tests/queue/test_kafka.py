@@ -22,6 +22,7 @@ from faststream.kafka.annotations import KafkaMessage
 from faststream.rabbit import RabbitBroker
 from faststream.redis import RedisBroker
 from pydantic import BaseModel
+from tempest_workers.queue import _broker_constructors, _broker_support
 
 from tempest_fastapi_sdk.core.context import clear_request_id, set_request_id
 from tempest_fastapi_sdk.queue import (
@@ -32,8 +33,6 @@ from tempest_fastapi_sdk.queue import (
     Publisher,
     QueueSpec,
     UnsupportedTopologyError,
-    _broker_constructors,
-    _broker_support,
     subscribe,
 )
 from tempest_fastapi_sdk.queue.dedup import MESSAGE_ID_HEADER, message_key

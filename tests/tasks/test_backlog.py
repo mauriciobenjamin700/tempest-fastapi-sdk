@@ -174,7 +174,7 @@ class TestFailures:
             raise ConnectionError("redis down")
 
         probe._read = failing
-        with caplog.at_level("ERROR", logger="tempest_fastapi_sdk.tasks.backlog"):
+        with caplog.at_level("ERROR", logger="tempest_workers.tasks.backlog"):
             probe.start()
             loop = asyncio.get_running_loop()
             deadline = loop.time() + 5.0
