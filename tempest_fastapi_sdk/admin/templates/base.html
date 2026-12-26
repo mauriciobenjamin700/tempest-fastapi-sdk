@@ -93,7 +93,7 @@
         </a>
         {% endfor %}
         {% endif %}
-        {% if nav_logs_url or nav_sql_url or nav_tasks_url or nav_storage_url %}
+        {% if nav_logs_url or nav_sql_url or nav_tasks_url or nav_storage_url or nav_blocks_url %}
         <span class="tempest-admin-sidebar__heading">{{ t("nav.system") }}</span>
         {% endif %}
         {% if nav_logs_url %}
@@ -118,6 +118,12 @@
         <a href="{{ nav_storage_url }}"
            class="tempest-admin-sidebar__link{% if path.startswith(nav_storage_url) %} tempest-admin-sidebar__link--active{% endif %}">
           {{ t("nav.storage") }}
+        </a>
+        {% endif %}
+        {% if nav_blocks_url %}
+        <a href="{{ nav_blocks_url }}"
+           class="tempest-admin-sidebar__link{% if path.startswith(nav_blocks_url) %} tempest-admin-sidebar__link--active{% endif %}">
+          {{ t("nav.blocks") }}
         </a>
         {% endif %}
       </nav>

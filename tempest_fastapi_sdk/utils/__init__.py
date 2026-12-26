@@ -18,6 +18,15 @@ from tempest_fastapi_sdk._lazy import load_lazy_attribute
 from tempest_fastapi_sdk.utils._exports import LAZY_ATTRIBUTES as _LAZY_ATTRIBUTES
 
 if TYPE_CHECKING:
+    from tempest_fastapi_sdk.utils.blocks import (
+        BlockKeyKindEnum as BlockKeyKindEnum,
+    )
+    from tempest_fastapi_sdk.utils.blocks import (
+        BlockRegistry as BlockRegistry,
+    )
+    from tempest_fastapi_sdk.utils.blocks import (
+        BlockSourceReport as BlockSourceReport,
+    )
     from tempest_fastapi_sdk.utils.client_ip import (
         get_client_ip as get_client_ip,
     )
@@ -476,6 +485,9 @@ if TYPE_CHECKING:
         AttemptThrottle as AttemptThrottle,
     )
     from tempest_fastapi_sdk.utils.throttle import (
+        BlockedKey as BlockedKey,
+    )
+    from tempest_fastapi_sdk.utils.throttle import (
         InMemoryThrottleBackend as InMemoryThrottleBackend,
     )
     from tempest_fastapi_sdk.utils.throttle import (
@@ -683,6 +695,10 @@ __all__: list[str] = [
     "XLSX_MEDIA_TYPE",
     "AllowedImageMediaTypes",
     "AttemptThrottle",
+    "BlockKeyKindEnum",
+    "BlockRegistry",
+    "BlockSourceReport",
+    "BlockedKey",
     "BulkEmailReport",
     "CEPField",
     "CNPJField",

@@ -70,6 +70,9 @@ from tempest_fastapi_sdk.utils.throttle import (
 if TYPE_CHECKING:
     from fastapi.templating import Jinja2Templates
 
+    from tempest_fastapi_sdk.db.audit import BaseAuditLogModel
+    from tempest_fastapi_sdk.utils.blocks import BlockRegistry
+
 
 class AdminRouterContextBase(Generic[PrincipalT]):
     """State :func:`make_admin_router` shares with its route modules.
@@ -109,6 +112,8 @@ class AdminRouterContextBase(Generic[PrincipalT]):
         stylesheet_version: str,
         surface_policy: AdminSurfacePolicy | None,
         tasks: TaskPanelService[Any] | None,
+        blocks: BlockRegistry | None = None,
+        blocks_audit_model: type[BaseAuditLogModel] | None = None,
         templates: Jinja2Templates,
         trusted_ip_header: str | None,
     ) -> None:
@@ -157,6 +162,10 @@ class AdminRouterContextBase(Generic[PrincipalT]):
                 of :func:`make_admin_router`.
             tasks (TaskPanelService[Any] | None): The ``tasks`` argument of
                 :func:`make_admin_router`.
+            blocks (BlockRegistry | None): The ``blocks`` argument of
+                :func:`make_admin_router`.
+            blocks_audit_model (type[BaseAuditLogModel] | None): The
+                ``blocks_audit_model`` argument of :func:`make_admin_router`.
             templates (Jinja2Templates): The admin Jinja environment.
             trusted_ip_header (str | None): The ``trusted_ip_header`` argument of
                 :func:`make_admin_router`.
@@ -211,6 +220,8 @@ class AdminRouterContextBase(Generic[PrincipalT]):
         self.stylesheet_version: str = stylesheet_version
         self.surface_policy: AdminSurfacePolicy | None = surface_policy
         self.tasks: TaskPanelService[Any] | None = tasks
+        self.blocks: BlockRegistry | None = blocks
+        self.blocks_audit_model: type[BaseAuditLogModel] | None = blocks_audit_model
         self.templates: Jinja2Templates = templates
         self.trusted_ip_header: str | None = trusted_ip_header
 
@@ -517,6 +528,10 @@ class AdminRouterContextBase(Generic[PrincipalT]):
         context.setdefault(
             "nav_storage_url",
             f"{prefix}/storage" if AdminSurfaceEnum.STORAGE in allowed else None,
+        )
+        context.setdefault(
+            "nav_blocks_url",
+            f"{prefix}/blocks" if AdminSurfaceEnum.BLOCKS in allowed else None,
         )
         return templates.TemplateResponse(
             request,

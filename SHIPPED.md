@@ -1947,6 +1947,24 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   já tinham — nenhum método novo nos clientes. SVG/HTML **nunca** renderizam:
   a rota `raw` reaproveita `object_download_response` (allowlist inline +
   `nosniff` + CSP `sandbox`).
+- **Área "Bloqueios" no admin e `BlockRegistry` (v1.16.0)** — issue
+  #1298. Piso de `tempest-common` em `>=0.11.0`, reexportando `BlockedKey`.
+  Protocolo separado `BlockListingStore` (`blocked`, `reset`) em
+  `tempest_fastapi_sdk.api.middlewares` implementado por `MemoryRateLimitStore`
+  (leitura sem mutação nem reordenação), `RedisRateLimitStore` (`scan_iter` +
+  `glob_escape` + Lua somente leitura com `TIME`; erros sobem mesmo com
+  `fail_open=True`) e `FailOpenRateLimitStore` (delega, `NotImplementedError`
+  se `inner` não lista). `BlockRegistry` / `BlockKeyKindEnum` /
+  `BlockSourceReport` em `tempest_fastapi_sdk.utils.blocks` (sem FastAPI);
+  `blocks=` em `make_admin_router`, `make_auth_router`,
+  `make_auth_pages_router` e `RateLimitMiddleware` (exige `name=`, recusa
+  `policy=`). `GET {prefix}/blocks` e `POST {prefix}/blocks/release` com
+  `AdminSurfaceEnum.BLOCKS`, CSRF, nonce, aviso de processo único,
+  `resolve_login_keys` em lotes lendo só `email`, `blocks_audit_model=`
+  gravando `ADMIN_BLOCK_RELEASED_EVENT` antes do desbloqueio (e
+  `ADMIN_BLOCK_RELEASE_FAILED_EVENT` se ele falhar) e log estruturado com a chave bruta (nunca o e-mail resolvido). Textos em
+  `admin/_i18n_blocks.py` (`search.*` movido para `admin/_i18n_search.py`).
+  Receita: `docs/recipes/admin/blocks.md`.
 - **Painel de tasks no admin (v0.268.0)** — issue #234.
   `TaskPanelService` + `tasks=` no `make_admin_router` montam
   `{prefix}/tasks` (execuções filtráveis do `JobStore` + agenda lida do

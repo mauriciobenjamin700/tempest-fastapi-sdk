@@ -645,3 +645,60 @@ e o `GET` da mesma URL continua livre. Pedaço por pedaço:
     quando a rota devolve dados. Para uma rota que devolve `JSONResponse` ou
     `StreamingResponse`, instale o
     [`DependencyHeadersMiddleware`](body-cache.md#header-de-dependency-em-rota-que-devolve-response).
+
+## Listar e desbloquear chaves bloqueadas
+
+No modo janela simples, `MemoryRateLimitStore`, `RedisRateLimitStore` e
+`FailOpenRateLimitStore` implementam o protocolo `BlockListingStore`
+(`blocked(...)` e `reset(key)`), separado do `RateLimitStore` para não quebrar
+stores de consumidor. Passar `blocks=` junto com `name=` ao
+`RateLimitMiddleware` registra o store no `BlockRegistry` com prefixo
+`"<name>:"` (e recusa `policy=` ou ausência de `name` com `ValueError`).
+
+```python
+import asyncio
+
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+
+from tempest_fastapi_sdk.api import RateLimitMiddleware
+from tempest_fastapi_sdk.utils import BlockRegistry
+
+
+async def main() -> None:
+    blocks: BlockRegistry = BlockRegistry()
+    app: FastAPI = FastAPI()
+    app.add_middleware(
+        RateLimitMiddleware,
+        name="public-api",
+        max_requests=1,
+        window_seconds=60.0,
+        trusted_ip_header="x-real-ip",
+        blocks=blocks,
+    )
+
+    @app.get("/ping")
+    async def ping() -> dict[str, bool]:
+        return {"ok": True}
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        print((await client.get("/ping", headers={"x-real-ip": "198.51.100.7"})).status_code)
+        print((await client.get("/ping", headers={"x-real-ip": "198.51.100.7"})).status_code)
+        reports = await blocks.blocked()
+        print([(r.name, [k.key for k in r.keys]) for r in reports])
+        print(await blocks.release("public-api", "public-api:198.51.100.7"))
+        print((await client.get("/ping", headers={"x-real-ip": "198.51.100.7"})).status_code)
+
+
+asyncio.run(main())
+```
+
+Listar não registra hit nem altera a ordem de despejo em memória, e no Redis
+lê a janela com `TIME` sem gravar. Erros de backend sobem mesmo com
+`fail_open=True`.
+
+!!! warning "Store em memória com mais de um worker"
+    Com `MemoryRateLimitStore`, cada processo tem os próprios contadores: a
+    lista e o desbloqueio valem apenas no worker que atendeu a requisição. Em
+    multi-réplica, use `RedisRateLimitStore`. Para expor a tela no painel, veja
+    [Bloqueios no admin](../admin/blocks.md).

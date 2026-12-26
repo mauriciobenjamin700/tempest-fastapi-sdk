@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ t("nav.blocks") }} · {{ site.title }}{% endblock %}
+{% block content %}
+<section class="tempest-admin-blocks">
+  <header class="tempest-admin-list__header">
+    <h1>{{ t("blocks.heading") }}</h1>
+    <div class="tempest-admin-list__actions">
+      <a class="tempest-admin-btn tempest-admin-btn--ghost" href="{{ blocks_url }}">{{ t("blocks.refresh") }}</a>
+    </div>
+  </header>
+
+  {% if flash %}
+  <div class="tempest-admin-flash tempest-admin-flash--{{ flash_cat }}" role="status">{{ flash }}</div>
+  {% endif %}
+
+  {% if any_process_local %}
+  <p class="tempest-admin-blocks__warning" role="note">{{ t("blocks.process_local_warning") }}</p>
+  {% endif %}
+
+  {% for item in source_errors %}
+  <div class="tempest-admin-flash tempest-admin-flash--error" role="alert">
+    {{ t("blocks.source_error", source=item.label, error=item.error) }}
+  </div>
+  {% endfor %}
+
+  {% if rows %}
+  <div class="tempest-admin-table-wrap">
+    <table class="tempest-admin-list__table tempest-admin-blocks__table">
+      <thead>
+        <tr>
+          <th>{{ t("blocks.col.source") }}</th>
+          <th>{{ t("blocks.col.key") }}</th>
+          <th class="tempest-admin-blocks__num">{{ t("blocks.col.attempts") }}</th>
+          <th class="tempest-admin-blocks__num">{{ t("blocks.col.expires") }}</th>
+          <th class="tempest-admin-blocks__action">{{ t("blocks.col.action") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td data-label="{{ t('blocks.col.source') }}">{{ row.source_label }}</td>
+          <td data-label="{{ t('blocks.col.key') }}" class="tempest-admin-blocks__key">
+            <span>{{ row.display_key }}</span>
+            {% if row.key_hint %}
+            <small class="tempest-admin-blocks__hint"><code>{{ row.key_hint }}</code></small>
+            {% endif %}
+          </td>
+          <td data-label="{{ t('blocks.col.attempts') }}" class="tempest-admin-blocks__num">{{ row.attempts }}/{{ row.limit }}</td>
+          <td data-label="{{ t('blocks.col.expires') }}" class="tempest-admin-blocks__num">{{ t("blocks.expires_seconds", seconds=row.retry_after_seconds) }}</td>
+          <td data-label="{{ t('blocks.col.action') }}" class="tempest-admin-blocks__action">
+            <form method="post" action="{{ release_url }}" class="tempest-admin-blocks__form">
+              <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+              <input type="hidden" name="submission_nonce" value="{{ row.submission_nonce }}">
+              <input type="hidden" name="source" value="{{ row.source_name }}">
+              <input type="hidden" name="key" value="{{ row.key }}">
+              <button type="submit" class="tempest-admin-btn tempest-admin-btn--danger tempest-admin-btn--sm">{{ t("blocks.release") }}</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif not source_errors %}
+  <p class="tempest-admin-blocks__empty">{{ t("blocks.empty") }}</p>
+  {% endif %}
+
+  {% if sources %}
+  <h2 class="tempest-admin-blocks__heading">{{ t("blocks.sources_heading") }}</h2>
+  <ul class="tempest-admin-blocks__sources">
+    {% for src in sources %}
+    <li class="tempest-admin-blocks__source">
+      <span class="tempest-admin-blocks__source-label">{{ src.label }}</span>
+      <span class="tempest-admin-blocks__badge{% if src.process_local %} tempest-admin-blocks__badge--local{% endif %}">
+        {% if src.process_local %}{{ t("blocks.scope.local") }}{% else %}{{ t("blocks.scope.shared") }}{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endblock %}
