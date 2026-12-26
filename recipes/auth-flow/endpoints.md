@@ -736,3 +736,16 @@ Mais quatro coisas que valem saber:
 
 **Recap.** O login vem protegido por e-mail sem você fazer nada; os limites por
 IP você liga quando sabe de onde vem o IP real.
+
+### Ver e desbloquear tentativas pelo `BlockRegistry`
+
+Passe `blocks=registry` a `make_auth_router` (ou `make_auth_pages_router`) para
+registrar os throttles resolvidos. No router JSON os prefixos são `login:`,
+`login-ip:`, `mfa:` e `signup:`; nas páginas HTML, `login:`, `login-ip:`,
+`mfa:`, `signup-page:` e `activation-page:`. Em seguida passe o mesmo `registry` a `make_admin_router(blocks=registry)` para
+expor a tela [Bloqueios](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/admin/blocks.md).
+
+!!! warning "Contadores em memória com mais de um worker"
+    Sem Redis, cada processo mantém os próprios contadores: listar e
+    desbloquear valem só no worker que atendeu a requisição. Com mais de um
+    worker, compartilhe o backend no Redis.

@@ -7213,6 +7213,8 @@
       
         
       
+        
+      
     
     
     
@@ -7303,6 +7305,34 @@
     
   
     Ações customizadas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/admin/blocks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bloqueios
   
 
     
@@ -13821,6 +13851,10 @@
 <tr>
 <td><code>make test</code></td>
 <td><code>pytest</code> em paralelo (um worker por núcleo lógico, <code>worksteal</code>, 1 thread de BLAS por worker), sem cobertura</td>
+</tr>
+<tr>
+<td><code>make test-changed</code></td>
+<td>só os testes perto do que mudou desde <code>origin/main</code>, para usar enquanto edita; o gate continua sendo o <code>make check</code></td>
 </tr>
 <tr>
 <td><code>make test-cov</code></td>

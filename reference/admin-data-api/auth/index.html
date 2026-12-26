@@ -7213,6 +7213,8 @@
       
         
       
+        
+      
     
     
     
@@ -7303,6 +7305,34 @@
     
   
     Ações customizadas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/admin/blocks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bloqueios
   
 
     
@@ -28291,9 +28321,10 @@ instead of silently creating a second app.</p>
 </span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>    <span class="n">login_ip_throttle</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AttemptThrottle&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.AttemptThrottle&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.throttle.AttemptThrottle">AttemptThrottle</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>    <span class="n">signup_throttle</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AttemptThrottle&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.AttemptThrottle&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.throttle.AttemptThrottle">AttemptThrottle</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>    <span class="n">trusted_ip_header</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>    <span class="n">docs_locale</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>    <span class="n">exclude</span><span class="p">:</span> <span class="n"><span title="collections.abc.Collection">Collection</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AuthFlowEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.auth.flows.AuthFlowEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.auth.flows.AuthFlowEnum">AuthFlowEnum</a></span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.APIRouter">APIRouter</span></span>
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>    <span class="n">blocks</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BlockRegistry&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.blocks.BlockRegistry&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.blocks.BlockRegistry">BlockRegistry</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>    <span class="n">docs_locale</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>    <span class="n">exclude</span><span class="p">:</span> <span class="n"><span title="collections.abc.Collection">Collection</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AuthFlowEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.auth.flows.AuthFlowEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.auth.flows.AuthFlowEnum">AuthFlowEnum</a></span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.APIRouter">APIRouter</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -28830,6 +28861,24 @@ throttles. <code>None</code> uses the transport peer. See
           </tr>
           <tr class="doc-section-item">
             <td>
+                <code>blocks</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BlockRegistry&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.blocks.BlockRegistry&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.blocks.BlockRegistry">BlockRegistry</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Optional registry receiving the
+resolved login, IP, MFA and signup throttles that are active
+on this router, each with its key prefix.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                 <code>docs_locale</code>
             </td>
             <td>
@@ -29018,7 +29067,8 @@ the piece.</p>
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">mfa_throttle</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AttemptThrottle&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.AttemptThrottle&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.throttle.AttemptThrottle">AttemptThrottle</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">activation_throttle</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AttemptThrottle&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.AttemptThrottle&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.throttle.AttemptThrottle">AttemptThrottle</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="n">trusted_ip_header</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.APIRouter">APIRouter</span></span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="n">blocks</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BlockRegistry&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.blocks.BlockRegistry&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.blocks.BlockRegistry">BlockRegistry</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.APIRouter">APIRouter</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -29301,6 +29351,24 @@ budget; the JSON route's default when <code>None</code>.</p>
               <div class="doc-md-description">
                 <p>Header carrying the client IP for
 the IP budgets, as in the JSON router.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>blocks</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BlockRegistry&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.blocks.BlockRegistry&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.blocks.BlockRegistry">BlockRegistry</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Optional registry receiving the
+resolved login, IP, MFA, signup and activation throttles active
+on these pages, each with its key prefix.</p>
               </div>
             </td>
             <td>

@@ -69,6 +69,7 @@ uv sync --all-extras --group dev --group docs
 | `make fmt-check` | `ruff format --check .` (somente leitura) |
 | `make type` | `mypy tempest_fastapi_sdk` (strict) |
 | `make test` | `pytest` em paralelo (um worker por núcleo lógico, `worksteal`, 1 thread de BLAS por worker), sem cobertura |
+| `make test-changed` | só os testes perto do que mudou desde `origin/main`, para usar enquanto edita; o gate continua sendo o `make check` |
 | `make test-cov` | `pytest` em paralelo com o relatório de cobertura |
 | `make test-matrix` | a suíte em 3.12, 3.13 e 3.14, uma venv por versão |
 | `make check` | `lint + fmt-check + type + test` (para no primeiro erro) |

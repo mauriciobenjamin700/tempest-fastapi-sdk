@@ -1392,6 +1392,8 @@
       
         
       
+        
+      
     
     
     
@@ -1485,6 +1487,34 @@
     
   
     Audit history
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin/blocks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blocks
   
 
     
@@ -2525,6 +2555,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Login and signup attempt limits">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inspecting-and-releasing-throttles-via-blockregistry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inspecting and releasing throttles via BlockRegistry
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -14622,6 +14669,18 @@ budget locks everyone out of login (or signup) at once. Turn
 </ul>
 <p><strong>Recap.</strong> Login comes protected per e-mail with no work from you; the per-IP
 limits you turn on once you know where the real IP comes from.</p>
+<h3 id="inspecting-and-releasing-throttles-via-blockregistry">Inspecting and releasing throttles via <code>BlockRegistry</code><a class="headerlink" href="#inspecting-and-releasing-throttles-via-blockregistry" title="Permanent link">&para;</a></h3>
+<p>Pass <code>blocks=registry</code> to <code>make_auth_router</code> (or <code>make_auth_pages_router</code>) to
+register the resolved throttles. The JSON router uses the prefixes <code>login:</code>,
+<code>login-ip:</code>, <code>mfa:</code> and <code>signup:</code>; the HTML pages use <code>login:</code>, <code>login-ip:</code>,
+<code>mfa:</code>, <code>signup-page:</code> and <code>activation-page:</code>. Pass the same <code>registry</code> to <code>make_admin_router(blocks=registry)</code> to
+expose the <a href="../../admin/blocks/">Blocks</a> screen.</p>
+<div class="admonition warning">
+<p class="admonition-title">In-memory counters with multiple workers</p>
+<p>Without Redis, each process keeps its own counters: listing and unblocking
+apply only to the worker that handled the request. With more than one
+worker, share the backend on Redis.</p>
+</div>
 
 
 

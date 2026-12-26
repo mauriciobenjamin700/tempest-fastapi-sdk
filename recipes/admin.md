@@ -38,6 +38,7 @@ Use esta tabela para abrir só a subpágina da tarefa que você tem; elas estão
 | [Fuso, edição simultânea e idioma](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/admin/operator.md) | Use para mostrar datas no fuso do operador, evitar que duas edições se sobrescrevam e trocar a interface para português. |
 | [Busca global](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/admin/search.md) | Use para buscar um termo em todo model com `search_fields` pela caixa de busca no topo do painel. |
 | [Painel de tasks](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/admin/tasks.md) | Use para ver no painel o que está agendado no broker e o que os workers já rodaram (`TaskPanelService`). |
+| [Bloqueios](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/admin/blocks.md) | Use para listar e desbloquear chaves de throttle e rate limit ativas com CSRF, nonce e auditoria (`BlockRegistry`). |
 | [Navegador de storage](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/admin/storage.md) | Use para abrir o bucket na tela: listar, pré-visualizar, subir, editar texto, renomear e apagar (`StorageBrowserService`). |
 | [Customizar a aparência](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/admin/theme.md) | Use para trocar cores, logo, favicon, fonte e modo escuro sem forkar a folha de estilo (`AdminTheme`). |
 

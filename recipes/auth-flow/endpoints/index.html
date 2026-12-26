@@ -2177,6 +2177,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Limite de tentativas no login e no cadastro">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ver-e-desbloquear-tentativas-pelo-blockregistry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ver e desbloquear tentativas pelo BlockRegistry
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -7345,6 +7362,8 @@
       
         
       
+        
+      
     
     
     
@@ -7438,6 +7457,34 @@
     
   
     Ações customizadas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin/blocks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bloqueios
   
 
     
@@ -14609,6 +14656,18 @@ a sua borda sobrescreve (<code>"x-real-ip"</code>), nunca com <code>X-Forwarded-
 </ul>
 <p><strong>Recap.</strong> O login vem protegido por e-mail sem você fazer nada; os limites por
 IP você liga quando sabe de onde vem o IP real.</p>
+<h3 id="ver-e-desbloquear-tentativas-pelo-blockregistry">Ver e desbloquear tentativas pelo <code>BlockRegistry</code><a class="headerlink" href="#ver-e-desbloquear-tentativas-pelo-blockregistry" title="Permanent link">&para;</a></h3>
+<p>Passe <code>blocks=registry</code> a <code>make_auth_router</code> (ou <code>make_auth_pages_router</code>) para
+registrar os throttles resolvidos. No router JSON os prefixos são <code>login:</code>,
+<code>login-ip:</code>, <code>mfa:</code> e <code>signup:</code>; nas páginas HTML, <code>login:</code>, <code>login-ip:</code>,
+<code>mfa:</code>, <code>signup-page:</code> e <code>activation-page:</code>. Em seguida passe o mesmo <code>registry</code> a <code>make_admin_router(blocks=registry)</code> para
+expor a tela <a href="../../admin/blocks/">Bloqueios</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Contadores em memória com mais de um worker</p>
+<p>Sem Redis, cada processo mantém os próprios contadores: listar e
+desbloquear valem só no worker que atendeu a requisição. Com mais de um
+worker, compartilhe o backend no Redis.</p>
+</div>
 
 
 

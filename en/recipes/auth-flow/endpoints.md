@@ -747,3 +747,16 @@ Four more things worth knowing:
 
 **Recap.** Login comes protected per e-mail with no work from you; the per-IP
 limits you turn on once you know where the real IP comes from.
+
+### Inspecting and releasing throttles via `BlockRegistry`
+
+Pass `blocks=registry` to `make_auth_router` (or `make_auth_pages_router`) to
+register the resolved throttles. The JSON router uses the prefixes `login:`,
+`login-ip:`, `mfa:` and `signup:`; the HTML pages use `login:`, `login-ip:`,
+`mfa:`, `signup-page:` and `activation-page:`. Pass the same `registry` to `make_admin_router(blocks=registry)` to
+expose the [Blocks](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/blocks.md) screen.
+
+!!! warning "In-memory counters with multiple workers"
+    Without Redis, each process keeps its own counters: listing and unblocking
+    apply only to the worker that handled the request. With more than one
+    worker, share the backend on Redis.

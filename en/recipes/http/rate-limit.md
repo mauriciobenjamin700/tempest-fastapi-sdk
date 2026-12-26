@@ -643,3 +643,60 @@ and a `GET` on the same URL stays free. Piece by piece:
     them only when the route returns data. For a route that returns
     `JSONResponse` or `StreamingResponse`, install
     [`DependencyHeadersMiddleware`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/http/body-cache.md#dependency-headers-on-a-route-that-returns-a-response).
+
+## Listing and releasing blocked keys
+
+In single-window mode, `MemoryRateLimitStore`, `RedisRateLimitStore` and
+`FailOpenRateLimitStore` implement the `BlockListingStore` protocol
+(`blocked(...)` and `reset(key)`), kept separate from `RateLimitStore` so
+existing consumer stores do not break. Passing `blocks=` together with `name=`
+to `RateLimitMiddleware` registers the store on the `BlockRegistry` with prefix
+`"<name>:"` (and raises `ValueError` without `name` or with `policy=`).
+
+```python
+import asyncio
+
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+
+from tempest_fastapi_sdk.api import RateLimitMiddleware
+from tempest_fastapi_sdk.utils import BlockRegistry
+
+
+async def main() -> None:
+    blocks: BlockRegistry = BlockRegistry()
+    app: FastAPI = FastAPI()
+    app.add_middleware(
+        RateLimitMiddleware,
+        name="public-api",
+        max_requests=1,
+        window_seconds=60.0,
+        trusted_ip_header="x-real-ip",
+        blocks=blocks,
+    )
+
+    @app.get("/ping")
+    async def ping() -> dict[str, bool]:
+        return {"ok": True}
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        print((await client.get("/ping", headers={"x-real-ip": "198.51.100.7"})).status_code)
+        print((await client.get("/ping", headers={"x-real-ip": "198.51.100.7"})).status_code)
+        reports = await blocks.blocked()
+        print([(r.name, [k.key for k in r.keys]) for r in reports])
+        print(await blocks.release("public-api", "public-api:198.51.100.7"))
+        print((await client.get("/ping", headers={"x-real-ip": "198.51.100.7"})).status_code)
+
+
+asyncio.run(main())
+```
+
+Listing neither records a hit nor changes eviction order in memory, and on
+Redis it evaluates the window using `TIME` without writing. Backend errors
+always propagate, even with `fail_open=True`.
+
+!!! warning "In-memory store with multiple workers"
+    With `MemoryRateLimitStore`, every process owns its own counters: listing
+    and unblocking apply only to the worker that handled the request. Across
+    replicas, use `RedisRateLimitStore`. To expose the admin screen, see
+    [Blocks in the admin](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/blocks.md).

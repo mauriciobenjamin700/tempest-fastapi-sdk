@@ -1389,6 +1389,8 @@
       
         
       
+        
+      
     
     
     
@@ -1479,6 +1481,34 @@
     
   
     Audit history
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/admin/blocks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blocks
   
 
     
@@ -13823,6 +13853,10 @@
 <tr>
 <td><code>make test</code></td>
 <td><code>pytest</code> in parallel (one worker per logical core, <code>worksteal</code>, one BLAS thread per worker), no coverage</td>
+</tr>
+<tr>
+<td><code>make test-changed</code></td>
+<td>only the tests near what changed since <code>origin/main</code>, for use while editing; the gate is still <code>make check</code></td>
 </tr>
 <tr>
 <td><code>make test-cov</code></td>
