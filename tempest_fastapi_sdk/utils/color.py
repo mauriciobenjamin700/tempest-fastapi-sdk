@@ -20,6 +20,11 @@ LIGHT_BACKGROUND_THRESHOLD: float = 0.5
 def relative_luminance(color: str) -> float | None:
     """Return the WCAG relative luminance of a hex color.
 
+    The formula is :func:`tempest_core.relative_luminance`, the single WCAG
+    implementation shared by the Tempest packages. ``tempest_core`` is imported
+    on the first hex color, not with this module: loading it costs about 150 ms,
+    and the settings import this module only for :data:`HEX_COLOR_PATTERN`.
+
     Args:
         color (str): ``#rgb`` or ``#rrggbb``.
 
@@ -30,14 +35,10 @@ def relative_luminance(color: str) -> float | None:
     value = color.strip()
     if not HEX_COLOR_PATTERN.fullmatch(value):
         return None
-    raw = value.removeprefix("#")
-    if len(raw) == 3:
-        raw = "".join(c * 2 for c in raw)
-    channels = [int(raw[i : i + 2], 16) / 255 for i in (0, 2, 4)]
-    linear = [
-        c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels
-    ]
-    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    from tempest_core import Color
+    from tempest_core import relative_luminance as core_relative_luminance
+
+    return core_relative_luminance(Color.from_hex(value))
 
 
 def is_light(color: str) -> bool:

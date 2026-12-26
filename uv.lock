@@ -6965,14 +6965,14 @@ webpush = [
 
 [[package]]
 name = "tempest-core"
-version = "0.23.0"
+version = "0.24.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/40/99/521f50f87f7f063b9732e0ace3204461977c5a5a821709f17f8a40fa4112/tempest_core-0.23.0.tar.gz", hash = "sha256:9d1bcf8bfa5597624c13f36b4ec1e753321354716480b9ae6f02c1b409168274", size = 536976, upload-time = "2026-10-17T21:56:52.768Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e0/54/319ca0ea80b824f94ad6e1abaaba0460fe16c3e06f67f74e1898799312b3/tempest_core-0.24.0.tar.gz", hash = "sha256:31ff5b1b94aacba8a4d149af6e3b4b3519003b920fc75524b1f6fa204d6f40b6", size = 543837, upload-time = "2026-12-26T19:44:48.943Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ce/e1/e133db9a5862ec8fbcbea44c10f7628ec9a6c9c121220622a062abeeb353/tempest_core-0.23.0-py3-none-any.whl", hash = "sha256:2a5b228205c9e4858661ab51486ede940f0526c21a9df64b7f8a09c215ea6027", size = 228652, upload-time = "2026-10-17T21:56:50.714Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/82/9c1a6a970db5aae8eccbeddf3db9bff865a8a25b99c6698746f6d580da41/tempest_core-0.24.0-py3-none-any.whl", hash = "sha256:69a6cf29d63c6ff1b268137bb7f88b50d4f087ed5dc8601eec45b769e70d01d2", size = 229831, upload-time = "2026-12-26T19:44:41.807Z" },
 ]
 
 [[package]]
@@ -7009,6 +7009,7 @@ dependencies = [
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "tempest-agents" },
     { name = "tempest-common" },
+    { name = "tempest-core" },
     { name = "tempest-faces" },
     { name = "tempest-geo" },
     { name = "tempest-hostbridge" },
@@ -7465,6 +7466,7 @@ requires-dist = [
     { name = "tempest-common", extras = ["spreadsheet"], marker = "extra == 'spreadsheet'", specifier = ">=0.11.0" },
     { name = "tempest-common", extras = ["storage-encryption"], marker = "extra == 'storage-encryption'", specifier = ">=0.11.0" },
     { name = "tempest-common", extras = ["webpush"], marker = "extra == 'webpush'", specifier = ">=0.11.0" },
+    { name = "tempest-core", specifier = ">=0.24.0" },
     { name = "tempest-faces", specifier = ">=0.1.0" },
     { name = "tempest-faces", extras = ["onnx"], marker = "extra == 'faces'", specifier = ">=0.1.0" },
     { name = "tempest-geo", specifier = ">=0.3.0" },

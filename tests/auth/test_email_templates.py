@@ -9,6 +9,8 @@ would break out of an attribute is refused at boot.
 
 from __future__ import annotations
 
+import subprocess
+import sys
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
@@ -167,3 +169,27 @@ class TestColor:
 
     def test_not_hex_has_no_luminance(self) -> None:
         assert relative_luminance("rgb(0 0 0)") is None
+
+    @pytest.mark.parametrize(
+        ("color", "luminance"),
+        [
+            ("#0b3d91", 0.05452968231058704),
+            ("#ffd166", 0.6782023770967178),
+            ("#777777", 0.184474994500441),
+            ("#abc", 0.4844632879252147),
+        ],
+    )
+    def test_luminance_is_the_formula_the_sdk_shipped(
+        self, color: str, luminance: float
+    ) -> None:
+        assert relative_luminance(color) == luminance
+
+    def test_importing_the_module_does_not_load_tempest_core(self) -> None:
+        code = (
+            "import sys; import tempest_fastapi_sdk.utils.color; "
+            "print('tempest_core' in sys.modules)"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", code], capture_output=True, text=True, check=True
+        )
+        assert result.stdout.strip() == "False"
