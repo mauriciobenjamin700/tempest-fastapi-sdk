@@ -43942,14 +43942,14 @@ as a family or a small company domain does.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.masking.mask_person_name" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">mask_person_name</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">mask_person_name</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">keep_single_name</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>Reduce a full name to the first name plus initials.</p>
-<p>Particles (:data:<code>NAME_PARTICLES</code>) are dropped. A single word is not
-shown whole, because it may be a username or the only thing that
+<p>Particles (:data:<code>NAME_PARTICLES</code>) are dropped. By default a single word
+is not shown whole, because it may be a username or the only thing that
 identifies the person.</p>
 
 
@@ -43978,6 +43978,25 @@ identifies the person.</p>
             </td>
             <td>
                 <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>keep_single_name</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Show a single word whole. Use it when a
+person compares the result with a document, as at a ticket gate,
+and one initial would not be enough. Do not use it when the
+field may hold a username.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
             </td>
           </tr>
       </tbody>
@@ -44009,7 +44028,7 @@ identifies the person.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>Maria</code>. :data:<code>DISPLAY_MASK</code> when there is no name to show, such</p>
+                <p><code>Maria</code>, or <code>Maria</code> with <code>keep_single_name</code>.</p>
               </div>
             </td>
           </tr>
@@ -44019,7 +44038,17 @@ identifies the person.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>as a first word with digits or <code>@</code>.</p>
+                <p>data:<code>DISPLAY_MASK</code> when there is no name to show, such as a first</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>word with digits or <code>@</code>.</p>
               </div>
             </td>
           </tr>

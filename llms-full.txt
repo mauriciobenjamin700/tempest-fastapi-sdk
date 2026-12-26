@@ -79402,6 +79402,9 @@ probe: QueueBacklogProbe = QueueBacklogProbe(tq, sink=sink, interval_s=15)
 !!! tip "The queue growing over the last 30 minutes"
     The gauge keeps only the size right now. To see the curve, use a `RedisLatencyStore(redis, gauge_history_s=1800)` as the sink: every flush also keeps the reading with its time, and `await store.gauge_history("queue.backlog", labels={"queue": "taskiq"})` returns the samples oldest first. See [Short history of a gauge](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-store.md#short-history-of-a-gauge).
 
+!!! tip "Hourly mean and peak of the queue, over months"
+    With `QueueBacklogProbe(tq, sink=store, history=True)`, each reading also goes to `sink.record()`, as in the [resource probes](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metrics.md). `LatencyRollup` then keeps the mean and the maximum of each window in the database. In the histogram the value is the reading, not milliseconds: `queue.backlog` counts messages and `queue.oldest_age_s` counts seconds.
+
 !!! warning "Both sides need the `enable_metrics` call"
     The stamp is written by the sender. If the API enqueues without the worker's `enable_metrics(TaskMetrics(measure_wait=True))`, the message arrives unstamped and the worker records no wait for it. Make the call in the module the API, the worker and the scheduler all import.
 
@@ -107592,11 +107595,15 @@ print(mask_person_name("52998224725 Silva"))  # ***
 print(mask_cpf_cnpj("52998224724"))  # ***
 print(mask_ip(None))  # ***
 print(mask_person_name("Maria"))  # M***
+print(mask_person_name("Maria", keep_single_name=True))  # Maria
 ```
 
 A CPF with a wrong check digit disappears too: if it is not a document, nobody
 knows what the characters left visible would be. A one-word name becomes its
 initial, because it may be a login.
+Pass `keep_single_name=True` when someone checks
+the name against a document, as at an event gate, and never on a field that may
+hold a login: it would come out whole.
 
 ### Mask or `RedactionPolicy`?
 
@@ -118229,6 +118236,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.13.0] — 2026-12-26
+
+### Added
+
+- **`QueueBacklogProbe(history=True)`**: passa cada leitura também ao `sink.record()`, como as sondas de recurso, para o `LatencyRollup` guardar média e máximo da fila por janela. O padrão continua só com gauges. Teste: `tests/tasks/test_backlog.py`. Receita: `docs/recipes/queue-tasks/tasks-reliability.md`.
+- **`mask_person_name(keep_single_name=True)`**, do `tempest-common` 0.9.0: mostra inteiro o nome de uma palavra só, para quem confere com um documento. O padrão continua sendo a inicial (`M***`). Teste: `tests/utils/test_masking.py`. Receita: `docs/recipes/utilities.md`.
+
+### Changed
+
+- **O piso do `tempest-common` sobe para 0.9.0.**
 
 ## [1.12.0] — 2026-12-25
 

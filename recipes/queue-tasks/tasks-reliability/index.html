@@ -13779,6 +13779,10 @@ FastAPI; com <code>manage_sink=True</code> o <code>enable_metrics</code> faz iss
 <p class="admonition-title">A fila crescendo nos últimos 30 minutos</p>
 <p>O gauge guarda só o tamanho de agora. Para ver a curva, use como sink um <code>RedisLatencyStore(redis, gauge_history_s=1800)</code>: cada flush guarda também a leitura com o horário, e <code>await store.gauge_history("queue.backlog", labels={"queue": "taskiq"})</code> devolve as amostras da mais antiga para a mais nova. Veja <a href="../../latency-store/#historico-curto-de-um-gauge">Histórico curto de um gauge</a>.</p>
 </div>
+<div class="admonition tip">
+<p class="admonition-title">Média e pico da fila por hora, durante meses</p>
+<p>Com <code>QueueBacklogProbe(tq, sink=store, history=True)</code>, cada leitura vai também para o <code>sink.record()</code>, como nas <a href="../../metrics/">sondas de recurso</a>. O <code>LatencyRollup</code> guarda então a média e o máximo de cada janela no banco. No histograma o valor é a leitura, não milissegundos: <code>queue.backlog</code> conta mensagens e <code>queue.oldest_age_s</code> conta segundos.</p>
+</div>
 <div class="admonition warning">
 <p class="admonition-title">Os dois lados precisam do <code>enable_metrics</code></p>
 <p>O carimbo é gravado por quem envia. Se a API enfileira sem o mesmo <code>enable_metrics(TaskMetrics(measure_wait=True))</code> do worker, a mensagem chega sem label e o worker não registra espera para ela. Faça a chamada no módulo que a API, o worker e o scheduler importam.</p>

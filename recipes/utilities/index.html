@@ -14190,10 +14190,14 @@ levanta exceção nem devolve o original:</p>
 </span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">mask_cpf_cnpj</span><span class="p">(</span><span class="s2">"52998224724"</span><span class="p">))</span>  <span class="c1"># ***</span>
 </span><span id="__span-20-11"><a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">mask_ip</span><span class="p">(</span><span class="kc">None</span><span class="p">))</span>  <span class="c1"># ***</span>
 </span><span id="__span-20-12"><a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a><span class="nb">print</span><span class="p">(</span><span class="n">mask_person_name</span><span class="p">(</span><span class="s2">"Maria"</span><span class="p">))</span>  <span class="c1"># M***</span>
+</span><span id="__span-20-13"><a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a><span class="nb">print</span><span class="p">(</span><span class="n">mask_person_name</span><span class="p">(</span><span class="s2">"Maria"</span><span class="p">,</span> <span class="n">keep_single_name</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>  <span class="c1"># Maria</span>
 </span></code></pre></div>
 <p>O CPF com dígito verificador errado também some: se não é um documento, ninguém
 sabe o que são os caracteres que ficariam à mostra. Nome de uma palavra só vira
-a inicial, porque pode ser um login.</p>
+a inicial, porque pode ser um login.
+Passe <code>keep_single_name=True</code> quando alguém
+confere o nome com um documento, como na portaria de um evento, e nunca no campo
+que pode guardar um login: ele sairia inteiro.</p>
 <h3 id="mascara-ou-redactionpolicy">Máscara ou <code>RedactionPolicy</code>?<a class="headerlink" href="#mascara-ou-redactionpolicy" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

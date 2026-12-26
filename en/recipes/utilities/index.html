@@ -14195,10 +14195,14 @@ the four raises or returns the original:</p>
 </span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">mask_cpf_cnpj</span><span class="p">(</span><span class="s2">"52998224724"</span><span class="p">))</span>  <span class="c1"># ***</span>
 </span><span id="__span-20-11"><a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">mask_ip</span><span class="p">(</span><span class="kc">None</span><span class="p">))</span>  <span class="c1"># ***</span>
 </span><span id="__span-20-12"><a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a><span class="nb">print</span><span class="p">(</span><span class="n">mask_person_name</span><span class="p">(</span><span class="s2">"Maria"</span><span class="p">))</span>  <span class="c1"># M***</span>
+</span><span id="__span-20-13"><a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a><span class="nb">print</span><span class="p">(</span><span class="n">mask_person_name</span><span class="p">(</span><span class="s2">"Maria"</span><span class="p">,</span> <span class="n">keep_single_name</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>  <span class="c1"># Maria</span>
 </span></code></pre></div>
 <p>A CPF with a wrong check digit disappears too: if it is not a document, nobody
 knows what the characters left visible would be. A one-word name becomes its
-initial, because it may be a login.</p>
+initial, because it may be a login.
+Pass <code>keep_single_name=True</code> when someone checks
+the name against a document, as at an event gate, and never on a field that may
+hold a login: it would come out whole.</p>
 <h3 id="mask-or-redactionpolicy">Mask or <code>RedactionPolicy</code>?<a class="headerlink" href="#mask-or-redactionpolicy" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

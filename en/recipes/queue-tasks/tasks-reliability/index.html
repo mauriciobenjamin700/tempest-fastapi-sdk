@@ -13783,6 +13783,10 @@ lifespan; with <code>manage_sink=True</code>, <code>enable_metrics</code> does i
 <p class="admonition-title">The queue growing over the last 30 minutes</p>
 <p>The gauge keeps only the size right now. To see the curve, use a <code>RedisLatencyStore(redis, gauge_history_s=1800)</code> as the sink: every flush also keeps the reading with its time, and <code>await store.gauge_history("queue.backlog", labels={"queue": "taskiq"})</code> returns the samples oldest first. See <a href="../../latency-store/#short-history-of-a-gauge">Short history of a gauge</a>.</p>
 </div>
+<div class="admonition tip">
+<p class="admonition-title">Hourly mean and peak of the queue, over months</p>
+<p>With <code>QueueBacklogProbe(tq, sink=store, history=True)</code>, each reading also goes to <code>sink.record()</code>, as in the <a href="../../metrics/">resource probes</a>. <code>LatencyRollup</code> then keeps the mean and the maximum of each window in the database. In the histogram the value is the reading, not milliseconds: <code>queue.backlog</code> counts messages and <code>queue.oldest_age_s</code> counts seconds.</p>
+</div>
 <div class="admonition warning">
 <p class="admonition-title">Both sides need the <code>enable_metrics</code> call</p>
 <p>The stamp is written by the sender. If the API enqueues without the worker's <code>enable_metrics(TaskMetrics(measure_wait=True))</code>, the message arrives unstamped and the worker records no wait for it. Make the call in the module the API, the worker and the scheduler all import.</p>
