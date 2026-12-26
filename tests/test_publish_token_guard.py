@@ -298,3 +298,38 @@ class TestTheSmokeIsBoundToTheLock:
         assert all(wheel not in argv for argv in installs[:1])
         assert argvs.index(export) < argvs.index(installs[0])
         assert argvs.index(installs[0]) < argvs.index(installs[1])
+
+
+class TestTheSmokeImportsTheWheel:
+    """The smoke runs in the checkout, whose package directory must not win."""
+
+    def test_the_smoke_cannot_import_the_checkout(
+        self,
+        publish: ModuleType,
+        tmp_path: pathlib.Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """``-I`` drops the working directory, which holds the package source.
+
+        Every release up to 2026-12-26 ran ``python -c`` there and imported
+        the checkout, so a wheel missing files passed its own smoke.
+        """
+        fake_dist(tmp_path)
+        release: Any = make_release(publish, tmp_path)
+        recorder: Recorder = Recorder()
+        monkeypatch.setattr(subprocess, "run", recorder)
+        publish.step_smoke(release)
+        assert recorder.calls[-1].argv[1:] == ["-I", "-c", publish.SMOKE_CHECK]
+        assert "site-packages" in publish.SMOKE_CHECK
+
+    def test_make_smoke_is_isolated_too(self) -> None:
+        """No ``make smoke`` line runs the venv's Python without ``-I``."""
+        makefile: str = (
+            pathlib.Path(__file__).resolve().parent.parent / "Makefile"
+        ).read_text(encoding="utf-8")
+        calls: list[str] = [
+            line for line in makefile.splitlines() if "-smoke/bin/python " in line
+        ]
+        runs: list[str] = [line for line in calls if "--python" not in line]
+        assert runs
+        assert [line for line in runs if "-smoke/bin/python -I " not in line] == []

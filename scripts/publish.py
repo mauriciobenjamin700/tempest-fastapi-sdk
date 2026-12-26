@@ -86,6 +86,7 @@ SMOKE_CHECK: str = (
     "assert is_valid_cpf and is_valid_cnpj and is_valid_phone_br, "
     "'BR regex helpers missing'; "
     "assert not hasattr(m, 'PasswordUtils'), 'root still exports non-core names'; "
+    "assert 'site-packages' in m.__file__, f'smoke imported {m.__file__}'; "
     "print('Smoke OK - version =', m.__version__)"
 )
 """Base-install smoke: every extra is lazy-loaded, so the top level imports bare."""
@@ -538,7 +539,8 @@ def step_smoke(release: Release) -> None:
     The base dependencies come from a hashed export of ``uv.lock`` installed
     with ``--require-hashes``, and the wheel goes in with ``--no-deps``: the
     smoke imports only code whose bytes the reviewed lock records, not
-    whatever PyPI resolves the floors to on the day.
+    whatever PyPI resolves the floors to on the day. ``python -I`` keeps the
+    checkout, which is the working directory, out of ``sys.path``.
 
     Args:
         release (Release): The release being published.
@@ -591,7 +593,7 @@ def step_smoke(release: Release) -> None:
                 str(wheel),
             ],
         )
-        run(release, [python, "-c", SMOKE_CHECK])
+        run(release, [python, "-I", "-c", SMOKE_CHECK])
 
 
 def step_upload(release: Release) -> None:
