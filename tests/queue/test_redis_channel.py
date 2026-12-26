@@ -15,10 +15,10 @@ import pytest
 from faststream.redis import ListSub, RedisBroker, StreamSub, TestRedisBroker
 from prometheus_client import CollectorRegistry
 from pydantic import JsonValue
+from tempest_workers.queue.reliability import _message_channel
 
 from tempest_fastapi_sdk.queue import QueueMetrics
 from tempest_fastapi_sdk.queue.reliability import (
-    _message_channel,
     make_dead_letter_middleware,
 )
 from tempest_fastapi_sdk.tasks import DeadLetter

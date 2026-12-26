@@ -99,7 +99,7 @@ def _running_loops() -> int:
         int: Pending tasks with the scheduler loop's name.
     """
     return sum(
-        task.get_name() == "tempest-fastapi-sdk.tasks.scheduler" and not task.done()
+        task.get_name() == "tempest-workers.tasks.scheduler" and not task.done()
         for task in asyncio.all_tasks()
     )
 
@@ -115,7 +115,7 @@ class TestALeaseStoreThatFails:
         lock = ScriptedLock([refused, refused, True])
         queue = TaskQueue.memory()
 
-        with caplog.at_level(logging.WARNING, logger="tempest_fastapi_sdk.tasks"):
+        with caplog.at_level(logging.WARNING, logger="tempest_workers.tasks"):
             async with queue.lifespan(
                 scheduler=True, scheduler_lock=lock, lease_ttl_seconds=TTL_SECONDS
             ):
@@ -192,7 +192,7 @@ class TestALeaseStoreThatFails:
         """What the store raises goes through ``safe_exc_info``."""
         lock = ScriptedLock([_refusal(), True])
 
-        with caplog.at_level(logging.DEBUG, logger="tempest_fastapi_sdk.tasks"):
+        with caplog.at_level(logging.DEBUG, logger="tempest_workers.tasks"):
             async with TaskQueue.memory().lifespan(
                 scheduler=True, scheduler_lock=lock, lease_ttl_seconds=TTL_SECONDS
             ):
@@ -272,7 +272,7 @@ class TestALoopThatDies:
             assert await scheduler.health_check() is False
             said = [row for row in caplog.records if row.levelno >= logging.ERROR]
             assert [row.exc_info is not None for row in said] == [True]
-            assert "tempest-fastapi-sdk.tasks.scheduler" in said[0].getMessage()
+            assert "tempest-workers.tasks.scheduler" in said[0].getMessage()
         assert not scheduler.is_connected
 
     async def test_stopping_it_logs_nothing(

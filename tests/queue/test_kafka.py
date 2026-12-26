@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import tomllib
+from importlib.metadata import requires
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -21,7 +22,9 @@ from faststream.kafka import KafkaBroker, TestKafkaBroker
 from faststream.kafka.annotations import KafkaMessage
 from faststream.rabbit import RabbitBroker
 from faststream.redis import RedisBroker
+from packaging.requirements import Requirement
 from pydantic import BaseModel
+from tempest_workers.queue import _broker_constructors, _broker_support
 
 from tempest_fastapi_sdk.core.context import clear_request_id, set_request_id
 from tempest_fastapi_sdk.queue import (
@@ -32,8 +35,6 @@ from tempest_fastapi_sdk.queue import (
     Publisher,
     QueueSpec,
     UnsupportedTopologyError,
-    _broker_constructors,
-    _broker_support,
     subscribe,
 )
 from tempest_fastapi_sdk.queue.dedup import MESSAGE_ID_HEADER, message_key
@@ -87,7 +88,16 @@ class TestTransportExtras:
             MessageBroker.nats("nats://localhost:4222")
         return recorded
 
+    def _workers_requirements(self, extra: str) -> list[str]:
+        """Return what one ``tempest-workers`` extra installs."""
+        return [
+            str(parsed)
+            for parsed in map(Requirement, requires("tempest-workers") or [])
+            if parsed.marker is not None and parsed.marker.evaluate({"extra": extra})
+        ]
+
     def test_each_named_extra_installs_the_transport(self) -> None:
+        """The SDK extra passes through to the one that has the client."""
         extras = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"][
             "optional-dependencies"
         ]
@@ -100,32 +110,46 @@ class TestTransportExtras:
         }
         for module, extra in named.items():
             transport = module.split(".")[1]
-            requirements = extras[extra]
+            assert [Requirement(req).name for req in extras[extra]] == [
+                "tempest-workers"
+            ]
+            assert Requirement(extras[extra][0]).extras == {extra}
             assert any(
                 req.startswith("faststream[") and transport in req.split("]")[0]
-                for req in requirements
+                for req in self._workers_requirements(extra)
             ), f"[{extra}] does not install faststream[{transport}]"
 
     def test_the_old_mapping_would_fail(self) -> None:
         """``[queue]`` really lacks the Kafka client — the check has teeth."""
-        extras = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"][
-            "optional-dependencies"
-        ]
-        assert not any("kafka" in req for req in extras["queue"])
+        installed = self._workers_requirements("queue")
+
+        assert installed
+        assert not any("kafka" in req for req in installed)
 
     def test_the_all_extra_installs_every_transport(self) -> None:
         extras = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"][
             "optional-dependencies"
         ]
-        faststream = [req for req in extras["all"] if req.startswith("faststream[")]
-        assert len(faststream) == 1
-        for transport in ("rabbit", "kafka", "nats", "redis"):
-            assert transport in faststream[0]
+        workers = [
+            Requirement(req)
+            for req in extras["all"]
+            if req.startswith("tempest-workers[")
+        ]
+
+        assert len(workers) == 1
+        assert workers[0].extras == {
+            "queue",
+            "queue-kafka",
+            "queue-nats",
+            "queue-redis",
+            "tasks",
+            "tasks-redis",
+        }
 
     def test_a_missing_backend_names_its_extra(self) -> None:
         with (
             patch("importlib.import_module", side_effect=ImportError("aiokafka")),
-            pytest.raises(ImportError, match=r"tempest-fastapi-sdk\[queue-kafka\]"),
+            pytest.raises(ImportError, match=r"tempest-workers\[queue-kafka\]"),
         ):
             MessageBroker.kafka("localhost:9092")
 

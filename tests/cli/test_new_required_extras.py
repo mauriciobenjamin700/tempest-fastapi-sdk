@@ -53,6 +53,30 @@ def _canonical(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
+def _passed_through(requirement: Requirement) -> set[str]:
+    """Return what the extras of one requirement install.
+
+    ``[tasks-redis]`` declares ``tempest-workers[tasks-redis]``, so the client
+    libraries are requirements of that package and not of the SDK.
+
+    Args:
+        requirement (Requirement): A requirement the SDK declares.
+
+    Returns:
+        set[str]: Canonical distribution names; empty without extras.
+    """
+    if not requirement.extras:
+        return set()
+    return {
+        _canonical(parsed.name)
+        for parsed in map(
+            Requirement, importlib.metadata.requires(requirement.name) or []
+        )
+        if (match := _EXTRA_MARKER.search(str(parsed.marker or "")))
+        and match.group(1) in requirement.extras
+    }
+
+
 def _requirements_by_extra() -> dict[str | None, set[str]]:
     """Group the SDK's declared requirements by the extra that pulls them.
 
@@ -67,6 +91,7 @@ def _requirements_by_extra() -> dict[str | None, set[str]]:
         match = _EXTRA_MARKER.search(marker)
         key = match.group(1) if match else None
         grouped.setdefault(key, set()).add(_canonical(requirement.name))
+        grouped[key] |= _passed_through(requirement)
     return grouped
 
 

@@ -22,21 +22,42 @@ Tarefas em background sobre o TaskIQ: fila, agendador com lock e jobs persistido
       filters:
         - "!^_"
       inherited_members:
+        - broker_dependency
+        - connect
+        - cron
         - dead_letter
+        - disconnect
         - enable_heartbeat
         - enable_metrics
         - enable_retries
+        - enqueue_by_name
         - from_settings
+        - health_check
+        - interval
+        - is_connected
+        - lifespan
+        - lifespan_dependency
         - memory
         - on_shutdown
         - on_startup
         - rabbitmq
+        - reclaim_stale
         - redis
+        - redispatch_queued
+        - register
+        - register_task
+        - run_in_background
+        - schedule
+        - schedule_rollup
         - scheduler
         - start_scheduler
         - stop_scheduler
+        - task
         - use
+        - watch
 
+::: tempest_fastapi_sdk.tasks.slots.OwnerSlotLimiter
+::: tempest_fastapi_sdk.tasks.slots.SlotLimiter
 ::: tempest_fastapi_sdk.tasks.lock.SchedulerLock
 ::: tempest_fastapi_sdk.tasks.lock.RedisSchedulerLock
 ::: tempest_fastapi_sdk.tasks.queue.TaskIQSettingsLike

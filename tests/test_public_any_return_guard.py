@@ -37,36 +37,7 @@ REPO_ROOT: Path = Path(__file__).resolve().parents[1]
 GENERATED_MARKER: str = "Do not edit by hand"
 """Phrase in the module docstring of every generated module."""
 
-ALLOWED_ANY_RETURNS: dict[str, str] = {
-    (
-        "tempest_fastapi_sdk/queue/dedup.py::"
-        "make_dedup_middleware._DedupMiddleware.consume_scope"
-    ): (
-        "override de faststream.BaseMiddleware.consume_scope, que declara -> Any "
-        "upstream (faststream 0.7.5)"
-    ),
-    (
-        "tempest_fastapi_sdk/queue/reliability.py::"
-        "make_dead_letter_middleware._DeadLetterMiddleware.consume_scope"
-    ): (
-        "override de faststream.BaseMiddleware.consume_scope, que declara -> Any "
-        "upstream (faststream 0.7.5)"
-    ),
-    (
-        "tempest_fastapi_sdk/queue/reliability.py::"
-        "QueueMetrics.middleware._MetricsMiddleware.consume_scope"
-    ): (
-        "override de faststream.BaseMiddleware.consume_scope, que declara -> Any "
-        "upstream (faststream 0.7.5)"
-    ),
-    (
-        "tempest_fastapi_sdk/queue/tracing.py::"
-        "make_tracing_middleware._TracingMiddleware.consume_scope"
-    ): (
-        "override de faststream.BaseMiddleware.consume_scope, que declara -> Any "
-        "upstream (faststream 0.7.5)"
-    ),
-}
+ALLOWED_ANY_RETURNS: dict[str, str] = {}
 """Explicitly permitted ``-> Any`` returns, keyed by ``path::qualname``."""
 
 

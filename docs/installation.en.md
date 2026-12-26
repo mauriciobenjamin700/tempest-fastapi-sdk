@@ -28,6 +28,8 @@ It also brings [`tempest-integrations`](https://mauriciobenjamin700.github.io/te
 
 Since 1.12.0 it also brings [`tempestweb`](https://mauriciobenjamin700.github.io/tempestweb/en/) (`pydantic` and `tempest-core`), where the `ui` layer lives: pages, components, layout, forms generated from a schema and typed CSS, without FastAPI. `tempest_fastapi_sdk.ui` and `tempest_fastapi_sdk.ssr` re-export the same objects and keep `parse_form`, `make_css_router`, `html_response` and the routers. The `[ssr]` extra installs the same `tempestweb`.
 
+Since 1.14.0 it also brings [`tempest-workers`](https://mauriciobenjamin700.github.io/tempest-workers/en/) (only `pydantic` and `tempest-common`), where queues and tasks live. `tempest_fastapi_sdk.queue` and `tempest_fastapi_sdk.tasks` re-export the same objects and keep `lifespan_dependency`, `JobStore` and the admin screens. The `[queue*]` and `[tasks*]` extras install its extras of the same name. The swap changed behaviour: read [Migration 1.14](migration/1-14.md).
+
 !!! tip "Use `uv` instead"
     `uv add tempest-fastapi-sdk` is faster and writes to `pyproject.toml` for you.
 

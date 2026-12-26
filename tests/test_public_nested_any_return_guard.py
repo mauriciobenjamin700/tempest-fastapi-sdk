@@ -68,7 +68,6 @@ _AUDIT: str = (
     "snapshot de colunas do model para auditoria, valores JSON-able heterogêneos"
 )
 _CLI_CONFIG: str = "tabela TOML/settings do projeto do consumidor, lida dinamicamente"
-_CRON: str = "schedule da taskiq (labels livres por entrada)"
 _FIDO2: str = (
     "options da cerimônia geradas pelo fido2 (JSON livre do WebAuthn), "
     "entregues ao navegador como estão"
@@ -79,7 +78,6 @@ _FILTERS_DICT: str = (
 _GEO_MIXIN: str = (
     "mixin sem tipo de linha (self não é BaseRepository); exige mixin genérico"
 )
-_HEADERS: str = "headers de mensagem do broker, valores heterogêneos por transporte"
 _CONSUMER_USER: str = (
     "usuário do consumidor: o UserAuthService não é genérico no model, o único "
     "tipo estático seria BaseUserModel e cada rota precisaria de cast para ler "
@@ -93,7 +91,6 @@ _JWT_CLAIMS: str = (
 )
 _MISC_JSON: str = "estrutura JSON montada para resposta/log, valores heterogêneos"
 _MODEL_DICT: str = "colunas do model do consumidor, desconhecidas estaticamente"
-_OTEL: str = "contexto/carrier do OpenTelemetry, tipo opaco da lib opcional"
 _PROTOCOL_BACKEND: str = (
     "contrato de ToolCallingBackend implementado pelo consumidor; "
     "TypedDict no retorno recusaria implementações que devolvem "
@@ -126,20 +123,12 @@ _UPSTREAM_ALEMBIC: str = (
     "override de alembic MigrateOperation.to_diff_tuple, que declara ->"
     " tuple[Any, ...] upstream (alembic 1.19.1)"
 )
-_UPSTREAM_FASTSTREAM: str = (
-    "BrokerUsecase da faststream é genérico no tipo de mensagem e de "
-    "conexão do transporte escolhido em runtime"
-)
 _UPSTREAM_OPENAPI: str = (
     "substitui app.openapi, que o FastAPI declara -> dict[str, Any] (fastapi 0.165.0)"
 )
 _UPSTREAM_RESPONSES: str = (
     "valor do parâmetro responses= do FastAPI, declarado dict[int | "
     "str, dict[str, Any]] upstream (fastapi 0.165.0)"
-)
-_UPSTREAM_TASKIQ: str = (
-    "AsyncTaskiqTask/Task da taskiq parametrizados pelo retorno da "
-    "task, que enqueue_by_name/register não conhecem"
 )
 _UPSTREAM_TUS: str = (
     "override de fastapi.routing.APIRoute.get_route_handler, que "
@@ -313,29 +302,15 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     ): _ROUTE_HANDLER,
     "tempest_fastapi_sdk/privacy/graph.py::SubjectGraph.export": _MODEL_DICT,
     (
-        "tempest_fastapi_sdk/queue/manager.py::AsyncQueueManager.lifespan"
-    ): _UPSTREAM_FASTSTREAM,
-    (
-        "tempest_fastapi_sdk/queue/manager.py::AsyncQueueManager.broker_dependency"
-    ): _UPSTREAM_FASTSTREAM,
-    "tempest_fastapi_sdk/queue/reliability.py::replay_headers": _HEADERS,
-    "tempest_fastapi_sdk/queue/topology.py::rabbit_arguments": _HEADERS,
-    "tempest_fastapi_sdk/queue/tracing.py::inject_context": _OTEL,
-    "tempest_fastapi_sdk/queue/tracing.py::extract_context": _OTEL,
-    (
         "tempest_fastapi_sdk/reviews/router.py::make_reviews_router.list_comments"
     ): _ROUTE_HANDLER,
     (
         "tempest_fastapi_sdk/storage/tus/router.py::_TusRoute.get_route_handler"
     ): _UPSTREAM_TUS,
-    "tempest_fastapi_sdk/tasks/cron.py::normalize_schedule": _CRON,
     (
         "tempest_fastapi_sdk/tasks/dead_letter.py::make_dead_letter_admin_model"
     ): _ADMIN_FACTORY,
-    "tempest_fastapi_sdk/tasks/by_name.py::enqueue_by_name": _UPSTREAM_TASKIQ,
     "tempest_fastapi_sdk/tasks/jobs.py::make_job_admin_model": _ADMIN_FACTORY,
-    "tempest_fastapi_sdk/tasks/queue.py::TaskQueue.enqueue_by_name": _UPSTREAM_TASKIQ,
-    "tempest_fastapi_sdk/tasks/queue.py::TaskQueue.register": _UPSTREAM_TASKIQ,
     (
         "tempest_fastapi_sdk/testing/fakes/genai.py::"
         "FakeToolStreamingBackend.chat_with_tools"

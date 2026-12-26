@@ -12,6 +12,7 @@ from prometheus_client import CollectorRegistry
 from taskiq import InMemoryBroker
 from taskiq.message import BrokerMessage
 from taskiq.scheduler.scheduled_task import ScheduledTask
+from tempest_workers.tasks._schedule_stamp import StampingTaskiqScheduler
 
 from tempest_fastapi_sdk.metrics import RecordingSink
 from tempest_fastapi_sdk.tasks import (
@@ -21,7 +22,6 @@ from tempest_fastapi_sdk.tasks import (
     TaskMetrics,
     TaskQueue,
 )
-from tempest_fastapi_sdk.tasks._schedule_stamp import StampingTaskiqScheduler
 
 
 class _HoldingBroker(InMemoryBroker):
@@ -160,13 +160,13 @@ class TestWait:
 
     @pytest.mark.parametrize("raw", ["12.5", 12.5, b"12.5"])
     def test_label_read_back_in_any_form(self, raw: object) -> None:
-        from tempest_fastapi_sdk.tasks.observability import _label_epoch
+        from tempest_workers.tasks.observability import _label_epoch
 
         assert _label_epoch(raw) == 12.5
 
     @pytest.mark.parametrize("raw", [None, "nan", "x", True, [1]])
     def test_unreadable_label_is_absent(self, raw: object) -> None:
-        from tempest_fastapi_sdk.tasks.observability import _label_epoch
+        from tempest_workers.tasks.observability import _label_epoch
 
         assert _label_epoch(raw) is None
 

@@ -24,9 +24,9 @@ from faststream.rabbit import (
 )
 from prometheus_client import CollectorRegistry
 from pydantic import JsonValue
+from tempest_workers.queue import tracing as tracing_module
 
 from tempest_fastapi_sdk.queue import QueueMetrics
-from tempest_fastapi_sdk.queue import tracing as tracing_module
 from tempest_fastapi_sdk.queue.reliability import make_dead_letter_middleware
 from tempest_fastapi_sdk.queue.tracing import make_tracing_middleware
 from tempest_fastapi_sdk.tasks import DeadLetter
@@ -184,12 +184,15 @@ async def test_the_span_names_the_queue(monkeypatch: pytest.MonkeyPatch) -> None
     names: list[str] = []
 
     @contextmanager
-    def record_span(channel: str, headers: dict[str, Any]) -> Iterator[None]:
+    def record_span(
+        channel: str, headers: dict[str, Any], **options: Any
+    ) -> Iterator[None]:
         """Keep the span name.
 
         Args:
             channel (str): The channel the span is named after.
             headers (dict[str, Any]): Ignored.
+            **options (Any): Ignored.
 
         Yields:
             None: Nothing.

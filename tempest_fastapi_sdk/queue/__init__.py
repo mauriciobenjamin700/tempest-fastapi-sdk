@@ -3,11 +3,16 @@
 Imports the optional ``faststream`` package lazily so the rest of the
 SDK remains importable when the ``[queue]`` extra is not installed.
 
+The code lives in ``tempest-workers`` since 1.14.0 (#1236); this package
+re-exports it and adds ``lifespan_dependency``.
+
 ``MessageBroker`` is the recommended typed, transport-agnostic facade
 (constructors, ``@on`` / class-based consumers, channel-first publish).
 ``AsyncQueueManager`` is a minimal lifecycle wrapper around an injected
 broker (``AsyncBrokerManager`` before 0.94.0; the old name left in 1.0.0).
 """
+
+from tempest_workers.queue import KafkaSettingsLike as KafkaSettingsLike
 
 from tempest_fastapi_sdk.queue.broker import MessageBroker as MessageBroker
 from tempest_fastapi_sdk.queue.broker import PublishResult as PublishResult
@@ -22,6 +27,7 @@ from tempest_fastapi_sdk.queue.dedup import DedupStateEnum as DedupStateEnum
 from tempest_fastapi_sdk.queue.dedup import DedupStore as DedupStore
 from tempest_fastapi_sdk.queue.dedup import MemoryDedupStore as MemoryDedupStore
 from tempest_fastapi_sdk.queue.dedup import RedisDedupStore as RedisDedupStore
+from tempest_fastapi_sdk.queue.dedup import RenewableDedupStore as RenewableDedupStore
 from tempest_fastapi_sdk.queue.manager import AsyncQueueManager as AsyncQueueManager
 from tempest_fastapi_sdk.queue.publisher import Publisher as Publisher
 from tempest_fastapi_sdk.queue.reliability import (
@@ -63,6 +69,7 @@ __all__: list[str] = [
     "ExchangeBinding",
     "ExchangeKindEnum",
     "ExchangeSpec",
+    "KafkaSettingsLike",
     "MemoryDedupStore",
     "MessageBroker",
     "OffsetResetEnum",
@@ -73,6 +80,7 @@ __all__: list[str] = [
     "QueueSpec",
     "QueueTypeEnum",
     "RedisDedupStore",
+    "RenewableDedupStore",
     "RetryTopology",
     "Subscription",
     "TransportEnum",

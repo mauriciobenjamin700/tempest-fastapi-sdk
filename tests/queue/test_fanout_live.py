@@ -428,6 +428,8 @@ class TestReplay:
         inspector: Any,
     ) -> None:
         """Measure what the broker adds, so the dropped set is not a guess."""
+        from faststream.rabbit import RabbitMessage
+
         from tempest_fastapi_sdk.queue.reliability import DEATH_HEADERS
 
         spec = QueueSpec.consumer(
@@ -437,9 +439,11 @@ class TestReplay:
             dead_letter_exchange=names["dlx"],
         )
         mq = MessageBroker.rabbitmq(amqp_url, logger=None)
+        delivered: list[set[str]] = []
 
         @mq.on(spec)
-        async def broken(body: str) -> None:
+        async def broken(body: str, message: RabbitMessage) -> None:
+            delivered.append(set(message.headers))
             raise RuntimeError("handler bug")
 
         async with mq.lifespan():
@@ -462,9 +466,9 @@ class TestReplay:
             passive=True,
         )
         raw = await dlq.get(no_ack=False, fail=True)
-        added = {key for key in raw.headers if key.startswith("x-")}
         await raw.nack(requeue=True)
-        assert added == DEATH_HEADERS
+        assert len(delivered) == 1
+        assert set(raw.headers) - delivered[0] == DEATH_HEADERS
         assert raw.headers["tenant"] == "acme"
 
     async def test_retry_topology_dead_queue_is_replayed_into_main(

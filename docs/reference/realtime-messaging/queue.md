@@ -13,15 +13,33 @@ Fila de mensagens sobre o FastStream: publisher, consumer, topologia, retry, ded
 ::: tempest_fastapi_sdk.queue
     options:
       inherited_members:
+        - broker_dependency
+        - connect
         - dead_letter
         - declare_retry_topology
         - declare_topology
+        - deduplicate
+        - disconnect
+        - enable_metrics
+        - enable_tracing
+        - health_check
+        - is_connected
         - kafka
         - kafka_from_settings
+        - lifespan
+        - lifespan_dependency
         - nats
+        - "on"
+        - publish
+        - publisher
+        - publisher_for
         - rabbitmq
         - redis
+        - register
         - replay_dead_letters
+        - reset
+        - specs
+        - transport
 
 ::: tempest_fastapi_sdk.queue.broker.PublishResult
 ::: tempest_fastapi_sdk.queue.broker.QueuePublisher
@@ -44,6 +62,7 @@ Fila de mensagens sobre o FastStream: publisher, consumer, topologia, retry, ded
 ::: tempest_fastapi_sdk.queue.reliability.PUBLISHED_AT_HEADER
 ::: tempest_fastapi_sdk.queue.dedup.DedupStore
 ::: tempest_fastapi_sdk.queue.dedup.DedupStateEnum
+::: tempest_fastapi_sdk.queue.dedup.RenewableDedupStore
 ::: tempest_fastapi_sdk.queue.dedup.MemoryDedupStore
 ::: tempest_fastapi_sdk.queue.dedup.RedisDedupStore
 ::: tempest_fastapi_sdk.queue.dedup.ConcurrentDeliveryError
