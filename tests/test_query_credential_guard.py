@@ -66,6 +66,7 @@ HARMLESS: frozenset[str] = frozenset(
         "encoding",
         "end",
         "error",
+        "exp",
         "expires",
         "filters",
         "flash",

@@ -17,13 +17,20 @@ browser tab, the phone, the e-mail — with each attempt recorded:
 * :class:`NotificationInbox` and :func:`make_notifications_router` — the
   user's side;
 * :class:`NotificationDeliveryLog` — the team's side: what was delivered,
-  refused or never sent, and why. It also works alone, as the log of
-  :class:`~tempest_fastapi_sdk.push.DeviceService`.
+  refused or never sent, and why;
+* :class:`NotificationAckSigner` — optional: a signed URL in the payload
+  with which the client says it received the notification.
+
+:class:`NotificationDeliveryLog` also works alone, as the log of
+:class:`~tempest_fastapi_sdk.push.DeviceService`.
 
 Re-exports use the PEP 484 ``from x import Y as Y`` form combined with
 ``__all__`` so every type-checker accepts them.
 """
 
+from tempest_fastapi_sdk.notifications.ack import (
+    NotificationAckSigner as NotificationAckSigner,
+)
 from tempest_fastapi_sdk.notifications.channels import SSE_EVENT_NAME as SSE_EVENT_NAME
 from tempest_fastapi_sdk.notifications.channels import (
     EmailNotificationChannel as EmailNotificationChannel,
@@ -65,6 +72,9 @@ from tempest_fastapi_sdk.notifications.models import (
     BaseNotificationModel as BaseNotificationModel,
 )
 from tempest_fastapi_sdk.notifications.models import (
+    NotificationReceiptMixin as NotificationReceiptMixin,
+)
+from tempest_fastapi_sdk.notifications.models import (
     make_notification_delivery_model as make_notification_delivery_model,
 )
 from tempest_fastapi_sdk.notifications.models import (
@@ -85,6 +95,9 @@ from tempest_fastapi_sdk.notifications.schemas import (
 )
 from tempest_fastapi_sdk.notifications.schemas import (
     DeliveryOutcomeEnum as DeliveryOutcomeEnum,
+)
+from tempest_fastapi_sdk.notifications.schemas import (
+    DeliveryReceiptResponseSchema as DeliveryReceiptResponseSchema,
 )
 from tempest_fastapi_sdk.notifications.schemas import (
     DeliveryResponseSchema as DeliveryResponseSchema,
@@ -129,12 +142,14 @@ __all__: list[str] = [
     "BrokerNotificationDispatcher",
     "DeliveryFailureSchema",
     "DeliveryOutcomeEnum",
+    "DeliveryReceiptResponseSchema",
     "DeliveryResponseSchema",
     "DeliveryResult",
     "DeliverySkipReasonEnum",
     "DeliveryTotalSchema",
     "EmailNotificationChannel",
     "InProcessNotificationDispatcher",
+    "NotificationAckSigner",
     "NotificationChannel",
     "NotificationChannelEnum",
     "NotificationDeliveryLog",
@@ -147,6 +162,7 @@ __all__: list[str] = [
     "NotificationPreferences",
     "NotificationProcessor",
     "NotificationPublisher",
+    "NotificationReceiptMixin",
     "NotificationResponseSchema",
     "NotificationTexts",
     "PushNotificationChannel",

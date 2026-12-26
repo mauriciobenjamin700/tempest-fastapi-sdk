@@ -309,6 +309,17 @@ APPS_ROUTES: dict[str, RouteDoc] = {
         summary="Marcar todas como lidas",
         description=("Marca como lidas todas as notificações de quem chama."),
     ),
+    "notifications.acknowledge": RouteDoc(
+        summary="Confirmar o recebimento de uma notificação",
+        description=(
+            "Chamada pelo app ou pelo service worker com a URL que veio na "
+            "notificação. Não pede login: a assinatura da URL é a prova. "
+            "Repetir a chamada mantém o primeiro horário. **403** para URL "
+            "alterada, vencida ou de outro canal. **404** quando não há "
+            "entrega registrada, inclusive se o registro ainda não foi "
+            "gravado: tente de novo."
+        ),
+    ),
     "coupons.quote": RouteDoc(
         summary="Consultar um cupom",
         description=(

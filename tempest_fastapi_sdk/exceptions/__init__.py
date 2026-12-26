@@ -163,7 +163,13 @@ from tempest_fastapi_sdk.exceptions.not_found import (
     NotFoundException as NotFoundException,
 )
 from tempest_fastapi_sdk.exceptions.notifications import (
+    NotificationAckInvalidException as NotificationAckInvalidException,
+)
+from tempest_fastapi_sdk.exceptions.notifications import (
     NotificationContentException as NotificationContentException,
+)
+from tempest_fastapi_sdk.exceptions.notifications import (
+    NotificationDeliveryNotFoundException as NotificationDeliveryNotFoundException,
 )
 from tempest_fastapi_sdk.exceptions.notifications import (
     NotificationNotFoundException as NotificationNotFoundException,
@@ -418,7 +424,9 @@ __all__: list[str] = [
     "ManualPayoutReceiptMissingException",
     "MessageCatalog",
     "NotFoundException",
+    "NotificationAckInvalidException",
     "NotificationContentException",
+    "NotificationDeliveryNotFoundException",
     "NotificationNotFoundException",
     "OAuthAccountInactiveException",
     "OAuthAccountNotLinkedException",

@@ -12,12 +12,20 @@ from collections.abc import AsyncIterator, Callable
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tempest_fastapi_sdk.api.dependencies._session import session_provider_for
+from tempest_fastapi_sdk.api.error_docs import error_responses
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
+from tempest_fastapi_sdk.core.url_redaction import register_credential_query_keys
 from tempest_fastapi_sdk.db.user_id import UserId
+from tempest_fastapi_sdk.exceptions.notifications import (
+    NotificationAckInvalidException,
+    NotificationDeliveryNotFoundException,
+)
+from tempest_fastapi_sdk.notifications.ack import NotificationAckSigner
+from tempest_fastapi_sdk.notifications.delivery_log import NotificationDeliveryLog
 from tempest_fastapi_sdk.notifications.inbox import NotificationInbox
 from tempest_fastapi_sdk.notifications.schemas import (
     NotificationPageSchema,
@@ -25,6 +33,67 @@ from tempest_fastapi_sdk.notifications.schemas import (
     UnreadCountSchema,
 )
 from tempest_fastapi_sdk.schemas.pagination import DEFAULT_MAX_PAGE_SIZE
+
+
+def _install_acknowledge(
+    router: APIRouter,
+    signer: NotificationAckSigner,
+    delivery_log: NotificationDeliveryLog,
+    route_docs: RouteDocs,
+) -> None:
+    """Add the acknowledgement route, which takes no session and no user.
+
+    Every parameter is read as text and the signature covers that text, so
+    a value that is not a UUID or a number is a bad signature like any
+    other, instead of a validation error.
+
+    Args:
+        router (APIRouter): Where the route goes.
+        signer (NotificationAckSigner): Checks the URL.
+        delivery_log (NotificationDeliveryLog): Keeps the receipt.
+        route_docs (RouteDocs): The OpenAPI texts.
+    """
+    register_credential_query_keys("sig")
+
+    @router.post(
+        "/{notification_id}/deliveries/{channel:path}/ack",
+        status_code=204,
+        response_class=Response,
+        responses=error_responses(
+            NotificationAckInvalidException, NotificationDeliveryNotFoundException
+        ),
+        summary=route_docs.summary("notifications.acknowledge"),
+        description=route_docs.description("notifications.acknowledge"),
+    )
+    async def acknowledge(
+        notification_id: str,
+        channel: str,
+        exp: str = Query(default="", description="Expiry, in Unix seconds."),
+        sig: str = Query(default="", description="Signature of the URL."),
+    ) -> None:
+        """Confirm that the client received a notification.
+
+        Called by the app or the service worker with the URL that came in
+        the notification. No login: the URL's signature is the proof.
+        Repeating the call keeps the first time.
+
+        Args:
+            notification_id (str): The notification.
+            channel (str): The channel it arrived on.
+            exp (str): When the URL stops working.
+            sig (str): The URL's signature.
+
+        Raises:
+            NotificationAckInvalidException: When the URL was altered,
+                expired or issued for another channel.
+            NotificationDeliveryNotFoundException: When no delivery is
+                recorded. The record is written after the channel finishes,
+                so a fast client may try again.
+        """
+        if not signer.verify(notification_id, channel, exp, sig):
+            raise NotificationAckInvalidException()
+        if not await delivery_log.mark_received(UUID(notification_id), channel):
+            raise NotificationDeliveryNotFoundException()
 
 
 def make_notifications_router(
@@ -35,6 +104,8 @@ def make_notifications_router(
     prefix: str = "/api/notifications",
     tags: list[str] | None = None,
     docs_locale: str | None = None,
+    ack_signer: NotificationAckSigner | None = None,
+    delivery_log: NotificationDeliveryLog | None = None,
 ) -> APIRouter:
     """Build the inbox router. Every route is scoped to the caller.
 
@@ -44,6 +115,16 @@ def make_notifications_router(
     * ``POST {prefix}/{notification_id}/read`` -> mark one as read; ``404``
       for an id that is not the caller's.
     * ``POST {prefix}/read-all`` -> mark every one as read.
+
+    With ``ack_signer`` and ``delivery_log``, one more, which takes no
+    login because a service worker has none to give:
+
+    * ``POST {prefix}/{notification_id}/deliveries/{channel}/ack`` -> keep
+      the time the client received it, ``204``; ``403`` for a URL that was
+      altered, expired or issued for another channel; ``404`` when no
+      delivery is recorded. The name ``sig`` is registered with
+      :func:`~tempest_fastapi_sdk.core.register_credential_query_keys`, so
+      the signature is hidden in every diagnostic the SDK writes.
 
     Args:
         inbox_factory (Callable[[AsyncSession], NotificationInbox]): Builds
@@ -61,10 +142,21 @@ def make_notifications_router(
             ``None`` (default) reads ``API_DOCS_LOCALE`` through
             :class:`~tempest_fastapi_sdk.settings.ServerSettings`,
             whose default is ``"en-US"``.
+        ack_signer (NotificationAckSigner | None): Checks the
+            acknowledgement URLs. The same configuration the channels have.
+        delivery_log (NotificationDeliveryLog | None): Where the receipt is
+            kept, over a table with
+            :class:`~tempest_fastapi_sdk.notifications.NotificationReceiptMixin`.
 
     Returns:
         APIRouter: Ready to mount with ``app.include_router``.
+
+    Raises:
+        ValueError: When only one of ``ack_signer`` and ``delivery_log`` is
+            given, or the log's table has no ``received_at``.
     """
+    if (ack_signer is None) != (delivery_log is None):
+        raise ValueError("pass ack_signer and delivery_log together, or neither")
     route_docs: RouteDocs = RouteDocs(docs_locale)
     router = APIRouter(prefix=prefix, tags=list(tags or ["notifications"]))
 
@@ -168,6 +260,10 @@ def make_notifications_router(
             NotificationResponseSchema: The item, read.
         """
         return await inbox.mark_read(user_id, notification_id)
+
+    if ack_signer is not None and delivery_log is not None:
+        delivery_log.require_receipts()
+        _install_acknowledge(router, ack_signer, delivery_log, route_docs)
 
     return router
 
