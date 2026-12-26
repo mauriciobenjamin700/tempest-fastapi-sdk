@@ -55,8 +55,16 @@ falha se um voltar. O fluxo inteiro roda nesta máquina, e
 `<comando do token> | make ship VERSION=X.Y.Z SUBJECT="<assunto>"` faz os passos
 1 a 4 de uma vez: para na primeira falha, retoma de onde parou se rodar de novo,
 publica e sobe o site ao mesmo tempo e, no fim, instala a versão do PyPI numa venv
-vazia. O `make ship` publica: só rode com a confirmação do usuário. Os passos,
-para rodar um deles à mão:
+vazia.
+
+**Uma release por leva de issues, publicada sem perguntar** (decisão do usuário
+em 2026-12-26). As PRs se acumulam em `[Unreleased]` e saem juntas numa versão no
+fim da leva; correção urgente sai sozinha. Com a leva mergeada, a auditoria de
+prosa corrigida, o `make check` verde e, quando a leva mexe em dependência ou em
+código sensível à versão, o `make test-matrix` verde, rode o `make ship` direto.
+Major, ou quebra fora de major, ainda pede o ok do usuário.
+
+Os passos, para rodar um deles à mão:
 
 1. `make release VERSION=X.Y.Z SUBJECT="<assunto>"` é a autoridade do gate:
    recusa árvore suja e CHANGELOG sem entrada, bumpa os dois arquivos de
@@ -65,8 +73,8 @@ para rodar um deles à mão:
    partida já passou no `make check`, a suíte não se repete: rodam lint, mypy e
    os guards, junto com audit, docs e smoke. **Sem uma dessas duas rodadas não
    sai tag.**
-2. `git push origin main && git push origin vX.Y.Z` — manual, com
-   confirmação do usuário.
+2. `git push origin main && git push origin vX.Y.Z` — o `make ship`
+   faz; à mão, só para retomar uma release parada.
 3. `make publish VERSION=X.Y.Z` (num checkout limpo da tag; o token do PyPI
    é digitado no prompt ou chega pelo stdin, e o script recusa
    `UV_PUBLISH_TOKEN` exportado) confere `HEAD` = tag empurrada e na
