@@ -12,6 +12,7 @@ Uma subpágina por faixa de versão minor, da mais nova para a mais antiga.
 
 | Subpágina | O que resolve |
 | --- | --- |
+| [Migração 1.14](migration/1-14.md) | Use ao atualizar da 1.13.0 ou anterior, se o serviço usa filas ou tarefas. |
 | [Migração 1.0](migration/1-0.md) | Use ao atualizar de qualquer 0.x para a 1.0.0. |
 | [Migração 0.38x](migration/0-38x.md) | Use ao atualizar a partir de uma versão anterior a esta release: 0.386.0. |
 | [Migração 0.37x](migration/0-37x.md) | Use ao atualizar a partir de uma versão anterior a estas releases: 0.374.0, 0.373.0 e 0.372.0. |
@@ -31,6 +32,11 @@ Uma subpágina por faixa de versão minor, da mais nova para a mais antiga.
 
 Use esta lista para achar a mudança pelo nome; cada item abre a seção na subpágina da faixa.
 
+- [1.14.0 — a cópia concorrente espera, em vez de levantar `ConcurrentDeliveryError`](migration/1-14.md#deduplicacao-a-copia-espera)
+- [1.14.0 — `dead_letter()` nas filas](migration/1-14.md#dead_letter-nas-filas)
+- [1.14.0 — `dead_letter()` e métricas nas tarefas](migration/1-14.md#dead_letter-e-metricas-nas-tarefas)
+- [1.14.0 — nomes em métricas e traces](migration/1-14.md#metricas-e-traces)
+- [1.14.0 — loggers `tempest_workers.*`](migration/1-14.md#loggers)
 - [1.0.0 — a raiz exporta só o núcleo](migration/1-0.md#a-raiz-exporta-so-o-nucleo)
 - [1.0.0 — apelidos BR sem sufixo `Field`](migration/1-0.md#apelidos-br-sem-sufixo-field)
 - [1.0.0 — `AsyncBrokerManager`](migration/1-0.md#asyncbrokermanager)

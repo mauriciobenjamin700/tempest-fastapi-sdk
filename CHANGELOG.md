@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.0] — 2026-12-26
+
+**Esta minor muda comportamento, e é uma exceção à regra do SDK.** Filas e tarefas passam a vir do pacote `tempest-workers`, com as correções que ele fez no caminho. Os imports não mudam. O que aconteceu e o passo a passo estão em `docs/migration/1-14.md`.
+
+### Added
+
+- **`auto_connect=True`** (#1210) em `MessageBroker` (e nos construtores) e em `AsyncQueueManager`: o primeiro `publish` conecta, e publicar de outro event loop troca de conexão. `reset()` esquece a conexão atual. Receita: `docs/recipes/queue-tasks/broker.md`.
+- **`OwnerSlotLimiter`** (#1218), em `tempest_fastapi_sdk.tasks`, com `SlotLimiter`, `RedisSlotClient` e `DEFAULT_SLOT_PREFIX`: limite de jobs por dono no Redis, com vaga que expira sozinha. Receita: `docs/recipes/queue-tasks/tasks-reliability.md`.
+- `RenewableDedupStore` e `KafkaSettingsLike`, em `tempest_fastapi_sdk.queue`, e `claim_ttl_seconds=` em `mq.deduplicate`.
+- Guia de migração 1.14 e guard `tests/test_workers_reexport_guard.py`.
+
+### Changed
+
+- **`tempest_fastapi_sdk.queue` e o núcleo de `tasks` vêm do `tempest-workers`** (#1236), dependência base (`>=0.3.0`). Os extras `[queue*]` e `[tasks*]` instalam os extras de mesmo nome dele. `lifespan_dependency`, `JobStore`, `DbDeadLetterSink`, `AlertingDeadLetterSink` e as settings ficam no SDK.
+- **A cópia concorrente espera a primeira entrega** em `mq.deduplicate`. **Quebra quem contava com `ConcurrentDeliveryError`**, e a marca deixada por um worker da versão anterior pode segurar a cópia por até 24 h. Teste: `tests/queue/test_dedup.py`.
+  **Migração:** troque o `prefix` do `RedisDedupStore` no deploy, libere o comando `EVAL` para o cliente e apague o `except ConcurrentDeliveryError`.
+- **`mq.dead_letter()` vale no Kafka, no NATS e no Redis, e não é chamado com `NACK_ON_ERROR`** (salvo em fila quorum, a partir da segunda entrega). No Kafka, `DeadLetter.task_id` é o `message_id`, antes o deslocamento. **Quebra quem dependia do que era chamado antes.**
+  **Migração:** retire o registro próprio de falha nos três transportes; se quer o registro no RabbitMQ, retire o `NACK_ON_ERROR` e use `retry_queues`.
+- **`tq.dead_letter()` recebe na primeira falha a tarefa com `RetryPolicy` que ninguém vai repetir.** **Quebra quem não chamava `enable_retries()`.** `Context.requeue()` deixa de contar como erro e passa a contar como `success`.
+  **Migração:** chame `tq.enable_retries()` se esperava novas tentativas.
+- **Nomes em métricas, traces e logs.** `queue_messages_total` ganha `status="cancelled"`; no Kafka e no NATS `channel` é o nome assinado, antes `unknown`; `messaging.system` diz o transporte real; os loggers são `tempest_workers.queue` e `tempest_workers.tasks`. **Quebra painel, alerta e configuração de log que citam os nomes antigos.**
+  **Migração:** troque os nomes pela tabela de `docs/migration/1-14.md`.
+
+### Fixed
+
+- Redis da deduplicação fora do ar não descarta mais mensagem: ela espera o Redis responder.
+- Fila morta apagada não perde mais mensagem: ela continua na cadeia de retry.
+- `RedisSchedulerLock` que não responde não encerra mais a eleição, e a marca é renovada pelo prazo mais curto entre o do lock e o do `lifespan`.
+- `connect()` que falha fecha o que abriu e pode ser repetido.
+- Cabeçalho ou label ilegível não derruba mais a mensagem nem prende a tarefa.
+- O valor que o pydantic recusou não aparece mais no span do consumo nem no aviso de mensagem ilegível.
+
 ## [1.13.0] — 2026-12-26
 
 ### Added

@@ -6,6 +6,9 @@ description: "Índice de fila e tarefas em background sobre FastStream e TaskIQ;
 
 Trabalho em background sem dor. O SDK envelopa o **FastStream** (mensageria) e o **TaskIQ** (tarefas + agendamento) em classes tipadas com um vocabulário único — o caminho comum (publicar, consumir, enfileirar, agendar) não importa `faststream` nem `taskiq` no código da aplicação. A exceção é opção específica do transporte, como o `RabbitExchange` repassado em `exchange=` nos [consumidores baseados em classe](queue-tasks/broker.md#consumidores-baseados-em-classe).
 
+!!! warning "Atualizando para a 1.14.0?"
+    Desde a 1.14.0 este código vem do pacote [`tempest-workers`](https://mauriciobenjamin700.github.io/tempest-workers/). Os imports não mudam, mas a deduplicação, a dead letter, as métricas e os nomes dos loggers mudaram de comportamento numa minor, o que é uma exceção à regra do SDK. O que aconteceu e o que fazer está na [Migração 1.14](../migration/1-14.md).
+
 !!! tip "Qual ferramenta usar?"
     - **`MessageBroker`** (mensageria) — evento acontece, **vários** serviços/consumidores reagem. Fan-out, at-least-once, desacoplado do request. Ex.: "pedido pago" → estoque, e-mail, analytics.
     - **`TaskQueue`** (tarefas) — tirar trabalho lento **de um** handler de request pra um worker, mantendo a resposta HTTP rápida. Ex.: enviar e-mail, gerar PDF.

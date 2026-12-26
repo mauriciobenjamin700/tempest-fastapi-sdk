@@ -21,13 +21,13 @@ lock's versions), after a probe confirms the overlaid versions.
 from __future__ import annotations
 
 import os
-import re
 import shutil
 import subprocess
-import tomllib
+from importlib.metadata import requires
 from pathlib import Path
 
 import pytest
+from packaging.requirements import Requirement
 
 ROOT: Path = Path(__file__).resolve().parents[2]
 LIVE_MODULE: str = "tests/queue/test_kafka_live.py"
@@ -36,9 +36,10 @@ NEWER: str = "0.7.8"
 
 
 def _declared_floor(package: str) -> str:
-    """Return the floor the ``[queue-kafka]`` extra declares for ``package``.
+    """Return the floor ``tempest-workers[queue-kafka]`` declares for ``package``.
 
-    Read rather than copied, so raising a floor moves this matrix with it.
+    The SDK extra passes through to that one. Read rather than copied, so
+    raising a floor there moves this matrix with it.
 
     Args:
         package (str): ``"faststream"`` or ``"aiokafka"``.
@@ -49,13 +50,14 @@ def _declared_floor(package: str) -> str:
     Raises:
         AssertionError: When the extra declares no floor for it.
     """
-    extras = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"][
-        "optional-dependencies"
-    ]
-    for requirement in extras["queue-kafka"]:
-        match = re.fullmatch(rf"{package}(?:\[[^\]]*\])?>=([\w.]+)", requirement)
-        if match:
-            return match.group(1)
+    for parsed in map(Requirement, requires("tempest-workers") or []):
+        if parsed.name != package or parsed.marker is None:
+            continue
+        if not parsed.marker.evaluate({"extra": "queue-kafka"}):
+            continue
+        for specifier in parsed.specifier:
+            if specifier.operator == ">=":
+                return specifier.version
     raise AssertionError(f"[queue-kafka] declares no {package} floor")
 
 

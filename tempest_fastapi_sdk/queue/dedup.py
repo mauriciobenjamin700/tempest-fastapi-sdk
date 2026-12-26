@@ -1,8 +1,9 @@
 """Consume-side deduplication for an at-least-once transport.
 
 Re-exported from :mod:`tempest_workers.queue.dedup`
-(``tempest-workers``). Every name below is the defined there, not a copy. A test that monkeypatches a module global patches
-that module, whose code reads it.
+(``tempest-workers``). Every name below is the object defined there, not
+a copy. A test that monkeypatches a module global patches that module, whose
+code reads it.
 """
 
 from tempest_workers.queue.dedup import (
@@ -14,7 +15,6 @@ from tempest_workers.queue.dedup import (
 from tempest_workers.queue.dedup import DONE as DONE
 from tempest_workers.queue.dedup import IN_FLIGHT as IN_FLIGHT
 from tempest_workers.queue.dedup import MESSAGE_ID_HEADER as MESSAGE_ID_HEADER
-from tempest_workers.queue.dedup import BaseStrEnum as BaseStrEnum
 from tempest_workers.queue.dedup import (
     ConcurrentDeliveryError as ConcurrentDeliveryError,
 )

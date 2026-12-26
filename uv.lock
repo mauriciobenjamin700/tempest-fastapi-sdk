@@ -6979,6 +6979,7 @@ dependencies = [
     { name = "tempest-integrations" },
     { name = "tempest-modelops" },
     { name = "tempest-rooms" },
+    { name = "tempest-workers" },
     { name = "tempestweb" },
 ]
 
@@ -6993,7 +6994,6 @@ admin-sql = [
 ]
 all = [
     { name = "aiofiles" },
-    { name = "aiokafka" },
     { name = "aiosmtplib" },
     { name = "aiosqlite" },
     { name = "asyncpg" },
@@ -7002,7 +7002,6 @@ all = [
     { name = "click" },
     { name = "cryptography" },
     { name = "email-validator" },
-    { name = "faststream", extra = ["kafka", "nats", "rabbit", "redis"] },
     { name = "fido2" },
     { name = "httpx" },
     { name = "itsdangerous" },
@@ -7034,11 +7033,9 @@ all = [
     { name = "redis" },
     { name = "segno" },
     { name = "sentry-sdk" },
-    { name = "taskiq" },
-    { name = "taskiq-aio-pika" },
-    { name = "taskiq-redis" },
     { name = "tempest-cli" },
     { name = "tempest-geo" },
+    { name = "tempest-workers", extra = ["queue", "queue-kafka", "queue-nats", "queue-redis", "tasks", "tasks-redis"] },
     { name = "tempestweb" },
     { name = "typer" },
     { name = "weasyprint" },
@@ -7186,17 +7183,16 @@ prometheus = [
     { name = "prometheus-client" },
 ]
 queue = [
-    { name = "faststream", extra = ["rabbit"] },
+    { name = "tempest-workers", extra = ["queue"] },
 ]
 queue-kafka = [
-    { name = "aiokafka" },
-    { name = "faststream", extra = ["kafka"] },
+    { name = "tempest-workers", extra = ["queue-kafka"] },
 ]
 queue-nats = [
-    { name = "faststream", extra = ["nats"] },
+    { name = "tempest-workers", extra = ["queue-nats"] },
 ]
 queue-redis = [
-    { name = "faststream", extra = ["redis"] },
+    { name = "tempest-workers", extra = ["queue-redis"] },
 ]
 s3 = [
     { name = "tempest-common", extra = ["s3"] },
@@ -7223,12 +7219,10 @@ storage-encryption = [
     { name = "tempest-common", extra = ["storage-encryption"] },
 ]
 tasks = [
-    { name = "taskiq" },
-    { name = "taskiq-aio-pika" },
+    { name = "tempest-workers", extra = ["tasks"] },
 ]
 tasks-redis = [
-    { name = "taskiq" },
-    { name = "taskiq-redis" },
+    { name = "tempest-workers", extra = ["tasks-redis"] },
 ]
 tests = [
     { name = "pytest" },
@@ -7329,8 +7323,6 @@ docs = [
 requires-dist = [
     { name = "aiofiles", marker = "extra == 'all'", specifier = ">=25.1.0" },
     { name = "aiofiles", marker = "extra == 'upload'", specifier = ">=25.1.0" },
-    { name = "aiokafka", marker = "extra == 'all'", specifier = ">=0.10.0" },
-    { name = "aiokafka", marker = "extra == 'queue-kafka'", specifier = ">=0.10.0" },
     { name = "aiosmtplib", marker = "extra == 'all'", specifier = ">=5.1.2" },
     { name = "aiosqlite", marker = "extra == 'all'", specifier = ">=0.22.1" },
     { name = "aiosqlite", marker = "extra == 'sqlite'", specifier = ">=0.22.1" },
@@ -7350,11 +7342,6 @@ requires-dist = [
     { name = "email-validator", marker = "extra == 'all'", specifier = ">=2.3.0" },
     { name = "email-validator", marker = "extra == 'email'", specifier = ">=2.3.0" },
     { name = "fastapi", specifier = ">=0.166.0" },
-    { name = "faststream", extras = ["kafka"], marker = "extra == 'queue-kafka'", specifier = ">=0.7.5" },
-    { name = "faststream", extras = ["nats"], marker = "extra == 'queue-nats'", specifier = ">=0.7.5" },
-    { name = "faststream", extras = ["rabbit"], marker = "extra == 'queue'", specifier = ">=0.7.5" },
-    { name = "faststream", extras = ["rabbit", "kafka", "nats", "redis"], marker = "extra == 'all'", specifier = ">=0.7.5" },
-    { name = "faststream", extras = ["redis"], marker = "extra == 'queue-redis'", specifier = ">=0.7.5" },
     { name = "fido2", marker = "extra == 'all'", specifier = ">=2.2.1" },
     { name = "fido2", marker = "extra == 'webauthn'", specifier = ">=2.2.1" },
     { name = "firebase-admin", marker = "extra == 'firebase'", specifier = ">=7.5.0" },
@@ -7420,13 +7407,6 @@ requires-dist = [
     { name = "sentry-sdk", marker = "extra == 'all'", specifier = ">=2.56.0" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.52" },
     { name = "sqlglot", marker = "extra == 'admin-sql'", specifier = ">=30.17.0" },
-    { name = "taskiq", marker = "extra == 'all'", specifier = ">=0.12.6" },
-    { name = "taskiq", marker = "extra == 'tasks'", specifier = ">=0.12.6" },
-    { name = "taskiq", marker = "extra == 'tasks-redis'", specifier = ">=0.12.6" },
-    { name = "taskiq-aio-pika", marker = "extra == 'all'", specifier = ">=0.6.0" },
-    { name = "taskiq-aio-pika", marker = "extra == 'tasks'", specifier = ">=0.6.0" },
-    { name = "taskiq-redis", marker = "extra == 'all'", specifier = ">=1.2.3" },
-    { name = "taskiq-redis", marker = "extra == 'tasks-redis'", specifier = ">=1.2.3" },
     { name = "tempest-agents", specifier = ">=0.6.1" },
     { name = "tempest-agents", extras = ["audio"], marker = "extra == 'genai-audio'", specifier = ">=0.6.1" },
     { name = "tempest-agents", extras = ["chroma"], marker = "extra == 'genai-chroma'", specifier = ">=0.6.1" },
@@ -7473,6 +7453,14 @@ requires-dist = [
     { name = "tempest-modelops", extras = ["onnx"], marker = "extra == 'modelops-onnx'", specifier = ">=0.1.1" },
     { name = "tempest-modelops", extras = ["sklearn"], marker = "extra == 'modelops-sklearn'", specifier = ">=0.1.1" },
     { name = "tempest-rooms", specifier = ">=0.1.1" },
+    { name = "tempest-workers", specifier = ">=0.3.0" },
+    { name = "tempest-workers", extras = ["queue"], marker = "extra == 'queue'", specifier = ">=0.3.0" },
+    { name = "tempest-workers", extras = ["queue", "queue-kafka", "queue-nats", "queue-redis", "tasks", "tasks-redis"], marker = "extra == 'all'", specifier = ">=0.3.0" },
+    { name = "tempest-workers", extras = ["queue-kafka"], marker = "extra == 'queue-kafka'", specifier = ">=0.3.0" },
+    { name = "tempest-workers", extras = ["queue-nats"], marker = "extra == 'queue-nats'", specifier = ">=0.3.0" },
+    { name = "tempest-workers", extras = ["queue-redis"], marker = "extra == 'queue-redis'", specifier = ">=0.3.0" },
+    { name = "tempest-workers", extras = ["tasks"], marker = "extra == 'tasks'", specifier = ">=0.3.0" },
+    { name = "tempest-workers", extras = ["tasks-redis"], marker = "extra == 'tasks-redis'", specifier = ">=0.3.0" },
     { name = "tempestweb", specifier = ">=0.143.0" },
     { name = "tempestweb", marker = "extra == 'all'", specifier = ">=0.143.0" },
     { name = "tempestweb", marker = "extra == 'ssr'", specifier = ">=0.143.0" },
@@ -7649,6 +7637,42 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/b0/01/66dbe0faae4bfed862fcc42823d2ca4417e06cb1c5e2f9523adb67390f80/tempest_rooms-0.1.1.tar.gz", hash = "sha256:c767d10973c1f87d83983221c99450539ef4d7ac0da4353ba1e723325e4ad1d9", size = 201674, upload-time = "2026-12-25T14:27:03.935Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0a/88/0bcd5eaf8ca94b59aebc5cf4d0aea1611830189d481ab4e20172d93cfa1f/tempest_rooms-0.1.1-py3-none-any.whl", hash = "sha256:b64563942c06ebc3aa55cc080a2dd5dbbf0e5c5d2ae534aaf43efe2a95199d2a", size = 38686, upload-time = "2026-12-25T14:27:02.522Z" },
+]
+
+[[package]]
+name = "tempest-workers"
+version = "0.3.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "tempest-common" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a0/26/a549533fd8cdeaa611506c194364c661bcd7aefd19f64d3814311c34832e/tempest_workers-0.3.0.tar.gz", hash = "sha256:ad14c3fdbbeb906b4fb89f92cda7e9688ba61679810cd4d7a1474ceb17890d5f", size = 530057, upload-time = "2026-12-26T12:49:11.362Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/00/7b/b1ef8f0301c723cb662fa52753666bb854c1b389ddc807b448571153b33c/tempest_workers-0.3.0-py3-none-any.whl", hash = "sha256:19c957117d0ed0a1da1f50974974d59beced9d86f8a1ef56ba7691ad1fb1f991", size = 178618, upload-time = "2026-12-26T12:49:02.05Z" },
+]
+
+[package.optional-dependencies]
+queue = [
+    { name = "faststream", extra = ["rabbit"] },
+]
+queue-kafka = [
+    { name = "aiokafka" },
+    { name = "faststream", extra = ["kafka"] },
+]
+queue-nats = [
+    { name = "faststream", extra = ["nats"] },
+]
+queue-redis = [
+    { name = "faststream", extra = ["redis"] },
+]
+tasks = [
+    { name = "taskiq" },
+    { name = "taskiq-aio-pika" },
+]
+tasks-redis = [
+    { name = "taskiq" },
+    { name = "taskiq-redis" },
 ]
 
 [[package]]

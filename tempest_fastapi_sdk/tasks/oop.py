@@ -1,8 +1,9 @@
 """Class-based background tasks — the symmetric counterpart to ``@tq.task``.
 
 Re-exported from :mod:`tempest_workers.tasks.oop`
-(``tempest-workers``). Every name below is the defined there, not a copy. A test that monkeypatches a module global patches
-that module, whose code reads it.
+(``tempest-workers``). Every name below is the object defined there, not
+a copy. A test that monkeypatches a module global patches that module, whose
+code reads it.
 """
 
 from tempest_workers.tasks.oop import HandlerT as HandlerT

@@ -12,6 +12,7 @@ One subpage per minor-version range, newest first.
 
 | Subpage | What it solves |
 | --- | --- |
+| [Migration 1.14](migration/1-14.md) | Use when upgrading from 1.13.0 or earlier, if the service uses queues or tasks. |
 | [Migration 1.0](migration/1-0.md) | Use when upgrading from any 0.x to 1.0.0. |
 | [Migration 0.38x](migration/0-38x.md) | Use when upgrading from a version older than this release: 0.386.0. |
 | [Migration 0.37x](migration/0-37x.md) | Use when upgrading from a version older than these releases: 0.374.0, 0.373.0 and 0.372.0. |
@@ -31,6 +32,11 @@ One subpage per minor-version range, newest first.
 
 Use this list to find a change by name; each item opens the section on its range's subpage.
 
+- [1.14.0 — the concurrent copy waits, instead of raising `ConcurrentDeliveryError`](migration/1-14.md#deduplication-the-copy-waits)
+- [1.14.0 — `dead_letter()` on queues](migration/1-14.md#dead_letter-on-queues)
+- [1.14.0 — `dead_letter()` and metrics on tasks](migration/1-14.md#dead_letter-and-metrics-on-tasks)
+- [1.14.0 — names in metrics and traces](migration/1-14.md#metrics-and-traces)
+- [1.14.0 — `tempest_workers.*` loggers](migration/1-14.md#loggers)
 - [1.0.0 — the root exports only the core](migration/1-0.md#the-root-exports-only-the-core)
 - [1.0.0 — Brazilian aliases without the `Field` suffix](migration/1-0.md#brazilian-aliases-without-the-field-suffix)
 - [1.0.0 — `AsyncBrokerManager`](migration/1-0.md#asyncbrokermanager)

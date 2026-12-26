@@ -8,21 +8,20 @@ a test that monkeypatches a module global patches the ``tempest_workers`` one.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypeAlias
 
+from tempest_workers.tasks.cron import normalize_schedule as normalize_schedule
 from tempest_workers.tasks.scheduler import AsyncTaskScheduler as _AsyncTaskScheduler
-from tempest_workers.tasks.scheduler import normalize_schedule as normalize_schedule
-from tempest_workers.tasks.scheduler import spawn_background as spawn_background
 
 from tempest_fastapi_sdk.core.lifespan import LifespanDependencyMixin
 
 if TYPE_CHECKING:
-    pass
+    from taskiq import TaskiqScheduler
+
+_Resource: TypeAlias = "TaskiqScheduler"
 
 
-class AsyncTaskScheduler(
-    _AsyncTaskScheduler, LifespanDependencyMixin["TaskiqScheduler"]
-):
+class AsyncTaskScheduler(_AsyncTaskScheduler, LifespanDependencyMixin[_Resource]):
     """The ``tempest-workers`` class of this name, with ``lifespan_dependency``."""
 
 

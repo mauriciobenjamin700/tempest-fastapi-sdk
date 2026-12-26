@@ -188,6 +188,13 @@ apelidos avisando por 10 minors, e eles saíram antes da tag. A depreciação ab
 vale para minor e patch: na 0.x avisou até a 1.0; depois da 1.0, avisa por
 pelo menos 10 minors e sai só na major seguinte.
 
+**Exceção única: a 1.14.0.** Decisão do usuário em 2026-12-26: `queue` e o
+núcleo de `tasks` passaram a vir do `tempest-workers` com o comportamento do
+pacote (deduplicação, dead letter, métricas, loggers), numa minor e sem
+depreciação. A condição foi o guia de migração e o aviso na documentação
+(`docs/migration/1-14.md`). Não é precedente: outra quebra em minor pede
+decisão própria do usuário.
+
 ## Quebrar superfície pública passa por depreciação
 
 Renomear ou remover nome público (classe, função, constante, parâmetro)

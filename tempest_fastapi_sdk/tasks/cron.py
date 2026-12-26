@@ -1,11 +1,11 @@
 """Human-friendly cron helpers - schedule periodic tasks without cron syntax.
 
 Re-exported from :mod:`tempest_workers.tasks.cron`
-(``tempest-workers``). Every name below is the defined there, not a copy. A test that monkeypatches a module global patches
-that module, whose code reads it.
+(``tempest-workers``). Every name below is the object defined there, not
+a copy. A test that monkeypatches a module global patches that module, whose
+code reads it.
 """
 
-from tempest_workers.tasks.cron import BaseStrEnum as BaseStrEnum
 from tempest_workers.tasks.cron import CronEnum as CronEnum
 from tempest_workers.tasks.cron import CronOffsetEnum as CronOffsetEnum
 from tempest_workers.tasks.cron import WeekdayEnum as WeekdayEnum

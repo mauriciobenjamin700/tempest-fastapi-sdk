@@ -1,8 +1,9 @@
 """Declarative queue topology, translated per transport.
 
 Re-exported from :mod:`tempest_workers.queue.topology`
-(``tempest-workers``). Every name below is the defined there, not a copy. A test that monkeypatches a module global patches
-that module, whose code reads it.
+(``tempest-workers``). Every name below is the object defined there, not
+a copy. A test that monkeypatches a module global patches that module, whose
+code reads it.
 """
 
 from tempest_workers.queue.topology import (
@@ -18,7 +19,6 @@ from tempest_workers.queue.topology import MAX_LENGTH_ARG as MAX_LENGTH_ARG
 from tempest_workers.queue.topology import MAX_PRIORITY_ARG as MAX_PRIORITY_ARG
 from tempest_workers.queue.topology import MESSAGE_TTL_ARG as MESSAGE_TTL_ARG
 from tempest_workers.queue.topology import QUEUE_TYPE_ARG as QUEUE_TYPE_ARG
-from tempest_workers.queue.topology import BaseStrEnum as BaseStrEnum
 from tempest_workers.queue.topology import DeadLetterSpec as DeadLetterSpec
 from tempest_workers.queue.topology import ExchangeBinding as ExchangeBinding
 from tempest_workers.queue.topology import ExchangeKindEnum as ExchangeKindEnum

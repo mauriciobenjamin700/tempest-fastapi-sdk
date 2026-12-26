@@ -244,6 +244,10 @@ from tempest_fastapi_sdk.tasks.queue import (
 )
 from tempest_fastapi_sdk.tasks.queue import TaskQueue as TaskQueue
 from tempest_fastapi_sdk.tasks.scheduler import AsyncTaskScheduler as AsyncTaskScheduler
+from tempest_fastapi_sdk.tasks.slots import DEFAULT_SLOT_PREFIX as DEFAULT_SLOT_PREFIX
+from tempest_fastapi_sdk.tasks.slots import OwnerSlotLimiter as OwnerSlotLimiter
+from tempest_fastapi_sdk.tasks.slots import RedisSlotClient as RedisSlotClient
+from tempest_fastapi_sdk.tasks.slots import SlotLimiter as SlotLimiter
 from tempest_fastapi_sdk.tasks.stages import (
     RUNNING_STAGE_STATUSES as RUNNING_STAGE_STATUSES,
 )
@@ -273,6 +277,7 @@ __all__: list[str] = [
     "DEFAULT_RESULT_PREFIX",
     "DEFAULT_RESULT_SERIALIZER",
     "DEFAULT_RESULT_TTL_SECONDS",
+    "DEFAULT_SLOT_PREFIX",
     "DEFAULT_STALE_CONSUMER_IDLE",
     "ENQUEUED_AT_LABEL",
     "HEARTBEAT_FILE_MODE",
@@ -307,6 +312,7 @@ __all__: list[str] = [
     "JobStore",
     "LifecycleResource",
     "LifecycleScope",
+    "OwnerSlotLimiter",
     "Phase",
     "PhasePlan",
     "ProgressSink",
@@ -317,11 +323,13 @@ __all__: list[str] = [
     "RedisLockClient",
     "RedisLockHandle",
     "RedisSchedulerLock",
+    "RedisSlotClient",
     "ResultSerializer",
     "RetryLabelsDict",
     "RetryPolicy",
     "RollupLike",
     "SchedulerLock",
+    "SlotLimiter",
     "StageColumns",
     "StageInterruptedError",
     "StageMap",

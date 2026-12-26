@@ -1,8 +1,9 @@
 """Stopping work that is already running, in another process.
 
 Re-exported from :mod:`tempest_workers.tasks.cancellation`
-(``tempest-workers``). Every name below is the defined there, not a copy. A test that monkeypatches a module global patches
-that module, whose code reads it.
+(``tempest-workers``). Every name below is the object defined there, not
+a copy. A test that monkeypatches a module global patches that module, whose
+code reads it.
 """
 
 from tempest_workers.tasks.cancellation import (

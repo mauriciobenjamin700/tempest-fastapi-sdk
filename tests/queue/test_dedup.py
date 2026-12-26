@@ -8,6 +8,7 @@ ran once" would pass for an implementation that never retries a genuine
 failure — the trade this design exists to avoid.
 """
 
+import asyncio
 from typing import Any
 
 import pytest
@@ -242,11 +243,49 @@ class TestMiddleware:
         assert await self._run(cls, succeeding, _Message()) == "done"
         assert succeeding.calls == 1
 
-    async def test_a_concurrent_delivery_is_rejected(self) -> None:
-        """Acking it would discard the copy that could still retry."""
+    async def test_a_concurrent_copy_waits_and_is_skipped(self) -> None:
+        """Acking it at once would discard the copy that could still retry."""
         store = MemoryDedupStore()
         cls = make_dedup_middleware(store)
+        handler = _Handler()
         await store.claim("m-1", ttl_seconds=60)
+        copy = asyncio.create_task(self._run(cls, handler, _Message()))
+
+        await asyncio.sleep(0.05)
+        waited = not copy.done()
+        await store.complete("m-1", ttl_seconds=60)
+        await asyncio.wait_for(copy, timeout=10)
+
+        assert waited
+        assert handler.calls == 0
+
+    async def test_a_concurrent_copy_runs_when_the_first_fails(self) -> None:
+        store = MemoryDedupStore()
+        cls = make_dedup_middleware(store)
+        handler = _Handler()
+        await store.claim("m-1", ttl_seconds=60)
+        copy = asyncio.create_task(self._run(cls, handler, _Message()))
+
+        await asyncio.sleep(0.05)
+        await store.release("m-1")
+        await asyncio.wait_for(copy, timeout=10)
+
+        assert handler.calls == 1
+
+    async def test_a_store_without_renew_still_rejects_the_copy(self) -> None:
+        """A custom store written for 1.13 keeps its behaviour."""
+
+        class _OldStore:
+            """The three methods a store needed before 1.14.0."""
+
+            async def claim(self, key: str, *, ttl_seconds: int) -> DedupStateEnum:
+                return DedupStateEnum.IN_FLIGHT
+
+            async def complete(self, key: str, *, ttl_seconds: int) -> None: ...
+
+            async def release(self, key: str) -> None: ...
+
+        cls = make_dedup_middleware(_OldStore())
         with pytest.raises(ConcurrentDeliveryError, match="m-1"):
             await self._run(cls, _Handler(), _Message())
 
