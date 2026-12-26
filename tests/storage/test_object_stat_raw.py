@@ -11,15 +11,14 @@ prove the annotation now forces the ``None`` check.
 
 from __future__ import annotations
 
-import hashlib
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
 
 from tempest_fastapi_sdk.storage import LocalObjectStorageClient
 from tempest_fastapi_sdk.testing.fakes import FakeObjectStorageClient
+from tests._mypy_cache import mypy_cache
 
 REPO_ROOT: Path = Path(__file__).resolve().parent.parent.parent
 """Repository root, used to key the mypy cache per checkout."""
@@ -61,8 +60,7 @@ def run_mypy(module: Path) -> list[str]:
         list[str]: Every ``error:`` line mypy printed.
     """
     mypy_api = pytest.importorskip("mypy.api", reason="mypy is a dev-group dependency")
-    digest: str = hashlib.sha256(str(REPO_ROOT).encode("utf-8")).hexdigest()[:12]
-    cache: Path = Path(tempfile.gettempdir()) / f"tempest-mypy-{digest}-object-stat"
+    cache: Path = mypy_cache("object-stat")
     stdout, _stderr, _status = mypy_api.run(
         [
             str(module),

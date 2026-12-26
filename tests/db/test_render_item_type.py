@@ -10,17 +10,16 @@ carried a ``type: ignore[arg-type]`` for it.
 
 from __future__ import annotations
 
-import hashlib
 import os
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
 
 from tempest_fastapi_sdk.db.enum_migrations import render_enum_types
+from tests._mypy_cache import mypy_cache
 
 PACKAGE_ROOT: Path = Path(__file__).resolve().parent.parent.parent
 """The repository root."""
@@ -74,8 +73,7 @@ def _run_mypy(
     tmp_path.mkdir(parents=True, exist_ok=True)
     module: Path = tmp_path / "consumer_env.py"
     module.write_text(source, encoding="utf-8")
-    digest: str = hashlib.sha256(str(PACKAGE_ROOT).encode("utf-8")).hexdigest()[:12]
-    cache: Path = Path(tempfile.gettempdir()) / f"tempest-mypy-{digest}-{cache_tag}"
+    cache: Path = mypy_cache(cache_tag)
     clean_env: dict[str, str] = {
         key: value
         for key, value in os.environ.items()

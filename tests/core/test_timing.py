@@ -42,6 +42,7 @@ from tempest_fastapi_sdk.core import (
     start_layer_timings,
     timed,
 )
+from tests._mypy_cache import mypy_cache
 
 REPO_ROOT: Path = Path(__file__).resolve().parents[2]
 TEST_LOGGER: str = "tempest.timing.test"
@@ -758,6 +759,8 @@ async def check(ctrl: WidgetController, widget_id: UUID) -> None:
                     "--config-file",
                     str(REPO_ROOT / "pyproject.toml"),
                     "--no-error-summary",
+                    "--cache-dir",
+                    str(mypy_cache("timing")),
                     str(probe),
                 ],
                 cwd=str(REPO_ROOT),

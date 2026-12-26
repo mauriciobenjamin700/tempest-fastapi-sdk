@@ -11,7 +11,6 @@ to narrow ``Session | None``.
 from __future__ import annotations
 
 import sys
-import tempfile
 from functools import lru_cache
 from pathlib import Path
 
@@ -29,6 +28,7 @@ from tempest_fastapi_sdk.sessions import (
     redirect_to,
 )
 from tempest_fastapi_sdk.settings import SessionSettings
+from tests._mypy_cache import mypy_cache
 
 CREDENTIALS: dict[str, str] = {"user": "root", "password": "first-pass-123"}
 """What the cached settings read — the environment, in a real service."""
@@ -243,7 +243,7 @@ def test_required_dependency_is_typed_session_under_mypy_strict(
     mypy_api = pytest.importorskip("mypy.api", reason="mypy is a dev-group dependency")
     module = tmp_path / "downstream_admin.py"
     module.write_text(DOWNSTREAM_SNIPPET, encoding="utf-8")
-    cache = Path(tempfile.gettempdir()) / "tempest-session-dependency-mypy"
+    cache = mypy_cache("session-dependency")
 
     stdout, stderr, _ = mypy_api.run(
         [

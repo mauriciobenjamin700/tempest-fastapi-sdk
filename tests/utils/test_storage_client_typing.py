@@ -10,6 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from tests._mypy_cache import BARE, mypy_cache
+
 OLD_CONSUMER: str = """
 from datetime import timedelta
 from pathlib import Path
@@ -119,6 +121,8 @@ def test_old_and_new_consumers_pass_strict_and_a_wrong_one_does_not(
             "mypy.ini",
             "--python-executable",
             sys.executable,
+            "--cache-dir",
+            str(mypy_cache("storage-client", BARE)),
             "old_consumer.py",
             "new_consumer.py",
             "wrong_consumer.py",

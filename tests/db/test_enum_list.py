@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 import enum
-import hashlib
 import logging
 import pickle
 import subprocess
 import sys
-import tempfile
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 
@@ -27,6 +25,7 @@ from tempest_fastapi_sdk.db import EnumList, UnknownEnumValueError
 from tempest_fastapi_sdk.db.audit import diff_snapshots, snapshot_model
 from tempest_fastapi_sdk.exceptions import InvalidFilterValueException
 from tempest_fastapi_sdk.schemas import BaseResponseSchema, BaseSchema
+from tests._mypy_cache import BARE, mypy_cache
 
 
 class RoleEnum(BaseStrEnum):
@@ -454,8 +453,7 @@ def test_the_consumer_sees_a_list_of_members(tmp_path: Path) -> None:
     """
     (tmp_path / "consumer.py").write_text(CONSUMER, encoding="utf-8")
     (tmp_path / "mypy.ini").write_text("[mypy]\n", encoding="utf-8")
-    digest = hashlib.sha256(str(Path(__file__)).encode("utf-8")).hexdigest()[:12]
-    cache = Path(tempfile.gettempdir()) / f"tempest-mypy-{digest}-enum-list"
+    cache: Path = mypy_cache("enum-list", BARE)
     command = [sys.executable, "-m", "mypy", "--strict", "--cache-dir", str(cache)]
     result = subprocess.run(
         [*command, "consumer.py"],
