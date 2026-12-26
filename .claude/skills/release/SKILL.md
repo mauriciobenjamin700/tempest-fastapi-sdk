@@ -65,6 +65,19 @@ Os guards não leem prosa. Dispare o agente `docs-prose-auditor`
 símbolo inexistente. Corrija **antes** da tag — depois dela, a correção custa
 uma release nova.
 
+## Atalho: passos 4 a 8 de uma vez
+
+Com CHANGELOG, docs e auditoria prontos e a **confirmação do usuário para
+publicar**:
+
+```bash
+<comando do token> | make ship VERSION=X.Y.Z SUBJECT="<assunto>"
+```
+
+Para na primeira falha; rodar de novo continua, sem repetir a release se a tag
+já está no `HEAD`. Não precisa de `DRY_RUN` antes: o `make publish` faz as mesmas
+checagens antes do upload. Os passos abaixo explicam cada parte.
+
 ## 4. Bump + gate + tag, num comando
 
 ```bash

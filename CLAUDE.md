@@ -51,14 +51,20 @@ Duas consequências estruturais:
 cobrança e a tag v0.346.0 subiu sem publicar —
 [`LESSONS.md`](LESSONS.md#a-trava-de-cobrança-parou-a-release-v03460)). Não
 há workflow nem Dependabot no repo, e `tests/test_release_flow_guard.py`
-falha se um voltar. O fluxo inteiro roda nesta máquina:
+falha se um voltar. O fluxo inteiro roda nesta máquina, e
+`<comando do token> | make ship VERSION=X.Y.Z SUBJECT="<assunto>"` faz os passos
+1 a 4 de uma vez: para na primeira falha, retoma de onde parou se rodar de novo,
+publica e sobe o site ao mesmo tempo e, no fim, instala a versão do PyPI numa venv
+vazia. O `make ship` publica: só rode com a confirmação do usuário. Os passos,
+para rodar um deles à mão:
 
 1. `make release VERSION=X.Y.Z SUBJECT="<assunto>"` é a autoridade do gate:
    recusa árvore suja e CHANGELOG sem entrada, bumpa os dois arquivos de
    versão, roda lint + format + mypy + a suíte em paralelo (`make check`,
    ~7 min), audit, `docs-build` e `smoke`, commita e cria a tag. Se a árvore de
    partida já passou no `make check`, a suíte não se repete: rodam lint, mypy e
-   os guards. **Sem uma dessas duas rodadas não sai tag.**
+   os guards, junto com audit, docs e smoke. **Sem uma dessas duas rodadas não
+   sai tag.**
 2. `git push origin main && git push origin vX.Y.Z` — manual, com
    confirmação do usuário.
 3. `make publish VERSION=X.Y.Z` (num checkout limpo da tag; o token do PyPI
@@ -109,6 +115,8 @@ autorização durável; não a trate como algo que precisa ser renovado a cada P
   git que passou, e o `make release` que parte dela roda só lint, mypy e guards
   sobre o bump. Para aproveitar, o commit `chore: prepara a X.Y.Z` (CHANGELOG e
   `RELEASE_UNDER_PREPARATION`) entra no PR, **antes** do `make check`.
+- **A matriz de Python pula a versão em que esta árvore já passou**, a do
+  `make check` inclusive.
 - **A matriz de Python é `make test-matrix`** (3.12, 3.13, 3.14, uma venv por
   versão fora do repo). Rode antes de release que mexa em dependência ou em
   código sensível à versão — nenhuma CI roda por você.
