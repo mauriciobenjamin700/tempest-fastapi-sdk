@@ -70,6 +70,31 @@ middleware drops it, and the `ErrorEnvelopeMiddleware` from
 only the `413`. A `ClientDisconnect` that did not come from the `413` still
 surfaces as before.
 
+### The cap of a single route (`exact_overrides`)
+
+`overrides` match by prefix, and a sibling route inherits the cap: with
+`"/api/profiles"` at 200 MiB, `/api/profiles/settings` accepts 200 MiB too. For
+an upload that lives at the root of the resource, declare the exact path
+*(v1.15.0+)*:
+
+```python
+from fastapi import FastAPI
+from tempest_fastapi_sdk.api import BodySizeLimitMiddleware
+
+app: FastAPI = FastAPI()
+
+app.add_middleware(
+    BodySizeLimitMiddleware,
+    max_bytes=2 * 1024 * 1024,
+    exact_overrides={"/api/profiles": 200 * 1024 * 1024},
+)
+```
+
+- it covers `/api/profiles` and `/api/profiles/`, and nothing else;
+- it is read before `overrides`;
+- it compares the path of the request, not the route template:
+  `/orders/{id}/photo` never matches.
+
 !!! info "`exclude_paths` matches by prefix"
     The match is `startswith`, so the more specific the prefix the better —
     `("/api/files",)` exempts everything under `/api/files`. Use it for the

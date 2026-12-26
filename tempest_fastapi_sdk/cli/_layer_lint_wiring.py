@@ -16,6 +16,8 @@ from tempest_fastapi_sdk.cli._layer_lint_rules import (
     API_PREFIX,
     API_ROUTER_BUILDER,
     LAYER_FILE_SUFFIXES,
+    LAYER_MODULE_FACTORIES,
+    LAYER_MODULE_NAMES,
     REPOSITORIES_DIR,
     REPOSITORY_SUFFIX,
     ROUTE_DOC_KEYWORDS,
@@ -32,7 +34,7 @@ from tempest_fastapi_sdk.cli._layer_lint_scan import _base_name, _parse, _python
 def _check_layer_shape(
     layers: dict[str, list[Path]],
 ) -> list[LayerFinding]:
-    """Apply ``LAY001``, ``LAY002`` and ``LAY003`` to the layer directories.
+    """Apply ``LAY001`` to ``LAY003`` and ``LAY005`` to the layer directories.
 
     Args:
         layers (dict[str, list[Path]]): Each :data:`LAYER_DIRS` name to
@@ -76,12 +78,61 @@ def _check_layer_shape(
                             ),
                         )
                     )
-                if name == SERVICES_DIR:
-                    continue
                 parsed = _parse(path)
-                if parsed is not None:
+                if parsed is None:
+                    continue
+                if name != SERVICES_DIR:
                     findings.extend(_extra_members(parsed, name))
+                findings.extend(_module_constants(parsed, name))
     return findings
+
+
+def _module_constants(parsed: _ParsedModule, layer: str) -> Iterator[LayerFinding]:
+    """Yield ``LAY005`` for each name a layer module binds to a value.
+
+    Args:
+        parsed (_ParsedModule): A module of a layer directory.
+        layer (str): The layer directory name, for the message.
+
+    Yields:
+        LayerFinding: One finding per bound name, in line order.
+    """
+    for statement in parsed.tree.body:
+        targets: list[ast.expr]
+        if isinstance(statement, ast.Assign):
+            targets = statement.targets
+        elif isinstance(statement, ast.AnnAssign | ast.AugAssign):
+            targets = [statement.target]
+        elif isinstance(statement, ast.TypeAlias):
+            targets = [statement.name]
+        else:
+            continue
+        value = statement.value
+        if (
+            isinstance(value, ast.Call)
+            and _base_name(value.func) in LAYER_MODULE_FACTORIES
+        ):
+            continue
+        for target in targets:
+            for node in ast.walk(target):
+                if (
+                    not isinstance(node, ast.Name)
+                    or not isinstance(node.ctx, ast.Store)
+                    or node.id in LAYER_MODULE_NAMES
+                ):
+                    continue
+                yield LayerFinding(
+                    path=parsed.path,
+                    line=statement.lineno,
+                    code="LAY005",
+                    subject=node.id,
+                    message=(
+                        f"`{node.id}` is bound at module level in {layer}/; a "
+                        f"layer module holds its class, `logger` and `__all__` "
+                        f"— move a constant to core/constants/ and a type "
+                        f"alias to core/types/."
+                    ),
+                )
 
 
 def _extra_members(parsed: _ParsedModule, layer: str) -> Iterator[LayerFinding]:

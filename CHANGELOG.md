@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`exact_overrides=`** em `BodySizeLimitMiddleware` (#1284): o teto de um path só, sem passar para as rotas abaixo dele. Teste: `tests/api/test_body_size.py`. Receita: `docs/recipes/http/body-cache.md`.
+- **`StorageSettings.storage_public_bucket_url(bucket)` e `build_stored_path_layout(kinds)`** (#1294): a URL pública de um bucket, com o endereço das URLs pré-assinadas, e o layout que a preenche para os buckets de `STORAGE_PUBLIC_BUCKETS`. Teste: `tests/settings/test_storage_public_bucket_url.py`.
+- **`LAY005`** no `tempest lint-layers` (#1296): constante ou alias de tipo num arquivo de camada, como aviso. Teste: `tests/cli/test_layer_lint_origins.py`.
+- Do `tempest-common` 0.10.0: `ProductMetrics.count(..., amount=N)` (#1291), `StoredPathLayout.find_kind()` e `find_missing(..., skip_unmatched=True)` (#1293), e `validate_pix_key(..., ambiguous_phone="refuse")` (#1286).
+
+### Changed
+
+- O piso do `tempest-common` sobe para `>=0.10.0`.
+- **`validate_pix_key` com o tipo `PHONE` recusa telefone fixo** (#1286): chave PIX de telefone é celular, e o banco já recusava a transferência.
+- `TST004` acusa também `from time import time as agora`, e deixa de acusar método homônimo de um objeto (`rng.randint()`), porque segue o import.
+
+### Fixed
+
+- **O traceback do 500 com `include_traceback=True` passa pela redação do log** (#1290): `redact_exception` e a `RedactionPolicy` dos handlers do logger. Antes, o valor recusado por um schema interno voltava na resposta. Teste: `tests/api/test_traceback_redaction.py`.
+- **O `RedactionPolicy` padrão esconde `?ticket=`, `?key=` e os nomes de `register_credential_query_keys`** numa URL citada no log (#1287).
+- `IMP002` compara a origem do nome, e não acusa mais o módulo homônimo de um pacote (#1295). `TST004` não confunde mais `datetime.time()` com `time.time()` (#1295).
+- O exemplo de `page_size` e `limit` que passa do teto da subclasse sai do OpenAPI (#1285).
+
 ## [1.14.0] — 2026-12-26
 
 **Esta minor muda comportamento, e é uma exceção à regra do SDK.** Filas e tarefas passam a vir do pacote `tempest-workers`, com as correções que ele fez no caminho. Os imports não mudam. O que aconteceu e o passo a passo estão em `docs/migration/1-14.md`.

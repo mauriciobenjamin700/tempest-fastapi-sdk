@@ -30,7 +30,16 @@ from pathlib import Path
 
 import pytest
 
-from tempest_fastapi_sdk.core import CREDENTIAL_QUERY_KEYS, redact_request_url
+from tempest_fastapi_sdk.core import (
+    CREDENTIAL_QUERY_KEYS,
+    RedactionPolicy,
+    redact_request_url,
+    register_credential_query_keys,
+)
+
+KEPT_IN_LOGS: frozenset[str] = frozenset({"code", "state"})
+"""Credential names the default log policy leaves alone: a log line often
+quotes a URL whose ``code`` is an error code."""
 
 PACKAGE: Path = Path(__file__).resolve().parent.parent / "tempest_fastapi_sdk"
 
@@ -289,6 +298,20 @@ class TestPackage:
         assert "password" in query_reads(modules["hostbridge/router.py"])
         assert "=query_param" in query_reads(modules["api/dependencies/auth.py"])
         assert {"code", "state"} <= query_reads(modules["auth/_routes_oauth.py"])
+
+
+class TestLogPolicy:
+    """The default log filter hides what a route takes as a credential (#1287)."""
+
+    @pytest.mark.parametrize("name", sorted({*CREDENTIAL_QUERY_KEYS} - KEPT_IN_LOGS))
+    def test_a_default_credential_is_hidden_in_a_log_line(self, name: str) -> None:
+        line = RedactionPolicy().redact_text(f"GET /x?a=1&{name}=SEGREDO failed")
+        assert line == f"GET /x?a=1&{name}=[REDACTED] failed"
+
+    def test_a_registered_name_is_hidden_in_a_log_line(self) -> None:
+        register_credential_query_keys("passe")
+        line = RedactionPolicy().redact_text("GET /x?passe=SEGREDO failed")
+        assert line == "GET /x?passe=[REDACTED] failed"
 
 
 class TestGuardFires:

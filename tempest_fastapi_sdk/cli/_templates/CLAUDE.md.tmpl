@@ -707,6 +707,7 @@ fails the gate. The suite runs the same checks too, in
 | `LAY002` | warning | a module at the root of a layer, outside a context package |
 | `LAY003` | warning | a layer module named after its layer (`checkout_service.py`) |
 | `LAY004` | warning | a router or controller importing `repositories`, or a service importing `controllers` / `api` |
+| `LAY005` | warning | a constant or a type alias bound in a layer module |
 | `REPO002` | warning | a repository importing another repository |
 | `REPO003` | warning | the result of `get` / `get_by_id`, which raise on a miss, tested against `None` |
 | `REPO004` | warning | `.offset(...)` or a computed `pages` instead of `BaseRepository.paginate` |

@@ -161,7 +161,7 @@ Piece by piece:
   rewrites the field's `le=`, so the refusal is pydantic's own
   `less_than_equal` and OpenAPI publishes `maximum: 50` on the parameter —
   with `Depends()` and with `Annotated[..., Query()]`. `None` removes the
-  ceiling.
+  ceiling. An example above it leaves the document.
 
 !!! warning "The ceiling of 100 is new in 0.298.0"
     Up to 0.297.x `page_size` only had `ge=1`. A client asking for

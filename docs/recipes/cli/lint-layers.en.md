@@ -182,7 +182,7 @@ happens to share a model's name stays clean.
 
 ## Layer in a context package (warning)
 
-Four rules check the shape of the four layers — `controllers/`,
+Five rules check the shape of the four layers — `controllers/`,
 `services/`, `repositories/` and `models/`. They enter as **warnings**:
 
 | Code | Where | What it reports |
@@ -190,6 +190,7 @@ Four rules check the shape of the four layers — `controllers/`,
 | `LAY001` | `controllers/`, `repositories/`, `models/` | a second class in the module (any name, private ones too) or a module-level function. In `services/` `SVC002` reports it, as an error |
 | `LAY002` | all four layers | a module directly at the layer root: `models/route.py` goes to `models/<context>/route.py`. Any context name is fine; `__init__.py` is exempt |
 | `LAY003` | all four layers | a file name that repeats the layer: `services/orders/checkout_service.py` becomes `services/orders/checkout.py`, and the class inside stays `CheckoutService`. Covers `_controller`, `_service`, `_repository` and `_model` |
+| `LAY005` | the four layers | a name bound to a value in the module: a constant, a message, a type alias. The class, `logger`, `__all__` and the docstring stay; the constant goes to `core/constants/`. A `TypeVar` and an association `Table` pass *(v1.15.0+)* |
 | `REPO002` | `repositories/` | an import of a `*Repository` name from another repository module (an absolute import with a `repositories` segment, or a relative one). A name used only as a class base — the project's base repository — passes |
 
 A `models/route.py` with two models and a repository importing another
@@ -646,7 +647,7 @@ The `TST` rules read the files pytest collects in the project's `tests/`
 | `TST001` | a test (module-level `test*` or a `test*` method of a `Test*` class) whose docstring does not carry `Cenário:` **and** `Esperado:` — the situation the test builds and what it proves |
 | `TST002` | a test that checks nothing: no `assert`, no `with pytest.raises` / `warns` / `deprecated_call`, no `assert*` call (`mock.assert_awaited_once()`) |
 | `TST003` | `pytest.raises(Exception)` or `BaseException`, alone or in a tuple — any bug passes |
-| `TST004` | a `parametrize` whose id holds a value drawn at import |
+| `TST004` | a `parametrize` whose id holds a value drawn at import. The name is followed to the module it comes from: `time.time()` is reported, `datetime.time(1)` is not |
 | `TST005` | `patch("src.x.config")` (or `settings`, or `patch.object(module, "config")`) with nothing to put in its place. The `MagicMock` answers any attribute, and the test stays green after the field leaves the settings. A substitute, `new=`, `spec=` or `autospec=` passes |
 
 This file has the first four (real output):

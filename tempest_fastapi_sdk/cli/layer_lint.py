@@ -79,6 +79,12 @@ The rules:
   or next to another layer: ``src/hardware/controllers/`` commands motors.
   The providers in ``api/dependencies/`` are not in ``routers/``: composing
   the layers is their job.
+* ``LAY005`` (warning) — a module of a layer directory that binds a name
+  to a value: a constant, a message, a type alias. The class, ``logger``,
+  ``__all__`` and the docstring stay; the constant goes to
+  ``core/constants/``, where a test and another module read it without
+  importing the layer. A ``TypeVar`` and an association ``Table``
+  (:data:`LAYER_MODULE_FACTORIES`) pass.
 * ``REPO002`` (warning) — a module in ``repositories/`` imports a
   ``*Repository`` name from another repository module (an absolute import
   whose path has a ``repositories`` segment, or a relative import). A
@@ -133,7 +139,9 @@ The rules:
   of a name from a submodule when an ancestor package already re-exports
   it (``from src.services.order.service import OrderService`` when
   ``src.services`` binds ``OrderService``). Re-exports are resolved
-  through ``from .x import *`` too. The suggested package is the top-most
+  through ``from .x import *`` too, down to the module that defines the
+  name: a package above that binds another object under the same name is
+  not a re-export. The suggested package is the top-most
   ancestor that binds the name and does not contain the importing module,
   so a module never imports its own package's ``__init__``; an import
   that would close a cycle anyway is a declared exception.
@@ -185,7 +193,9 @@ The rules:
   ``BaseException``, alone or in a tuple: any bug passes it.
 * ``TST004`` (warning) — a ``parametrize`` whose test id holds a value
   drawn at import: ``random.randint()``, ``time.time()``,
-  ``secrets.token_hex()`` anywhere in the values, or ``uuid4()`` /
+  ``secrets.token_hex()`` anywhere in the values, once the import shows it
+  comes from :data:`NONDETERMINISTIC_MODULES` (``datetime.time(1)`` is a
+  fixed value), or ``uuid4()`` /
   ``datetime.now()`` once they become text (``str(uuid4())``,
   ``uuid4().hex``, under ``ids=`` / ``id=``). Each pytest-xdist worker
   imports the module on its own, collects different ids, and the run
@@ -320,6 +330,12 @@ from tempest_fastapi_sdk.cli._layer_lint_rules import (
     LAYER_FILE_SUFFIXES as LAYER_FILE_SUFFIXES,
 )
 from tempest_fastapi_sdk.cli._layer_lint_rules import (
+    LAYER_MODULE_FACTORIES as LAYER_MODULE_FACTORIES,
+)
+from tempest_fastapi_sdk.cli._layer_lint_rules import (
+    LAYER_MODULE_NAMES as LAYER_MODULE_NAMES,
+)
+from tempest_fastapi_sdk.cli._layer_lint_rules import (
     MAX_MODULE_LINES as MAX_MODULE_LINES,
 )
 from tempest_fastapi_sdk.cli._layer_lint_rules import MODELS_DIR as MODELS_DIR
@@ -328,6 +344,9 @@ from tempest_fastapi_sdk.cli._layer_lint_rules import (
 )
 from tempest_fastapi_sdk.cli._layer_lint_rules import (
     NONDETERMINISTIC_CALLS as NONDETERMINISTIC_CALLS,
+)
+from tempest_fastapi_sdk.cli._layer_lint_rules import (
+    NONDETERMINISTIC_MODULES as NONDETERMINISTIC_MODULES,
 )
 from tempest_fastapi_sdk.cli._layer_lint_rules import (
     NONDETERMINISTIC_OBJECTS as NONDETERMINISTIC_OBJECTS,
@@ -665,8 +684,11 @@ __all__: list[str] = [
     "EXCEPTIONS_NAME",
     "EXCEPTIONS_PATH",
     "LAYER_DIRS",
+    "LAYER_MODULE_FACTORIES",
+    "LAYER_MODULE_NAMES",
     "MODELS_DIR",
     "NONDETERMINISTIC_CALLS",
+    "NONDETERMINISTIC_MODULES",
     "NONDETERMINISTIC_OBJECTS",
     "NO_BASE_SERVICE_MARKER",
     "PARAMETRIZE_CONTAINERS",

@@ -470,6 +470,9 @@ signup.finished 1 0.5
 ```
 
 - **`count`** soma um no dia. Sem `day`, é hoje no fuso de `tz` (UTC por padrão).
+- **`count(nome, amount=7)`** soma 7 numa chamada só *(v1.15.0+)*. Serve para
+  média: quando a sessão compra, some quantas buscas ela fez, conte a compra em
+  outro nome e divida os dois totais do dia. Abaixo de 1, levanta `ValueError`.
 - **`unique`** conta pessoas diferentes. Ana veio nos dois dias e conta uma vez:
   o `total` é 2, não 3.
 - **`journey`** marca que uma sessão chegou a uma etapa, e `conversion` é a parte

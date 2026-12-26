@@ -113,21 +113,78 @@ class _ExportIndex:
                     alias.asname or alias.name.split(".")[0]
                     for alias in statement.names
                 )
-            elif isinstance(
-                statement, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef
-            ):
-                names.add(statement.name)
-            elif isinstance(statement, ast.Assign | ast.AnnAssign):
-                targets = (
-                    statement.targets
-                    if isinstance(statement, ast.Assign)
-                    else [statement.target]
-                )
-                names.update(
-                    target.id for target in targets if isinstance(target, ast.Name)
-                )
+            else:
+                names.update(_bound_names(statement))
         self.memo[dotted] = names
         return names
+
+    def origin(
+        self,
+        dotted: str,
+        name: str,
+        active: frozenset[tuple[str, str]] = frozenset(),
+    ) -> tuple[str, str] | None:
+        """Return the module a name comes from, following the re-exports.
+
+        Args:
+            dotted (str): The import path of the module it is read from.
+            name (str): The name.
+            active (frozenset[tuple[str, str]]): Lookups up the stack, so a
+                cycle ends instead of recursing.
+
+        Returns:
+            tuple[str, str] | None: The defining module and the name there;
+            the module and ``""`` when the name is a module itself; ``None``
+            when the project does not bind it.
+        """
+        step = (dotted, name)
+        submodule = f"{dotted}.{name}"
+        fallback = (submodule, "") if submodule in self.modules else None
+        parsed = self.modules.get(dotted)
+        if parsed is None or step in active:
+            return fallback
+        is_package = parsed.path.name == "__init__.py"
+        for statement in reversed(parsed.tree.body):
+            if isinstance(statement, ast.ImportFrom):
+                source = _absolute_module(dotted, is_package, statement)
+                if source is None:
+                    continue
+                for alias in statement.names:
+                    if alias.name == "*":
+                        if name.startswith("_") or name not in self.exports(source):
+                            continue
+                        return self.origin(source, name, active | {step})
+                    if (alias.asname or alias.name) == name:
+                        if source not in self.modules:
+                            return source, alias.name
+                        return self.origin(source, alias.name, active | {step})
+            elif isinstance(statement, ast.Import):
+                for alias in statement.names:
+                    if (alias.asname or alias.name.split(".")[0]) == name:
+                        return (alias.name if alias.asname else name), ""
+            elif name in _bound_names(statement):
+                return dotted, name
+        return fallback
+
+
+def _bound_names(statement: ast.stmt) -> set[str]:
+    """Return the names a definition or an assignment binds.
+
+    Args:
+        statement (ast.stmt): A module-level statement.
+
+    Returns:
+        set[str]: The names; empty for any other statement.
+    """
+    if isinstance(statement, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef):
+        return {statement.name}
+    if isinstance(statement, ast.Assign):
+        targets = statement.targets
+    elif isinstance(statement, ast.AnnAssign):
+        targets = [statement.target]
+    else:
+        return set()
+    return {target.id for target in targets if isinstance(target, ast.Name)}
 
 
 def _check_imports(modules: list[_ParsedModule], root: Path) -> list[LayerFinding]:
@@ -178,6 +235,10 @@ def _check_imports(modules: list[_ParsedModule], root: Path) -> list[LayerFindin
                     if dotted == package or dotted.startswith(f"{package}."):
                         continue
                     if alias.name not in index.exports(package):
+                        continue
+                    if index.origin(package, alias.name) != index.origin(
+                        module, alias.name
+                    ):
                         continue
                     findings.append(
                         LayerFinding(

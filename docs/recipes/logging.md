@@ -219,6 +219,9 @@ logs/
     (`{"detail": "Internal server error", "code": "INTERNAL_SERVER_ERROR"}`).
     Veja [Camada HTTP](http.md) para os flags `log_traceback` /
     `include_traceback`.
+    Com `include_traceback=True` (desenvolvimento), o traceback do corpo passa
+    pelo mesmo `redact_exception` e pela mesma `RedactionPolicy` do log
+    *(v1.15.0+)*: o valor recusado por um schema não volta na resposta.
 
 !!! note "Arquivos são sempre JSON"
     Os handlers de arquivo usam o `JSONFormatter` independente de
@@ -674,6 +677,10 @@ Saída (capturada rodando o exemplo, Python 3.11):
 - **`extra_keys` / `extra_patterns`** acrescentam sem repetir os defaults;
   `keys` / `patterns` substituem. Padrão em string é compilado na
   construção.
+- **`?ticket=` e `?key=`** de uma URL citada no texto saem como `[REDACTED]`
+  *(v1.15.0+)*, e também o nome dado a `register_credential_query_keys`. Só
+  depois de `?` ou `&`: `cache miss, key=user:42` fica como está. `code` e
+  `state` ficam de fora, porque um log também cita URL com `code` de erro.
 - **`exact_keys`** compara por **igualdade**, para nome curto que a
   substring pegaria demais: com `RedactionPolicy(exact_keys={"code"})`,
   `"GET /invite?code=123456 status_code=200"` sai

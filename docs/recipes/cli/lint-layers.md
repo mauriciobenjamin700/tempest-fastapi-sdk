@@ -181,7 +181,7 @@ tem o mesmo nome de um model continua limpo.
 
 ## Camada em pacote de contexto (aviso)
 
-Quatro regras cobram a forma das quatro camadas — `controllers/`,
+Cinco regras cobram a forma das quatro camadas — `controllers/`,
 `services/`, `repositories/` e `models/`. Entram como **aviso**:
 
 | Código | Onde | O que acusa |
@@ -189,6 +189,7 @@ Quatro regras cobram a forma das quatro camadas — `controllers/`,
 | `LAY001` | `controllers/`, `repositories/`, `models/` | segunda classe no módulo (qualquer nome, privada também) ou função de módulo. Em `services/` quem acusa é o `SVC002`, como erro |
 | `LAY002` | as quatro camadas | módulo direto na raiz da camada: `models/route.py` vai para `models/<contexto>/route.py`. Qualquer nome de contexto vale; `__init__.py` fica de fora |
 | `LAY003` | as quatro camadas | nome de arquivo que repete a camada: `services/orders/checkout_service.py` vira `services/orders/checkout.py`, e a classe dentro continua `CheckoutService`. Vale para `_controller`, `_service`, `_repository` e `_model` |
+| `LAY005` | as quatro camadas | nome ligado a um valor no módulo: constante, mensagem, alias de tipo. Ficam a classe, `logger`, `__all__` e a docstring; a constante vai para `core/constants/`. `TypeVar` e a `Table` de associação passam *(v1.15.0+)* |
 | `REPO002` | `repositories/` | import de um nome `*Repository` de outro módulo de repository (import absoluto com segmento `repositories`, ou relativo). Nome usado só como base de classe — o repository base do projeto — passa |
 
 Um `models/route.py` com dois models e um repository que importa outro
@@ -641,7 +642,7 @@ As regras `TST` leem os arquivos que o pytest coleta no `tests/` do projeto
 | `TST001` | teste (`test*` de módulo ou método `test*` de classe `Test*`) cuja docstring não traz `Cenário:` **e** `Esperado:` — a situação que o teste monta e o que ele prova |
 | `TST002` | teste que não confere nada: sem `assert`, sem `with pytest.raises` / `warns` / `deprecated_call`, sem chamada `assert*` (`mock.assert_awaited_once()`) |
 | `TST003` | `pytest.raises(Exception)` ou `BaseException`, sozinho ou em tupla — qualquer bug passa |
-| `TST004` | `parametrize` cujo id leva um valor sorteado no import |
+| `TST004` | `parametrize` cujo id leva um valor sorteado no import. O nome é seguido até o módulo de onde vem: `time.time()` é acusado, `datetime.time(1)` não |
 | `TST005` | `patch("src.x.config")` (ou `settings`, ou `patch.object(modulo, "config")`) sem dizer o que entra no lugar. O `MagicMock` responde a qualquer atributo, e o teste segue verde depois que o campo sai das settings. Um substituto, `new=`, `spec=` ou `autospec=` passa |
 
 Este arquivo tem as quatro primeiras (saída real):

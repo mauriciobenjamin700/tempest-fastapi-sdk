@@ -218,6 +218,10 @@ logs/
     (`{"detail": "Internal server error", "code": "INTERNAL_SERVER_ERROR"}`).
     See [HTTP layer](http.md) for the `log_traceback` /
     `include_traceback` flags.
+    With `include_traceback=True` (development), the traceback of the body goes
+    through the same `redact_exception` and the same `RedactionPolicy` as the
+    log *(v1.15.0+)*: a value refused by a schema does not come back in the
+    response.
 
 !!! note "Files are always JSON"
     File handlers use `JSONFormatter` regardless of `json_output`, so the
@@ -675,6 +679,11 @@ belongs to your domain. What it does:
 - **`extra_keys` / `extra_patterns`** add without restating the defaults;
   `keys` / `patterns` replace them. String patterns are compiled at
   construction.
+- **`?ticket=` and `?key=`** of a URL quoted in the text come out as
+  `[REDACTED]` *(v1.15.0+)*, and so does a name given to
+  `register_credential_query_keys`. Only after `?` or `&`:
+  `cache miss, key=user:42` stays as it is. `code` and `state` are left out,
+  because a log also quotes URLs whose `code` is an error.
 - **`exact_keys`** compares by **equality**, for a short name a substring
   would over-match: with `RedactionPolicy(exact_keys={"code"})`,
   `"GET /invite?code=123456 status_code=200"` comes out as

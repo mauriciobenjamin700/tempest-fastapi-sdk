@@ -26,7 +26,7 @@ Document validators (CPF, CNPJ, CEP) and phone number normalizer/validator for B
 | `cnpj_check_digits`, `generate_cnpj` | `(str) -> str`, `(*, alphanumeric=False, rng=None) -> str` | The two check digits of a 12-character base; a valid CNPJ for tests, numeric or alphanumeric. |
 | `format_cpf_cnpj`, `mask_cpf_cnpj` | `(str) -> str` | `12ABC34501DE35` becomes `12.ABC.345/01DE-35`; the mask shows only the end, `**.***.***/01DE-35` or `***.***.247-25`. E-mail, name and IP have theirs: [Display mask](utilities.md#display-mask). |
 | `is_valid_car_plate`, `normalize_car_plate`, `CarPlateField`, `CAR_PLATE_PATTERN` | validator, normalizer, type and regex | Mercosul and older plates: `abc-1d23` becomes `ABC1D23`. |
-| `validate_pix_key` | `(str, PixKeyType \| None) -> str` | Normalizes the Pix key and checks the declared type; a key of another type raises `ValueError`. |
+| `validate_pix_key` | `(str, PixKeyType \| None) -> str` | Normalizes the Pix key and checks the declared type; a key of another type, or a landline, raises `ValueError`. `ambiguous_phone="refuse"` *(v1.15.0+)* refuses with `AMBIGUOUS_PIX_PHONE_KEY` a phone without `+55` that is a valid CPF too: use it in a form. |
 | `only_digits` | `(str) -> str` | Strip every non-digit character. |
 | `CPFField`, `CNPJField`, `CPFOrCNPJField`, `PhoneBRField`, `MobilePhoneBRField` | `Annotated[str, AfterValidator(...)]` | Drop-in Pydantic field types — validate + normalize automatically. |
 

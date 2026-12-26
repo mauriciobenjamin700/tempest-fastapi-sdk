@@ -772,6 +772,14 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   Vieram junto `auto_connect`/`reset()` (#1210) e `OwnerSlotLimiter` (#1218;
   falta a liberação automática no `JobStore`). Mudou comportamento numa minor:
   `docs/migration/1-14.md`. Guard: `tests/test_workers_reexport_guard.py`.
+- **Lote da v1.15.0** — `exact_overrides` no `BodySizeLimitMiddleware` (#1284);
+  `StorageSettings.storage_public_bucket_url()` / `build_stored_path_layout()`
+  (#1294); `LAY005` no `lint-layers`, com `IMP002`/`TST004` comparando origem
+  (#1295, #1296); traceback do 500 redigido como o log (#1290). Do
+  `tempest-common` 0.10.0: `count(amount=)`, `find_kind`,
+  `find_missing(skip_unmatched=)`, `ambiguous_phone=`, `?ticket=`/`?key=`
+  escondidos no log e exemplo de paginação dentro do teto (#1285–#1287, #1291,
+  #1293).
 - **Modelops (v0.173.0)** — `tempest_fastapi_sdk.modelops`, two extras
   (`[modelops]` psutil+nvidia-ml-py, `[modelops-onnx]` onnx+onnxruntime); the
   module imports with neither. **Bench:** `benchmark` (any callable) + `benchmark_onnx`/
