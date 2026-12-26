@@ -7,7 +7,7 @@ PACKAGE := tempest_fastapi_sdk
 PYTHON_VERSION := 3.12
 
 .DEFAULT_GOAL := help
-.PHONY: help install sync clean test test-cov test-model test-gpu cov lint fix fmt fmt-check type check ci build smoke release publish tag version docs docs-serve docs-build docs-deploy
+.PHONY: help install sync clean test test-changed test-guards test-cov test-model test-gpu cov lint fix fmt fmt-check type check ci build smoke release publish tag version docs docs-serve docs-build docs-deploy
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -36,11 +36,24 @@ sync: install ## Alias for `install`
 # stop leaving cores idle at the end. `-n logical`, not `-n auto`: with psutil
 # installed `auto` counts physical cores (6 of 12 here) -- 4m11s against
 # 2m14s on the same code.
-PYTEST_PARALLEL := OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+# Hundreds of tests write a SQLite file, and every commit of each waits for the
+# disk: with 24 workers a fixture that takes 0.5 s alone took 20 s. In RAM the
+# auth and CLI tests went from 309 s to 130 s on a loaded machine (2026-12-26).
+RAM_TMP := $(shell test -w /dev/shm && echo /dev/shm)
+TEST_TMP := $(if $(RAM_TMP),TMPDIR=$(RAM_TMP),)
+
+PYTEST_PARALLEL := $(TEST_TMP) OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 	uv run pytest -n logical --dist worksteal -p no:cacheprovider
 
 test: ## Run pytest in parallel, without coverage
 	$(PYTEST_PARALLEL)
+
+test-changed: ## Run only the tests near what changed since origin/main (while editing; not the gate)
+	@files=$$(uv run python scripts/changed_tests.py) && \
+		if [ -z "$$files" ]; then echo "nothing changed"; else $(PYTEST_PARALLEL) -q $$files; fi
+
+test-guards: ## Run the guards at the root of tests/
+	$(PYTEST_PARALLEL) -q tests/test_*.py
 
 test-cov: ## Run pytest in parallel with the coverage report
 	$(PYTEST_PARALLEL) --cov=$(PACKAGE) --cov-report=term-missing
@@ -56,7 +69,7 @@ test-matrix: ## Run the suite on every supported Python (3.12, 3.13, 3.14)
 	@for v in $(MATRIX_PYTHONS); do \
 		echo "== Python $$v"; \
 		UV_PROJECT_ENVIRONMENT=$(MATRIX_VENVS)/$$v uv sync --locked --all-extras --python $$v --quiet || exit 1; \
-		OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+		$(TEST_TMP) OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 		UV_PROJECT_ENVIRONMENT=$(MATRIX_VENVS)/$$v uv run --no-sync python -m pytest -n logical --dist worksteal -p no:cacheprovider -q || exit 1; \
 	done
 
@@ -93,7 +106,11 @@ fmt-check: ## Verify formatting without modifying files
 type: ## Run mypy in strict mode
 	uv run mypy $(PACKAGE)
 
-check: lint fmt-check type test ## Run every gate (lint + format check + mypy + tests)
+check: ## Run every gate (lint + format check + mypy + tests) and record the tree that passed
+	@tree=$$(uv run python scripts/tested_tree.py current) && \
+		$(MAKE) lint fmt-check && \
+		$(MAKE) -j2 type test && \
+		uv run python scripts/tested_tree.py remember $$tree
 
 ci: check build smoke ## Every local gate plus the packaging smoke (there is no remote CI)
 
@@ -224,8 +241,16 @@ release: ## Bump versions, run every gate, commit and tag. Usage: make release V
 #
 # `make check` here is the only place the suite runs before a tag: `make
 # publish` checks, builds and uploads, and does not test
-# (tests/test_release_flow_guard.py).
-	$(MAKE) check
+# (tests/test_release_flow_guard.py). When the tree this started from already
+# passed `make check`, only the version lines are new, so the guards run and the
+# rest is not repeated. scripts/tested_tree.py decides: make expands
+# the whole recipe, `$(shell)` included, before it runs the bump.
+	@if [ "$(shell uv run python scripts/tested_tree.py passed && echo yes)" = yes ]; then \
+		echo "This tree already passed make check: running the short gate."; \
+		$(MAKE) lint fmt-check && $(MAKE) -j2 type test-guards; \
+	else \
+		$(MAKE) check; \
+	fi
 	$(MAKE) audit
 	$(MAKE) docs-build
 	$(MAKE) smoke
