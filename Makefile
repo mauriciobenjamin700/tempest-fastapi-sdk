@@ -187,7 +187,7 @@ smoke: build ## Install the freshly built wheel in a clean venv and import the t
 	@rm -rf /tmp/$(PACKAGE)-smoke
 	uv venv --python $(PYTHON_VERSION) /tmp/$(PACKAGE)-smoke
 	uv pip install --python /tmp/$(PACKAGE)-smoke/bin/python --quiet "$$(ls dist/*.whl)[all]"
-	/tmp/$(PACKAGE)-smoke/bin/python -c "import $(PACKAGE) as m; \
+	/tmp/$(PACKAGE)-smoke/bin/python -I -c "import $(PACKAGE) as m; \
 		from $(PACKAGE).db import AlembicHelper, NAMING_CONVENTION; \
 		from $(PACKAGE).utils import PasswordUtils, JWTUtils, EmailUtils, UploadUtils, is_valid_cpf, is_valid_cnpj, is_valid_phone_br; \
 		assert m.__version__, 'no __version__'; \
@@ -197,10 +197,10 @@ smoke: build ## Install the freshly built wheel in a clean venv and import the t
 		assert is_valid_cpf and is_valid_cnpj and is_valid_phone_br, 'BR regex helpers missing'; \
 		assert not hasattr(m, 'PasswordUtils'), 'root still exports non-core names'; \
 		print('Smoke OK · version =', m.__version__)"
-	/tmp/$(PACKAGE)-smoke/bin/python -c "from $(PACKAGE).ssr import Page, html_response, make_htmx_router, make_web_app_router, build_web_app, detect_build_mode, htmx, aria, data; \
+	/tmp/$(PACKAGE)-smoke/bin/python -I -c "from $(PACKAGE).ssr import Page, html_response, make_htmx_router, make_web_app_router, build_web_app, detect_build_mode, htmx, aria, data; \
 		assert htmx(post='/x') == {'hx-post': '/x'}, 'htmx builder broken'; \
 		print('SSR extra OK ·', Page.__name__, html_response.__name__, make_htmx_router.__name__, make_web_app_router.__name__, build_web_app.__name__, detect_build_mode.__name__, htmx.__name__, aria.__name__, data.__name__)"
-	/tmp/$(PACKAGE)-smoke/bin/python -c "from $(PACKAGE).ui import app_stylesheet; \
+	/tmp/$(PACKAGE)-smoke/bin/python -I -c "from $(PACKAGE).ui import app_stylesheet; \
 		from $(PACKAGE).ui.components import Card, DataTable, NavBar, Pagination; \
 		from $(PACKAGE).ui.css import Rule, StyleSheet, ThemeTokens, make_css_router; \
 		from $(PACKAGE).ui.forms import form_for, form_stylesheet, parse_form; \

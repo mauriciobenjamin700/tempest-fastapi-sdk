@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.1] — 2026-12-26
+
 ### Changed
 
 - **`relative_luminance` e `is_light` usam a fórmula do `tempest-core`** (#1243, tempestweb#249): `tempest_fastapi_sdk.utils.color` deixa de ter a própria cópia do cálculo WCAG e chama `tempest_core.relative_luminance`. A assinatura e o resultado não mudam: diferença zero contra a fórmula anterior em 144 704 cores (todo `#rgb` e a grade RGB de passo 5). O `tempest_core` é importado só na primeira cor hexadecimal, então importar o módulo continua sem carregá-lo. O `tempest-core>=0.24.0` passa a ser dependência base declarada; antes ele já vinha instalado pelo `tempestweb`. Teste: `tests/auth/test_email_templates.py`.
