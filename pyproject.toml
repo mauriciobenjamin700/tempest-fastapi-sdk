@@ -40,6 +40,7 @@ dependencies = [
     "sqlalchemy[asyncio]>=2.0.52",
     "tempest-agents>=0.6.1",
     "tempest-common>=0.11.0",
+    "tempest-core>=0.24.0",
     "tempest-faces>=0.1.0",
     "tempest-geo>=0.3.0",
     "tempest-hostbridge>=0.1.0",

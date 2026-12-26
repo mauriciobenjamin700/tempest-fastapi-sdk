@@ -10,24 +10,20 @@ from __future__ import annotations
 
 import re
 
-from tempest_core.style import Color
-from tempest_core.tokens import contrast_ratio
-
 HEX_COLOR_PATTERN: re.Pattern[str] = re.compile(r"#(?:[0-9a-fA-F]{3}){1,2}")
 """``#rgb`` or ``#rrggbb``."""
 
 LIGHT_BACKGROUND_THRESHOLD: float = 0.5
 """Relative luminance above which a background takes dark text."""
 
-_BLACK: Color = Color(r=0, g=0, b=0)
-
 
 def relative_luminance(color: str) -> float | None:
     """Return the WCAG relative luminance of a hex color.
 
-    Delegates the luminance formula to :func:`tempest_core.tokens.contrast_ratio`
-    against pure black (``contrast = (L + 0.05) / 0.05``) so there is a single
-    WCAG implementation across the Tempest packages.
+    The formula is :func:`tempest_core.relative_luminance`, the single WCAG
+    implementation shared by the Tempest packages. ``tempest_core`` is imported
+    on the first hex color, not with this module: loading it costs about 150 ms,
+    and the settings import this module only for :data:`HEX_COLOR_PATTERN`.
 
     Args:
         color (str): ``#rgb`` or ``#rrggbb``.
@@ -39,7 +35,10 @@ def relative_luminance(color: str) -> float | None:
     value = color.strip()
     if not HEX_COLOR_PATTERN.fullmatch(value):
         return None
-    return contrast_ratio(Color.from_hex(value), _BLACK) * 0.05 - 0.05
+    from tempest_core import Color
+    from tempest_core import relative_luminance as core_relative_luminance
+
+    return core_relative_luminance(Color.from_hex(value))
 
 
 def is_light(color: str) -> bool:
