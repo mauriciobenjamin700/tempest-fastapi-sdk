@@ -416,7 +416,7 @@ With `slots=`, `owner` is required on `enqueue`. The fourth job of the same owne
     `ProgressTracker` and `cancellation_watch` renew on every check, so a job longer than the TTL keeps its slot. Without either, the TTL has to cover the whole run. The wait in the queue counts too, until `claim` or the next `redispatch_queued`. If the slot runs out before `claim`, the job still runs, uncounted, and a `WARNING` says so.
 
 !!! warning "Redis down"
-    On `enqueue`, the error of the Redis client propagates and the job is **not** accepted: accepting it uncounted would switch the limit off exactly when nobody is looking. To accept it anyway, catch `redis.exceptions.RedisError` and enqueue through a second `JobStore` without `slots=`. Everywhere else the failure is only a `WARNING`: the job changes status as usual and the slot expires by TTL. Each call waits 5 seconds at most.
+    On `enqueue`, the error of the Redis client propagates and the job is **not** accepted: accepting it uncounted would switch the limit off exactly when nobody is looking. To accept it anyway, catch `redis.exceptions.RedisError` and enqueue through a second `JobStore` without `slots=`. Everywhere else the failure is only a `WARNING`: the job changes status as usual and the slot expires by TTL. Renewing and releasing wait 5 seconds per call at most. The reservation in `enqueue` has no such ceiling: set `socket_timeout` on the Redis client.
 
 Three things to watch:
 

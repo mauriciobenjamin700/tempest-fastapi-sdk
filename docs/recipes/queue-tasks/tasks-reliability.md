@@ -414,7 +414,7 @@ Com `slots=`, o `owner` é obrigatório no `enqueue`. O quarto job do mesmo dono
     O `ProgressTracker` e o `cancellation_watch` renovam a cada verificação, então um job mais longo que o TTL mantém a vaga. Sem nenhum dos dois, o TTL precisa cobrir a execução inteira. A espera na fila também conta, até o `claim` ou o próximo `redispatch_queued`. Se a vaga expirar antes do `claim`, o job roda mesmo assim, fora da conta, e um `WARNING` avisa.
 
 !!! warning "Redis fora do ar"
-    No `enqueue`, o erro do cliente Redis sobe e o job **não** é aceito: aceitar sem contar desligaria o limite justamente quando ninguém está olhando. Para aceitar assim mesmo, capture `redis.exceptions.RedisError` e enfileire por um segundo `JobStore` sem `slots=`. Em todo o resto, a falha só vira um `WARNING`: o job muda de status normalmente e a vaga expira pelo TTL. Cada chamada espera no máximo 5 segundos.
+    No `enqueue`, o erro do cliente Redis sobe e o job **não** é aceito: aceitar sem contar desligaria o limite justamente quando ninguém está olhando. Para aceitar assim mesmo, capture `redis.exceptions.RedisError` e enfileire por um segundo `JobStore` sem `slots=`. Em todo o resto, a falha só vira um `WARNING`: o job muda de status normalmente e a vaga expira pelo TTL. Renovar e devolver esperam no máximo 5 segundos por chamada. A reserva do `enqueue` não tem esse teto: configure `socket_timeout` no cliente Redis.
 
 Três cuidados:
 

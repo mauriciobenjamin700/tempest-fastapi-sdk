@@ -221,7 +221,7 @@ tipo e um lugar para ler o que existe.
 | `ZapWebhookEventEnum` | `delivery.event` | `MESSAGE_RECEIVED`, `MESSAGE_SENT`, `MESSAGE_DELIVERED`, `MESSAGE_READ`, `MESSAGE_FAILED` |
 | `ZapInboundMediaTypeEnum` | `message.media_type` | `IMAGE`, `VIDEO`, `AUDIO`, `DOCUMENT`, `STICKER` (`None` é texto puro) |
 | `ZapJidServerEnum` | `message.from_server` | `USER`, `LID`, `GROUP`, `BROADCAST`, `NEWSLETTER` e mais cinco do Baileys |
-| `ZapOutboundKindEnum` | `callback.kind` | `TEXT`, `IMAGE`, `VIDEO`, `AUDIO`, `DOCUMENT`, `REACTION` |
+| `ZapOutboundKindEnum` | `callback.kind` | `TEXT`, `IMAGE`, `VIDEO`, `AUDIO`, `DOCUMENT`, `REACTION`, `STATUS` (nele, `callback.to` é `status@broadcast`) |
 | `AcceptedResponseStatus` | `callback.status` | `SENT`, `DELIVERED`, `READ`, `FAILED` (mais `QUEUED` e `SENDING`, que nunca chegam no webhook) |
 
 O passo 1 despachou por você; aqui a rota é sua de novo, porque o `event` é o
@@ -427,13 +427,13 @@ pessoa (`s.whatsapp.net` ou `lid`), um grupo (`g.us`), uma story de status
 esse pedaço e devolve o membro de `ZapJidServerEnum` — `None` quando não há `@`
 ou o servidor é desconhecido.
 
-!!! warning "O gateway não filtra pelo servidor do JID"
-    O `publishMessage` do gateway (`src/services/whatsapp.service.ts`, commit
-    `d0477d8`) repassa toda mensagem `notify` com conteúdo, sem olhar o
-    servidor do `remoteJid` — lido no código, não medido numa sessão real.
-    Então uma story de status (`status@broadcast`) ou um post de canal pode
-    chegar como `message.received`, e responder a ela, ou guardá-la como
-    conversa, quase nunca é o que você quer. Filtre por `from_server`.
+!!! warning "Filtre grupo, e não conte com o filtro do gateway"
+    Por default o gateway só entrega conversa particular e grupo. Story de
+    status, canal e lista de transmissão ficam de fora, a menos que o
+    `PUBLISHED_CHAT_TYPES` dele os inclua (lido no código da `zap-api`). Um
+    gateway anterior a esse filtro repassa tudo, e responder a uma story, ou
+    guardá-la como conversa, quase nunca é o que você quer. Filtre por
+    `from_server`.
 
 ### `is` para o envelope, `==` para o corpo
 
@@ -992,7 +992,7 @@ test_zap_servico.py::test_unknown_event_is_200 PASSED
 - Compare com os enums — `ZapWebhookEventEnum`, `ZapInboundMediaTypeEnum`,
   `ZapJidServerEnum`, `ZapOutboundKindEnum`, `AcceptedResponseStatus` —, não com
   string solta; `is` no envelope e no `from_server`, `==` nos campos do corpo.
-- Filtre por `from_server`: grupo, story de status e canal também chegam.
+- Filtre por `from_server`: grupo chega sempre; story de status e canal, conforme o gateway.
 - `ZapInbox` + `ZapInboundMessageMixin` / `ZapDeliveryMixin` trazem a
   idempotência por `UNIQUE` em `message_id` (entrada) e `outbound_id`
   (status e envio); `is_replyable` filtra respondíveis (`REPLYABLE_OUTCOMES`)

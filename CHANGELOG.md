@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.0] — 2026-12-26
+
 ### Added
 
 - **WhatsApp em grupo, no status e com prévia de link** (#816): o `ZapClient` aceita `chat` (o JID do grupo) no lugar de `to`, ganha `send_status` e monta o cartão do link com as tags Open Graph da página. Vêm junto a leitura de grupos (`list_groups` e mais cinco métodos), `ZapInboundMessage.chat_type`/`participant`/`participant_number`/`session`, `ZapChatTypeEnum`, `ZapOutboundKindEnum.STATUS` e `FakeZapClient.send_status`. O piso do `tempest-integrations` sobe para 0.4.0. O dublê passa a responder `400` quando o corpo traz `to` e `chat`, ou nenhum. Receita: [WhatsApp pela zap-api](docs/recipes/zap.md).

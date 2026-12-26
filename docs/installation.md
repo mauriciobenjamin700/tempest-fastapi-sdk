@@ -30,6 +30,8 @@ Desde a 1.12.0 traz também o [`tempestweb`](https://mauriciobenjamin700.github.
 
 Desde a 1.14.0 traz também o [`tempest-workers`](https://mauriciobenjamin700.github.io/tempest-workers/) (só `pydantic` e `tempest-common`), onde moram as filas e as tarefas. `tempest_fastapi_sdk.queue` e `tempest_fastapi_sdk.tasks` reexportam os mesmos objetos e mantêm `lifespan_dependency`, o `JobStore` e as telas do admin. Os extras `[queue*]` e `[tasks*]` instalam os extras de mesmo nome dele. A troca mudou comportamento: leia a [Migração 1.14](migration/1-14.md).
 
+Desde a 1.15.0 traz também o [`tempest-faces`](https://mauriciobenjamin700.github.io/tempest-faces/) (só `pydantic` e `tempest-common`), onde moram a detecção e o reconhecimento facial. `tempest_fastapi_sdk.faces` reexporta os mesmos objetos, e o extra `[faces]` instala o que roda o modelo (`tempest-faces[onnx]`). Os pesos padrão são para uso interno e não comercial.
+
 !!! tip "Use o `uv`"
     `uv add tempest-fastapi-sdk` é mais rápido e já escreve no `pyproject.toml` para você.
 
