@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **O `JobStore` devolve a vaga do dono sozinho** (#1218). `JobStore(db, model=..., slots=OwnerSlotLimiter(...))` reserva a vaga em `enqueue(..., owner=...)`, guarda o token na linha, renova enquanto o job espera ou roda e a devolve quando ele termina: `succeed`, `fail`, `cancel` ou `reclaim_stale` que desiste. Dono sem vaga recebe `JobOwnerLimitException` (`429`, `JOB_OWNER_LIMIT_REACHED`), e nenhuma linha é gravada. É opcional: a coluna `slot_token` vem do `JobSlotMixin`, que o serviço adiciona ao model, e sem `slots=` nada muda nem precisa de migração. Redis fora do ar recusa o `enqueue` e não impede nenhuma outra transição. Testes: `tests/tasks/test_jobs_slots.py`. Receita: `docs/recipes/queue-tasks/tasks-reliability.md`.
 - **Confirmação de recebimento pelo cliente** (#1292), em `tempest_fastapi_sdk.notifications`: com `NotificationAckSigner`, os canais SSE e push põem em `data.ack_url` uma URL assinada por notificação e canal, e o app ou o service worker a chama ao receber. `make_notifications_router(ack_signer=, delivery_log=)` ganha `POST {prefix}/{notification_id}/deliveries/{channel}/ack`, sem login: `204` (repetir mantém o primeiro horário), `403` (`NOTIFICATION_ACK_INVALID`) para URL alterada, vencida ou de outro canal e `404` (`NOTIFICATION_DELIVERY_NOT_FOUND`) sem entrega registrada. O `sig` sai escondido no log de acesso do SDK. É opcional: sem `ack_signer`, nada muda. Com ele, a tabela de entregas precisa da coluna `received_at` (`NotificationReceiptMixin` ou `track_receipts=True`, mais uma migration), e a falta dela é recusada na subida. Testes: `tests/notifications/test_ack.py`. Receita: `docs/recipes/notifications.md`.
 - **`exact_overrides=`** em `BodySizeLimitMiddleware` (#1284): o teto de um path só, sem passar para as rotas abaixo dele. Teste: `tests/api/test_body_size.py`. Receita: `docs/recipes/http/body-cache.md`.
 - **`StorageSettings.storage_public_bucket_url(bucket)` e `build_stored_path_layout(kinds)`** (#1294): a URL pública de um bucket, com o endereço das URLs pré-assinadas, e o layout que a preenche para os buckets de `STORAGE_PUBLIC_BUCKETS`. Teste: `tests/settings/test_storage_public_bucket_url.py`.
@@ -18,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - O piso do `tempest-common` sobe para `>=0.10.0`.
-- **`validate_pix_key` com o tipo `PHONE` recusa telefone fixo** (#1286): chave PIX de telefone é celular, e o banco já recusava a transferência.
+- **`validate_pix_key` com o tipo `PHONE` recusa telefone fixo** (#1286): chave PIX de telefone é celular.
 - `TST004` acusa também `from time import time as agora`, e deixa de acusar método homônimo de um objeto (`rng.randint()`), porque segue o import.
 
 ### Fixed

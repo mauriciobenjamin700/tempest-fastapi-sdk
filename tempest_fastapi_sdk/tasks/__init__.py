@@ -163,6 +163,7 @@ from tempest_fastapi_sdk.tasks.jobs import (
 )
 from tempest_fastapi_sdk.tasks.jobs import JobCancelledError as JobCancelledError
 from tempest_fastapi_sdk.tasks.jobs import JobNotFoundError as JobNotFoundError
+from tempest_fastapi_sdk.tasks.jobs import JobSlotMixin as JobSlotMixin
 from tempest_fastapi_sdk.tasks.jobs import JobStatusEnum as JobStatusEnum
 from tempest_fastapi_sdk.tasks.jobs import JobStore as JobStore
 from tempest_fastapi_sdk.tasks.jobs import ReclaimedJobs as ReclaimedJobs
@@ -308,6 +309,7 @@ __all__: list[str] = [
     "JobAlreadyFinishedError",
     "JobCancelledError",
     "JobNotFoundError",
+    "JobSlotMixin",
     "JobStatusEnum",
     "JobStore",
     "LifecycleResource",

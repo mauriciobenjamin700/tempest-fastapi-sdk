@@ -89,6 +89,9 @@ A ordem é essa de propósito: **grave a linha, depois mande a task**. A
 linha é o que a interface lê, e ela precisa existir antes de o worker
 poder reivindicar.
 
+Para limitar quantos jobs cada usuário tem ao mesmo tempo, passe `slots=`:
+[a vaga volta sozinha](queue-tasks/tasks-reliability.md#com-o-jobstore-a-vaga-volta-sozinha).
+
 ## 3. O worker
 
 ```python
@@ -803,9 +806,10 @@ async def executar(documento: Any) -> None:
 | `JobNotFoundError` | o id não existe (`get`, `succeed`, `fail`, `watch`) |
 | `JobAlreadyFinishedError` | fechar um job que já é terminal — dois workers acham que o job é deles |
 | `JobCancelledError` | fechar um job que o usuário cancelou no meio; subclasse da anterior, para o worker distinguir "fizemos o que mandaram" de "a concorrência está errada" |
+| `JobOwnerLimitException` | `enqueue` com `slots=` e o dono sem vaga; esta é `AppException`, e a rota responde `429` |
 | `StageInterruptedError` | `run_cancellable` viu o cancelamento; não é falha, o handler só retorna |
 
-São `LookupError` / `RuntimeError`, não `AppException`: o store roda no
+As outras são `LookupError` / `RuntimeError`, não `AppException`: o store roda no
 worker tanto quanto num request, e worker não tem status HTTP para
 responder. Traduza na borda com
 [`not_found_exception(...)`](openapi-errors.md#a-fabrica-not_found_exception-conflict_exception).
