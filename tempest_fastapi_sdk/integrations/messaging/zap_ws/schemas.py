@@ -25,6 +25,9 @@ from tempest_integrations.messaging.zap_ws.schemas import (
     ServerMessageFramePayload as ServerMessageFramePayload,
 )
 from tempest_integrations.messaging.zap_ws.schemas import (
+    ServerMessageFramePayloadChatType as ServerMessageFramePayloadChatType,
+)
+from tempest_integrations.messaging.zap_ws.schemas import (
     ServerMessageFramePayloadDirection as ServerMessageFramePayloadDirection,
 )
 from tempest_integrations.messaging.zap_ws.schemas import (
@@ -54,6 +57,7 @@ __all__: list[str] = [
     "SendFrameAction",
     "ServerMessageFrame",
     "ServerMessageFramePayload",
+    "ServerMessageFramePayloadChatType",
     "ServerMessageFramePayloadDirection",
     "ServerMessageFrameType",
     "SocketHeaders",

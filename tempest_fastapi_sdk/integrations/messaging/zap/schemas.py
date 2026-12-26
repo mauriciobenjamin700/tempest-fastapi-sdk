@@ -17,6 +17,31 @@ from tempest_integrations.messaging.zap.schemas import (
     CheckNumberResponse as CheckNumberResponse,
 )
 from tempest_integrations.messaging.zap.schemas import ErrorResponse as ErrorResponse
+from tempest_integrations.messaging.zap.schemas import (
+    GroupChangesResponse as GroupChangesResponse,
+)
+from tempest_integrations.messaging.zap.schemas import (
+    GroupDetailResponse as GroupDetailResponse,
+)
+from tempest_integrations.messaging.zap.schemas import (
+    GroupHistoryAcceptedResponse as GroupHistoryAcceptedResponse,
+)
+from tempest_integrations.messaging.zap.schemas import (
+    GroupHistoryRequest as GroupHistoryRequest,
+)
+from tempest_integrations.messaging.zap.schemas import (
+    GroupListResponse as GroupListResponse,
+)
+from tempest_integrations.messaging.zap.schemas import GroupMember as GroupMember
+from tempest_integrations.messaging.zap.schemas import GroupMessage as GroupMessage
+from tempest_integrations.messaging.zap.schemas import (
+    GroupMessagePageResponse as GroupMessagePageResponse,
+)
+from tempest_integrations.messaging.zap.schemas import GroupSender as GroupSender
+from tempest_integrations.messaging.zap.schemas import (
+    GroupSendersResponse as GroupSendersResponse,
+)
+from tempest_integrations.messaging.zap.schemas import GroupSummary as GroupSummary
 from tempest_integrations.messaging.zap.schemas import HistoryMessage as HistoryMessage
 from tempest_integrations.messaging.zap.schemas import (
     HistoryMessageDirection as HistoryMessageDirection,
@@ -46,6 +71,9 @@ from tempest_integrations.messaging.zap.schemas import (
 )
 from tempest_integrations.messaging.zap.schemas import (
     SendImageRequest as SendImageRequest,
+)
+from tempest_integrations.messaging.zap.schemas import (
+    SendStatusRequest as SendStatusRequest,
 )
 from tempest_integrations.messaging.zap.schemas import (
     SendTextRequest as SendTextRequest,
@@ -87,6 +115,17 @@ __all__: list[str] = [
     "AcceptedResponseStatus",
     "CheckNumberResponse",
     "ErrorResponse",
+    "GroupChangesResponse",
+    "GroupDetailResponse",
+    "GroupHistoryAcceptedResponse",
+    "GroupHistoryRequest",
+    "GroupListResponse",
+    "GroupMember",
+    "GroupMessage",
+    "GroupMessagePageResponse",
+    "GroupSender",
+    "GroupSendersResponse",
+    "GroupSummary",
     "HistoryMessage",
     "HistoryMessageDirection",
     "HistoryResponse",
@@ -99,6 +138,7 @@ __all__: list[str] = [
     "SendDocumentRequest",
     "SendImageBase64Request",
     "SendImageRequest",
+    "SendStatusRequest",
     "SendTextRequest",
     "SendVideoBase64Request",
     "SendVideoRequest",

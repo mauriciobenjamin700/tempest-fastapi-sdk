@@ -796,6 +796,9 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `find_missing(skip_unmatched=)`, `ambiguous_phone=`, `?ticket=`/`?key=`
   escondidos no log e exemplo de paginação dentro do teto (#1285–#1287, #1291,
   #1293).
+  `faces` vira reexport do `tempest-faces` (#1241). WhatsApp em grupo, no status
+  e com prévia de link, pelo `tempest-integrations` 0.4.0 (#816). `null` num
+  `enum` do OpenAPI deixa o campo anulável no código gerado.
 - **Modelops (v0.173.0)** — `tempest_fastapi_sdk.modelops`, two extras
   (`[modelops]` psutil+nvidia-ml-py, `[modelops-onnx]` onnx+onnxruntime); the
   module imports with neither. **Bench:** `benchmark` (any callable) + `benchmark_onnx`/
@@ -3137,7 +3140,7 @@ Primeira integração gerada: `integrations/messaging/zap_ws`, de
 emiti-lo.
 
 Namespace novo `integrations/messaging/`, primeiro provedor `zap` — o
-gateway de WhatsApp da casa. 28 schemas, 27 operações, gerado de
+gateway de WhatsApp da casa. 40 schemas, 34 operações, gerado de
 `vendor/zap-openapi.yaml` por `scripts/regen_zap.py` e commitado, com
 drift test em `tests/integrations/messaging/zap/`.
 

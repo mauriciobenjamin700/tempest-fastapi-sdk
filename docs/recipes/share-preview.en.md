@@ -363,6 +363,10 @@ Facebook that is the
 [Sharing Debugger](https://developers.facebook.com/tools/debug/), with
 "Scrape Again".
 
+To have your service send that link over WhatsApp, to a chat, a group or the
+status, use the `zap-api` client: see
+[publish a link with a preview](zap.md#publish-a-link-with-a-preview-chat-group-and-status).
+
 ## Font in Docker
 
 A `python:3.12-slim` image ships no TrueType font. Without one,

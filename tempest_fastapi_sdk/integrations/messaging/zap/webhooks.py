@@ -21,6 +21,9 @@ from tempest_integrations.messaging.zap.webhooks import (
     ZAP_WEBHOOK_SIGNATURE_PREFIX as ZAP_WEBHOOK_SIGNATURE_PREFIX,
 )
 from tempest_integrations.messaging.zap.webhooks import (
+    ZapChatTypeEnum as ZapChatTypeEnum,
+)
+from tempest_integrations.messaging.zap.webhooks import (
     ZapInboundMediaTypeEnum as ZapInboundMediaTypeEnum,
 )
 from tempest_integrations.messaging.zap.webhooks import (
@@ -159,6 +162,7 @@ __all__: list[str] = [
     "ZAP_INBOUND_EVENT",
     "ZAP_WEBHOOK_SIGNATURE_HEADER",
     "ZAP_WEBHOOK_SIGNATURE_PREFIX",
+    "ZapChatTypeEnum",
     "ZapInboundMediaTypeEnum",
     "ZapInboundMessage",
     "ZapJidServerEnum",

@@ -20,6 +20,9 @@ from .schemas import SendFrameAction as SendFrameAction
 from .schemas import ServerMessageFrame as ServerMessageFrame
 from .schemas import ServerMessageFramePayload as ServerMessageFramePayload
 from .schemas import (
+    ServerMessageFramePayloadChatType as ServerMessageFramePayloadChatType,
+)
+from .schemas import (
     ServerMessageFramePayloadDirection as ServerMessageFramePayloadDirection,
 )
 from .schemas import ServerMessageFrameType as ServerMessageFrameType
@@ -45,6 +48,7 @@ __all__: list[str] = [
     "SendFrameAction",
     "ServerMessageFrame",
     "ServerMessageFramePayload",
+    "ServerMessageFramePayloadChatType",
     "ServerMessageFramePayloadDirection",
     "ServerMessageFrameType",
     "SocketHeaders",

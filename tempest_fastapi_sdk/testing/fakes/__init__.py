@@ -114,6 +114,9 @@ if TYPE_CHECKING:
         FakeZapClient as FakeZapClient,
     )
     from tempest_fastapi_sdk.testing.fakes.zap import (
+        ZapSentStatus as ZapSentStatus,
+    )
+    from tempest_fastapi_sdk.testing.fakes.zap import (
         ZapSentText as ZapSentText,
     )
     from tempest_fastapi_sdk.testing.fakes.zap import (
@@ -160,6 +163,7 @@ _EXPORTS: dict[str, str] = {
     "SentPush": "push",
     "StructuredRequest": "genai",
     "UploadedLinkedInImage": "linkedin",
+    "ZapSentStatus": "zap",
     "ZapSentText": "zap",
     "build_mercado_pago_delivery": "mercado_pago",
     "make_zap_inbound": "zap",

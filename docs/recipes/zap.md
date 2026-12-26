@@ -5,7 +5,7 @@ description: "Use para enviar mensagens de WhatsApp pelo gateway zap-api com o c
 # WhatsApp pela zap-api
 
 O `zap-api` é o gateway de WhatsApp da casa. O SDK ships o cliente inteiro
-dele — 28 schemas e 27 operações — gerado da especificação OpenAPI e
+dele — 40 schemas e 34 operações — gerado da especificação OpenAPI e
 commitado, então você importa e usa, sem rodar codegen no seu serviço.
 
 !!! info "O cliente vem do `tempest-integrations`"
@@ -151,7 +151,7 @@ O `status` caminha `queued → sending → sent → delivered → read`, ou
 !!! tip "O webhook é modelado à mão"
     A especificação descreve o webhook em prosa e **não** declara um bloco
     `webhooks` nem `callbacks`, então não há o que gerar dela — medido em
-    2026-09-06 contra o documento que este pacote gerou: 27 operações, zero
+    2026-12-26 contra o documento que este pacote gerou: 34 operações, zero
     `callbacks`, `webhooks` ausente. O receiver é portado do código do
     gateway: veja [Receber mensagens do WhatsApp (zap-api)](zap-inbound.md).
 
@@ -215,6 +215,8 @@ Repetindo com a **mesma** chave, o gateway devolve a linha original
 | Método | O que faz |
 | --- | --- |
 | `send_text`, `send_image`, `send_video`, `send_audio`, `send_document` | Enfileiram uma mensagem. Todos aceitam `reply_to` |
+| `send_status` | Publica um status de texto, visto só por `recipients` |
+| `list_groups`, `get_group`, `list_group_messages`, `list_group_senders`, `list_group_changes`, `request_group_history` | Leitura dos grupos de que o número participa |
 | `upload_image`, `upload_video`, `upload_audio`, `upload_document` | Enviam o arquivo no corpo, em `multipart/form-data` |
 | `send_image_base64`, `send_video_base64`, `send_audio_base64`, `send_document_base64` | Enviam o arquivo embutido em base64, em JSON |
 | `react` | Enfileira uma reação de emoji a uma mensagem |
@@ -229,6 +231,70 @@ O `to` aceita duas grafias, e a diferença é real: os `send_*` exigem
 dígitos (`^\d{10,15}$`), enquanto `react`, `mark_read` e `set_typing`
 aceitam também o JID completo que o webhook de entrada entrega
 (`^\d{10,15}(@s\.whatsapp\.net)?$`).
+
+## Publicar um link com prévia: conversa, grupo e status
+
+*(desde a 1.15.0)* Com uma URL no texto, o gateway busca a primeira na hora do
+envio e monta o cartão com as tags Open Graph da página: `og:title`,
+`og:description` e `og:image`. Quem gera essa página é o
+[`make_share_router`](share-preview.md):
+
+```python
+from tempest_fastapi_sdk.integrations.messaging.zap import (
+    SendStatusRequest,
+    SendTextRequest,
+    ZapClient,
+)
+
+
+async def publish_link(
+    zap: ZapClient,
+    *,
+    item_id: str,
+    link: str,
+    phone: str,
+    group: str,
+    contacts: list[str],
+) -> None:
+    """Publica o link numa conversa, num grupo e no status.
+
+    Args:
+        zap (ZapClient): Cliente do gateway.
+        item_id (str): Item compartilhado, usado na chave de idempotência.
+        link (str): URL pública da página do item.
+        phone (str): Telefone da conversa, só dígitos.
+        group (str): JID do grupo (`...@g.us`).
+        contacts (list[str]): Telefones que veem o status, até 256.
+    """
+    await zap.send_text(
+        body=SendTextRequest(to=phone, text=link),
+        idempotency_key=f"share-{item_id}-{phone}",
+    )
+    await zap.send_text(
+        body=SendTextRequest(chat=group, text=link),
+        idempotency_key=f"share-{item_id}-{group}",
+    )
+    await zap.send_status(
+        body=SendStatusRequest(text=link, recipients=contacts),
+        idempotency_key=f"share-{item_id}-status",
+    )
+```
+
+- **Conversa** usa `to`, só dígitos. **Grupo** usa `chat`, o JID que o webhook
+  entrega em `message.from_`. Mande um dos dois: ambos, ou nenhum, é `400`. O
+  `chat` vale também para imagem, vídeo, áudio e documento.
+- **Status** é só texto, e só quem está em `recipients` vê. Número sem conta no
+  WhatsApp é pulado. No webhook, o `kind` é `ZapOutboundKindEnum.STATUS`.
+- **A página precisa estar num endereço público.** O gateway não busca em
+  `localhost` nem em rede privada. Se a página não responde, a mensagem sai sem
+  o cartão. `link_preview=False` desliga a busca.
+
+Para listar os grupos e achar o JID, use `list_groups()`.
+
+!!! info "O gateway precisa ter essas rotas"
+    Grupo, status e prévia chegaram juntos na `zap-api`. O cliente novo num
+    gateway antigo continua enviando para telefone; o resto depende de atualizar
+    o gateway.
 
 ## Três formas de mandar mídia
 
