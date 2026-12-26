@@ -167,3 +167,13 @@ class TestColor:
 
     def test_not_hex_has_no_luminance(self) -> None:
         assert relative_luminance("rgb(0 0 0)") is None
+
+    def test_matches_tempest_core_contrast_ratio(self) -> None:
+        from tempest_core.style import Color
+        from tempest_core.tokens import contrast_ratio
+
+        luminance = relative_luminance("#facc15")
+        assert luminance is not None
+        assert contrast_ratio(Color.from_hex("#facc15"), Color(r=0, g=0, b=0)) == (
+            pytest.approx((luminance + 0.05) / 0.05)
+        )
