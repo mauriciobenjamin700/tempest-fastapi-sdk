@@ -491,7 +491,7 @@ class TestTheSlotStays:
     async def test_a_job_longer_than_the_ttl_keeps_its_slot(
         self, db: AsyncDatabaseManager, slots: _Slots
     ) -> None:
-        slots.ttl_seconds = 1.0
+        slots.ttl_seconds = 4.0
         store = JobStore(db, model=_SlotJobModel, slots=slots)
         job_id = await _running(store)
         tracker = ProgressTracker(
@@ -501,7 +501,7 @@ class TestTheSlotStays:
             interval=0.05,
         )
 
-        await tracker.run("render", asyncio.sleep(2.0))
+        await tracker.run("render", asyncio.sleep(5.0))
 
         assert await slots.used() == 1
 

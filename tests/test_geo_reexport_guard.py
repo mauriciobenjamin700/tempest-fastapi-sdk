@@ -32,17 +32,17 @@ is written; behaviour of the objects is the ``tempest-geo`` suite's job.
 from __future__ import annotations
 
 import ast
-import hashlib
 import importlib
 import importlib.util
 import inspect
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from types import ModuleType
 
 import pytest
+
+from tests._mypy_cache import SILENT, mypy_cache
 
 ROOT: Path = Path(__file__).resolve().parent.parent
 """Repository root."""
@@ -415,8 +415,7 @@ def _mypy_errors(source: str, tmp_path: Path, label: str) -> list[str]:
     pytest.importorskip("mypy", reason="mypy is a dev-group dependency")
     module = tmp_path / f"geo_conformance_{label}.py"
     module.write_text(source, encoding="utf-8")
-    digest: str = hashlib.sha256(str(ROOT).encode("utf-8")).hexdigest()[:12]
-    cache: Path = Path(tempfile.gettempdir()) / f"tempest-mypy-{digest}-geo"
+    cache: Path = mypy_cache("geo", SILENT)
     completed: subprocess.CompletedProcess[str] = subprocess.run(
         [
             sys.executable,

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import sys
-import tempfile
 from pathlib import Path
 from typing import Annotated
 
@@ -13,6 +12,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 
 from tempest_fastapi_sdk.ui.forms import FormResult, form_dependency
+from tests._mypy_cache import mypy_cache
 
 
 class LoginSchema(BaseModel):
@@ -146,7 +146,7 @@ def test_annotated_dependency_type_checks_under_mypy_strict(tmp_path: Path) -> N
     mypy_api = pytest.importorskip("mypy.api", reason="mypy is a dev-group dependency")
     module = tmp_path / "downstream_login.py"
     module.write_text(DOWNSTREAM_SNIPPET, encoding="utf-8")
-    cache = Path(tempfile.gettempdir()) / "tempest-forms-dependency-mypy"
+    cache = mypy_cache("forms-dependency")
 
     stdout, stderr, _ = mypy_api.run(
         [

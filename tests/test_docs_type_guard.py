@@ -89,6 +89,8 @@ from pathlib import Path
 import pytest
 from mypy import api as mypy_api
 
+from tests._mypy_cache import mypy_cache
+
 DOCS_ROOT: Path = Path(__file__).resolve().parent.parent
 
 FENCE_RE: re.Pattern[str] = re.compile(
@@ -138,8 +140,12 @@ ERROR_RE: re.Pattern[str] = re.compile(
 
 _FINGERPRINT: str = hashlib.sha256(str(DOCS_ROOT).encode("utf-8")).hexdigest()[:12]
 
-CACHE_DIR: Path = Path(tempfile.gettempdir()) / f"tempest-docs-mypy-{_FINGERPRINT}"
-"""Shared mypy cache, so only the snippets are ever re-analyzed."""
+MYPY_OPTIONS: tuple[str, ...] = (
+    "--config-file",
+    str(DOCS_ROOT / "pyproject.toml"),
+    "--ignore-missing-imports",
+)
+"""The options of the run, which are also the ones its cache is seeded with."""
 
 RESULTS_DIR: Path = (
     Path(tempfile.gettempdir()) / f"tempest-docs-mypy-results-{_FINGERPRINT}"
@@ -352,13 +358,11 @@ def _run_mypy(workspace: Path) -> str:
     """
     stdout, _stderr, _status = mypy_api.run(
         [
-            "--config-file",
-            str(DOCS_ROOT / "pyproject.toml"),
-            "--ignore-missing-imports",
+            *MYPY_OPTIONS,
             "--no-error-summary",
             "--no-color-output",
             "--cache-dir",
-            str(CACHE_DIR),
+            str(mypy_cache("docs", MYPY_OPTIONS)),
             str(workspace),
         ]
     )

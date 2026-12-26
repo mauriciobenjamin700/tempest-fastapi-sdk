@@ -149,6 +149,7 @@ from tempest_fastapi_sdk.utils import (
 )
 from tempest_fastapi_sdk.utils.http_client import HTTPClient
 from tempest_fastapi_sdk.webpush.dispatcher import WebPushDispatcher
+from tests._mypy_cache import mypy_cache
 
 REPO_ROOT: Path = Path(__file__).resolve().parents[1]
 """Repository root, used for relative paths and mypy configuration."""
@@ -583,6 +584,8 @@ def _run_mypy(source: str) -> str:
                 "--config-file",
                 str(REPO_ROOT / "pyproject.toml"),
                 "--no-error-summary",
+                "--cache-dir",
+                str(mypy_cache("settings-kwargs")),
                 str(probe),
             ],
             cwd=str(REPO_ROOT),

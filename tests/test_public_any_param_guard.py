@@ -39,6 +39,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from tests._mypy_cache import mypy_cache
+
 PACKAGE: Path = Path(__file__).resolve().parents[1] / "tempest_fastapi_sdk"
 """The package the guard scans."""
 
@@ -337,6 +339,8 @@ def check_predictor(predictor: OnnxPredictor) -> None:
                 "--config-file",
                 str(REPO_ROOT / "pyproject.toml"),
                 "--no-error-summary",
+                "--cache-dir",
+                str(mypy_cache("any-param")),
                 str(probe),
             ],
             cwd=str(REPO_ROOT),

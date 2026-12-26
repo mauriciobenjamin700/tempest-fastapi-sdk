@@ -17,6 +17,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
 
 from tempest_fastapi_sdk.api import EndpointDoc, TempestAPIRouter
+from tests._mypy_cache import mypy_cache
 
 REPO_ROOT: Path = Path(__file__).resolve().parents[2]
 """Repository root, for the mypy config in ``pyproject.toml``."""
@@ -107,11 +108,12 @@ async def list_items() -> list[str]:
 """A key outside the route keywords, caught at the decorator itself."""
 
 
-def _run_mypy(source: str) -> tuple[int, str]:
+def _run_mypy(source: str, tag: str) -> tuple[int, str]:
     """Type-check ``source`` with the repository's mypy configuration.
 
     Args:
         source (str): The consumer module to check.
+        tag (str): Names the mypy cache.
 
     Returns:
         tuple[int, str]: mypy's exit status and its combined output.
@@ -128,6 +130,8 @@ def _run_mypy(source: str) -> tuple[int, str]:
                 str(REPO_ROOT / "pyproject.toml"),
                 "--no-error-summary",
                 "--no-color-output",
+                "--cache-dir",
+                str(mypy_cache(tag)),
                 str(probe),
             ],
             cwd=str(REPO_ROOT),
@@ -195,13 +199,13 @@ def test_spread_reaches_the_openapi_document() -> None:
 
 def test_mypy_accepts_the_valid_spread() -> None:
     """Every documented key spreads into the decorator without an error."""
-    status, output = _run_mypy(VALID_PROBE)
+    status, output = _run_mypy(VALID_PROBE, "endpoint-doc")
     assert status == 0, output
 
 
 def test_mypy_rejects_unknown_key_wrong_type_and_missing_key() -> None:
     """An unknown key, a wrongly typed value and a missing key all fail."""
-    status, output = _run_mypy(INVALID_PROBE)
+    status, output = _run_mypy(INVALID_PROBE, "endpoint-doc-invalid")
     assert status != 0, output
     assert ':5: error: Extra key "tags"' in output, output
     assert '"deprecated" has type "bool"' in output, output
@@ -215,6 +219,6 @@ def test_mypy_checks_the_spread_at_the_decorator() -> None:
     the ``TypedDict`` against the decorator's keywords, so ``EndpointDoc``
     itself only type-checks because each of its keys is one of them.
     """
-    status, output = _run_mypy(SPREAD_PROBE)
+    status, output = _run_mypy(SPREAD_PROBE, "endpoint-doc-spread")
     assert status != 0, output
     assert ':21: error: Extra argument "summery" from **args' in output, output

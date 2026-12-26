@@ -30,7 +30,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.controllers.test_generic_bounds import _shared_mypy_cache
+from tests._mypy_cache import mypy_cache
 
 REPO_ROOT: Path = Path(__file__).resolve().parents[2]
 
@@ -207,7 +207,7 @@ def _run_mypy(source: str, tmp_path: Path, tag: str) -> str:
             "--no-error-summary",
             "--hide-error-context",
             "--cache-dir",
-            str(_shared_mypy_cache(tag)),
+            str(mypy_cache(tag)),
         ],
         capture_output=True,
         text=True,

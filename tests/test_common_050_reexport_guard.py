@@ -26,16 +26,16 @@ this guard keeps honest:
 from __future__ import annotations
 
 import ast
-import hashlib
 import importlib
 import inspect
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from types import ModuleType
 
 import pytest
+
+from tests._mypy_cache import SILENT, mypy_cache
 
 ROOT: Path = Path(__file__).resolve().parent.parent
 
@@ -400,8 +400,7 @@ def _mypy_errors(source: str, tmp_path: Path, label: str) -> list[str]:
     pytest.importorskip("mypy", reason="mypy is a dev-group dependency")
     module = tmp_path / f"common_050_{label}.py"
     module.write_text(source, encoding="utf-8")
-    digest: str = hashlib.sha256(str(ROOT).encode("utf-8")).hexdigest()[:12]
-    cache: Path = Path(tempfile.gettempdir()) / f"tempest-mypy-{digest}-c050"
+    cache: Path = mypy_cache("c050", SILENT)
     completed = subprocess.run(
         [
             sys.executable,

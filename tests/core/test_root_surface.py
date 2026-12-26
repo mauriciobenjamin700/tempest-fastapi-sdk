@@ -23,6 +23,7 @@ import pytest
 
 import tempest_fastapi_sdk
 from tempest_fastapi_sdk._root_exports import MIGRATION_GUIDE_URL
+from tests._mypy_cache import mypy_cache
 
 ROOT: Path = Path(__file__).resolve().parents[2]
 """Repository root."""
@@ -165,7 +166,7 @@ def mypy_output(tmp_path_factory: pytest.TempPathFactory) -> dict[str, list[str]
             "--no-error-summary",
             "--no-color-output",
             "--cache-dir",
-            str(directory / ".mypy_cache"),
+            str(mypy_cache("root-surface")),
             str(directory / "removed.py"),
             str(directory / "migrated.py"),
         ]
