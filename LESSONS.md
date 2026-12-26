@@ -108,8 +108,8 @@ autor, seis meses depois. Ela tem a forma de evidência e a função de
 folclore.
 
 A saída não foi escolher uma das três: foi tornar a medição possível.
-`scripts/face_separation.py` gera as seis faces com `sdxl-turbo` em seeds
-fixas, mede os dois packs e imprime as duas pontas. Entrada versionada,
+O `face_separation.py` (hoje em `scripts/` do repositório do `tempest-faces`)
+gera as seis faces com `sdxl-turbo` em seeds fixas, mede os dois packs e imprime as duas pontas. Entrada versionada,
 saída reproduzível, e de quebra nenhuma biometria de pessoa real
 distribuída no pacote. O custo entra declarado na prosa — retrato gerado é
 o extremo fácil da faixa.

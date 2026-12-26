@@ -86,12 +86,10 @@ websocket = [
     "websockets>=17.1",
 ]
 webpush = [
-    "pywebpush>=2.5.0",
-    "cryptography>=50.0.1",
+    "tempest-common[webpush]>=0.10.0",
 ]
 metrics = [
-    "psutil>=7.2.2",
-    "nvidia-ml-py>=13.610.43",
+    "tempest-common[metrics]>=0.10.0",
 ]
 # The queue and task extras pass through to the tempest-workers extra of the
 # same name, where the code that needs each library lives. One extra per
@@ -138,14 +136,13 @@ http = [
     "httpx>=0.28.1",
 ]
 oidc = [
-    "pyjwt>=2.13.0",
-    "cryptography>=50.0.1",
+    "tempest-common[oauth]>=0.10.0",
 ]
 openapi = [
     "pyyaml>=6.0.3",
 ]
 prometheus = [
-    "prometheus-client>=0.26.0",
+    "tempest-common[prometheus]>=0.10.0",
 ]
 mfa = [
     "pyotp>=2.10.0",
