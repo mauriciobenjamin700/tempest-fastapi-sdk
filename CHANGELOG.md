@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Confirmação de recebimento pelo cliente** (#1292), em `tempest_fastapi_sdk.notifications`: com `NotificationAckSigner`, os canais SSE e push põem em `data.ack_url` uma URL assinada por notificação e canal, e o app ou o service worker a chama ao receber. `make_notifications_router(ack_signer=, delivery_log=)` ganha `POST {prefix}/{notification_id}/deliveries/{channel}/ack`, sem login: `204` (repetir mantém o primeiro horário), `403` (`NOTIFICATION_ACK_INVALID`) para URL alterada, vencida ou de outro canal e `404` (`NOTIFICATION_DELIVERY_NOT_FOUND`) sem entrega registrada. O `sig` sai escondido no log de acesso do SDK. É opcional: sem `ack_signer`, nada muda. Com ele, a tabela de entregas precisa da coluna `received_at` (`NotificationReceiptMixin` ou `track_receipts=True`, mais uma migration), e a falta dela é recusada na subida. Testes: `tests/notifications/test_ack.py`. Receita: `docs/recipes/notifications.md`.
+
 ## [1.14.0] — 2026-12-26
 
 **Esta minor muda comportamento, e é uma exceção à regra do SDK.** Filas e tarefas passam a vir do pacote `tempest-workers`, com as correções que ele fez no caminho. Os imports não mudam. O que aconteceu e o passo a passo estão em `docs/migration/1-14.md`.

@@ -568,7 +568,7 @@ come back here to plug in each capability as you need it.
 | **[Modelops (export, bench, quantization) »](modelops.md)** | `benchmark_onnx` (latency/RAM/GPU/energy), `export_onnx_to_ort`, `quantize_onnx_dynamic`, `quantize_hf_onnx`, `rank` + Pareto frontier, `tempest model` |
 | **[Multi-tenant »](multi-tenant.md)** | `TenantScopedRepository` — `tenant_id` isolation on every query |
 | **[n8n (workflow automation) »](n8n.md)** | call the Webhook node with `HTTPClient` + Header Auth (immediate response or Respond to Webhook, test vs production URL), the HTTP Request node calling a route protected by `make_token_dependency`, and outbox + `WebhookInbox`; run against n8n 2.43.7 |
-| **[Notification center »](notifications.md)** | `UserNotifier`, `NotificationProcessor`, SSE / push / e-mail channels, texts per language, opt-out, `make_notifications_router` and `NotificationDeliveryLog` (why it did not arrive) |
+| **[Notification center »](notifications.md)** | `UserNotifier`, `NotificationProcessor`, SSE / push / e-mail channels, texts per language, opt-out, `make_notifications_router`, `NotificationDeliveryLog` (why it did not arrive) and `NotificationAckSigner` (the client confirms it got it) |
 | **[Object-level permissions »](authz.md)** | `permission` (rule decorator), `has_perm` / `check_permission`, `PermissionRegistry`, `make_permission_checker`, `PermissionMixin` |
 | **[Observability (tracing) »](observability.md)** | `setup_tracing` (OpenTelemetry), `SlowQueryLogger` |
 | **[Offline-first sync (delta) »](offline-sync.md)** | `OwnedSyncService` (idempotent push by client `id`, owner in the `WHERE`, tombstones), `make_sync_router`, `BaseRepository.changes_since`, `SyncFilterSchema`, `SyncPaginationSchema`, cursor deltas + soft-delete |

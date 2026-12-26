@@ -482,6 +482,74 @@ com isso ao dimensionar o pool.
 No desligamento, chame `await log.drain()` antes de desconectar o banco, para as
 gravações que ainda esperam. O `notifier.drain()` já faz isso pela central.
 
+### Chegou mesmo?
+
+`delivered` diz que o canal aceitou, não que o cliente recebeu. Para saber, ligue a
+**confirmação de recebimento**: a notificação leva uma URL assinada em
+`data.ack_url`, e o app ou o service worker a chama ao receber.
+
+```python
+from tempest_fastapi_sdk.notifications import (
+    NotificationAckSigner,
+    make_notification_delivery_model,
+)
+
+from src.core.settings import settings
+
+NotificationDeliveryModel = make_notification_delivery_model(
+    notification_table="notifications", track_receipts=True
+)
+signer: NotificationAckSigner = NotificationAckSigner(
+    settings.JWT_SECRET.get_secret_value()
+)
+```
+
+Passe `ack_signer=signer` ao `SSENotificationChannel` e ao
+`PushNotificationChannel`, e `ack_signer=signer, delivery_log=log` (o registro sobre
+esse model) ao `make_notifications_router`. No cliente, um `ack.js` para os dois lados:
+
+```javascript
+async function acknowledge(url) {
+  for (const delay of [0, 1000, 5000]) {
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    const answer = await fetch(url, { method: "POST" }).catch(() => null);
+    if (answer?.ok || answer?.status === 403) return;
+  }
+}
+```
+
+=== "Página"
+
+    ```javascript
+    events.addEventListener("notification", (event) => {
+      const { data } = JSON.parse(event.data);
+      if (data.ack_url) acknowledge(data.ack_url);
+    });
+    ```
+
+=== "Service worker"
+
+    ```javascript
+    importScripts("/ack.js");
+    self.addEventListener("push", (event) => {
+      const { data } = event.data.json();
+      if (data?.ack_url) event.waitUntil(acknowledge(data.ack_url));
+    });
+    ```
+
+A primeira chamada grava `received_at`, que o `log.page` mostra; as seguintes também
+dão `204` e não mudam o horário. URL alterada, vencida (7 dias, `ttl=`) ou de outro canal responde
+`403`. A rota não pede login, porque o service worker não tem o token.
+
+- **`404` pode ser cedo demais.** O registro é gravado depois que o canal termina, e
+  o cliente pode ser mais rápido. Por isso o `acknowledge` tenta de novo.
+- **Vários aparelhos recebem a mesma URL.** `received_at` diz que pelo menos um
+  recebeu, e aparece em todas as linhas `delivered` do canal.
+- **API em outra origem:** passe `url_prefix="https://api.example.com/api/notifications"`.
+- **`CSRFMiddleware`** recusa a chamada. O `exclude_paths` casa por prefixo: liberar
+  `/api/notifications/` libera também o `read`.
+- **Log:** o do SDK esconde o `sig`; o [do uvicorn, não](websocket.md#log-do-uvicorn).
+
 ## Entregar em um worker
 
 A entrega no próprio processo tem um limite: se ele morrer no meio, o que estava
@@ -631,8 +699,8 @@ não sabe dizer se o evento tinha texto, e o worker trata o evento como sinal.
 
 ## A migração
 
-São duas tabelas. `tempest db revision -m "notifications"` gera a partir dos
-seus models:
+São duas tabelas. `tempest db revision -m "notifications"` gera a partir dos seus
+models o equivalente a isto:
 
 ```python
 from typing import Any
@@ -648,17 +716,14 @@ def _base_columns() -> list[sa.Column[Any]]:
     return [
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("is_active", sa.Boolean(), nullable=False),
-        sa.Column(
-            "created_at",
-            UtcDateTime(timezone=True),
-            server_default=sa.func.now(),
-            nullable=False,
-        ),
-        sa.Column(
-            "updated_at",
-            UtcDateTime(timezone=True),
-            server_default=sa.func.now(),
-            nullable=False,
+        *(
+            sa.Column(
+                name,
+                UtcDateTime(timezone=True),
+                server_default=sa.func.now(),
+                nullable=False,
+            )
+            for name in ("created_at", "updated_at")
         ),
     ]
 
@@ -679,14 +744,6 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(
-        "ix_notifications_user_id_created_at",
-        "notifications",
-        ["user_id", "created_at"],
-    )
-    op.create_index(
-        "ix_notifications_user_id_read_at", "notifications", ["user_id", "read_at"]
-    )
     op.create_table(
         "notification_deliveries",
         *_base_columns(),
@@ -706,21 +763,14 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(
-        "ix_notification_deliveries_user_id_created_at",
-        "notification_deliveries",
-        ["user_id", "created_at"],
-    )
-    op.create_index(
-        "ix_notification_deliveries_created_at",
-        "notification_deliveries",
-        ["created_at"],
-    )
-    op.create_index(
-        "ix_notification_deliveries_notification_id",
-        "notification_deliveries",
-        ["notification_id"],
-    )
+    for table, columns in (
+        ("notifications", ["user_id", "created_at"]),
+        ("notifications", ["user_id", "read_at"]),
+        ("notification_deliveries", ["user_id", "created_at"]),
+        ("notification_deliveries", ["created_at"]),
+        ("notification_deliveries", ["notification_id"]),
+    ):
+        op.create_index(f"ix_{table}_{'_'.join(columns)}", table, columns)
 
 
 def downgrade() -> None:
@@ -728,6 +778,10 @@ def downgrade() -> None:
     op.drop_table("notification_deliveries")
     op.drop_table("notifications")
 ```
+
+Com `track_receipts=True`, a tabela de entregas ganha mais uma coluna. Numa que já
+existe, é `op.add_column("notification_deliveries", sa.Column("received_at",
+UtcDateTime(timezone=True), nullable=True))`.
 
 !!! tip "Chave inteira"
     Se o `id` do seu usuário é inteiro, passe `user_id_type=int` nas duas
@@ -739,7 +793,7 @@ def downgrade() -> None:
   canais, sem esperar e sem levantar exceção.
 - Mande um `event` em vez do texto, e cada pessoa lê no idioma dela.
 - `kind` é a unidade do opt-out; o registro de entrega responde por que não
-  chegou.
+  chegou e, com `ack_signer=`, se chegou mesmo.
 - Sem broker funciona; com broker, troque o despacho e nada mais.
 
 Referência completa em

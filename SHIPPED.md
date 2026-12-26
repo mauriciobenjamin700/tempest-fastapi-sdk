@@ -158,6 +158,19 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   Database errors reach the log without the notification's text. Not built: an e-mail template (plain text only)
   and a preferences table (the project answers `NotificationPreferences`).
   Recipe: `docs/recipes/notifications.md`.
+- **Notification receipts** — `NotificationAckSigner` (#1292). The SSE and
+  push channels put a signed `data.ack_url` in the payload and the client
+  calls it on arrival; `make_notifications_router(ack_signer=, delivery_log=)`
+  answers it without login and `NotificationDeliveryLog.mark_received` keeps
+  the first time in `received_at`. The MAC covers notification, channel and
+  expiry as raw text and is checked before anything is parsed or read, so a
+  malformed URL is a `403`. Opt-in: the column comes from
+  `NotificationReceiptMixin` (or `track_receipts=True`) and a table without
+  it is refused at start-up. A `404` may mean the record is not written yet;
+  the recipe's client tries again. Limits: devices share the URL, so
+  `received_at` means at least one of them; a signal and a push sent outside
+  the center carry no URL; only `delivered` rows are marked. Not built: a
+  received/delivered total. Tests: `tests/notifications/test_ack.py`.
 - **Offline-first push with an owner** — `tempest_fastapi_sdk.sync` (#1228).
   `OwnedSyncService` upserts by the client's `id` in one statement with the
   owner in the `WHERE` of `DO UPDATE`; no row back means another account,
