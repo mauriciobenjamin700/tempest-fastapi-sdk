@@ -112,6 +112,7 @@ plugins:
               - Admin site:
                   - "Index": recipes/admin.md
                   - "Audit history": recipes/admin/audit.md
+                  - "Blocks": recipes/admin/blocks.md
                   - "Custom actions": recipes/admin/actions.md
                   - "Customize the look (AdminTheme)": recipes/admin/theme.md
                   - "Dashboard: cards, indicators and map": recipes/admin/dashboard.md
@@ -906,6 +907,7 @@ nav:
       - Painel admin:
           - "Índice": recipes/admin.md
           - "Ações customizadas": recipes/admin/actions.md
+          - "Bloqueios": recipes/admin/blocks.md
           - "Busca global": recipes/admin/search.md
           - "Campos do formulário": recipes/admin/forms.md
           - "Customizar a aparência (AdminTheme)": recipes/admin/theme.md

@@ -42,6 +42,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [Timezone, concurrent edits and language](admin/operator.md) | Use to show dates in the operator's timezone, stop two edits from overwriting each other and switch the interface to Portuguese. |
 | [Global search](admin/search.md) | Use to search a term across every model with `search_fields` from the search box at the top of the panel. |
 | [Task panel](admin/tasks.md) | Use to see in the panel what is scheduled on the broker and what the workers already ran (`TaskPanelService`). |
+| [Blocks](admin/blocks.md) | Use to list and unblock active throttle and rate-limit keys with CSRF, a single-use nonce and auditing (`BlockRegistry`). |
 | [Storage browser](admin/storage.md) | Use to open the bucket on a screen: list, preview, upload, edit text, rename and delete (`StorageBrowserService`). |
 | [Customize the look](admin/theme.md) | Use to change colors, logo, favicon, font and dark mode without forking the stylesheet (`AdminTheme`). |
 

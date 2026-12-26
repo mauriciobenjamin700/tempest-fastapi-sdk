@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Área "Bloqueios" no painel admin e `BlockRegistry`** (#1298):
+  - Piso de `tempest-common` elevado para `>=0.11.0`, reexportando `BlockedKey` em `tempest_fastapi_sdk.utils`.
+  - Protocolo separado `BlockListingStore` (`blocked(...)` e `reset(key)`) em `tempest_fastapi_sdk.api.middlewares`, sem alterar `RateLimitStore` nem `RedisLike`. `MemoryRateLimitStore` lê `_buckets` sem mutar nem mudar a ordem de despejo; `RedisRateLimitStore` usa `scan_iter` com `glob_escape` e Lua com `TIME` sem gravar (erros sobem mesmo com `fail_open=True`); `FailOpenRateLimitStore` delega e levanta `NotImplementedError` quando `inner` não lista.
+  - `BlockRegistry`, `BlockKeyKindEnum` e `BlockSourceReport` em `tempest_fastapi_sdk.utils.blocks` (sem import de FastAPI). `add_throttle` e `add_rate_limit` substituem ao repetir o `name`; `blocked()` isola erros por fonte; `release(name, key)` só aceita chave listada pela própria fonte e confirma que ela saiu.
+  - Parâmetro keyword-only `blocks: BlockRegistry | None = None` em `make_admin_router`, `make_auth_router`, `make_auth_pages_router` e `RateLimitMiddleware` (exige `name=` e recusa `policy=`), registrando os throttles resolvidos com os prefixos de cada porta.
+  - Rotas `GET {prefix}/blocks` e `POST {prefix}/blocks/release` (em `admin/_routes_blocks.py`), `AdminSurfaceEnum.BLOCKS`, aviso de processo único quando há fonte em memória, `resolve_login_keys` em `AdminAuthBackend`/`UserModelAuthBackend` (lendo só a coluna `email` em lotes e apenas quando há chave `IDENTIFIER` bloqueada), textos em `admin/_i18n_blocks.py` (com `search.*` movido para `admin/_i18n_search.py`), `blocks_audit_model=` gravando `ADMIN_BLOCK_RELEASED_EVENT` antes do desbloqueio e `logger.info` estruturado sempre com a chave bruta (nunca o e-mail resolvido).
+  - Testes: `tests/api/test_rate_limit_blocks.py`, `tests/utils/test_blocks.py`, `tests/admin/test_blocks_admin.py` e `tests/auth/test_auth_blocks_registration.py`. Receita: `docs/recipes/admin/blocks.md`.
+
 ## [1.15.0] — 2026-12-26
 
 ### Added

@@ -43,6 +43,8 @@ O painel admin estilo Django: site, model admin, ações, políticas de acesso, 
 ::: tempest_fastapi_sdk.admin.permissions.AdminActionPolicy
 ::: tempest_fastapi_sdk.admin.permissions.AdminSurfaceEnum
 ::: tempest_fastapi_sdk.admin.permissions.AdminSurfacePolicy
+::: tempest_fastapi_sdk.admin.blocks.ADMIN_BLOCK_RELEASED_EVENT
+::: tempest_fastapi_sdk.admin.blocks.ADMIN_BLOCK_RELEASE_FAILED_EVENT
 ::: tempest_fastapi_sdk.admin.dashboard.MetricCard
 ::: tempest_fastapi_sdk.admin.dashboard.MetricValue
 ::: tempest_fastapi_sdk.admin.dashboard.MetricTrend
