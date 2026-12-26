@@ -66,6 +66,7 @@ Tarefas em background sobre o TaskIQ: fila, agendador com lock e jobs persistido
 - [`tempest_fastapi_sdk.tasks.JobAlreadyFinishedError`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.JobAlreadyFinishedError)
 - [`tempest_fastapi_sdk.tasks.JobCancelledError`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.JobCancelledError)
 - [`tempest_fastapi_sdk.tasks.JobNotFoundError`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.JobNotFoundError)
+- [`tempest_fastapi_sdk.tasks.JobSlotMixin`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.JobSlotMixin)
 - [`tempest_fastapi_sdk.tasks.JobStatusEnum`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.JobStatusEnum)
 - [`tempest_fastapi_sdk.tasks.JobStore`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.JobStore)
 - [`tempest_fastapi_sdk.tasks.JobStore.reclaim_stale`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.JobStore.reclaim_stale)
@@ -273,5 +274,6 @@ Tarefas em background sobre o TaskIQ: fila, agendador com lock e jobs persistido
 - [`tempest_fastapi_sdk.tasks.jobs.TERMINAL_JOB_STATUSES`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.jobs.TERMINAL_JOB_STATUSES)
 - [`tempest_fastapi_sdk.tasks.jobs.STALE_JOB_ERROR`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.jobs.STALE_JOB_ERROR)
 - [`tempest_fastapi_sdk.tasks.jobs.STORE_OWNED_JOB_COLUMNS`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.jobs.STORE_OWNED_JOB_COLUMNS)
+- [`tempest_fastapi_sdk.tasks.jobs.JobSlotMixin`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.jobs.JobSlotMixin)
 - [`tempest_fastapi_sdk.tasks.jobs.make_job_admin_model`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.jobs.make_job_admin_model)
 

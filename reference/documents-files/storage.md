@@ -46,6 +46,7 @@ Object storage (S3 ou disco local), upload resumível (tus) e os clientes de sto
 - [`tempest_fastapi_sdk.storage.StoredPathLayout`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/documents-files/storage/#tempest_fastapi_sdk.storage.StoredPathLayout)
 - [`tempest_fastapi_sdk.storage.StoredPathLayout.client`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/documents-files/storage/#tempest_fastapi_sdk.storage.StoredPathLayout.client)
 - [`tempest_fastapi_sdk.storage.StoredPathLayout.ensure_buckets`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/documents-files/storage/#tempest_fastapi_sdk.storage.StoredPathLayout.ensure_buckets)
+- [`tempest_fastapi_sdk.storage.StoredPathLayout.find_kind`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/documents-files/storage/#tempest_fastapi_sdk.storage.StoredPathLayout.find_kind)
 - [`tempest_fastapi_sdk.storage.StoredPathLayout.kind_of`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/documents-files/storage/#tempest_fastapi_sdk.storage.StoredPathLayout.kind_of)
 - [`tempest_fastapi_sdk.storage.StoredPathLayout.bucket_of`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/documents-files/storage/#tempest_fastapi_sdk.storage.StoredPathLayout.bucket_of)
 - [`tempest_fastapi_sdk.storage.StoredPathLayout.key_of`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/documents-files/storage/#tempest_fastapi_sdk.storage.StoredPathLayout.key_of)

@@ -5715,9 +5715,38 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../logging/" class="md-nav__link">
+    
+    
+      
         
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_68" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_68" id="__nav_5_68_label" tabindex="">
+            
   
   
   <span class="md-ellipsis">
@@ -5731,7 +5760,107 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_68_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_68">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Logging
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Index
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logging/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Read and clear logs over HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logging/redaction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redacting personal data in logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -13817,6 +13946,8 @@ seconds — none of them should hold a session across that.</p>
 <p>That order is deliberate: <strong>write the row, then send the task</strong>. The row
 is what the interface reads, and it has to exist before the worker can
 claim it.</p>
+<p>To limit how many jobs each user has at a time, pass <code>slots=</code>:
+<a href="../queue-tasks/tasks-reliability/#with-jobstore-the-slot-comes-back-by-itself">the slot comes back by itself</a>.</p>
 <h2 id="3-the-worker">3. The worker<a class="headerlink" href="#3-the-worker" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># src/tasks/__init__.py</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">uuid</span><span class="w"> </span><span class="kn">import</span> <span class="n">UUID</span><span class="p">,</span> <span class="n">uuid4</span>
@@ -14507,12 +14638,16 @@ notice.</p>
 <td>closing a job the user cancelled midway; a subclass of the above, so a worker can tell "we did as told" from "the concurrency is wrong"</td>
 </tr>
 <tr>
+<td><code>JobOwnerLimitException</code></td>
+<td><code>enqueue</code> with <code>slots=</code> and the owner out of slots; this one is an <code>AppException</code>, and the route answers <code>429</code></td>
+</tr>
+<tr>
 <td><code>StageInterruptedError</code></td>
 <td><code>run_cancellable</code> saw the cancellation; not a failure, the handler just returns</td>
 </tr>
 </tbody>
 </table>
-<p>They are <code>LookupError</code> / <code>RuntimeError</code>, not <code>AppException</code>: the store
+<p>The others are <code>LookupError</code> / <code>RuntimeError</code>, not <code>AppException</code>: the store
 runs in the worker as often as in a request, and a worker has no HTTP
 status to answer with. Translate at the boundary with
 <a href="../openapi-errors/#the-factory-not_found_exception-conflict_exception"><code>not_found_exception(...)</code></a>.</p>

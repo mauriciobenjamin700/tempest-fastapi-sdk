@@ -6158,9 +6158,38 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../logging/" class="md-nav__link">
+    
+    
+      
         
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_79" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_79" id="__nav_5_79_label" tabindex="">
+            
   
   
   <span class="md-ellipsis">
@@ -6174,7 +6203,107 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_79_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_79">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Logging
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logging/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ler e limpar logs por HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logging/redaction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redação de dado pessoal nos logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -14000,7 +14129,7 @@ tipo e um lugar para ler o que existe.</p>
 <tr>
 <td><code>ZapOutboundKindEnum</code></td>
 <td><code>callback.kind</code></td>
-<td><code>TEXT</code>, <code>IMAGE</code>, <code>VIDEO</code>, <code>AUDIO</code>, <code>DOCUMENT</code>, <code>REACTION</code></td>
+<td><code>TEXT</code>, <code>IMAGE</code>, <code>VIDEO</code>, <code>AUDIO</code>, <code>DOCUMENT</code>, <code>REACTION</code>, <code>STATUS</code> (nele, <code>callback.to</code> é <code>status@broadcast</code>)</td>
 </tr>
 <tr>
 <td><code>AcceptedResponseStatus</code></td>
@@ -14215,13 +14344,13 @@ pessoa (<code>s.whatsapp.net</code> ou <code>lid</code>), um grupo (<code>g.us</
 esse pedaço e devolve o membro de <code>ZapJidServerEnum</code> — <code>None</code> quando não há <code>@</code>
 ou o servidor é desconhecido.</p>
 <div class="admonition warning">
-<p class="admonition-title">O gateway não filtra pelo servidor do JID</p>
-<p>O <code>publishMessage</code> do gateway (<code>src/services/whatsapp.service.ts</code>, commit
-<code>d0477d8</code>) repassa toda mensagem <code>notify</code> com conteúdo, sem olhar o
-servidor do <code>remoteJid</code> — lido no código, não medido numa sessão real.
-Então uma story de status (<code>status@broadcast</code>) ou um post de canal pode
-chegar como <code>message.received</code>, e responder a ela, ou guardá-la como
-conversa, quase nunca é o que você quer. Filtre por <code>from_server</code>.</p>
+<p class="admonition-title">Filtre grupo, e não conte com o filtro do gateway</p>
+<p>Por default o gateway só entrega conversa particular e grupo. Story de
+status, canal e lista de transmissão ficam de fora, a menos que o
+<code>PUBLISHED_CHAT_TYPES</code> dele os inclua (lido no código da <code>zap-api</code>). Um
+gateway anterior a esse filtro repassa tudo, e responder a uma story, ou
+guardá-la como conversa, quase nunca é o que você quer. Filtre por
+<code>from_server</code>.</p>
 </div>
 <h3 id="is-para-o-envelope-para-o-corpo"><code>is</code> para o envelope, <code>==</code> para o corpo<a class="headerlink" href="#is-para-o-envelope-para-o-corpo" title="Permanent link">&para;</a></h3>
 <p><code>ZapWebhookDelivery</code> é um dataclass, então <code>delivery.event</code> guarda o próprio
@@ -14768,7 +14897,7 @@ assinaturas geradas pelo <strong>próprio</strong> gateway e confere que elas pa
 <li>Compare com os enums — <code>ZapWebhookEventEnum</code>, <code>ZapInboundMediaTypeEnum</code>,
   <code>ZapJidServerEnum</code>, <code>ZapOutboundKindEnum</code>, <code>AcceptedResponseStatus</code> —, não com
   string solta; <code>is</code> no envelope e no <code>from_server</code>, <code>==</code> nos campos do corpo.</li>
-<li>Filtre por <code>from_server</code>: grupo, story de status e canal também chegam.</li>
+<li>Filtre por <code>from_server</code>: grupo chega sempre; story de status e canal, conforme o gateway.</li>
 <li><code>ZapInbox</code> + <code>ZapInboundMessageMixin</code> / <code>ZapDeliveryMixin</code> trazem a
   idempotência por <code>UNIQUE</code> em <code>message_id</code> (entrada) e <code>outbound_id</code>
   (status e envio); <code>is_replyable</code> filtra respondíveis (<code>REPLYABLE_OUTCOMES</code>)

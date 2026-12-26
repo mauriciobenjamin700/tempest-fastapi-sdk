@@ -174,6 +174,8 @@ Since 1.12.0 it also brings [`tempestweb`](https://mauriciobenjamin700.github.io
 
 Since 1.14.0 it also brings [`tempest-workers`](https://mauriciobenjamin700.github.io/tempest-workers/en/) (only `pydantic` and `tempest-common`), where queues and tasks live. `tempest_fastapi_sdk.queue` and `tempest_fastapi_sdk.tasks` re-export the same objects and keep `lifespan_dependency`, `JobStore` and the admin screens. The `[queue*]` and `[tasks*]` extras install its extras of the same name. The swap changed behaviour: read [Migration 1.14](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md).
 
+Since 1.15.0 it also brings [`tempest-faces`](https://mauriciobenjamin700.github.io/tempest-faces/en/) (only `pydantic` and `tempest-common`), where face detection and recognition live. `tempest_fastapi_sdk.faces` re-exports the same objects, and the `[faces]` extra installs what runs the model (`tempest-faces[onnx]`). The default weights are for internal, non-commercial use only.
+
 !!! tip "Use `uv` instead"
     `uv add tempest-fastapi-sdk` is faster and writes to `pyproject.toml` for you.
 
@@ -204,7 +206,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[spreadsheet]` | `tempest-common[spreadsheet]` (`openpyxl`) | `.xlsx` spreadsheets: typed reading, writing and bulk import |
 | `[websocket]` | `websockets`, `tempest-integrations[zap-ws]` | Protocol driver for `make_websocket_router` and `ZapStream` — without it the handshake 404s |
 | `[email]` | `aiosmtplib`, `jinja2`, `email-validator` | `EmailUtils` (with `render_template` + Jinja2 templates) |
-| `[faces]` | `onnxruntime`, `pillow`, `numpy` | Face recognition on ONNX Runtime, no opencv and no torch: `FaceRecognizer` (detect/embed/compare), `compare_faces`. 16 MB models fetched by `ensure_models()`. **No system libraries** |
+| `[faces]` | `tempest-faces[onnx]` | Face recognition on ONNX Runtime, no opencv and no torch: `FaceRecognizer` (detect/embed/compare), `compare_faces`. 16 MB models fetched by `ensure_models()`. **No system libraries**. The default weights (InsightFace) are for internal, non-commercial use only |
 | `[fastmcp]` | `fastmcp` | MCP in both directions: `mount_mcp` (a `FastMCP` server at `/mcp` behind `current_user`), `add_agent_tools`, `add_fastapi_routes`, `MCPToolset` (another MCP server's tools in an `Agent`, stdio and HTTP). Adds 47 packages to the base install (fastmcp 4.1.8), `httpx2` among them — and therefore **out of `[all]`** |
 | `[firebase]` | `firebase-admin` | Firebase ID token verification: `FirebaseAuth` (idempotent init, `get_identity` / `get_uid` / `get_optional_identity`), `FirebaseIdentity`, `FirebaseUserResolver`, `FirebaseSettings`. Heavy — 33 packages, 52 MB measured on `firebase-admin` 7.5.0 — and therefore **out of `[all]`** |
 | `[genai]` | `transformers`, `torch`, `accelerate`, `safetensors`, `huggingface-hub` | local (heavy) GenAI: `TextGenerator`, `Embedder`, `MusicGenerator`, `BarkSpeech`, `AIChatPipeline`, `make_genai_router` via HuggingFace/torch |
@@ -2627,6 +2629,7 @@ domain.
 | Code | Reports |
 | --- | --- |
 | `LAY003` | a module of one of the four layers carrying that layer's suffix in its name (`_controller`, `_service`, `_repository`, `_model`) |
+| `LAY005` | a constant or a type alias in a layer module (it belongs in `core/constants/` or `core/types/`) |
 | `SIZE001` | a source or test module over 1000 lines, reported at line 1001 |
 
 ## 2. Import through the layer package; relative `__init__`
@@ -3280,7 +3283,7 @@ exception contract.
 
 | Rule | What it looks like | What enforces it today |
 | --- | --- | --- |
-| One layer class per file, per context | `src/<layer>/<context>/<file>.py`, only the class + `logger` + `__all__` | `LAY001`, `LAY002` |
+| One layer class per file, per context | `src/<layer>/<context>/<file>.py`, only the class + `logger` + `__all__` | `LAY001`, `LAY002`, `LAY005` |
 | A file name without the layer suffix | `services/orders/checkout.py` → `CheckoutService` (never `checkout_service.py`) | `LAY003` |
 | At most 1000 lines per file, code and tests, no exception list | a big service becomes several by responsibility; a big test file, one file per theme | `SIZE001` |
 | No nested `def` and no module-level `_x`, in `src` and `tests` | a stateful callback becomes a callable object | `STR001`, `STR002` |
@@ -5713,7 +5716,7 @@ come back here to plug in each capability as you need it.
 | **[Modelops (export, bench, quantization) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/modelops.md)** | `benchmark_onnx` (latency/RAM/GPU/energy), `export_onnx_to_ort`, `quantize_onnx_dynamic`, `quantize_hf_onnx`, `rank` + Pareto frontier, `tempest model` |
 | **[Multi-tenant »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/multi-tenant.md)** | `TenantScopedRepository` — `tenant_id` isolation on every query |
 | **[n8n (workflow automation) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/n8n.md)** | call the Webhook node with `HTTPClient` + Header Auth (immediate response or Respond to Webhook, test vs production URL), the HTTP Request node calling a route protected by `make_token_dependency`, and outbox + `WebhookInbox`; run against n8n 2.43.7 |
-| **[Notification center »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/notifications.md)** | `UserNotifier`, `NotificationProcessor`, SSE / push / e-mail channels, texts per language, opt-out, `make_notifications_router` and `NotificationDeliveryLog` (why it did not arrive) |
+| **[Notification center »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/notifications.md)** | `UserNotifier`, `NotificationProcessor`, SSE / push / e-mail channels, texts per language, opt-out, `make_notifications_router`, `NotificationDeliveryLog` (why it did not arrive) and `NotificationAckSigner` (the client confirms it got it) |
 | **[Object-level permissions »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/authz.md)** | `permission` (rule decorator), `has_perm` / `check_permission`, `PermissionRegistry`, `make_permission_checker`, `PermissionMixin` |
 | **[Observability (tracing) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/observability.md)** | `setup_tracing` (OpenTelemetry), `SlowQueryLogger` |
 | **[Offline-first sync (delta) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/offline-sync.md)** | `OwnedSyncService` (idempotent push by client `id`, owner in the `WHERE`, tombstones), `make_sync_router`, `BaseRepository.changes_since`, `SyncFilterSchema`, `SyncPaginationSchema`, cursor deltas + soft-delete |
@@ -5781,7 +5784,7 @@ come back here to plug in each capability as you need it.
 | **[WebAuthn / passkeys »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/webauthn.md)** | `WebAuthnService`, `make_web_authn_credential_model`, registration + passwordless login, memory/Redis challenge store |
 | **[WebSocket client (AsyncAPI) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/asyncapi-client.md)** | `tempest asyncapi-client` — a typed socket client from an AsyncAPI 3 document |
 | **[WebSocket router »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/websocket.md)** | `WebSocketHub`, `make_websocket_router`, `broadcast` / `send_to`, heartbeat, bearer auth |
-| **[WhatsApp (zap-api) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap.md)** | `ZapClient` over the in-house gateway — 27 generated operations, asynchronous send (`202` + enqueued row), one `idempotency_key` per message, session and pairing QR |
+| **[WhatsApp (zap-api) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap.md)** | `ZapClient` over the in-house gateway — 34 generated operations, asynchronous send (`202` + enqueued row), one `idempotency_key` per message, session and pairing QR |
 
 ## Complete examples
 
@@ -21612,7 +21615,7 @@ Document validators (CPF, CNPJ, CEP) and phone number normalizer/validator for B
 | `cnpj_check_digits`, `generate_cnpj` | `(str) -> str`, `(*, alphanumeric=False, rng=None) -> str` | The two check digits of a 12-character base; a valid CNPJ for tests, numeric or alphanumeric. |
 | `format_cpf_cnpj`, `mask_cpf_cnpj` | `(str) -> str` | `12ABC34501DE35` becomes `12.ABC.345/01DE-35`; the mask shows only the end, `**.***.***/01DE-35` or `***.***.247-25`. E-mail, name and IP have theirs: [Display mask](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/utilities.md#display-mask). |
 | `is_valid_car_plate`, `normalize_car_plate`, `CarPlateField`, `CAR_PLATE_PATTERN` | validator, normalizer, type and regex | Mercosul and older plates: `abc-1d23` becomes `ABC1D23`. |
-| `validate_pix_key` | `(str, PixKeyType \| None) -> str` | Normalizes the Pix key and checks the declared type; a key of another type raises `ValueError`. |
+| `validate_pix_key` | `(str, PixKeyType \| None) -> str` | Normalizes the Pix key and checks the declared type; a key of another type, or a landline declared as `PHONE`, raises `ValueError`. `ambiguous_phone="refuse"` *(v1.15.0+)* refuses with `AMBIGUOUS_PIX_PHONE_KEY` a phone without `+55` that is a valid CPF too: use it in a form. |
 | `only_digits` | `(str) -> str` | Strip every non-digit character. |
 | `CPFField`, `CNPJField`, `CPFOrCNPJField`, `PhoneBRField`, `MobilePhoneBRField` | `Annotated[str, AfterValidator(...)]` | Drop-in Pydantic field types — validate + normalize automatically. |
 
@@ -24870,7 +24873,7 @@ happens to share a model's name stays clean.
 
 ## Layer in a context package (warning)
 
-Four rules check the shape of the four layers — `controllers/`,
+Five rules check the shape of the four layers — `controllers/`,
 `services/`, `repositories/` and `models/`. They enter as **warnings**:
 
 | Code | Where | What it reports |
@@ -24878,6 +24881,7 @@ Four rules check the shape of the four layers — `controllers/`,
 | `LAY001` | `controllers/`, `repositories/`, `models/` | a second class in the module (any name, private ones too) or a module-level function. In `services/` `SVC002` reports it, as an error |
 | `LAY002` | all four layers | a module directly at the layer root: `models/route.py` goes to `models/<context>/route.py`. Any context name is fine; `__init__.py` is exempt |
 | `LAY003` | all four layers | a file name that repeats the layer: `services/orders/checkout_service.py` becomes `services/orders/checkout.py`, and the class inside stays `CheckoutService`. Covers `_controller`, `_service`, `_repository` and `_model` |
+| `LAY005` | the four layers | a name bound to a value in the module: a constant, a message, a type alias. The class, `logger`, `__all__` and the docstring stay; the constant goes to `core/constants/`. A `TypeVar` and an association `Table` pass *(v1.15.0+)* |
 | `REPO002` | `repositories/` | an import of a `*Repository` name from another repository module (an absolute import with a `repositories` segment, or a relative one). A name used only as a class base — the project's base repository — passes |
 
 A `models/route.py` with two models and a repository importing another
@@ -25334,7 +25338,7 @@ The `TST` rules read the files pytest collects in the project's `tests/`
 | `TST001` | a test (module-level `test*` or a `test*` method of a `Test*` class) whose docstring does not carry `Cenário:` **and** `Esperado:` — the situation the test builds and what it proves |
 | `TST002` | a test that checks nothing: no `assert`, no `with pytest.raises` / `warns` / `deprecated_call`, no `assert*` call (`mock.assert_awaited_once()`) |
 | `TST003` | `pytest.raises(Exception)` or `BaseException`, alone or in a tuple — any bug passes |
-| `TST004` | a `parametrize` whose id holds a value drawn at import |
+| `TST004` | a `parametrize` whose id holds a value drawn at import. The name is followed to the module it comes from: `time.time()` is reported, `datetime.time(1)` is not |
 | `TST005` | `patch("src.x.config")` (or `settings`, or `patch.object(module, "config")`) with nothing to put in its place. The `MagicMock` answers any attribute, and the test stays green after the field leaves the settings. A substitute, `new=`, `spec=` or `autospec=` passes |
 
 This file has the first four (real output):
@@ -35118,7 +35122,7 @@ Piece by piece:
   rewrites the field's `le=`, so the refusal is pydantic's own
   `less_than_equal` and OpenAPI publishes `maximum: 50` on the parameter —
   with `Depends()` and with `Annotated[..., Query()]`. `None` removes the
-  ceiling.
+  ceiling. An example above it leaves the document.
 
 !!! warning "The ceiling of 100 is new in 0.298.0"
     Up to 0.297.x `page_size` only had `ge=1`. A client asking for
@@ -40279,11 +40283,23 @@ photos show the same person.
     keeping the original image longer than needed. The persistent enrolment
     layer ships separately, precisely so that part gets reviewed on its own.
 
+!!! warning "The default weights are for internal, non-commercial use only"
+    The code is MIT. The `buffalo_s` and `buffalo_l` weights, downloaded by
+    default, belong to [InsightFace](https://github.com/deepinsight/insightface),
+    which releases them for non-commercial research only: *"The pretrained
+    models provided with this library are for non-commercial research only,
+    whether downloaded automatically or manually."* Commercial use needs an
+    InsightFace license or
+    [other weights](https://mauriciobenjamin700.github.io/tempest-faces/en/models/#using-other-weights).
+
 !!! info "Required extra"
     ```bash
     uv add "tempest-fastapi-sdk[faces]"
     ```
-    Brings `onnxruntime`, `pillow` and `numpy`. **No system libraries** —
+    Brings `onnxruntime`, `pillow` and `numpy`. The code lives in
+    [`tempest-faces`](https://mauriciobenjamin700.github.io/tempest-faces/en/)
+    *(since 1.15.0)*, which a project without FastAPI uses on its own; the
+    `tempest_fastapi_sdk.faces` imports stay the same. **No system libraries** —
     unlike `[pdf]`, a slim image is enough here.
 
 ## Your first recognition
@@ -40354,7 +40370,8 @@ answer, it is a permanently wrong profile.
 
 ### The measured margin
 
-Run it yourself: `uv run python scripts/face_separation.py`. The script
+Run it yourself: in a clone of
+`tempest-faces`, [`uv run python scripts/face_separation.py`](https://github.com/mauriciobenjamin700/tempest-faces/blob/main/scripts/face_separation.py). The script
 generates six portraits with `sdxl-turbo` at fixed seeds (1000 to 1005) and
 measures both ends — the same face under five transformations, and the 15
 pairs of different faces. The faces are generated rather than photographed
@@ -40406,6 +40423,11 @@ from tempest_fastapi_sdk.faces import FaceRecognizer
 
 recognizer = FaceRecognizer(pack="buffalo_l")
 ```
+
+Without `pack=`, the `TEMPEST_FACE_PACK` environment variable applies, and
+without it `buffalo_s`. To use your own weights, register the pack with
+`register_pack`. A vector only compares with one of the same pack, so whoever
+stores vectors pins `pack=`.
 
 ### The models are not in the wheel
 
@@ -48845,6 +48867,31 @@ middleware drops it, and the `ErrorEnvelopeMiddleware` from
 only the `413`. A `ClientDisconnect` that did not come from the `413` still
 surfaces as before.
 
+### The cap of a single route (`exact_overrides`)
+
+`overrides` match by prefix, and a sibling route inherits the cap: with
+`"/api/profiles"` at 200 MiB, `/api/profiles/settings` accepts 200 MiB too. For
+an upload that lives at the root of the resource, declare the exact path
+*(v1.15.0+)*:
+
+```python
+from fastapi import FastAPI
+from tempest_fastapi_sdk.api import BodySizeLimitMiddleware
+
+app: FastAPI = FastAPI()
+
+app.add_middleware(
+    BodySizeLimitMiddleware,
+    max_bytes=2 * 1024 * 1024,
+    exact_overrides={"/api/profiles": 200 * 1024 * 1024},
+)
+```
+
+- it covers `/api/profiles` and `/api/profiles/`, and nothing else;
+- it is read before `overrides`;
+- it compares the path of the request, not the route template:
+  `/orders/{id}/photo` never matches.
+
 !!! info "`exclude_paths` matches by prefix"
     The match is `startswith`, so the more specific the prefix the better —
     `("/api/files",)` exempts everything under `/api/files`. Use it for the
@@ -53269,6 +53316,9 @@ That order is deliberate: **write the row, then send the task**. The row
 is what the interface reads, and it has to exist before the worker can
 claim it.
 
+To limit how many jobs each user has at a time, pass `slots=`:
+[the slot comes back by itself](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/queue-tasks/tasks-reliability.md#with-jobstore-the-slot-comes-back-by-itself).
+
 ## 3. The worker
 
 ```python
@@ -53987,9 +54037,10 @@ async def run(document: Any) -> None:
 | `JobNotFoundError` | the id does not exist (`get`, `succeed`, `fail`, `watch`) |
 | `JobAlreadyFinishedError` | closing a job that is already terminal — two workers believe it is theirs |
 | `JobCancelledError` | closing a job the user cancelled midway; a subclass of the above, so a worker can tell "we did as told" from "the concurrency is wrong" |
+| `JobOwnerLimitException` | `enqueue` with `slots=` and the owner out of slots; this one is an `AppException`, and the route answers `429` |
 | `StageInterruptedError` | `run_cancellable` saw the cancellation; not a failure, the handler just returns |
 
-They are `LookupError` / `RuntimeError`, not `AppException`: the store
+The others are `LookupError` / `RuntimeError`, not `AppException`: the store
 runs in the worker as often as in a request, and a worker has no HTTP
 status to answer with. Translate at the boundary with
 [`not_found_exception(...)`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/openapi-errors.md#the-factory-not_found_exception-conflict_exception).
@@ -58342,6 +58393,10 @@ logs/
     (`{"detail": "Internal server error", "code": "INTERNAL_SERVER_ERROR"}`).
     See [HTTP layer](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/http.md) for the `log_traceback` /
     `include_traceback` flags.
+    With `include_traceback=True` (development), the traceback of the body goes
+    through the same `redact_exception` and the same `RedactionPolicy` as the
+    log *(v1.15.0+)*: a value refused by a schema does not come back in the
+    response.
 
 !!! note "Files are always JSON"
     File handlers use `JSONFormatter` regardless of `json_output`, so the
@@ -58580,6 +58635,574 @@ raising.
 
 ## The database and the validation quote the value — `redact_rejected_values`
 
+The text of an `IntegrityError` or a validation error quotes the refused value,
+and the traceback would carry it into the log. The SDK replaces that text by
+default. See
+[Redacting personal data in logs](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging/redaction.md#the-database-and-the-validation-quote-the-value-redact_rejected_values).
+
+## Personal data out of every line — `redact=True`
+
+`configure_logging(redact=True)` takes e-mails, `Bearer`, JWTs and sensitive
+keys out of every line, including the ones you did not write. See
+[Redacting personal data in logs](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging/redaction.md).
+
+## `exc_info` on every level, and the name `LogRecord` will not give up
+
+`debug`, `info`, `warning`, `error` and `critical` all take `exc_info` as a
+named parameter — a `bool`, `"auto"` or the exception itself:
+
+```python
+from tempest_fastapi_sdk.utils import LogUtils
+
+logger: LogUtils = LogUtils(__name__)
+
+
+def refresh_cache(key: str) -> None:
+    """Reload one entry, tolerating an unavailable cache."""
+    try:
+        raise ConnectionError("redis down")
+    except ConnectionError:
+        logger.warning("Cache miss on %s", key, exc_info="auto", op="refresh")
+```
+
+The other names `LogRecord` already uses cannot be fields:
+`stack_info`, `msg`, `args`, `levelname`, `name`, `asctime` and more. A
+field by one of those names is refused **at the call**, with `TypeError`,
+regardless of level:
+
+```python
+from tempest_fastapi_sdk.utils import LogUtils
+
+logger: LogUtils = LogUtils(__name__)
+
+try:
+    logger.info("order processed", levelname="FAKE")
+except TypeError as error:
+    print(error)
+```
+
+```text
+LogUtils: reserved LogRecord attribute used as a structured field:
+'levelname'. logging would raise KeyError while building the record — after
+the level check, so the failure stays dormant until the verbosity goes up.
+Rename the field, or pass exc_info= as the named parameter every level method
+accepts.
+```
+
+The set of names is read off a real `LogRecord` rather than typed out, so it
+tracks the interpreter. Measured: **22** names on 3.11, **23** on 3.12 and
+3.13 — the addition is `taskName`, which does not exist on 3.11.
+
+!!! tip "Rename the field, not the intent"
+    Need a structured field with that meaning? Prefix it: `op_name` instead of
+    `name`, `record_args` instead of `args`. The name `logging` reserves
+    belongs to the record's machinery, not to your domain.
+
+## After Alembic — `reinitialize_logging`
+
+`logging.config.fileConfig()` disables, by default, every logger that already
+existed. The `env.py` this SDK ships calls exactly that, so a migration run
+silences the application's own loggers for the rest of the process — records
+are dropped before any handler sees them, which looks like a logging
+configuration problem and is not one.
+
+```python
+from tempest_fastapi_sdk.core import reinitialize_logging
+
+reinitialize_logging()
+```
+
+Call it after any code that reconfigures Python's logging system. It re-enables
+the loggers and clears the "root already configured" latch, so the next
+`LogUtils(...)` installs handlers again.
+
+
+## Reading logs over HTTP — `make_logs_router`
+
+`make_logs_router` mounts `GET /logs` and `DELETE /logs` over those files,
+paginated and authenticated. See
+[Read and clear logs over HTTP](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging/http.md).
+
+## One line per request — `AccessLogMiddleware`
+
+`configure_logging` formats what you log and `RequestIDMiddleware` binds the
+correlation id, but none of that emits the **one line per request** that makes
+`make_logs_router` worth reading. That is what `AccessLogMiddleware` is for:
+
+```python
+# src/api/app.py
+import logging
+
+from fastapi import FastAPI
+from tempest_fastapi_sdk.api import AccessLogMiddleware, RequestIDMiddleware
+
+app: FastAPI = FastAPI()
+
+app.add_middleware(AccessLogMiddleware, level=logging.INFO)
+app.add_middleware(RequestIDMiddleware)
+```
+
+Every request becomes a record whose `message` is the familiar line
+(`GET /api/users 200 12.4ms`) and whose details go through `extra=` as real
+fields — `http_method`, `http_path`, `http_query`, `http_status`,
+`duration_ms`, `client_ip`. That difference is what makes `JSONFormatter` write
+keys rather than an interpolated string, and therefore what lets `GET /logs`
+filter on them.
+
+!!! info "Registration order does not matter"
+    The line has the `request_id` with `AccessLogMiddleware` inside or outside
+    `RequestIDMiddleware`. That includes the `500` of an exception that escaped, with
+    or without `register_exception_handlers`: the line and `x-request-id` carry the same id.
+
+    The exception is `debug=True` or an `Exception` handler of your own, without
+    `register_exception_handlers`: Starlette's `ServerErrorMiddleware` answers, outside
+    every middleware. The line keeps the id, the response has no header. To get both,
+    use `register_exception_handlers`.
+
+### Level: `ERROR` is where the failure is
+
+A response below `500` is logged at the `level` you configured (`INFO` by
+default). A `5xx` is logged at `ERROR` — both the one the application rendered
+and the one that escaped a handler. Finding failed requests by filtering on
+level is the reason to write these lines at all.
+
+The escaping exception is the case that most needs a log line and the one
+hand-written versions most often miss: the handler blew up before sending
+anything, so there is no status to read. The middleware records `500`, adds an
+`error` field naming the exception class, and **re-raises** — your own error
+handling still decides what the client sees.
+
+### A stream is not a one-hour request
+
+```python
+# src/api/app.py
+from fastapi import FastAPI
+from tempest_fastapi_sdk.api import AccessLogMiddleware
+
+app: FastAPI = FastAPI()
+
+app.add_middleware(
+    AccessLogMiddleware,
+    exempt_paths=("/api/sse", "/api/metrics"),
+)
+```
+
+`exempt_paths` matches by **prefix**, so `("/api/sse",)` covers
+`/api/sse/stream`. An SSE connection held open for an hour would otherwise be
+logged, on close, as a request that took an hour.
+
+### A secret in the URL is already logged
+
+A deprecated endpoint that took a bearer-equivalent token as a path parameter
+reaches the middleware with the token in the URL — refusing the request in the
+handler does **not** un-log it.
+
+The credential-bearing URLs the **SDK itself** issues are hidden by default (only in what the SDK writes — uvicorn's access log prints the whole URL, see [uvicorn's log](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/websocket.md#uvicorns-log)): the
+token segment of `/activate/{token}`, `/password-reset/{token}`,
+`/email-change/{token}` and `/email-verify/{token}` (the e-mailed
+`AUTH_BACKEND_LINKS=True` link stays redeemable after a visit), the value of
+every `signature=` or `*token=` query parameter, such as a signed URL's
+`signature`, *(v1.7.0+)* the OAuth callback's `code` and `state` and *(v1.10.0+)* the SSE stream's `ticket`, under whatever name `ticket_param=` or `query_param=` gives it. The line
+reads `GET /auth/password-reset/[REDACTED] 200`. This is `redact_request_url`,
+on by default (`redact_capability_urls=True`); turn it off only if every log
+reader may also redeem those links.
+
+| Also redacted *(v1.7.0+)* | What is written | Turning it off |
+| --- | --- | --- |
+| `register_exception_handlers` (500, `AppException`, `HTTPException`, validation, a failing `on_server_error`) | the `extra=` `path` and the message, in `error.log` / `500.log` | not configurable |
+| `SlowRequestMiddleware`, `LatencyMiddleware`, `setup_tracing`, `init_sentry` | `SlowRequestSample.path`; the latency exemplar `path` (kept by `RedisLatencyStore`, copied by `LatencyRollup`); the span's `http.target`, `http.url` and `url.*` attributes; Sentry spans (`before_send_span`, 3.x) and transactions (`before_send_transaction`, 2.x), with the `before_send` policy | `redact_capability_urls=False`; for `init_sentry`, pass the hook in `**options` |
+
+A query parameter of your own that carries a credential: call `register_credential_query_keys("invite_key")` (from `tempest_fastapi_sdk.core`) once, and it reads `[REDACTED]` in all of those places. A secret in the **path** goes through `redact`, **after** this:
+
+```python
+# src/api/app.py
+import re
+
+from fastapi import FastAPI
+from tempest_fastapi_sdk.api import AccessLogMiddleware
+
+_LEGACY_TOKEN_PATH: re.Pattern[str] = re.compile(
+    r"^(?P<prefix>/api)?/auth/google/[^/]+$"
+)
+
+app: FastAPI = FastAPI()
+
+
+def redact_path(value: str) -> str:
+    """Replace the secret segment of a legacy path before it is logged."""
+    if _LEGACY_TOKEN_PATH.match(value):
+        return _LEGACY_TOKEN_PATH.sub(r"\g<prefix>/auth/google/<redacted>", value)
+    return value
+
+
+app.add_middleware(AccessLogMiddleware, redact=redact_path)
+```
+
+### Behind a proxy
+
+```python
+# src/api/app.py
+from fastapi import FastAPI
+from tempest_fastapi_sdk.api import AccessLogMiddleware
+
+app: FastAPI = FastAPI()
+
+app.add_middleware(AccessLogMiddleware, trusted_ip_header="x-real-ip")
+```
+
+`client_ip` comes from `get_client_ip_from_scope`. Never point
+`trusted_ip_header` at a bare `X-Forwarded-For`: that header is **appended** to
+whatever the client sent, so its leftmost entry is attacker-chosen — and the log
+would start attributing requests to whatever address they picked. See
+[Security »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/security.md).
+
+!!! check "Recap"
+    - `AccessLogMiddleware` is pure ASGI: it reads the status off
+      `http.response.start` and leaves the exception path untouched.
+    - The `request_id` reaches the line in either registration order: from the
+      context variable when inner, from the response header when outer.
+    - `5xx` (rendered or escaped) is logged at `ERROR`; everything else at the
+      configured `level`.
+    - `exempt_paths` matches by prefix — that is what keeps SSE out of the log.
+    - The SDK's capability-route tokens and `signature=` / `*token=` query
+      values come out as `[REDACTED]` by default; `redact` rewrites the rest of
+      path and query before the record exists.
+
+## Recap
+
+- `configure_logging` writes structured JSON to stdout **and** to `logs/`, one
+  file per level, each file carrying only its own level.
+- `500.log` is isolated on purpose: the file you open first during an incident
+  does not arrive mixed with everything else.
+- The request id lands on every line, so a user complaint becomes a `grep` —
+  that is what separates structured logging from pretty logging.
+- `make_logs_router` mounts a paginated `GET /logs` over those files, newest
+  first, so you can read them without shell access to the container.
+- A 5xx traceback does not carry the value the database or the validation
+  refused: `redact_rejected_values` swaps it for constraint and columns, or for
+  `loc`, `msg` and `type`, and `on_server_error` still receives the original exception.
+- Every level takes `exc_info` (`bool` or `"auto"`); a structured field that
+  collides with a `LogRecord` attribute is refused at the call, with
+  `TypeError`.
+- With `redact=True` (or a `RedactionPolicy`), every handler redacts e-mails,
+  `Bearer`, JWTs, the SDK's capability-route tokens and sensitive keys from the message, `extra=`, traceback and
+  `stack_info` before the record is written.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging/http.md
+
+# Read and clear logs over HTTP
+
+Use to read or empty the log files over HTTP; covers `make_logs_router`, filters, `DELETE /logs`, `dependencies=`, `read_log_entries` and `clear_log_files`.
+
+Part of the [Logging](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging.md) recipe.
+
+`make_logs_router` mounts `GET /logs`, which parses the on-disk JSON files and returns a paginated `BasePaginationSchema[LogEntrySchema]` (newest first).
+
+```python
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk.api import make_logs_router
+
+from src.core.settings import settings
+
+app = FastAPI()
+
+
+app.include_router(
+    make_logs_router(log_dir="logs", token_secret=settings.TOKEN_SECRET.get_secret_value()),
+)
+```
+
+!!! info "The `tempest` command needs the `[cli]` extra (or `[cli-ops]` on a server)"
+    Without either, `tempest` exits with code 2 and prints how to install it.
+    In development: `uv add --dev "tempest-fastapi-sdk[cli]"`. Details in
+    [Installation → CLI](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/installation.md#cli).
+
+!!! warning "An empty secret is refused"
+    `GET /logs` exposes tracebacks and request metadata, and
+    `DELETE /logs` truncates the files. Both require the `X-Token` header,
+    compared against `token_secret` via `make_token_dependency` — or your
+    own `dependencies=` (see "Behind your own auth" below). An empty (or
+    whitespace-only) `token_secret` without `dependencies=` makes
+    `make_logs_router` raise `ValueError` at construction: the app fails to start instead of
+    starting with `/logs` open. Fill `TOKEN_SECRET` with
+    `uv run tempest secrets init`.
+
+    The service generated by `tempest new` mounts `/logs` only when
+    `TOKEN_SECRET` is not empty, because its `.env.example` ships
+    `TOKEN_SECRET=` blank.
+
+For a local run nothing else can reach, the refusal is turned off by
+name, where the reader of the call sees it:
+
+```python
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk.api import make_logs_router
+
+app = FastAPI()
+
+
+app.include_router(
+    make_logs_router(log_dir="logs", allow_unauthenticated=True),
+)
+```
+
+With `token_secret` set, `allow_unauthenticated` has no effect: a request
+without `X-Token` still gets `401`.
+
+Query examples:
+
+```bash
+# Latest 20 records across every level
+curl -H "X-Token: $TOKEN_SECRET" "http://localhost:8000/logs"
+
+# Only the isolated 500s, page 1, 50 per page
+curl -H "X-Token: $TOKEN_SECRET" "http://localhost:8000/logs?source=500&page_size=50"
+
+# Errors mentioning "timeout" in a time window
+curl -H "X-Token: $TOKEN_SECRET" \
+  "http://localhost:8000/logs?source=error&q=timeout&start=2026-05-31T00:00:00Z"
+```
+
+Query parameters:
+
+| Parameter | Values | Description |
+| --- | --- | --- |
+| `source` | `all` (default), `debug`, `info`, `warning`, `error`, `critical`, `500` | Which file to read. `all` merges every level; `500` returns only the isolated 500s. |
+| `q` | text | Case-insensitive substring match on the message. |
+| `start` / `end` | ISO-8601 | Limit records to a time window. A value with no offset (`2026-05-31T00:00:00`, or a bare date) is read as UTC. |
+| `page` / `page_size` | integers | Pagination (1-indexed). |
+
+!!! info "The read is bounded per file"
+    Each request reads the **newest 20,000 records** of every selected level
+    (`DEFAULT_MAX_RECORDS_PER_FILE`) — the current file and its rotated
+    backups together, newest first — not the whole history. The endpoint sorts
+    newest-first and paginates, so what was left out was unreachable anyway —
+    and without the bound a multi-gigabyte log directory went into memory whole
+    on every request, taking the worker down before it answered. Tune it with
+    `make_logs_router(max_records_per_file=...)`; when the cap bites, a
+    `WARNING` is logged naming the `source`.
+
+!!! info "One bad line does not take the page down"
+    A line that is not JSON or does not validate as a `LogEntrySchema` (no
+    `logger`, a `level` that is not text) is left out of the page and of
+    `total`, with one `WARNING` per request counting the skipped lines. A
+    timestamp without an offset is read as UTC, and a byte that is not UTF-8
+    becomes `U+FFFD` (`caf\xe9` comes out as `"caf�"`).
+
+## Clearing — `DELETE /logs`
+
+The same router mounts the opposite verb, behind the same `X-Token`:
+
+```bash
+# Empty one level
+curl -X DELETE -H "X-Token: $TOKEN_SECRET" \
+  "http://localhost:8000/logs?source=info"
+
+# Empty everything, 500.log included
+curl -X DELETE -H "X-Token: $TOKEN_SECRET" \
+  "http://localhost:8000/logs"
+```
+
+The response names what it emptied:
+
+```json
+{"cleared": ["debug.log", "info.log", "warning.log", "error.log", "critical.log", "500.log"]}
+```
+
+!!! warning "`all` reaches `500.log` here; on the read, it does not"
+    It is the one place the two verbs disagree, and it is deliberate. Reading
+    `all` does **not** include `500.log` because every record in it is also in
+    `error.log` — the page would list the same record twice. Clearing `all`
+    **does** include it, because a clear that left the 500 stream behind is
+    the surprising outcome.
+
+!!! info "Truncates, never unlinks — except the backups, if you ask"
+    The handlers `configure_logging` installed hold an open descriptor on each
+    path. Removing the file would leave them writing to an inode nothing can
+    read back — the endpoint would look like it worked exactly once. A missing
+    file is created empty, so the post-condition is the same.
+
+    Rotated backups (`info.log.1`, `info.log.2026-10-20`) are left **intact**
+    by default: deleted history does not come back. Since the read includes
+    them, the page keeps showing the earlier periods after a clear. To delete
+    them too, ask explicitly — `DELETE /logs?delete_backups=true` or
+    `clear_log_files(..., delete_backups=True)` — and they are listed in
+    `cleared` right after their level's file.
+
+!!! warning "An empty `log_dir` never becomes the current directory"
+    `LOG_DIR=""` turns file logging off, but `Path("")` is `.`. So
+    `make_logs_router(log_dir="")` and `clear_log_files("")` raise
+    `ValueError`, the read (`read_log_entries("")`) returns nothing, and the
+    `/admin/logs` page shows the empty state — none of them reads or
+    truncates the `*.log` of wherever the process was started.
+
+Anything that needs the paths outside a route — an archiving job, a collector,
+a counter — uses the same resolver the router uses, instead of re-deriving the
+level-to-filename map:
+
+```python
+from pathlib import Path
+
+from tempest_fastapi_sdk.api.routers.logs import resolve_log_files
+
+paths: list[Path] = resolve_log_files("logs", "error")
+every: list[Path] = resolve_log_files("logs", "all", include_http_500=True)
+```
+
+## Behind your own auth — `dependencies=`
+
+A service that already has its own login (an admin Bearer JWT, a role, a
+session) does not need to invent a shared secret just for the logs. Pass the
+dependency that already guards the rest of the panel in `dependencies=`, and
+it applies to `GET` **and** `DELETE`:
+
+```python
+from fastapi import Depends, FastAPI
+
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import make_logs_router, make_role_dependency
+from tempest_fastapi_sdk.core import configure_logging
+from tempest_fastapi_sdk.utils import JWTUtils
+
+configure_logging(log_dir="logs")
+
+tokens: JWTUtils = JWTUtils(secret="a-32-character-secret-for-tests!")
+require_admin = make_role_dependency(tokens, ["admin"])
+
+app: FastAPI = FastAPI()
+register_exception_handlers(app)
+app.include_router(
+    make_logs_router(log_dir="logs", dependencies=[Depends(require_admin)]),
+)
+```
+
+What each call gets, measured against that app:
+
+| Request | Response |
+| --- | --- |
+| no `Authorization` | `401` (`UNAUTHORIZED`) |
+| Bearer with `roles: ["user"]` | `403` (`FORBIDDEN`) |
+| Bearer with `roles: ["admin"]` | `200`, no `X-Token` at all |
+
+Each item takes either spelling, `Depends(require_admin)` or just
+`require_admin`. A ready `Depends` is used as given, not wrapped again.
+
+!!! info "How `dependencies=` lives with `X-Token`"
+    The two pieces **add up**; neither cancels the other:
+
+    - Only `dependencies=`: they are the whole gate. No `X-Token` is read, and
+      the header does not even show up in the OpenAPI schema.
+    - `token_secret` **and** `dependencies=`: the request needs the header
+      **and** has to pass every dependency.
+    - Neither: `ValueError` at construction, as before, unless you pass
+      `allow_unauthenticated=True`. An empty list (`dependencies=[]`) does not
+      count as a gate.
+
+## Another response contract — `read_log_entries` and `clear_log_files`
+
+The router is a shell over two public functions. When the panel needs another
+response shape, call them directly instead of rewriting the read: the per-file
+cap lives there, and a hand-written reader that loads each file whole works on
+a fresh directory and kills the worker on a multi-gigabyte one.
+
+Both are synchronous (file I/O). In an `async` route, run them off the event
+loop with `asyncio.to_thread`:
+
+```python
+import asyncio
+
+from fastapi import APIRouter, Depends, FastAPI
+from pydantic import BaseModel
+
+from tempest_fastapi_sdk.api import (
+    LogReadResult,
+    clear_log_files,
+    make_role_dependency,
+    read_log_entries,
+)
+from tempest_fastapi_sdk.utils import JWTUtils
+
+tokens: JWTUtils = JWTUtils(secret="a-32-character-secret-for-tests!")
+require_admin = make_role_dependency(tokens, ["admin"])
+
+
+class AppLogsResponseSchema(BaseModel):
+    messages: list[str]
+    truncated: bool
+
+
+router: APIRouter = APIRouter(
+    prefix="/api/admin/metrics",
+    dependencies=[Depends(require_admin)],
+)
+
+
+@router.get("/app-logs")
+async def app_logs(q: str | None = None, limit: int = 100) -> AppLogsResponseSchema:
+    result: LogReadResult = await asyncio.to_thread(
+        read_log_entries, "logs", "error", q=q
+    )
+    return AppLogsResponseSchema(
+        messages=[str(entry["message"]) for entry in result.entries[:limit]],
+        truncated=result.truncated,
+    )
+
+
+@router.delete("/app-logs")
+async def clear_app_logs() -> list[str]:
+    return await asyncio.to_thread(clear_log_files, "logs", "error")
+
+
+app: FastAPI = FastAPI()
+app.include_router(router)
+```
+
+With a `logger.error("payment gateway timeout")` on disk, an admin's
+`GET /api/admin/metrics/app-logs?q=timeout` answered:
+
+```json
+{"messages": ["payment gateway timeout"], "truncated": false}
+```
+
+and the `DELETE` answered `["error.log"]`.
+
+- `read_log_entries(log_dir, source="all", *, q, start, end, max_records_per_file)`
+  returns a `LogReadResult`: `entries`, already filtered and newest first,
+  `truncated`, which says whether the cap cut any file, and `skipped`, how many
+  lines of the files read were not a valid record and were left out. Nothing
+  matched? `entries` is `[]`.
+- `clear_log_files(log_dir, source="all")` truncates in place and returns the
+  names it emptied. For `"all"`, `500.log` is included — the same rule as
+  `DELETE /logs`.
+
+
+!!! check "Recap"
+    - `configure_logging(log_dir=...)` → stdout **+** one file per level.
+    - Exact-level routing: each file holds only its own severity.
+    - `500.log` isolates uncaught 500s (the `http_500` marker).
+    - `make_logs_router` serves those files, paginated and authenticated —
+      by `X-Token` or by your own auth in `dependencies=`.
+    - `read_log_entries` / `clear_log_files` are the read and the clear
+      without the router, for another response contract.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging/redaction.md
+
+# Redacting personal data in logs
+
+Use to keep personal data and credentials out of the logs; covers `redact_rejected_values`, `describe_exception`, `safe_exc_info`, `redact=True` and `RedactionPolicy`.
+
+Part of the [Logging](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging.md) recipe.
+
+## The database and the validation quote the value — `redact_rejected_values`
+
 An `IntegrityError` nobody handled reaches the catch-all, and the traceback
 that goes to the log ends in the exception's `str()`. On Postgres that text
 is the server's sentence, and it **quotes the row**:
@@ -58799,6 +59422,11 @@ belongs to your domain. What it does:
 - **`extra_keys` / `extra_patterns`** add without restating the defaults;
   `keys` / `patterns` replace them. String patterns are compiled at
   construction.
+- **`?ticket=` and `?key=`** of a URL quoted in the text come out as
+  `[REDACTED]` *(v1.15.0+)*, and so does a name given to
+  `register_credential_query_keys`. Only after `?` or `&`:
+  `cache miss, key=user:42` stays as it is. `code` and `state` are left out,
+  because a log also quotes URLs whose `code` is an error.
 - **`exact_keys`** compares by **equality**, for a short name a substring
   would over-match: with `RedactionPolicy(exact_keys={"code"})`,
   `"GET /invite?code=123456 status_code=200"` comes out as
@@ -58841,534 +59469,13 @@ logging.getLogger().addHandler(handler)
 
 In `LogSettings`, `LOG_REDACT=true` turns the default policy on through `logging_kwargs()`.
 
-## `exc_info` on every level, and the name `LogRecord` will not give up
-
-`debug`, `info`, `warning`, `error` and `critical` all take `exc_info` as a
-named parameter — a `bool`, `"auto"` or the exception itself:
-
-```python
-from tempest_fastapi_sdk.utils import LogUtils
-
-logger: LogUtils = LogUtils(__name__)
-
-
-def refresh_cache(key: str) -> None:
-    """Reload one entry, tolerating an unavailable cache."""
-    try:
-        raise ConnectionError("redis down")
-    except ConnectionError:
-        logger.warning("Cache miss on %s", key, exc_info="auto", op="refresh")
-```
-
-The other names `LogRecord` already uses cannot be fields:
-`stack_info`, `msg`, `args`, `levelname`, `name`, `asctime` and more. A
-field by one of those names is refused **at the call**, with `TypeError`,
-regardless of level:
-
-```python
-from tempest_fastapi_sdk.utils import LogUtils
-
-logger: LogUtils = LogUtils(__name__)
-
-try:
-    logger.info("order processed", levelname="FAKE")
-except TypeError as error:
-    print(error)
-```
-
-```text
-LogUtils: reserved LogRecord attribute used as a structured field:
-'levelname'. logging would raise KeyError while building the record — after
-the level check, so the failure stays dormant until the verbosity goes up.
-Rename the field, or pass exc_info= as the named parameter every level method
-accepts.
-```
-
-The set of names is read off a real `LogRecord` rather than typed out, so it
-tracks the interpreter. Measured: **22** names on 3.11, **23** on 3.12 and
-3.13 — the addition is `taskName`, which does not exist on 3.11.
-
-!!! tip "Rename the field, not the intent"
-    Need a structured field with that meaning? Prefix it: `op_name` instead of
-    `name`, `record_args` instead of `args`. The name `logging` reserves
-    belongs to the record's machinery, not to your domain.
-
-## After Alembic — `reinitialize_logging`
-
-`logging.config.fileConfig()` disables, by default, every logger that already
-existed. The `env.py` this SDK ships calls exactly that, so a migration run
-silences the application's own loggers for the rest of the process — records
-are dropped before any handler sees them, which looks like a logging
-configuration problem and is not one.
-
-```python
-from tempest_fastapi_sdk.core import reinitialize_logging
-
-reinitialize_logging()
-```
-
-Call it after any code that reconfigures Python's logging system. It re-enables
-the loggers and clears the "root already configured" latch, so the next
-`LogUtils(...)` installs handlers again.
-
-
-## Reading logs over HTTP — `make_logs_router`
-
-`make_logs_router` mounts `GET /logs`, which parses the on-disk JSON files and returns a paginated `BasePaginationSchema[LogEntrySchema]` (newest first).
-
-```python
-from fastapi import FastAPI
-
-from tempest_fastapi_sdk.api import make_logs_router
-
-from src.core.settings import settings
-
-app = FastAPI()
-
-
-app.include_router(
-    make_logs_router(log_dir="logs", token_secret=settings.TOKEN_SECRET.get_secret_value()),
-)
-```
-
-!!! info "The `tempest` command needs the `[cli]` extra (or `[cli-ops]` on a server)"
-    Without either, `tempest` exits with code 2 and prints how to install it.
-    In development: `uv add --dev "tempest-fastapi-sdk[cli]"`. Details in
-    [Installation → CLI](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/installation.md#cli).
-
-!!! warning "An empty secret is refused"
-    `GET /logs` exposes tracebacks and request metadata, and
-    `DELETE /logs` truncates the files. Both require the `X-Token` header,
-    compared against `token_secret` via `make_token_dependency` — or your
-    own `dependencies=` (see "Behind your own auth" below). An empty (or
-    whitespace-only) `token_secret` without `dependencies=` makes
-    `make_logs_router` raise `ValueError` at construction: the app fails to start instead of
-    starting with `/logs` open. Fill `TOKEN_SECRET` with
-    `uv run tempest secrets init`.
-
-    The service generated by `tempest new` mounts `/logs` only when
-    `TOKEN_SECRET` is not empty, because its `.env.example` ships
-    `TOKEN_SECRET=` blank.
-
-For a local run nothing else can reach, the refusal is turned off by
-name, where the reader of the call sees it:
-
-```python
-from fastapi import FastAPI
-
-from tempest_fastapi_sdk.api import make_logs_router
-
-app = FastAPI()
-
-
-app.include_router(
-    make_logs_router(log_dir="logs", allow_unauthenticated=True),
-)
-```
-
-With `token_secret` set, `allow_unauthenticated` has no effect: a request
-without `X-Token` still gets `401`.
-
-Query examples:
-
-```bash
-# Latest 20 records across every level
-curl -H "X-Token: $TOKEN_SECRET" "http://localhost:8000/logs"
-
-# Only the isolated 500s, page 1, 50 per page
-curl -H "X-Token: $TOKEN_SECRET" "http://localhost:8000/logs?source=500&page_size=50"
-
-# Errors mentioning "timeout" in a time window
-curl -H "X-Token: $TOKEN_SECRET" \
-  "http://localhost:8000/logs?source=error&q=timeout&start=2026-05-31T00:00:00Z"
-```
-
-Query parameters:
-
-| Parameter | Values | Description |
-| --- | --- | --- |
-| `source` | `all` (default), `debug`, `info`, `warning`, `error`, `critical`, `500` | Which file to read. `all` merges every level; `500` returns only the isolated 500s. |
-| `q` | text | Case-insensitive substring match on the message. |
-| `start` / `end` | ISO-8601 | Limit records to a time window. A value with no offset (`2026-05-31T00:00:00`, or a bare date) is read as UTC. |
-| `page` / `page_size` | integers | Pagination (1-indexed). |
-
-!!! info "The read is bounded per file"
-    Each request reads the **newest 20,000 records** of every selected level
-    (`DEFAULT_MAX_RECORDS_PER_FILE`) — the current file and its rotated
-    backups together, newest first — not the whole history. The endpoint sorts
-    newest-first and paginates, so what was left out was unreachable anyway —
-    and without the bound a multi-gigabyte log directory went into memory whole
-    on every request, taking the worker down before it answered. Tune it with
-    `make_logs_router(max_records_per_file=...)`; when the cap bites, a
-    `WARNING` is logged naming the `source`.
-
-!!! info "One bad line does not take the page down"
-    A line that is not JSON or does not validate as a `LogEntrySchema` (no
-    `logger`, a `level` that is not text) is left out of the page and of
-    `total`, with one `WARNING` per request counting the skipped lines. A
-    timestamp without an offset is read as UTC, and a byte that is not UTF-8
-    becomes `U+FFFD` (`caf\xe9` comes out as `"caf�"`).
-
-### Clearing — `DELETE /logs`
-
-The same router mounts the opposite verb, behind the same `X-Token`:
-
-```bash
-# Empty one level
-curl -X DELETE -H "X-Token: $TOKEN_SECRET" \
-  "http://localhost:8000/logs?source=info"
-
-# Empty everything, 500.log included
-curl -X DELETE -H "X-Token: $TOKEN_SECRET" \
-  "http://localhost:8000/logs"
-```
-
-The response names what it emptied:
-
-```json
-{"cleared": ["debug.log", "info.log", "warning.log", "error.log", "critical.log", "500.log"]}
-```
-
-!!! warning "`all` reaches `500.log` here; on the read, it does not"
-    It is the one place the two verbs disagree, and it is deliberate. Reading
-    `all` does **not** include `500.log` because every record in it is also in
-    `error.log` — the page would list the same record twice. Clearing `all`
-    **does** include it, because a clear that left the 500 stream behind is
-    the surprising outcome.
-
-!!! info "Truncates, never unlinks — except the backups, if you ask"
-    The handlers `configure_logging` installed hold an open descriptor on each
-    path. Removing the file would leave them writing to an inode nothing can
-    read back — the endpoint would look like it worked exactly once. A missing
-    file is created empty, so the post-condition is the same.
-
-    Rotated backups (`info.log.1`, `info.log.2026-10-20`) are left **intact**
-    by default: deleted history does not come back. Since the read includes
-    them, the page keeps showing the earlier periods after a clear. To delete
-    them too, ask explicitly — `DELETE /logs?delete_backups=true` or
-    `clear_log_files(..., delete_backups=True)` — and they are listed in
-    `cleared` right after their level's file.
-
-!!! warning "An empty `log_dir` never becomes the current directory"
-    `LOG_DIR=""` turns file logging off, but `Path("")` is `.`. So
-    `make_logs_router(log_dir="")` and `clear_log_files("")` raise
-    `ValueError`, the read (`read_log_entries("")`) returns nothing, and the
-    `/admin/logs` page shows the empty state — none of them reads or
-    truncates the `*.log` of wherever the process was started.
-
-Anything that needs the paths outside a route — an archiving job, a collector,
-a counter — uses the same resolver the router uses, instead of re-deriving the
-level-to-filename map:
-
-```python
-from pathlib import Path
-
-from tempest_fastapi_sdk.api.routers.logs import resolve_log_files
-
-paths: list[Path] = resolve_log_files("logs", "error")
-every: list[Path] = resolve_log_files("logs", "all", include_http_500=True)
-```
-
-### Behind your own auth — `dependencies=`
-
-A service that already has its own login (an admin Bearer JWT, a role, a
-session) does not need to invent a shared secret just for the logs. Pass the
-dependency that already guards the rest of the panel in `dependencies=`, and
-it applies to `GET` **and** `DELETE`:
-
-```python
-from fastapi import Depends, FastAPI
-
-from tempest_fastapi_sdk import register_exception_handlers
-from tempest_fastapi_sdk.api import make_logs_router, make_role_dependency
-from tempest_fastapi_sdk.core import configure_logging
-from tempest_fastapi_sdk.utils import JWTUtils
-
-configure_logging(log_dir="logs")
-
-tokens: JWTUtils = JWTUtils(secret="a-32-character-secret-for-tests!")
-require_admin = make_role_dependency(tokens, ["admin"])
-
-app: FastAPI = FastAPI()
-register_exception_handlers(app)
-app.include_router(
-    make_logs_router(log_dir="logs", dependencies=[Depends(require_admin)]),
-)
-```
-
-What each call gets, measured against that app:
-
-| Request | Response |
-| --- | --- |
-| no `Authorization` | `401` (`UNAUTHORIZED`) |
-| Bearer with `roles: ["user"]` | `403` (`FORBIDDEN`) |
-| Bearer with `roles: ["admin"]` | `200`, no `X-Token` at all |
-
-Each item takes either spelling, `Depends(require_admin)` or just
-`require_admin`. A ready `Depends` is used as given, not wrapped again.
-
-!!! info "How `dependencies=` lives with `X-Token`"
-    The two pieces **add up**; neither cancels the other:
-
-    - Only `dependencies=`: they are the whole gate. No `X-Token` is read, and
-      the header does not even show up in the OpenAPI schema.
-    - `token_secret` **and** `dependencies=`: the request needs the header
-      **and** has to pass every dependency.
-    - Neither: `ValueError` at construction, as before, unless you pass
-      `allow_unauthenticated=True`. An empty list (`dependencies=[]`) does not
-      count as a gate.
-
-### Another response contract — `read_log_entries` and `clear_log_files`
-
-The router is a shell over two public functions. When the panel needs another
-response shape, call them directly instead of rewriting the read: the per-file
-cap lives there, and a hand-written reader that loads each file whole works on
-a fresh directory and kills the worker on a multi-gigabyte one.
-
-Both are synchronous (file I/O). In an `async` route, run them off the event
-loop with `asyncio.to_thread`:
-
-```python
-import asyncio
-
-from fastapi import APIRouter, Depends, FastAPI
-from pydantic import BaseModel
-
-from tempest_fastapi_sdk.api import (
-    LogReadResult,
-    clear_log_files,
-    make_role_dependency,
-    read_log_entries,
-)
-from tempest_fastapi_sdk.utils import JWTUtils
-
-tokens: JWTUtils = JWTUtils(secret="a-32-character-secret-for-tests!")
-require_admin = make_role_dependency(tokens, ["admin"])
-
-
-class AppLogsResponseSchema(BaseModel):
-    messages: list[str]
-    truncated: bool
-
-
-router: APIRouter = APIRouter(
-    prefix="/api/admin/metrics",
-    dependencies=[Depends(require_admin)],
-)
-
-
-@router.get("/app-logs")
-async def app_logs(q: str | None = None, limit: int = 100) -> AppLogsResponseSchema:
-    result: LogReadResult = await asyncio.to_thread(
-        read_log_entries, "logs", "error", q=q
-    )
-    return AppLogsResponseSchema(
-        messages=[str(entry["message"]) for entry in result.entries[:limit]],
-        truncated=result.truncated,
-    )
-
-
-@router.delete("/app-logs")
-async def clear_app_logs() -> list[str]:
-    return await asyncio.to_thread(clear_log_files, "logs", "error")
-
-
-app: FastAPI = FastAPI()
-app.include_router(router)
-```
-
-With a `logger.error("payment gateway timeout")` on disk, an admin's
-`GET /api/admin/metrics/app-logs?q=timeout` answered:
-
-```json
-{"messages": ["payment gateway timeout"], "truncated": false}
-```
-
-and the `DELETE` answered `["error.log"]`.
-
-- `read_log_entries(log_dir, source="all", *, q, start, end, max_records_per_file)`
-  returns a `LogReadResult`: `entries`, already filtered and newest first,
-  `truncated`, which says whether the cap cut any file, and `skipped`, how many
-  lines of the files read were not a valid record and were left out. Nothing
-  matched? `entries` is `[]`.
-- `clear_log_files(log_dir, source="all")` truncates in place and returns the
-  names it emptied. For `"all"`, `500.log` is included — the same rule as
-  `DELETE /logs`.
-
-
-!!! check "Recap"
-    - `configure_logging(log_dir=...)` → stdout **+** one file per level.
-    - Exact-level routing: each file holds only its own severity.
-    - `500.log` isolates uncaught 500s (the `http_500` marker).
-    - `make_logs_router` serves those files, paginated and authenticated —
-      by `X-Token` or by your own auth in `dependencies=`.
-    - `read_log_entries` / `clear_log_files` are the read and the clear
-      without the router, for another response contract.
-
-## One line per request — `AccessLogMiddleware`
-
-`configure_logging` formats what you log and `RequestIDMiddleware` binds the
-correlation id, but none of that emits the **one line per request** that makes
-`make_logs_router` worth reading. That is what `AccessLogMiddleware` is for:
-
-```python
-# src/api/app.py
-import logging
-
-from fastapi import FastAPI
-from tempest_fastapi_sdk.api import AccessLogMiddleware, RequestIDMiddleware
-
-app: FastAPI = FastAPI()
-
-app.add_middleware(AccessLogMiddleware, level=logging.INFO)
-app.add_middleware(RequestIDMiddleware)
-```
-
-Every request becomes a record whose `message` is the familiar line
-(`GET /api/users 200 12.4ms`) and whose details go through `extra=` as real
-fields — `http_method`, `http_path`, `http_query`, `http_status`,
-`duration_ms`, `client_ip`. That difference is what makes `JSONFormatter` write
-keys rather than an interpolated string, and therefore what lets `GET /logs`
-filter on them.
-
-!!! info "Registration order does not matter"
-    The line has the `request_id` with `AccessLogMiddleware` inside or outside
-    `RequestIDMiddleware`. That includes the `500` of an exception that escaped, with
-    or without `register_exception_handlers`: the line and `x-request-id` carry the same id.
-
-    The exception is `debug=True` or an `Exception` handler of your own, without
-    `register_exception_handlers`: Starlette's `ServerErrorMiddleware` answers, outside
-    every middleware. The line keeps the id, the response has no header. To get both,
-    use `register_exception_handlers`.
-
-### Level: `ERROR` is where the failure is
-
-A response below `500` is logged at the `level` you configured (`INFO` by
-default). A `5xx` is logged at `ERROR` — both the one the application rendered
-and the one that escaped a handler. Finding failed requests by filtering on
-level is the reason to write these lines at all.
-
-The escaping exception is the case that most needs a log line and the one
-hand-written versions most often miss: the handler blew up before sending
-anything, so there is no status to read. The middleware records `500`, adds an
-`error` field naming the exception class, and **re-raises** — your own error
-handling still decides what the client sees.
-
-### A stream is not a one-hour request
-
-```python
-# src/api/app.py
-from fastapi import FastAPI
-from tempest_fastapi_sdk.api import AccessLogMiddleware
-
-app: FastAPI = FastAPI()
-
-app.add_middleware(
-    AccessLogMiddleware,
-    exempt_paths=("/api/sse", "/api/metrics"),
-)
-```
-
-`exempt_paths` matches by **prefix**, so `("/api/sse",)` covers
-`/api/sse/stream`. An SSE connection held open for an hour would otherwise be
-logged, on close, as a request that took an hour.
-
-### A secret in the URL is already logged
-
-A deprecated endpoint that took a bearer-equivalent token as a path parameter
-reaches the middleware with the token in the URL — refusing the request in the
-handler does **not** un-log it.
-
-The credential-bearing URLs the **SDK itself** issues are hidden by default (only in what the SDK writes — uvicorn's access log prints the whole URL, see [uvicorn's log](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/websocket.md#uvicorns-log)): the
-token segment of `/activate/{token}`, `/password-reset/{token}`,
-`/email-change/{token}` and `/email-verify/{token}` (the e-mailed
-`AUTH_BACKEND_LINKS=True` link stays redeemable after a visit), the value of
-every `signature=` or `*token=` query parameter, such as a signed URL's
-`signature`, *(v1.7.0+)* the OAuth callback's `code` and `state` and *(v1.10.0+)* the SSE stream's `ticket`, under whatever name `ticket_param=` or `query_param=` gives it. The line
-reads `GET /auth/password-reset/[REDACTED] 200`. This is `redact_request_url`,
-on by default (`redact_capability_urls=True`); turn it off only if every log
-reader may also redeem those links.
-
-| Also redacted *(v1.7.0+)* | What is written | Turning it off |
-| --- | --- | --- |
-| `register_exception_handlers` (500, `AppException`, `HTTPException`, validation, a failing `on_server_error`) | the `extra=` `path` and the message, in `error.log` / `500.log` | not configurable |
-| `SlowRequestMiddleware`, `LatencyMiddleware`, `setup_tracing`, `init_sentry` | `SlowRequestSample.path`; the latency exemplar `path` (kept by `RedisLatencyStore`, copied by `LatencyRollup`); the span's `http.target`, `http.url` and `url.*` attributes; Sentry spans (`before_send_span`, 3.x) and transactions (`before_send_transaction`, 2.x), with the `before_send` policy | `redact_capability_urls=False`; for `init_sentry`, pass the hook in `**options` |
-
-A query parameter of your own that carries a credential: call `register_credential_query_keys("invite_key")` (from `tempest_fastapi_sdk.core`) once, and it reads `[REDACTED]` in all of those places. A secret in the **path** goes through `redact`, **after** this:
-
-```python
-# src/api/app.py
-import re
-
-from fastapi import FastAPI
-from tempest_fastapi_sdk.api import AccessLogMiddleware
-
-_LEGACY_TOKEN_PATH: re.Pattern[str] = re.compile(
-    r"^(?P<prefix>/api)?/auth/google/[^/]+$"
-)
-
-app: FastAPI = FastAPI()
-
-
-def redact_path(value: str) -> str:
-    """Replace the secret segment of a legacy path before it is logged."""
-    if _LEGACY_TOKEN_PATH.match(value):
-        return _LEGACY_TOKEN_PATH.sub(r"\g<prefix>/auth/google/<redacted>", value)
-    return value
-
-
-app.add_middleware(AccessLogMiddleware, redact=redact_path)
-```
-
-### Behind a proxy
-
-```python
-# src/api/app.py
-from fastapi import FastAPI
-from tempest_fastapi_sdk.api import AccessLogMiddleware
-
-app: FastAPI = FastAPI()
-
-app.add_middleware(AccessLogMiddleware, trusted_ip_header="x-real-ip")
-```
-
-`client_ip` comes from `get_client_ip_from_scope`. Never point
-`trusted_ip_header` at a bare `X-Forwarded-For`: that header is **appended** to
-whatever the client sent, so its leftmost entry is attacker-chosen — and the log
-would start attributing requests to whatever address they picked. See
-[Security »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/security.md).
-
-!!! check "Recap"
-    - `AccessLogMiddleware` is pure ASGI: it reads the status off
-      `http.response.start` and leaves the exception path untouched.
-    - The `request_id` reaches the line in either registration order: from the
-      context variable when inner, from the response header when outer.
-    - `5xx` (rendered or escaped) is logged at `ERROR`; everything else at the
-      configured `level`.
-    - `exempt_paths` matches by prefix — that is what keeps SSE out of the log.
-    - The SDK's capability-route tokens and `signature=` / `*token=` query
-      values come out as `[REDACTED]` by default; `redact` rewrites the rest of
-      path and query before the record exists.
-
 ## Recap
 
-- `configure_logging` writes structured JSON to stdout **and** to `logs/`, one
-  file per level, each file carrying only its own level.
-- `500.log` is isolated on purpose: the file you open first during an incident
-  does not arrive mixed with everything else.
-- The request id lands on every line, so a user complaint becomes a `grep` —
-  that is what separates structured logging from pretty logging.
-- `make_logs_router` mounts a paginated `GET /logs` over those files, newest
-  first, so you can read them without shell access to the container.
-- A 5xx traceback does not carry the value the database or the validation
-  refused: `redact_rejected_values` swaps it for constraint and columns, or for
-  `loc`, `msg` and `type`, and `on_server_error` still receives the original exception.
-- Every level takes `exc_info` (`bool` or `"auto"`); a structured field that
-  collides with a `LogRecord` attribute is refused at the call, with
-  `TypeError`.
-- With `redact=True` (or a `RedactionPolicy`), every handler redacts e-mails,
-  `Bearer`, JWTs, the SDK's capability-route tokens and sensitive keys from the message, `extra=`, traceback and
-  `stack_info` before the record is written.
+- The value the database or the validation refused does not reach the log: on by
+  default, through `redact_rejected_values`.
+- `describe_exception` and `safe_exc_info` give the same safe text in your own
+  `except`.
+- `redact=True` covers every handler; `RedactionPolicy` adjusts keys and patterns.
 
 
 ---
@@ -63799,6 +63906,10 @@ signup.finished 1 0.5
 
 - **`count`** adds one to the day. Without `day` it is today in the zone of `tz`
   (UTC by default).
+- **`count(name, amount=7)`** adds 7 in one call *(v1.15.0+)*. It is how an
+  average is kept: when the session buys, add how many searches it made, count
+  the purchase under another name, and divide the two sums of the day. Below 1
+  it raises `ValueError`.
 - **`unique`** counts different people. Ana came on both days and counts once: the
   `total` is 2, not 3.
 - **`journey`** records that a session reached a step, and `conversion` is the
@@ -69550,6 +69661,74 @@ you size the pool.
 On shutdown, call `await log.drain()` before disconnecting the database, for the
 writes still waiting. `notifier.drain()` already does it for the center.
 
+### Did it really arrive?
+
+`delivered` says the channel took it, not that the client got it. To know, turn on
+the **receipt**: the notification carries a signed URL in `data.ack_url`, and the
+app or the service worker calls it on arrival.
+
+```python
+from tempest_fastapi_sdk.notifications import (
+    NotificationAckSigner,
+    make_notification_delivery_model,
+)
+
+from src.core.settings import settings
+
+NotificationDeliveryModel = make_notification_delivery_model(
+    notification_table="notifications", track_receipts=True
+)
+signer: NotificationAckSigner = NotificationAckSigner(
+    settings.JWT_SECRET.get_secret_value()
+)
+```
+
+Pass `ack_signer=signer` to `SSENotificationChannel` and `PushNotificationChannel`,
+and `ack_signer=signer, delivery_log=log` (the log over that model) to
+`make_notifications_router`. On the client, one `ack.js` for both sides:
+
+```javascript
+async function acknowledge(url) {
+  for (const delay of [0, 1000, 5000]) {
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    const answer = await fetch(url, { method: "POST" }).catch(() => null);
+    if (answer?.ok || answer?.status === 403) return;
+  }
+}
+```
+
+=== "Page"
+
+    ```javascript
+    events.addEventListener("notification", (event) => {
+      const { data } = JSON.parse(event.data);
+      if (data.ack_url) acknowledge(data.ack_url);
+    });
+    ```
+
+=== "Service worker"
+
+    ```javascript
+    importScripts("/ack.js");
+    self.addEventListener("push", (event) => {
+      const { data } = event.data.json();
+      if (data?.ack_url) event.waitUntil(acknowledge(data.ack_url));
+    });
+    ```
+
+The first call stores `received_at`, which `log.page` shows; the next ones also answer
+`204` and do not move the time. A URL that was altered, expired (7 days, `ttl=`) or issued for another
+channel answers `403`. The route takes no login: a service worker has no token.
+
+- **`404` may mean too early.** The record is written after the channel finishes, and
+  the client can be faster. That is why `acknowledge` tries again.
+- **Every device gets the same URL.** `received_at` says at least one of them got it,
+  and shows on every `delivered` row of the channel.
+- **API on another origin:** pass `url_prefix="https://api.example.com/api/notifications"`.
+- **`CSRFMiddleware`** refuses the call. `exclude_paths` matches by prefix: letting
+  `/api/notifications/` through lets `read` through too.
+- **Logs:** the SDK's hides `sig`; [uvicorn's does not](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/websocket.md#uvicorns-log).
+
 ## Delivering in a worker
 
 Delivering in the same process has a limit: if it dies half-way, what was in
@@ -69697,8 +69876,8 @@ tell whether the event had text, and the worker takes the event for a signal.
 
 ## The migration
 
-There are two tables. `tempest db revision -m "notifications"` generates this from
-your models:
+There are two tables. `tempest db revision -m "notifications"` generates the
+equivalent of this from your models:
 
 ```python
 from typing import Any
@@ -69714,17 +69893,14 @@ def _base_columns() -> list[sa.Column[Any]]:
     return [
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("is_active", sa.Boolean(), nullable=False),
-        sa.Column(
-            "created_at",
-            UtcDateTime(timezone=True),
-            server_default=sa.func.now(),
-            nullable=False,
-        ),
-        sa.Column(
-            "updated_at",
-            UtcDateTime(timezone=True),
-            server_default=sa.func.now(),
-            nullable=False,
+        *(
+            sa.Column(
+                name,
+                UtcDateTime(timezone=True),
+                server_default=sa.func.now(),
+                nullable=False,
+            )
+            for name in ("created_at", "updated_at")
         ),
     ]
 
@@ -69745,14 +69921,6 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(
-        "ix_notifications_user_id_created_at",
-        "notifications",
-        ["user_id", "created_at"],
-    )
-    op.create_index(
-        "ix_notifications_user_id_read_at", "notifications", ["user_id", "read_at"]
-    )
     op.create_table(
         "notification_deliveries",
         *_base_columns(),
@@ -69772,21 +69940,14 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(
-        "ix_notification_deliveries_user_id_created_at",
-        "notification_deliveries",
-        ["user_id", "created_at"],
-    )
-    op.create_index(
-        "ix_notification_deliveries_created_at",
-        "notification_deliveries",
-        ["created_at"],
-    )
-    op.create_index(
-        "ix_notification_deliveries_notification_id",
-        "notification_deliveries",
-        ["notification_id"],
-    )
+    for table, columns in (
+        ("notifications", ["user_id", "created_at"]),
+        ("notifications", ["user_id", "read_at"]),
+        ("notification_deliveries", ["user_id", "created_at"]),
+        ("notification_deliveries", ["created_at"]),
+        ("notification_deliveries", ["notification_id"]),
+    ):
+        op.create_index(f"ix_{table}_{'_'.join(columns)}", table, columns)
 
 
 def downgrade() -> None:
@@ -69794,6 +69955,10 @@ def downgrade() -> None:
     op.drop_table("notification_deliveries")
     op.drop_table("notifications")
 ```
+
+With `track_receipts=True`, the delivery table gets one more column. On an existing
+one, that is `op.add_column("notification_deliveries", sa.Column("received_at",
+UtcDateTime(timezone=True), nullable=True))`.
 
 !!! tip "Integer keys"
     If your user's `id` is an integer, pass `user_id_type=int` to both factories:
@@ -69805,7 +69970,8 @@ def downgrade() -> None:
   every channel, without waiting and without raising.
 - Send an `event` instead of the text, and each person reads it in their own
   language.
-- `kind` is the unit of opt-out; the delivery log answers why it did not arrive.
+- `kind` is the unit of opt-out; the delivery log answers why it did not arrive and,
+  with `ack_signer=`, whether it really did.
 - It works without a broker; with one, change the dispatch and nothing else.
 
 Full reference at
@@ -79619,7 +79785,81 @@ async def run(token: str) -> None:
         ...
 ```
 
-`JobStore` does not give the slot back by itself yet: keep the token and call `slots.release(token)`, or use `hold`. In a task that will be repeated, use `renew` and release only on the last failure, because `hold` gives the slot back on the first one. More on the [`tempest-workers`](https://mauriciobenjamin700.github.io/tempest-workers/en/recipes/slots/) site.
+In a task that will be repeated, use `renew` and release only on the last failure, because `hold` gives the slot back on the first one. More on the [`tempest-workers`](https://mauriciobenjamin700.github.io/tempest-workers/en/recipes/slots/) site.
+
+### With `JobStore`: the slot comes back by itself
+
+Use when the work is already a [job with a status](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/jobs.md): `JobStore` reserves the slot on `enqueue` and gives it back when the job ends. It is optional and takes two things: `JobSlotMixin` on the model, which adds the `slot_token` column (generate the migration; it is nullable), and the limiter in `slots=`:
+
+```python
+from fastapi import APIRouter
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk.db import AsyncDatabaseManager
+from tempest_fastapi_sdk.tasks import (
+    BaseJobModel,
+    JobSlotMixin,
+    JobStore,
+    OwnerSlotLimiter,
+)
+
+
+class JobModel(JobSlotMixin, BaseJobModel):
+    """The job table, with the `slot_token` column."""
+
+    __tablename__ = "jobs"
+
+
+db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///./app.db")
+store: JobStore[JobModel] = JobStore(
+    db,
+    model=JobModel,
+    stale_after=300.0,
+    slots=OwnerSlotLimiter(
+        Redis.from_url("redis://localhost:6379/0"),
+        limit=3,
+        ttl_seconds=600,
+    ),
+)
+router: APIRouter = APIRouter(prefix="/api/exports")
+
+
+@router.post("/{user_id}")
+async def start_export(user_id: str) -> dict[str, str]:
+    """Accept the export, or answer 429.
+
+    Args:
+        user_id (str): The owner of the job.
+
+    Returns:
+        dict[str, str]: The id of the job.
+    """
+    job: JobModel = await store.enqueue("export", owner=f"user:{user_id}")
+    return {"job_id": str(job.id)}
+```
+
+With `slots=`, `owner` is required on `enqueue`. The fourth job of the same owner raises `JobOwnerLimitException` (`429`, `JOB_OWNER_LIMIT_REACHED`) and no row is written. Without the mixin on the model, `JobStore` refuses to be built, with a `TypeError`. Without `slots=`, nothing changes, and the table does not need the column.
+
+| What happens to the job | The slot |
+| --- | --- |
+| `enqueue` | reserved before the row is written; given back if the write fails |
+| `claim`, `report_progress`, `is_cancelled` on a running job | renewed |
+| back to `queued` in `reclaim_stale`, or resent by `redispatch_queued` | kept and renewed |
+| `succeed`, `fail`, `cancel`, `reclaim_stale` giving up | given back, after the new status is committed |
+
+!!! tip "Pick `ttl_seconds` from the longest stretch without a renewal"
+    `ProgressTracker` and `cancellation_watch` renew on every check, so a job longer than the TTL keeps its slot. Without either, the TTL has to cover the whole run. The wait in the queue counts too, until `claim` or the next `redispatch_queued`. If the slot runs out before `claim`, the job still runs, uncounted, and a `WARNING` says so.
+
+!!! warning "Redis down"
+    On `enqueue`, the error of the Redis client propagates and the job is **not** accepted: accepting it uncounted would switch the limit off exactly when nobody is looking. To accept it anyway, catch `redis.exceptions.RedisError` and enqueue through a second `JobStore` without `slots=`. Everywhere else the failure is only a `WARNING`: the job changes status as usual and the slot expires by TTL. Renewing and releasing wait 5 seconds per call at most. The reservation in `enqueue` has no such ceiling: set `socket_timeout` on the Redis client.
+
+Three things to watch:
+
+- **Every `JobStore` that closes jobs of that table needs the same `slots=`**, the admin panel's included. A store without it cancels the job, but the slot only comes back by TTL. Deleting the row does not give the slot back either.
+- **`cancel` gives the slot back right away**, and the worker still takes until its next check to stop. In between, the owner may have one more job running.
+- **The token has the owner in clear text** and stays on the row after the job ends. The column is in `__secret_columns__`, so the panel does not show it; do not return it from your API. If the owner is an IP, treat the table as personal data.
+
+The transitions, the race for the limit and Redis being down are in `tests/tasks/test_jobs_slots.py`.
 
 
 ---
@@ -81018,7 +81258,7 @@ checking and one place to read what exists.
 | `ZapWebhookEventEnum` | `delivery.event` | `MESSAGE_RECEIVED`, `MESSAGE_SENT`, `MESSAGE_DELIVERED`, `MESSAGE_READ`, `MESSAGE_FAILED` |
 | `ZapInboundMediaTypeEnum` | `message.media_type` | `IMAGE`, `VIDEO`, `AUDIO`, `DOCUMENT`, `STICKER` (`None` is plain text) |
 | `ZapJidServerEnum` | `message.from_server` | `USER`, `LID`, `GROUP`, `BROADCAST`, `NEWSLETTER` and five more from Baileys |
-| `ZapOutboundKindEnum` | `callback.kind` | `TEXT`, `IMAGE`, `VIDEO`, `AUDIO`, `DOCUMENT`, `REACTION` |
+| `ZapOutboundKindEnum` | `callback.kind` | `TEXT`, `IMAGE`, `VIDEO`, `AUDIO`, `DOCUMENT`, `REACTION`, `STATUS` (there, `callback.to` is `status@broadcast`) |
 | `AcceptedResponseStatus` | `callback.status` | `SENT`, `DELIVERED`, `READ`, `FAILED` (plus `QUEUED` and `SENDING`, which never reach the webhook) |
 
 Step 1 dispatched for you; here the route is yours again, because `event` is
@@ -81225,13 +81465,13 @@ a person (`s.whatsapp.net` or `lid`), a group (`g.us`), a status story
 that part and returns the `ZapJidServerEnum` member — `None` when there is no
 `@` or the server is unknown.
 
-!!! warning "The gateway does not filter on the JID's server"
-    The gateway's `publishMessage` (`src/services/whatsapp.service.ts`,
-    commit `d0477d8`) forwards every `notify` message with content, without
-    looking at the `remoteJid`'s server — read in the code, not measured on a
-    live session. So a status story (`status@broadcast`) or a channel post
-    can arrive as `message.received`, and replying to it, or storing it as a
-    conversation, is almost never what you want. Filter on `from_server`.
+!!! warning "Filter groups, and do not rely on the gateway's filter"
+    By default the gateway only delivers private chats and groups. Status
+    stories, channels and broadcast lists are left out, unless its
+    `PUBLISHED_CHAT_TYPES` includes them (read in the `zap-api` code). A
+    gateway older than that filter forwards everything, and replying to a
+    story, or storing it as a conversation, is almost never what you want.
+    Filter on `from_server`.
 
 ### `is` for the envelope, `==` for the body
 
@@ -81795,7 +82035,7 @@ test_zap_service.py::test_unknown_event_is_200 PASSED
 - Compare against the enums — `ZapWebhookEventEnum`, `ZapInboundMediaTypeEnum`,
   `ZapJidServerEnum`, `ZapOutboundKindEnum`, `AcceptedResponseStatus` — not loose
   strings; `is` on the envelope and on `from_server`, `==` on body fields.
-- Filter on `from_server`: groups, status stories and channels arrive too.
+- Filter on `from_server`: groups always arrive; status stories and channels depend on the gateway.
 - `ZapInbox` + `ZapInboundMessageMixin` / `ZapDeliveryMixin` bring
   idempotency through `UNIQUE` on `message_id` (inbound) and `outbound_id`
   (status and send); `is_replyable` filters replyable deliveries
@@ -89849,7 +90089,7 @@ filtered only on 2.56.0.
 
 `make_sentry_before_send()` builds a `before_send` that runs **every
 string** of the event through a `RedactionPolicy` — the same one as
-[log redaction](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging.md#personal-data-out-of-every-line-redacttrue) —
+[log redaction](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging/redaction.md#personal-data-out-of-every-line-redacttrue) —
 at any depth:
 
 ```python
@@ -92941,6 +93181,10 @@ To force a network to re-read a link already shared, use its tool. For
 Facebook that is the
 [Sharing Debugger](https://developers.facebook.com/tools/debug/), with
 "Scrape Again".
+
+To have your service send that link over WhatsApp, to a chat, a group or the
+status, use the `zap-api` client: see
+[publish a link with a preview](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap.md#publish-a-link-with-a-preview-chat-group-and-status).
 
 ## Font in Docker
 
@@ -99487,6 +99731,32 @@ layout: StoredPathLayout = StoredPathLayout(
 `public_base_url` the kind is public; without it, it is private and only opens
 with a signed link.
 
+Without a CDN, the public URL is the storage's own. List the bucket in
+`STORAGE_PUBLIC_BUCKETS` and let the settings build the layout *(v1.15.0+)*:
+
+```python
+from tempest_fastapi_sdk.settings import StorageSettings
+from tempest_fastapi_sdk.storage import StoredPathKind, StoredPathLayout
+
+settings: StorageSettings = StorageSettings(
+    STORAGE_PUBLIC_ENDPOINT="https://storage.example.com",
+    STORAGE_PUBLIC_BUCKETS=["images"],
+)
+layout: StoredPathLayout = settings.build_stored_path_layout(
+    {"images": StoredPathKind(path_prefix="/images/", bucket="images")}
+)
+print(layout.public_url("/images/ana.png"))
+```
+
+```text
+https://storage.example.com/images/ana.png
+```
+
+The address is the one of the presigned URLs. To get it alone, call
+`settings.storage_public_bucket_url("images")`. With `STORAGE_BACKEND=local` the
+answer is `None` and the kind stays private. A `public_base_url` you declared is
+never replaced.
+
 Now the path answers by itself:
 
 ```python
@@ -99524,6 +99794,9 @@ https://cdn.example.com/images/ana.png
 - `link()` is for a private kind; `public_url()`, for a public one. Asking for
   the public URL of a private kind raises `ValueError`.
 - `find_missing()` lists each bucket **once**, however many paths there are.
+- A column that also holds outside values, such as the photo of a login
+  provider: `find_kind(path)` returns `None` instead of raising, and
+  `find_missing(paths, skip_unmatched=True)` leaves that value out.
 - An unsafe key, such as `/documents/../x`, raises `ValueError`.
 
 !!! warning "`ensure_buckets()` does not open the bucket"
@@ -107698,7 +107971,7 @@ hold a login: it would come out whole.
 
 ### Mask or `RedactionPolicy`?
 
-| | Mask | [`RedactionPolicy`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging.md#personal-data-out-of-every-line-redacttrue) |
+| | Mask | [`RedactionPolicy`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging/redaction.md#personal-data-out-of-every-line-redacttrue) |
 | --- | --- | --- |
 | Input | **one value** you know the kind of | free text, `dict`, log record, Sentry event |
 | Output | a recognizable piece | `[REDACTED]`, nothing of the original |
@@ -111651,7 +111924,7 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap
 # WhatsApp through zap-api
 
 `zap-api` is the in-house WhatsApp gateway. The SDK ships its whole client
-— 28 schemas and 27 operations — generated from the OpenAPI specification
+— 40 schemas and 34 operations — generated from the OpenAPI specification
 and checked in, so you import it and use it without running codegen in your
 own service.
 
@@ -111798,8 +112071,8 @@ Those transitions arrive on the gateway's **status webhook**.
 !!! tip "The webhook is modelled by hand"
     The specification describes the webhook in prose and declares neither a
     `webhooks` block nor `callbacks`, so there is nothing to generate from
-    it — measured on 2026-09-06 against the document this package generated
-    from: 27 operations, zero `callbacks`, no `webhooks`. The receiver is
+    it — measured on 2026-12-26 against the document this package generated
+    from: 34 operations, zero `callbacks`, no `webhooks`. The receiver is
     ported from the gateway's code instead: see
     [Receiving WhatsApp messages (zap-api)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap-inbound.md).
 
@@ -111863,6 +112136,8 @@ response. Repeating with the **same** key returns the original row
 | Method | What it does |
 | --- | --- |
 | `send_text`, `send_image`, `send_video`, `send_audio`, `send_document` | Enqueue a message. All accept `reply_to` |
+| `send_status` | Publishes a text status, seen only by `recipients` |
+| `list_groups`, `get_group`, `list_group_messages`, `list_group_senders`, `list_group_changes`, `request_group_history` | Reading the groups the number is in |
 | `upload_image`, `upload_video`, `upload_audio`, `upload_document` | Send the file in the body, as `multipart/form-data` |
 | `send_image_base64`, `send_video_base64`, `send_audio_base64`, `send_document_base64` | Send the file inline as base64, in JSON |
 | `react` | Enqueues an emoji reaction to a message |
@@ -111877,6 +112152,71 @@ response. Repeating with the **same** key returns the original row
 operations require digits (`^\d{10,15}$`), while `react`, `mark_read` and
 `set_typing` also accept the full JID the inbound webhook delivers
 (`^\d{10,15}(@s\.whatsapp\.net)?$`).
+
+## Publish a link with a preview: chat, group and status
+
+*(since 1.15.0)* With a URL in the text, the gateway fetches the first one when
+it sends and builds the card from the page's Open Graph tags: `og:title`,
+`og:description` and `og:image`. That page is what
+[`make_share_router`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/share-preview.md) serves:
+
+```python
+from tempest_fastapi_sdk.integrations.messaging.zap import (
+    SendStatusRequest,
+    SendTextRequest,
+    ZapClient,
+)
+
+
+async def publish_link(
+    zap: ZapClient,
+    *,
+    item_id: str,
+    link: str,
+    phone: str,
+    group: str,
+    contacts: list[str],
+) -> None:
+    """Publish the link to a chat, a group and the status.
+
+    Args:
+        zap (ZapClient): The gateway client.
+        item_id (str): Shared item, used in the idempotency key.
+        link (str): Public URL of the item's page.
+        phone (str): Phone of the chat, digits only.
+        group (str): JID of the group (`...@g.us`).
+        contacts (list[str]): Phones that see the status, up to 256.
+    """
+    await zap.send_text(
+        body=SendTextRequest(to=phone, text=link),
+        idempotency_key=f"share-{item_id}-{phone}",
+    )
+    await zap.send_text(
+        body=SendTextRequest(chat=group, text=link),
+        idempotency_key=f"share-{item_id}-{group}",
+    )
+    await zap.send_status(
+        body=SendStatusRequest(text=link, recipients=contacts),
+        idempotency_key=f"share-{item_id}-status",
+    )
+```
+
+- **A chat** uses `to`, digits only. **A group** uses `chat`, the JID the
+  webhook delivers in `message.from_`. Send one of them: both, or neither, is a
+  `400`. `chat` works for images, video, audio and documents too.
+- **The status** is text only, and only those in `recipients` see it. A number
+  without a WhatsApp account is skipped. On the webhook, `kind` is
+  `ZapOutboundKindEnum.STATUS`.
+- **The page must be on a public address.** The gateway does not fetch from
+  `localhost` or a private network. If the page does not answer, the message
+  goes out without the card. `link_preview=False` turns the fetch off.
+
+To list the groups and find the JID, use `list_groups()`.
+
+!!! info "The gateway needs those routes"
+    Groups, status and previews arrived together in `zap-api`. The new client on
+    an old gateway still sends to phone numbers; the rest depends on updating
+    the gateway.
 
 ## Three ways to send media
 
@@ -118494,6 +118834,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.15.0] — 2026-12-26
+
+### Added
+
+- **WhatsApp em grupo, no status e com prévia de link** (#816): o `ZapClient` aceita `chat` (o JID do grupo) no lugar de `to`, ganha `send_status` e monta o cartão do link com as tags Open Graph da página. Vêm junto a leitura de grupos (`list_groups` e mais cinco métodos), `ZapInboundMessage.chat_type`/`participant`/`participant_number`/`session`, `ZapChatTypeEnum`, `ZapOutboundKindEnum.STATUS` e `FakeZapClient.send_status`. O piso do `tempest-integrations` sobe para 0.4.0. O dublê passa a responder `400` quando o corpo traz `to` e `chat`, ou nenhum. Receita: [WhatsApp pela zap-api](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/docs/recipes/zap.md).
+- **O `JobStore` devolve a vaga do dono sozinho** (#1218). `JobStore(db, model=..., slots=OwnerSlotLimiter(...))` reserva a vaga em `enqueue(..., owner=...)`, guarda o token na linha, renova enquanto o job espera ou roda e a devolve quando ele termina: `succeed`, `fail`, `cancel` ou `reclaim_stale` que desiste. Dono sem vaga recebe `JobOwnerLimitException` (`429`, `JOB_OWNER_LIMIT_REACHED`), e nenhuma linha é gravada. É opcional: a coluna `slot_token` vem do `JobSlotMixin`, que o serviço adiciona ao model, e sem `slots=` nada muda nem precisa de migração. Redis fora do ar recusa o `enqueue` e não impede nenhuma outra transição. Testes: `tests/tasks/test_jobs_slots.py`. Receita: `docs/recipes/queue-tasks/tasks-reliability.md`.
+- **Confirmação de recebimento pelo cliente** (#1292), em `tempest_fastapi_sdk.notifications`: com `NotificationAckSigner`, os canais SSE e push põem em `data.ack_url` uma URL assinada por notificação e canal, e o app ou o service worker a chama ao receber. `make_notifications_router(ack_signer=, delivery_log=)` ganha `POST {prefix}/{notification_id}/deliveries/{channel}/ack`, sem login: `204` (repetir mantém o primeiro horário), `403` (`NOTIFICATION_ACK_INVALID`) para URL alterada, vencida ou de outro canal e `404` (`NOTIFICATION_DELIVERY_NOT_FOUND`) sem entrega registrada. O `sig` sai escondido no log de acesso do SDK. É opcional: sem `ack_signer`, nada muda. Com ele, a tabela de entregas precisa da coluna `received_at` (`NotificationReceiptMixin` ou `track_receipts=True`, mais uma migration), e a falta dela é recusada na subida. Testes: `tests/notifications/test_ack.py`. Receita: `docs/recipes/notifications.md`.
+- **`exact_overrides=`** em `BodySizeLimitMiddleware` (#1284): o teto de um path só, sem passar para as rotas abaixo dele. Teste: `tests/api/test_body_size.py`. Receita: `docs/recipes/http/body-cache.md`.
+- **`StorageSettings.storage_public_bucket_url(bucket)` e `build_stored_path_layout(kinds)`** (#1294): a URL pública de um bucket, com o endereço das URLs pré-assinadas, e o layout que a preenche para os buckets de `STORAGE_PUBLIC_BUCKETS`. Teste: `tests/settings/test_storage_public_bucket_url.py`.
+- **`LAY005`** no `tempest lint-layers` (#1296): constante ou alias de tipo num arquivo de camada, como aviso. Teste: `tests/cli/test_layer_lint_origins.py`.
+- Do `tempest-common` 0.10.0: `ProductMetrics.count(..., amount=N)` (#1291), `StoredPathLayout.find_kind()` e `find_missing(..., skip_unmatched=True)` (#1293), e `validate_pix_key(..., ambiguous_phone="refuse")` (#1286).
+
+### Changed
+
+- **`[webpush]`, `[metrics]`, `[prometheus]` e `[oidc]` puxam o extra equivalente do `tempest-common`** (#1252), como os outros já faziam. O comando de instalação e as bibliotecas instaladas são os mesmos.
+- **`tempest_fastapi_sdk.faces` vem do pacote `tempest-faces`** (#1241), dependência base (`>=0.1.0`), e o extra `[faces]` instala o `tempest-faces[onnx]`. Os imports não mudam. Entram `register_pack()`, `default_pack()` e a variável `TEMPEST_FACE_PACK`. Os pesos padrão são do InsightFace e servem só para uso interno e não comercial: o aviso está na receita, no README e na docstring. `scripts/face_separation.py` foi para o repositório do pacote. Teste: `tests/test_faces_reexport_guard.py`.
+- O piso do `tempest-common` sobe para `>=0.10.0`.
+- **`validate_pix_key` com o tipo `PHONE` recusa telefone fixo** (#1286): chave PIX de telefone é celular.
+- `TST004` acusa também `from time import time as agora`, e deixa de acusar método homônimo de um objeto (`rng.randint()`), porque segue o import.
+
+### Fixed
+
+- **`null` dentro de um `enum` deixa o campo anulável, em vez de virar membro.** O gerador de `tempest generate --openapi` escrevia `NONE = None` na classe, que num `StrEnum` vale a string `"None"` e não casa com valor nenhum da API. Agora o membro não é escrito e a anotação ganha `| None`, também quando o `enum` é um componente usado por `$ref`. Teste: `tests/openapi/test_parse.py::TestEnums`.
+- **O traceback do 500 com `include_traceback=True` passa pela redação do log** (#1290): `redact_exception` e a `RedactionPolicy` dos handlers do logger. Antes, o valor recusado por um schema interno voltava na resposta. Teste: `tests/api/test_traceback_redaction.py`.
+- **O `RedactionPolicy` padrão esconde `?ticket=`, `?key=` e os nomes de `register_credential_query_keys`** numa URL citada no log (#1287).
+- `IMP002` compara a origem do nome, e não acusa mais o módulo homônimo de um pacote (#1295). `TST004` não confunde mais `datetime.time()` com `time.time()` (#1295).
+- O exemplo de `page_size` e `limit` que passa do teto da subclasse sai do OpenAPI (#1285).
 
 ## [1.14.0] — 2026-12-26
 

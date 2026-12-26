@@ -6238,9 +6238,38 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../logging/" class="md-nav__link">
+    
+    
+      
         
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_79" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_79" id="__nav_5_79_label" tabindex="">
+            
   
   
   <span class="md-ellipsis">
@@ -6254,7 +6283,107 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_79_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_79">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Logging
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ler e limpar logs por HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/redaction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redação de dado pessoal nos logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -13755,7 +13884,8 @@ ausente e vira <code>None</code>, nunca 422.</p>
   <code>DEFAULT_MAX_PAGE_SIZE</code> (<strong>100</strong>); declarar na subclasse reescreve o <code>le=</code>
   do campo, então a recusa é o <code>less_than_equal</code> do próprio pydantic e o
   OpenAPI publica <code>maximum: 50</code> no parâmetro — com <code>Depends()</code> e com
-  <code>Annotated[..., Query()]</code>. <code>None</code> remove o teto.</p>
+  <code>Annotated[..., Query()]</code>. <code>None</code> remove o teto. O exemplo que passa do teto
+  sai do documento.</p>
 </li>
 </ul>
 <div class="admonition warning">

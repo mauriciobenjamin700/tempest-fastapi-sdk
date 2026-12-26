@@ -6295,9 +6295,35 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../recipes/logging/" class="md-nav__link">
+    
+    
+      
         
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_79" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_79" id="__nav_5_79_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
@@ -6311,7 +6337,107 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_79_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_79">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Logging
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/logging/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ler e limpar logs por HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/logging/redaction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redação de dado pessoal nos logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -13656,6 +13782,7 @@
 <p>Traz ainda o <a href="https://mauriciobenjamin700.github.io/tempest-integrations/"><code>tempest-integrations</code></a> (só <code>pydantic</code>, <code>httpx</code> e o <code>tempest-common</code>), onde moram os clientes de pagamento, WhatsApp, Places, Apify, LinkedIn, Google Drive, RevenueCat e Keycloak, e os dublês deles, sem FastAPI nem SQLAlchemy. <code>tempest_fastapi_sdk.integrations</code> e <code>tempest_fastapi_sdk.testing.fakes</code> reexportam os mesmos objetos nos caminhos de sempre e mantêm as dependências de webhook, os routers e as tabelas.</p>
 <p>Desde a 1.12.0 traz também o <a href="https://mauriciobenjamin700.github.io/tempestweb/"><code>tempestweb</code></a> (<code>pydantic</code> e <code>tempest-core</code>), onde mora a camada <code>ui</code>: páginas, componentes, layout, formulários gerados de schema e CSS tipado, sem FastAPI. <code>tempest_fastapi_sdk.ui</code> e <code>tempest_fastapi_sdk.ssr</code> reexportam os mesmos objetos e mantêm <code>parse_form</code>, <code>make_css_router</code>, <code>html_response</code> e os routers. O extra <code>[ssr]</code> instala o mesmo <code>tempestweb</code>.</p>
 <p>Desde a 1.14.0 traz também o <a href="https://mauriciobenjamin700.github.io/tempest-workers/"><code>tempest-workers</code></a> (só <code>pydantic</code> e <code>tempest-common</code>), onde moram as filas e as tarefas. <code>tempest_fastapi_sdk.queue</code> e <code>tempest_fastapi_sdk.tasks</code> reexportam os mesmos objetos e mantêm <code>lifespan_dependency</code>, o <code>JobStore</code> e as telas do admin. Os extras <code>[queue*]</code> e <code>[tasks*]</code> instalam os extras de mesmo nome dele. A troca mudou comportamento: leia a <a href="../migration/1-14/">Migração 1.14</a>.</p>
+<p>Desde a 1.15.0 traz também o <a href="https://mauriciobenjamin700.github.io/tempest-faces/"><code>tempest-faces</code></a> (só <code>pydantic</code> e <code>tempest-common</code>), onde moram a detecção e o reconhecimento facial. <code>tempest_fastapi_sdk.faces</code> reexporta os mesmos objetos, e o extra <code>[faces]</code> instala o que roda o modelo (<code>tempest-faces[onnx]</code>). Os pesos padrão são para uso interno e não comercial.</p>
 <div class="admonition tip">
 <p class="admonition-title">Use o <code>uv</code></p>
 <p><code>uv add tempest-fastapi-sdk</code> é mais rápido e já escreve no <code>pyproject.toml</code> para você.</p>
@@ -13756,8 +13883,8 @@
 </tr>
 <tr>
 <td><code>[faces]</code></td>
-<td><code>onnxruntime</code>, <code>pillow</code>, <code>numpy</code></td>
-<td>reconhecimento facial em ONNX Runtime, sem opencv e sem torch: <code>FaceRecognizer</code> (detectar/embutir/comparar), <code>compare_faces</code>. Modelos de 16 MB baixados por <code>ensure_models()</code>. <strong>Nenhuma biblioteca de sistema</strong></td>
+<td><code>tempest-faces[onnx]</code></td>
+<td>reconhecimento facial em ONNX Runtime, sem opencv e sem torch: <code>FaceRecognizer</code> (detectar/embutir/comparar), <code>compare_faces</code>. Modelos de 16 MB baixados por <code>ensure_models()</code>. <strong>Nenhuma biblioteca de sistema</strong>. Os pesos padrão (InsightFace) são para uso interno e não comercial</td>
 </tr>
 <tr>
 <td><code>[fastmcp]</code></td>

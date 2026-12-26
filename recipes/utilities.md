@@ -465,7 +465,7 @@ que pode guardar um login: ele sairia inteiro.
 
 ### Máscara ou `RedactionPolicy`?
 
-| | Máscara | [`RedactionPolicy`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/logging.md#dado-pessoal-fora-de-toda-linha-redacttrue) |
+| | Máscara | [`RedactionPolicy`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/logging/redaction.md#dado-pessoal-fora-de-toda-linha-redacttrue) |
 | --- | --- | --- |
 | Entrada | **um valor** que você sabe o que é | texto livre, `dict`, registro de log, evento do Sentry |
 | Saída | um pedaço reconhecível | `[REDACTED]`, nada do original |

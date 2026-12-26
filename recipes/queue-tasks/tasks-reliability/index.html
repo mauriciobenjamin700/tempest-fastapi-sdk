@@ -5057,6 +5057,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Limite de jobs por dono">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#com-o-jobstore-a-vaga-volta-sozinha" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Com o JobStore: a vaga volta sozinha
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -6299,9 +6316,38 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../logging/" class="md-nav__link">
+    
+    
+      
         
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_79" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_79" id="__nav_5_79_label" tabindex="">
+            
   
   
   <span class="md-ellipsis">
@@ -6315,7 +6361,107 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_79_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_79">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Logging
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ler e limpar logs por HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/redaction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redação de dado pessoal nos logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -14020,7 +14166,96 @@ a migração com o Alembic; as linhas que já existem ficam com
 </span><span id="__span-8-37"><a id="__codelineno-8-37" name="__codelineno-8-37" href="#__codelineno-8-37"></a>    <span class="k">async</span> <span class="k">with</span> <span class="n">slots</span><span class="o">.</span><span class="n">hold</span><span class="p">(</span><span class="n">token</span><span class="p">):</span>
 </span><span id="__span-8-38"><a id="__codelineno-8-38" name="__codelineno-8-38" href="#__codelineno-8-38"></a>        <span class="o">...</span>
 </span></code></pre></div>
-<p>O <code>JobStore</code> ainda não devolve a vaga sozinho: guarde o token e chame <code>slots.release(token)</code> ou use <code>hold</code>. Numa tarefa que será repetida, use <code>renew</code> e libere só na última falha, porque o <code>hold</code> devolve a vaga já na primeira. Mais no site do <a href="https://mauriciobenjamin700.github.io/tempest-workers/recipes/slots/"><code>tempest-workers</code></a>.</p>
+<p>Numa tarefa que será repetida, use <code>renew</code> e libere só na última falha, porque o <code>hold</code> devolve a vaga já na primeira. Mais no site do <a href="https://mauriciobenjamin700.github.io/tempest-workers/recipes/slots/"><code>tempest-workers</code></a>.</p>
+<h3 id="com-o-jobstore-a-vaga-volta-sozinha">Com o <code>JobStore</code>: a vaga volta sozinha<a class="headerlink" href="#com-o-jobstore-a-vaga-volta-sozinha" title="Permanent link">&para;</a></h3>
+<p>Use quando o trabalho já é um <a href="../../jobs/">job com status</a>: o <code>JobStore</code> reserva a vaga no <code>enqueue</code> e a devolve quando o job termina. É opcional e pede duas coisas: o <code>JobSlotMixin</code> no model, que cria a coluna <code>slot_token</code> (gere a migração; ela aceita nulo), e o limitador em <code>slots=</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">APIRouter</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">redis.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">Redis</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncDatabaseManager</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    <span class="n">BaseJobModel</span><span class="p">,</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>    <span class="n">JobSlotMixin</span><span class="p">,</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>    <span class="n">JobStore</span><span class="p">,</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    <span class="n">OwnerSlotLimiter</span><span class="p">,</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="p">)</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="k">class</span><span class="w"> </span><span class="nc">JobModel</span><span class="p">(</span><span class="n">JobSlotMixin</span><span class="p">,</span> <span class="n">BaseJobModel</span><span class="p">):</span>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="w">    </span><span class="sd">"""A tabela de jobs, com a coluna `slot_token`."""</span>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">"jobs"</span>
+</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a>
+</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a>
+</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a><span class="n">db</span><span class="p">:</span> <span class="n">AsyncDatabaseManager</span> <span class="o">=</span> <span class="n">AsyncDatabaseManager</span><span class="p">(</span><span class="s2">"sqlite+aiosqlite:///./app.db"</span><span class="p">)</span>
+</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a><span class="n">store</span><span class="p">:</span> <span class="n">JobStore</span><span class="p">[</span><span class="n">JobModel</span><span class="p">]</span> <span class="o">=</span> <span class="n">JobStore</span><span class="p">(</span>
+</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a>    <span class="n">db</span><span class="p">,</span>
+</span><span id="__span-9-22"><a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a>    <span class="n">model</span><span class="o">=</span><span class="n">JobModel</span><span class="p">,</span>
+</span><span id="__span-9-23"><a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a>    <span class="n">stale_after</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span>
+</span><span id="__span-9-24"><a id="__codelineno-9-24" name="__codelineno-9-24" href="#__codelineno-9-24"></a>    <span class="n">slots</span><span class="o">=</span><span class="n">OwnerSlotLimiter</span><span class="p">(</span>
+</span><span id="__span-9-25"><a id="__codelineno-9-25" name="__codelineno-9-25" href="#__codelineno-9-25"></a>        <span class="n">Redis</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="s2">"redis://localhost:6379/0"</span><span class="p">),</span>
+</span><span id="__span-9-26"><a id="__codelineno-9-26" name="__codelineno-9-26" href="#__codelineno-9-26"></a>        <span class="n">limit</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+</span><span id="__span-9-27"><a id="__codelineno-9-27" name="__codelineno-9-27" href="#__codelineno-9-27"></a>        <span class="n">ttl_seconds</span><span class="o">=</span><span class="mi">600</span><span class="p">,</span>
+</span><span id="__span-9-28"><a id="__codelineno-9-28" name="__codelineno-9-28" href="#__codelineno-9-28"></a>    <span class="p">),</span>
+</span><span id="__span-9-29"><a id="__codelineno-9-29" name="__codelineno-9-29" href="#__codelineno-9-29"></a><span class="p">)</span>
+</span><span id="__span-9-30"><a id="__codelineno-9-30" name="__codelineno-9-30" href="#__codelineno-9-30"></a><span class="n">router</span><span class="p">:</span> <span class="n">APIRouter</span> <span class="o">=</span> <span class="n">APIRouter</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="s2">"/api/exports"</span><span class="p">)</span>
+</span><span id="__span-9-31"><a id="__codelineno-9-31" name="__codelineno-9-31" href="#__codelineno-9-31"></a>
+</span><span id="__span-9-32"><a id="__codelineno-9-32" name="__codelineno-9-32" href="#__codelineno-9-32"></a>
+</span><span id="__span-9-33"><a id="__codelineno-9-33" name="__codelineno-9-33" href="#__codelineno-9-33"></a><span class="nd">@router</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/</span><span class="si">{user_id}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-9-34"><a id="__codelineno-9-34" name="__codelineno-9-34" href="#__codelineno-9-34"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">start_export</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+</span><span id="__span-9-35"><a id="__codelineno-9-35" name="__codelineno-9-35" href="#__codelineno-9-35"></a><span class="w">    </span><span class="sd">"""Aceita a exportação, ou responde 429.</span>
+</span><span id="__span-9-36"><a id="__codelineno-9-36" name="__codelineno-9-36" href="#__codelineno-9-36"></a>
+</span><span id="__span-9-37"><a id="__codelineno-9-37" name="__codelineno-9-37" href="#__codelineno-9-37"></a><span class="sd">    Args:</span>
+</span><span id="__span-9-38"><a id="__codelineno-9-38" name="__codelineno-9-38" href="#__codelineno-9-38"></a><span class="sd">        user_id (str): O dono do job.</span>
+</span><span id="__span-9-39"><a id="__codelineno-9-39" name="__codelineno-9-39" href="#__codelineno-9-39"></a>
+</span><span id="__span-9-40"><a id="__codelineno-9-40" name="__codelineno-9-40" href="#__codelineno-9-40"></a><span class="sd">    Returns:</span>
+</span><span id="__span-9-41"><a id="__codelineno-9-41" name="__codelineno-9-41" href="#__codelineno-9-41"></a><span class="sd">        dict[str, str]: O id do job.</span>
+</span><span id="__span-9-42"><a id="__codelineno-9-42" name="__codelineno-9-42" href="#__codelineno-9-42"></a><span class="sd">    """</span>
+</span><span id="__span-9-43"><a id="__codelineno-9-43" name="__codelineno-9-43" href="#__codelineno-9-43"></a>    <span class="n">job</span><span class="p">:</span> <span class="n">JobModel</span> <span class="o">=</span> <span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">enqueue</span><span class="p">(</span><span class="s2">"export"</span><span class="p">,</span> <span class="n">owner</span><span class="o">=</span><span class="sa">f</span><span class="s2">"user:</span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-9-44"><a id="__codelineno-9-44" name="__codelineno-9-44" href="#__codelineno-9-44"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"job_id"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="p">)}</span>
+</span></code></pre></div>
+<p>Com <code>slots=</code>, o <code>owner</code> é obrigatório no <code>enqueue</code>. O quarto job do mesmo dono levanta <code>JobOwnerLimitException</code> (<code>429</code>, <code>JOB_OWNER_LIMIT_REACHED</code>) e nenhuma linha é gravada. Sem o mixin no model, o <code>JobStore</code> recusa na construção, com <code>TypeError</code>. Sem <code>slots=</code>, nada muda, e a tabela não precisa da coluna.</p>
+<table>
+<thead>
+<tr>
+<th>O que acontece com o job</th>
+<th>A vaga</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enqueue</code></td>
+<td>reservada antes de gravar a linha; volta se a gravação falhar</td>
+</tr>
+<tr>
+<td><code>claim</code>, <code>report_progress</code>, <code>is_cancelled</code> com o job rodando</td>
+<td>renovada</td>
+</tr>
+<tr>
+<td>volta para <code>queued</code> no <code>reclaim_stale</code>, ou é reenviado pelo <code>redispatch_queued</code></td>
+<td>mantida e renovada</td>
+</tr>
+<tr>
+<td><code>succeed</code>, <code>fail</code>, <code>cancel</code>, <code>reclaim_stale</code> que desiste</td>
+<td>devolvida, depois do commit do status novo</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition tip">
+<p class="admonition-title">Escolha o <code>ttl_seconds</code> pelo maior intervalo sem renovação</p>
+<p>O <code>ProgressTracker</code> e o <code>cancellation_watch</code> renovam a cada verificação, então um job mais longo que o TTL mantém a vaga. Sem nenhum dos dois, o TTL precisa cobrir a execução inteira. A espera na fila também conta, até o <code>claim</code> ou o próximo <code>redispatch_queued</code>. Se a vaga expirar antes do <code>claim</code>, o job roda mesmo assim, fora da conta, e um <code>WARNING</code> avisa.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Redis fora do ar</p>
+<p>No <code>enqueue</code>, o erro do cliente Redis sobe e o job <strong>não</strong> é aceito: aceitar sem contar desligaria o limite justamente quando ninguém está olhando. Para aceitar assim mesmo, capture <code>redis.exceptions.RedisError</code> e enfileire por um segundo <code>JobStore</code> sem <code>slots=</code>. Em todo o resto, a falha só vira um <code>WARNING</code>: o job muda de status normalmente e a vaga expira pelo TTL. Renovar e devolver esperam no máximo 5 segundos por chamada. A reserva do <code>enqueue</code> não tem esse teto: configure <code>socket_timeout</code> no cliente Redis.</p>
+</div>
+<p>Três cuidados:</p>
+<ul>
+<li><strong>Todo <code>JobStore</code> que fecha jobs dessa tabela precisa do mesmo <code>slots=</code></strong>, inclusive o do painel admin. Um store sem ele cancela o job, mas a vaga só volta pelo TTL. Apagar a linha também não devolve a vaga.</li>
+<li><strong>O <code>cancel</code> devolve a vaga na hora</strong>, e o worker ainda leva até a próxima verificação para parar. Nesse intervalo o dono pode ter um job a mais rodando.</li>
+<li><strong>O token traz o dono em texto claro</strong> e fica na linha depois que o job termina. A coluna está em <code>__secret_columns__</code>, então o painel não a mostra; não a devolva na sua API. Se o dono é um IP, trate a tabela como dado pessoal.</li>
+</ul>
+<p>As transições, a disputa pelo limite e o Redis fora do ar estão em <code>tests/tasks/test_jobs_slots.py</code>.</p>
 
 
 

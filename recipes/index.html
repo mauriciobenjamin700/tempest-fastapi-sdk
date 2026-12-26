@@ -6158,9 +6158,38 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="logging/" class="md-nav__link">
+    
+    
+      
         
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_79" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_79" id="__nav_5_79_label" tabindex="">
+            
   
   
   <span class="md-ellipsis">
@@ -6174,7 +6203,107 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_79_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_79">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Logging
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="logging/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ler e limpar logs por HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="logging/redaction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redação de dado pessoal nos logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -14026,7 +14155,7 @@ aqui pra plugar cada capacidade conforme precisar.</p>
 </tr>
 <tr>
 <td><strong><a href="notifications/">Central de notificações »</a></strong></td>
-<td><code>UserNotifier</code>, <code>NotificationProcessor</code>, canais SSE / push / e-mail, textos por idioma, opt-out, <code>make_notifications_router</code> e <code>NotificationDeliveryLog</code> (por que não chegou)</td>
+<td><code>UserNotifier</code>, <code>NotificationProcessor</code>, canais SSE / push / e-mail, textos por idioma, opt-out, <code>make_notifications_router</code>, <code>NotificationDeliveryLog</code> (por que não chegou) e <code>NotificationAckSigner</code> (o cliente confirma que recebeu)</td>
 </tr>
 <tr>
 <td><strong><a href="chat/">Chat (conversas + mensagens) »</a></strong></td>
@@ -14502,7 +14631,7 @@ aqui pra plugar cada capacidade conforme precisar.</p>
 </tr>
 <tr>
 <td><strong><a href="zap/">WhatsApp (zap-api) »</a></strong></td>
-<td><code>ZapClient</code> sobre o gateway da casa — 27 operações geradas, envio assíncrono (<code>202</code> + linha enfileirada), <code>idempotency_key</code> por mensagem, sessão e QR de pareamento</td>
+<td><code>ZapClient</code> sobre o gateway da casa — 34 operações geradas, envio assíncrono (<code>202</code> + linha enfileirada), <code>idempotency_key</code> por mensagem, sessão e QR de pareamento</td>
 </tr>
 </tbody>
 </table>

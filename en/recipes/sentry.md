@@ -46,7 +46,7 @@ filtered only on 2.56.0.
 
 `make_sentry_before_send()` builds a `before_send` that runs **every
 string** of the event through a `RedactionPolicy` — the same one as
-[log redaction](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging.md#personal-data-out-of-every-line-redacttrue) —
+[log redaction](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging/redaction.md#personal-data-out-of-every-line-redacttrue) —
 at any depth:
 
 ```python

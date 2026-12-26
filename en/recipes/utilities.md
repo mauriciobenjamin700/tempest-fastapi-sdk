@@ -468,7 +468,7 @@ hold a login: it would come out whole.
 
 ### Mask or `RedactionPolicy`?
 
-| | Mask | [`RedactionPolicy`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging.md#personal-data-out-of-every-line-redacttrue) |
+| | Mask | [`RedactionPolicy`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging/redaction.md#personal-data-out-of-every-line-redacttrue) |
 | --- | --- | --- |
 | Input | **one value** you know the kind of | free text, `dict`, log record, Sentry event |
 | Output | a recognizable piece | `[REDACTED]`, nothing of the original |

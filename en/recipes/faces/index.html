@@ -5671,9 +5671,38 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../logging/" class="md-nav__link">
+    
+    
+      
         
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_68" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_68" id="__nav_5_68_label" tabindex="">
+            
   
   
   <span class="md-ellipsis">
@@ -5687,7 +5716,107 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_68_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_68">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Logging
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Index
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logging/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Read and clear logs over HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logging/redaction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redacting personal data in logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -13689,11 +13818,24 @@ obligations attached: recorded consent, deletion on request, and never
 keeping the original image longer than needed. The persistent enrolment
 layer ships separately, precisely so that part gets reviewed on its own.</p>
 </div>
+<div class="admonition warning">
+<p class="admonition-title">The default weights are for internal, non-commercial use only</p>
+<p>The code is MIT. The <code>buffalo_s</code> and <code>buffalo_l</code> weights, downloaded by
+default, belong to <a href="https://github.com/deepinsight/insightface">InsightFace</a>,
+which releases them for non-commercial research only: <em>"The pretrained
+models provided with this library are for non-commercial research only,
+whether downloaded automatically or manually."</em> Commercial use needs an
+InsightFace license or
+<a href="https://mauriciobenjamin700.github.io/tempest-faces/en/models/#using-other-weights">other weights</a>.</p>
+</div>
 <div class="admonition info">
 <p class="admonition-title">Required extra</p>
 <p><div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[faces]"</span>
 </span></code></pre></div>
-Brings <code>onnxruntime</code>, <code>pillow</code> and <code>numpy</code>. <strong>No system libraries</strong> —
+Brings <code>onnxruntime</code>, <code>pillow</code> and <code>numpy</code>. The code lives in
+<a href="https://mauriciobenjamin700.github.io/tempest-faces/en/"><code>tempest-faces</code></a>
+<em>(since 1.15.0)</em>, which a project without FastAPI uses on its own; the
+<code>tempest_fastapi_sdk.faces</code> imports stay the same. <strong>No system libraries</strong> —
 unlike <code>[pdf]</code>, a slim image is enough here.</p>
 </div>
 <h2 id="your-first-recognition">Your first recognition<a class="headerlink" href="#your-first-recognition" title="Permanent link">&para;</a></h2>
@@ -13751,7 +13893,8 @@ thumbnail", it is cheaper and touches no biometric data.</p>
 when it is too small — because at enrolment time a bad vector is not a bad
 answer, it is a permanently wrong profile.</p>
 <h3 id="the-measured-margin">The measured margin<a class="headerlink" href="#the-measured-margin" title="Permanent link">&para;</a></h3>
-<p>Run it yourself: <code>uv run python scripts/face_separation.py</code>. The script
+<p>Run it yourself: in a clone of
+<code>tempest-faces</code>, <a href="https://github.com/mauriciobenjamin700/tempest-faces/blob/main/scripts/face_separation.py"><code>uv run python scripts/face_separation.py</code></a>. The script
 generates six portraits with <code>sdxl-turbo</code> at fixed seeds (1000 to 1005) and
 measures both ends — the same face under five transformations, and the 15
 pairs of different faces. The faces are generated rather than photographed
@@ -13846,6 +13989,10 @@ the cases where the margin matters.</p>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">recognizer</span> <span class="o">=</span> <span class="n">FaceRecognizer</span><span class="p">(</span><span class="n">pack</span><span class="o">=</span><span class="s2">"buffalo_l"</span><span class="p">)</span>
 </span></code></pre></div>
+<p>Without <code>pack=</code>, the <code>TEMPEST_FACE_PACK</code> environment variable applies, and
+without it <code>buffalo_s</code>. To use your own weights, register the pack with
+<code>register_pack</code>. A vector only compares with one of the same pack, so whoever
+stores vectors pins <code>pack=</code>.</p>
 <h3 id="the-models-are-not-in-the-wheel">The models are not in the wheel<a class="headerlink" href="#the-models-are-not-in-the-wheel" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.faces</span><span class="w"> </span><span class="kn">import</span> <span class="n">ensure_models</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>

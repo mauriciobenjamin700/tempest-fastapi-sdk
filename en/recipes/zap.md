@@ -1,7 +1,7 @@
 # WhatsApp through zap-api
 
 `zap-api` is the in-house WhatsApp gateway. The SDK ships its whole client
-— 28 schemas and 27 operations — generated from the OpenAPI specification
+— 40 schemas and 34 operations — generated from the OpenAPI specification
 and checked in, so you import it and use it without running codegen in your
 own service.
 
@@ -148,8 +148,8 @@ Those transitions arrive on the gateway's **status webhook**.
 !!! tip "The webhook is modelled by hand"
     The specification describes the webhook in prose and declares neither a
     `webhooks` block nor `callbacks`, so there is nothing to generate from
-    it — measured on 2026-09-06 against the document this package generated
-    from: 27 operations, zero `callbacks`, no `webhooks`. The receiver is
+    it — measured on 2026-12-26 against the document this package generated
+    from: 34 operations, zero `callbacks`, no `webhooks`. The receiver is
     ported from the gateway's code instead: see
     [Receiving WhatsApp messages (zap-api)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap-inbound.md).
 
@@ -213,6 +213,8 @@ response. Repeating with the **same** key returns the original row
 | Method | What it does |
 | --- | --- |
 | `send_text`, `send_image`, `send_video`, `send_audio`, `send_document` | Enqueue a message. All accept `reply_to` |
+| `send_status` | Publishes a text status, seen only by `recipients` |
+| `list_groups`, `get_group`, `list_group_messages`, `list_group_senders`, `list_group_changes`, `request_group_history` | Reading the groups the number is in |
 | `upload_image`, `upload_video`, `upload_audio`, `upload_document` | Send the file in the body, as `multipart/form-data` |
 | `send_image_base64`, `send_video_base64`, `send_audio_base64`, `send_document_base64` | Send the file inline as base64, in JSON |
 | `react` | Enqueues an emoji reaction to a message |
@@ -227,6 +229,71 @@ response. Repeating with the **same** key returns the original row
 operations require digits (`^\d{10,15}$`), while `react`, `mark_read` and
 `set_typing` also accept the full JID the inbound webhook delivers
 (`^\d{10,15}(@s\.whatsapp\.net)?$`).
+
+## Publish a link with a preview: chat, group and status
+
+*(since 1.15.0)* With a URL in the text, the gateway fetches the first one when
+it sends and builds the card from the page's Open Graph tags: `og:title`,
+`og:description` and `og:image`. That page is what
+[`make_share_router`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/share-preview.md) serves:
+
+```python
+from tempest_fastapi_sdk.integrations.messaging.zap import (
+    SendStatusRequest,
+    SendTextRequest,
+    ZapClient,
+)
+
+
+async def publish_link(
+    zap: ZapClient,
+    *,
+    item_id: str,
+    link: str,
+    phone: str,
+    group: str,
+    contacts: list[str],
+) -> None:
+    """Publish the link to a chat, a group and the status.
+
+    Args:
+        zap (ZapClient): The gateway client.
+        item_id (str): Shared item, used in the idempotency key.
+        link (str): Public URL of the item's page.
+        phone (str): Phone of the chat, digits only.
+        group (str): JID of the group (`...@g.us`).
+        contacts (list[str]): Phones that see the status, up to 256.
+    """
+    await zap.send_text(
+        body=SendTextRequest(to=phone, text=link),
+        idempotency_key=f"share-{item_id}-{phone}",
+    )
+    await zap.send_text(
+        body=SendTextRequest(chat=group, text=link),
+        idempotency_key=f"share-{item_id}-{group}",
+    )
+    await zap.send_status(
+        body=SendStatusRequest(text=link, recipients=contacts),
+        idempotency_key=f"share-{item_id}-status",
+    )
+```
+
+- **A chat** uses `to`, digits only. **A group** uses `chat`, the JID the
+  webhook delivers in `message.from_`. Send one of them: both, or neither, is a
+  `400`. `chat` works for images, video, audio and documents too.
+- **The status** is text only, and only those in `recipients` see it. A number
+  without a WhatsApp account is skipped. On the webhook, `kind` is
+  `ZapOutboundKindEnum.STATUS`.
+- **The page must be on a public address.** The gateway does not fetch from
+  `localhost` or a private network. If the page does not answer, the message
+  goes out without the card. `link_preview=False` turns the fetch off.
+
+To list the groups and find the JID, use `list_groups()`.
+
+!!! info "The gateway needs those routes"
+    Groups, status and previews arrived together in `zap-api`. The new client on
+    an old gateway still sends to phone numbers; the rest depends on updating
+    the gateway.
 
 ## Three ways to send media
 

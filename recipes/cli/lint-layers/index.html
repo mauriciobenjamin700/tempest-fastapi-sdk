@@ -6337,9 +6337,38 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../logging/" class="md-nav__link">
+    
+    
+      
         
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_79" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_79" id="__nav_5_79_label" tabindex="">
+            
   
   
   <span class="md-ellipsis">
@@ -6353,7 +6382,107 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_79_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_79">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Logging
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ler e limpar logs por HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/redaction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redação de dado pessoal nos logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -13915,7 +14044,7 @@ extra <code>[cli]</code> declara <code>tempest-cli&gt;=0.7.0</code>, então ele 
 do SDK, e ali o <code>--rule</code> sai com exit code <code>2</code>.</p>
 </div>
 <h2 id="camada-em-pacote-de-contexto-aviso">Camada em pacote de contexto (aviso)<a class="headerlink" href="#camada-em-pacote-de-contexto-aviso" title="Permanent link">&para;</a></h2>
-<p>Quatro regras cobram a forma das quatro camadas — <code>controllers/</code>,
+<p>Cinco regras cobram a forma das quatro camadas — <code>controllers/</code>,
 <code>services/</code>, <code>repositories/</code> e <code>models/</code>. Entram como <strong>aviso</strong>:</p>
 <table>
 <thead>
@@ -13940,6 +14069,11 @@ do SDK, e ali o <code>--rule</code> sai com exit code <code>2</code>.</p>
 <td><code>LAY003</code></td>
 <td>as quatro camadas</td>
 <td>nome de arquivo que repete a camada: <code>services/orders/checkout_service.py</code> vira <code>services/orders/checkout.py</code>, e a classe dentro continua <code>CheckoutService</code>. Vale para <code>_controller</code>, <code>_service</code>, <code>_repository</code> e <code>_model</code></td>
+</tr>
+<tr>
+<td><code>LAY005</code></td>
+<td>as quatro camadas</td>
+<td>nome ligado a um valor no módulo: constante, mensagem, alias de tipo. Ficam a classe, <code>logger</code>, <code>__all__</code> e a docstring; a constante vai para <code>core/constants/</code>. <code>TypeVar</code> e a <code>Table</code> de associação passam <em>(v1.15.0+)</em></td>
 </tr>
 <tr>
 <td><code>REPO002</code></td>
@@ -14478,7 +14612,7 @@ cujo texto você escreveu para o cliente é: declare-a no
 </tr>
 <tr>
 <td><code>TST004</code></td>
-<td><code>parametrize</code> cujo id leva um valor sorteado no import</td>
+<td><code>parametrize</code> cujo id leva um valor sorteado no import. O nome é seguido até o módulo de onde vem: <code>time.time()</code> é acusado, <code>datetime.time(1)</code> não</td>
 </tr>
 <tr>
 <td><code>TST005</code></td>

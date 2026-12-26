@@ -5692,9 +5692,38 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../logging/" class="md-nav__link">
+    
+    
+      
         
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_68" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_68" id="__nav_5_68_label" tabindex="">
+            
   
   
   <span class="md-ellipsis">
@@ -5708,7 +5737,107 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_68_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_68">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Logging
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Index
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Read and clear logs over HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../logging/redaction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redacting personal data in logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -13918,7 +14047,7 @@ extra declares <code>tempest-cli&gt;=0.7.0</code>, so it comes with it.
 they belong to the SDK, and there <code>--rule</code> exits <code>2</code>.</p>
 </div>
 <h2 id="layer-in-a-context-package-warning">Layer in a context package (warning)<a class="headerlink" href="#layer-in-a-context-package-warning" title="Permanent link">&para;</a></h2>
-<p>Four rules check the shape of the four layers — <code>controllers/</code>,
+<p>Five rules check the shape of the four layers — <code>controllers/</code>,
 <code>services/</code>, <code>repositories/</code> and <code>models/</code>. They enter as <strong>warnings</strong>:</p>
 <table>
 <thead>
@@ -13943,6 +14072,11 @@ they belong to the SDK, and there <code>--rule</code> exits <code>2</code>.</p>
 <td><code>LAY003</code></td>
 <td>all four layers</td>
 <td>a file name that repeats the layer: <code>services/orders/checkout_service.py</code> becomes <code>services/orders/checkout.py</code>, and the class inside stays <code>CheckoutService</code>. Covers <code>_controller</code>, <code>_service</code>, <code>_repository</code> and <code>_model</code></td>
+</tr>
+<tr>
+<td><code>LAY005</code></td>
+<td>the four layers</td>
+<td>a name bound to a value in the module: a constant, a message, a type alias. The class, <code>logger</code>, <code>__all__</code> and the docstring stay; the constant goes to <code>core/constants/</code>. A <code>TypeVar</code> and an association <code>Table</code> pass <em>(v1.15.0+)</em></td>
 </tr>
 <tr>
 <td><code>REPO002</code></td>
@@ -14485,7 +14619,7 @@ text you wrote for the client is: declare it in the
 </tr>
 <tr>
 <td><code>TST004</code></td>
-<td>a <code>parametrize</code> whose id holds a value drawn at import</td>
+<td>a <code>parametrize</code> whose id holds a value drawn at import. The name is followed to the module it comes from: <code>time.time()</code> is reported, <code>datetime.time(1)</code> is not</td>
 </tr>
 <tr>
 <td><code>TST005</code></td>

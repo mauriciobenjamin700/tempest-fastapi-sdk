@@ -16,7 +16,7 @@
         <link rel="prev" href="../live-location/">
       
       
-        <link rel="next" href="../auth-pages/">
+        <link rel="next" href="http/">
       
       
         
@@ -31,7 +31,7 @@
     
     
       
-        <title>Logging - tempest-fastapi-sdk</title>
+        <title>Índice - tempest-fastapi-sdk</title>
       
     
     
@@ -120,7 +120,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Logging
+              Índice
             
           </span>
         </div>
@@ -6160,6 +6160,71 @@
   
   
   
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_79" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5_79" id="__nav_5_79_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Logging
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_79_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_79">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Logging
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
     <li class="md-nav__item md-nav__item--active">
       
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
@@ -6175,7 +6240,7 @@
   <span class="md-ellipsis">
     
   
-    Logging
+    Índice
   
 
     
@@ -6193,7 +6258,7 @@
   <span class="md-ellipsis">
     
   
-    Logging
+    Índice
   
 
     
@@ -6288,23 +6353,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="O banco e a validação citam o valor — redact_rejected_values">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#no-seu-except-describe_exception-e-safe_exc_info" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        No seu except: describe_exception e safe_exc_info
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
         <li class="md-nav__item">
@@ -6348,45 +6396,6 @@
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Lendo logs por HTTP — make_logs_router">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#limpando-delete-logs" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Limpando — DELETE /logs
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#atras-da-sua-propria-auth-dependencies" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Atrás da sua própria auth — dependencies=
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#outro-contrato-de-resposta-read_log_entries-e-clear_log_files" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Outro contrato de resposta — read_log_entries e clear_log_files
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -6465,6 +6474,70 @@
     </ul>
   
 </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ler e limpar logs por HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="redaction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redação de dado pessoal nos logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
       
     </li>
   
@@ -13779,6 +13852,24 @@
   
 
       
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="./" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Logging
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
     </ol>
   </nav>
 
@@ -13994,7 +14085,10 @@ Detalhe medido em
 o corpo da resposta. O body de um 500 é só o envelope genérico
 (<code>{"detail": "Internal server error", "code": "INTERNAL_SERVER_ERROR"}</code>).
 Veja <a href="../http/">Camada HTTP</a> para os flags <code>log_traceback</code> /
-<code>include_traceback</code>.</p>
+<code>include_traceback</code>.
+Com <code>include_traceback=True</code> (desenvolvimento), o traceback do corpo passa
+pelo mesmo <code>redact_exception</code> e pela mesma <code>RedactionPolicy</code> do log
+<em>(v1.15.0+)</em>: o valor recusado por um schema não volta na resposta.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Arquivos são sempre JSON</p>
@@ -14258,267 +14352,46 @@ já loga em <code>ERROR</code> antes de levantar.</p>
 <code>log_level</code>: é ele que precisa do traceback e do <code>500.log</code>.</p>
 </div>
 <h2 id="o-banco-e-a-validacao-citam-o-valor-redact_rejected_values">O banco e a validação citam o valor — <code>redact_rejected_values</code><a class="headerlink" href="#o-banco-e-a-validacao-citam-o-valor-redact_rejected_values" title="Permanent link">&para;</a></h2>
-<p>Um <code>IntegrityError</code> que ninguém tratou chega ao catch-all, e o traceback que
-vai para o log termina no <code>str()</code> da exceção. No Postgres, esse texto é a
-frase do servidor, e ela <strong>cita a linha</strong>:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>sqlalchemy.exc.IntegrityError: (sqlalchemy.dialects.postgresql.asyncpg.IntegrityError) &lt;class 'asyncpg.exceptions.UniqueViolationError'&gt;: duplicate key value violates unique constraint "p_cpf_key"
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>DETAIL:  Key (cpf)=(123.456.789-00) already exists.
-</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>[SQL: INSERT INTO p (cpf) VALUES ($1)]
-</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>[SQL parameters hidden due to hide_parameters=True]
-</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>(Background on this error at: https://sqlalche.me/e/20/gkpj)
-</span></code></pre></div>
-<p>Repare na linha dos parâmetros: <code>hide_parameters=True</code> estava ligado. Ele tira o
-bloco de parâmetros que o SQLAlchemy anexa, mas o <code>DETAIL</code> é texto do
-servidor, repassado pelo driver, e fica. O CPF que o cliente mandou ia para o
-<code>error.log</code>, o <code>500.log</code>, o <code>GET /logs</code> e o painel <code>/admin/logs</code>.</p>
-<p>Por isso os três handlers de 5xx aplicam <code>redact_rejected_values</code> antes de
-logar, por default. Com o mesmo erro, a última linha do traceback vira:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>tempest_common.redaction.exceptions.RedactedError: sqlalchemy.exc.IntegrityError: unique violation; constraint=p_cpf_key; table=p; columns=cpf; driver=sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.IntegrityError; database message withheld from the log
-</span></code></pre></div>
-<p>As duas saídas acima foram capturadas de um Postgres 16 real, com o
-<code>JSONFormatter</code> do SDK, no SQLAlchemy 2.0.52. No 2.1.1 o resumo é o mesmo,
-menos o <code>driver=</code>, que termina em
-<code>AsyncAdapt_asyncpg_dbapi.UniqueViolationError</code>.</p>
-<ul>
-<li><strong>Os frames ficam.</strong> Todo <code>File ..., line ...</code> é o do erro original; só o
-  texto do erro de banco muda.</li>
-<li><strong>Os nomes de schema ficam.</strong> Constraint, tabela e colunas vêm do
-  <code>parse_integrity_error</code> — são nomes do DDL, não dado.</li>
-<li><strong>O texto do servidor sai inteiro</strong>, para todo <code>DBAPIError</code>, não só
-  <code>IntegrityError</code>: um <code>DataError</code> também cita a entrada recusada. O
-  statement SQL sai junto, porque um <code>text()</code> montado com f-string carrega
-  o literal.</li>
-<li><strong>Nada além do log muda.</strong> A resposta é o mesmo envelope 500, e o
-  <code>on_server_error</code> recebe a exceção original — o Sentry que você pluga ali
-  continua vendo tudo, e decidir o que ele guarda é escolha sua.</li>
-</ul>
-<p>A validação tem o mesmo problema. Um schema montado <strong>dentro</strong> do servidor que
-recusa um campo é defeito seu: o cliente recebe o envelope 500, e o <code>str()</code> da
-exceção imprime <code>input_value='&lt;a senha&gt;'</code>. O log fica com <code>loc</code>, <code>msg</code> e
-<code>type</code>; <code>input</code> e <code>ctx</code>, que carregam o valor, saem <em>(v1.10.0+)</em>:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>tempest_common.redaction.exceptions.RedactedError: pydantic_core._pydantic_core.ValidationError: SignupSchema: 1 validation error; password: String should have at most 5 characters [string_too_long]
-</span></code></pre></div>
-<p>Vale para o <code>ValidationError</code> do pydantic e os três do FastAPI, também em
-<code>__cause__</code>, <code>__context__</code> e <code>ExceptionGroup</code>, e quando a exceção de cima copiou o texto
-(<code>f"falhou: {erro}"</code>). Um 500 sem nenhum dos dois loga como antes: volta o mesmo objeto.</p>
-<p>O caminho <strong>tratado</strong> tinha o mesmo vazamento: ao converter o <code>IntegrityError</code> em
-<code>409</code>, o <code>BaseRepository</code> escrevia um <code>warning</code> com o texto do driver. Hoje ele escreve
-<code>IntegrityError on User.add: unique violation; constraint=...; table=...; columns=...</code>, montado
-por <code>describe_database_error</code>, pública para o seu próprio <code>except IntegrityError</code>.</p>
-<p>O default do <code>register_exception_handlers</code> já protege. Para logar a exceção crua — num ambiente
-local, lendo o <code>DETAIL</code> de propósito —, passe <code>redact_exception=None</code>. Para
-uma política própria, passe qualquer callable
-<code>(BaseException) -&gt; BaseException</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
-</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>
-</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_exception_handlers</span>
-</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">redact_rejected_values</span>
-</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>
-</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a>
-</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a><span class="k">class</span><span class="w"> </span><span class="nc">PaymentGatewayError</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
-</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="w">    </span><span class="sd">"""Erro do gateway, cuja mensagem carrega o número do cartão."""</span>
-</span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a>
-</span><span id="__span-19-10"><a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a>
-</span><span id="__span-19-11"><a id="__codelineno-19-11" name="__codelineno-19-11" href="#__codelineno-19-11"></a><span class="k">def</span><span class="w"> </span><span class="nf">redact</span><span class="p">(</span><span class="n">error</span><span class="p">:</span> <span class="ne">BaseException</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="ne">BaseException</span><span class="p">:</span>
-</span><span id="__span-19-12"><a id="__codelineno-19-12" name="__codelineno-19-12" href="#__codelineno-19-12"></a><span class="w">    </span><span class="sd">"""Esconde o gateway além do banco e da validação."""</span>
-</span><span id="__span-19-13"><a id="__codelineno-19-13" name="__codelineno-19-13" href="#__codelineno-19-13"></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">PaymentGatewayError</span><span class="p">):</span>
-</span><span id="__span-19-14"><a id="__codelineno-19-14" name="__codelineno-19-14" href="#__codelineno-19-14"></a>        <span class="k">return</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"payment gateway failed; message withheld"</span><span class="p">)</span>
-</span><span id="__span-19-15"><a id="__codelineno-19-15" name="__codelineno-19-15" href="#__codelineno-19-15"></a>    <span class="k">return</span> <span class="n">redact_rejected_values</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
-</span><span id="__span-19-16"><a id="__codelineno-19-16" name="__codelineno-19-16" href="#__codelineno-19-16"></a>
-</span><span id="__span-19-17"><a id="__codelineno-19-17" name="__codelineno-19-17" href="#__codelineno-19-17"></a>
-</span><span id="__span-19-18"><a id="__codelineno-19-18" name="__codelineno-19-18" href="#__codelineno-19-18"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
-</span><span id="__span-19-19"><a id="__codelineno-19-19" name="__codelineno-19-19" href="#__codelineno-19-19"></a>
-</span><span id="__span-19-20"><a id="__codelineno-19-20" name="__codelineno-19-20" href="#__codelineno-19-20"></a><span class="n">register_exception_handlers</span><span class="p">(</span><span class="n">app</span><span class="p">,</span> <span class="n">redact_exception</span><span class="o">=</span><span class="n">redact</span><span class="p">)</span>
-</span></code></pre></div>
-<div class="admonition note">
-<p class="admonition-title">O que o resumo não diz</p>
-<p>A exceção do driver (o <code>UniqueViolationError</code> do asyncpg, e o adapter do
-SQLAlchemy em volta dele) sai da cadeia, porque o texto dela é a mesma
-frase do servidor. O tipo dela continua no resumo, como <code>driver=...</code>.</p>
-<p>Mensagem de validador seu que repete um valor da entrada sai como <code>message withheld: it
-repeats the input</code>. A que mostra só <strong>um pedaço</strong> do valor passa: não ponha o valor nela.</p>
-</div>
-<h3 id="no-seu-except-describe_exception-e-safe_exc_info">No seu <code>except</code>: <code>describe_exception</code> e <code>safe_exc_info</code><a class="headerlink" href="#no-seu-except-describe_exception-e-safe_exc_info" title="Permanent link">&para;</a></h3>
-<p>Worker, script e <code>except</code> seu não passam pelos handlers. Ali a linha é sua, e
-um <code>f"falhou: {error}"</code> grava a senha recusada. Use as duas funções:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">Field</span><span class="p">,</span> <span class="n">ValidationError</span>
-</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>
-</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">describe_exception</span><span class="p">,</span> <span class="n">safe_exc_info</span>
-</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogUtils</span>
-</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>
-</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="n">logger</span><span class="p">:</span> <span class="n">LogUtils</span> <span class="o">=</span> <span class="n">LogUtils</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
-</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>
-</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>
-</span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a><span class="k">class</span><span class="w"> </span><span class="nc">SignupSchema</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
-</span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="w">    </span><span class="sd">"""Um cadastro importado."""</span>
-</span><span id="__span-20-11"><a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a>
-</span><span id="__span-20-12"><a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a>    <span class="n">password</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">min_length</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
-</span><span id="__span-20-13"><a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a>
-</span><span id="__span-20-14"><a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a>
-</span><span id="__span-20-15"><a id="__codelineno-20-15" name="__codelineno-20-15" href="#__codelineno-20-15"></a><span class="k">def</span><span class="w"> </span><span class="nf">import_user</span><span class="p">(</span><span class="n">row</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-20-16"><a id="__codelineno-20-16" name="__codelineno-20-16" href="#__codelineno-20-16"></a><span class="w">    </span><span class="sd">"""Importa uma linha, sem parar na inválida."""</span>
-</span><span id="__span-20-17"><a id="__codelineno-20-17" name="__codelineno-20-17" href="#__codelineno-20-17"></a>    <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-20-18"><a id="__codelineno-20-18" name="__codelineno-20-18" href="#__codelineno-20-18"></a>        <span class="n">SignupSchema</span><span class="p">(</span><span class="o">**</span><span class="n">row</span><span class="p">)</span>
-</span><span id="__span-20-19"><a id="__codelineno-20-19" name="__codelineno-20-19" href="#__codelineno-20-19"></a>    <span class="k">except</span> <span class="n">ValidationError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-</span><span id="__span-20-20"><a id="__codelineno-20-20" name="__codelineno-20-20" href="#__codelineno-20-20"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">describe_exception</span><span class="p">(</span><span class="n">error</span><span class="p">))</span>
-</span><span id="__span-20-21"><a id="__codelineno-20-21" name="__codelineno-20-21" href="#__codelineno-20-21"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"import failed"</span><span class="p">,</span> <span class="n">exc_info</span><span class="o">=</span><span class="n">safe_exc_info</span><span class="p">(</span><span class="n">error</span><span class="p">))</span>
-</span><span id="__span-20-22"><a id="__codelineno-20-22" name="__codelineno-20-22" href="#__codelineno-20-22"></a>
-</span><span id="__span-20-23"><a id="__codelineno-20-23" name="__codelineno-20-23" href="#__codelineno-20-23"></a>
-</span><span id="__span-20-24"><a id="__codelineno-20-24" name="__codelineno-20-24" href="#__codelineno-20-24"></a><span class="n">import_user</span><span class="p">({</span><span class="s2">"password"</span><span class="p">:</span> <span class="s2">"hunter2"</span><span class="p">})</span>
-</span></code></pre></div>
-<p>O <code>print</code> mostra o resumo, que também fecha o traceback da linha de log:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>pydantic_core._pydantic_core.ValidationError: SignupSchema: 1 validation error; password: String should have at least 12 characters [string_too_short]
-</span></code></pre></div>
-<ul>
-<li><code>describe_exception</code> é o <strong>texto</strong>: tipo e resumo, para a mensagem ou uma coluna.</li>
-<li><code>safe_exc_info</code> é o <strong>traceback</strong>: os mesmos frames, com o texto trocado. Passe-o
-  em <code>exc_info=</code>. <code>exception</code> e <code>error_500</code> anexam a exceção crua se você não passar.</li>
-<li>Exceção comum, como <code>ConnectionError("redis down")</code>, sai com a mensagem inteira.</li>
-</ul>
-<p>Exceção sua que carrega dado entra na conta com <code>register_exception_describer</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">describe_exception</span><span class="p">,</span> <span class="n">register_exception_describer</span>
-</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>
-</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>
-</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">CardRefusedError</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
-</span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a><span class="w">    </span><span class="sd">"""Recusa do gateway, com o número do cartão no texto."""</span>
-</span><span id="__span-22-6"><a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>
-</span><span id="__span-22-7"><a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a>
-</span><span id="__span-22-8"><a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a><span class="n">register_exception_describer</span><span class="p">(</span><span class="n">CardRefusedError</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">error</span><span class="p">:</span> <span class="s2">"card refused"</span><span class="p">)</span>
-</span><span id="__span-22-9"><a id="__codelineno-22-9" name="__codelineno-22-9" href="#__codelineno-22-9"></a>
-</span><span id="__span-22-10"><a id="__codelineno-22-10" name="__codelineno-22-10" href="#__codelineno-22-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">describe_exception</span><span class="p">(</span><span class="n">CardRefusedError</span><span class="p">(</span><span class="s2">"4111111111111111"</span><span class="p">)))</span>
-</span></code></pre></div>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>CardRefusedError: card refused
-</span></code></pre></div>
+<p>O texto de um <code>IntegrityError</code> ou de um erro de validação cita o valor recusado,
+e o traceback o levaria ao log. O SDK troca esse texto por default. Veja
+<a href="redaction/#o-banco-e-a-validacao-citam-o-valor-redact_rejected_values">Redação de dado pessoal nos logs</a>.</p>
 <h2 id="dado-pessoal-fora-de-toda-linha-redacttrue">Dado pessoal fora de toda linha — <code>redact=True</code><a class="headerlink" href="#dado-pessoal-fora-de-toda-linha-redacttrue" title="Permanent link">&para;</a></h2>
-<p>Serviço que trata dado pessoal precisa garantir que nenhuma linha de log
-carregue e-mail, token ou código de verificação — inclusive as que você não
-escreveu: o traceback que cita o payload, o <code>extra=</code> passado inteiro, a lib
-de terceiro que loga o header <code>Authorization</code>. <code>configure_logging</code> resolve
-isso num parâmetro:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
-</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>
-</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">RedactionPolicy</span><span class="p">,</span> <span class="n">configure_logging</span>
-</span><span id="__span-24-4"><a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>
-</span><span id="__span-24-5"><a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="n">policy</span><span class="p">:</span> <span class="n">RedactionPolicy</span> <span class="o">=</span> <span class="n">RedactionPolicy</span><span class="p">(</span><span class="n">extra_keys</span><span class="o">=</span><span class="p">{</span><span class="s2">"cpf"</span><span class="p">})</span>
-</span><span id="__span-24-6"><a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a><span class="n">configure_logging</span><span class="p">(</span><span class="n">file_output</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">redact</span><span class="o">=</span><span class="n">policy</span><span class="p">)</span>
-</span><span id="__span-24-7"><a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="n">log</span><span class="p">:</span> <span class="n">logging</span><span class="o">.</span><span class="n">Logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">"app.signup"</span><span class="p">)</span>
-</span><span id="__span-24-8"><a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a>
-</span><span id="__span-24-9"><a id="__codelineno-24-9" name="__codelineno-24-9" href="#__codelineno-24-9"></a><span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
-</span><span id="__span-24-10"><a id="__codelineno-24-10" name="__codelineno-24-10" href="#__codelineno-24-10"></a>    <span class="s2">"código enviado para </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
-</span><span id="__span-24-11"><a id="__codelineno-24-11" name="__codelineno-24-11" href="#__codelineno-24-11"></a>    <span class="s2">"ana@example.com"</span><span class="p">,</span>
-</span><span id="__span-24-12"><a id="__codelineno-24-12" name="__codelineno-24-12" href="#__codelineno-24-12"></a>    <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
-</span><span id="__span-24-13"><a id="__codelineno-24-13" name="__codelineno-24-13" href="#__codelineno-24-13"></a>        <span class="s2">"cpf"</span><span class="p">:</span> <span class="s2">"123.456.789-00"</span><span class="p">,</span>
-</span><span id="__span-24-14"><a id="__codelineno-24-14" name="__codelineno-24-14" href="#__codelineno-24-14"></a>        <span class="s2">"access_token"</span><span class="p">:</span> <span class="s2">"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln"</span><span class="p">,</span>
-</span><span id="__span-24-15"><a id="__codelineno-24-15" name="__codelineno-24-15" href="#__codelineno-24-15"></a>        <span class="s2">"plan"</span><span class="p">:</span> <span class="s2">"free"</span><span class="p">,</span>
-</span><span id="__span-24-16"><a id="__codelineno-24-16" name="__codelineno-24-16" href="#__codelineno-24-16"></a>    <span class="p">},</span>
-</span><span id="__span-24-17"><a id="__codelineno-24-17" name="__codelineno-24-17" href="#__codelineno-24-17"></a><span class="p">)</span>
-</span><span id="__span-24-18"><a id="__codelineno-24-18" name="__codelineno-24-18" href="#__codelineno-24-18"></a><span class="k">try</span><span class="p">:</span>
-</span><span id="__span-24-19"><a id="__codelineno-24-19" name="__codelineno-24-19" href="#__codelineno-24-19"></a>    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"usuário ana@example.com não encontrado"</span><span class="p">)</span>
-</span><span id="__span-24-20"><a id="__codelineno-24-20" name="__codelineno-24-20" href="#__codelineno-24-20"></a><span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-</span><span id="__span-24-21"><a id="__codelineno-24-21" name="__codelineno-24-21" href="#__codelineno-24-21"></a>    <span class="n">log</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s2">"falha no login"</span><span class="p">)</span>
-</span></code></pre></div>
-<p>Saída (capturada rodando o exemplo, Python 3.11):</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>{"timestamp": "...", "level": "INFO", "logger": "app.signup", "message": "código enviado para [REDACTED]", "cpf": "[REDACTED]", "access_token": "[REDACTED]", "plan": "free"}
-</span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>{"timestamp": "...", "level": "ERROR", "logger": "app.signup", "message": "falha no login", "exception": "Traceback (most recent call last):\n  File \"...\", line ..., in &lt;module&gt;\nValueError: usuário [REDACTED] não encontrado"}
-</span></code></pre></div>
-<p><code>redact=True</code> usa a política default; <code>RedactionPolicy(...)</code> acrescenta o que
-é do seu domínio. O que ela faz:</p>
-<ul>
-<li><strong>Chave sensível</strong> — todo campo de <code>extra=</code>, e toda chave de dict passado
-  como argumento ou aninhado num valor, cujo nome contém um fragmento de
-  <code>DEFAULT_REDACT_KEYS</code> (<code>password</code>, <code>token</code>, <code>secret</code>, <code>signature</code>,
-  <code>authorization</code>, <code>cookie</code>, <code>email</code>, <code>api_key</code>, ...) tem o valor trocado inteiro. O match é
-  por <strong>substring</strong>, em minúsculas e com <code>-</code> virando <code>_</code>: <code>access_token</code>,
-  <code>X-API-Key</code> e <code>Set-Cookie</code> casam.</li>
-<li><strong>Padrão de texto</strong> — mensagem, argumentos, traceback (<code>exc_text</code>),
-  <code>stack_info</code> e todo valor string passam por e-mail, <code>Bearer &lt;credencial&gt;</code>,
-  JWT e o segmento de token das rotas que o próprio SDK monta com credencial
-  na URL (<code>/activate/&lt;token&gt;</code>, <code>/password-reset/&lt;token&gt;</code>,
-  <code>/email-change/&lt;token&gt;</code>, <code>/email-verify/&lt;token&gt;</code> — fica
-  <code>/password-reset/[REDACTED]</code>), mais <code>chave=valor</code> / <code>chave: valor</code> quando a chave é sensível
-  (<code>?token=abc</code> na query, <code>{'password': 'x'}</code> citado numa exceção). O valor vai
-  até o delimitador real — espaço, aspas, <code>,</code>, <code>;</code>, <code>&amp;</code> ou fim —, então um
-  <code>]</code> no meio do segredo não corta a redação: <code>password=ab]cdef</code> sai
-  <code>password=[REDACTED]</code>. O <code>]</code> que fecha a estrutura fica de fora
-  (<code>[token=abc]</code> sai <code>[token=[REDACTED]]</code>); por isso um segredo que termina
-  num <code>]</code> ou <code>}</code> sem par deixa esse último caractere visível.</li>
-<li><strong><code>extra_keys</code> / <code>extra_patterns</code></strong> acrescentam sem repetir os defaults;
-  <code>keys</code> / <code>patterns</code> substituem. Padrão em string é compilado na
-  construção.</li>
-<li><strong><code>exact_keys</code></strong> compara por <strong>igualdade</strong>, para nome curto que a
-  substring pegaria demais: com <code>RedactionPolicy(exact_keys={"code"})</code>,
-  <code>"GET /invite?code=123456 status_code=200"</code> sai
-  <code>"GET /invite?code=[REDACTED] status_code=200"</code> — <code>code</code> some, o status da
-  resposta fica. Vale também para <code>extra=</code> e dict aninhado.</li>
-</ul>
-<p>O filtro vai em <strong>todo handler</strong> que <code>configure_logging</code> instala — stdout e
-os seis arquivos —, e não no logger: filtro de logger não roda para registro
-propagado de logger filho, filtro de handler roda. Handler que você
-pendura por conta própria (syslog, um sink seu) recebe o mesmo filtro assim.
-O evento do Sentry é outro caminho — a exceção que a integração captura não
-passa por handler de log nenhum —, e quem o redige é o <code>before_send</code> da
-<a href="../sentry/">receita do Sentry</a>.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
-</span><span id="__span-26-2"><a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
-</span><span id="__span-26-3"><a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a>
-</span><span id="__span-26-4"><a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">RedactionFilter</span><span class="p">,</span> <span class="n">RedactionPolicy</span>
-</span><span id="__span-26-5"><a id="__codelineno-26-5" name="__codelineno-26-5" href="#__codelineno-26-5"></a>
-</span><span id="__span-26-6"><a id="__codelineno-26-6" name="__codelineno-26-6" href="#__codelineno-26-6"></a><span class="n">handler</span><span class="p">:</span> <span class="n">logging</span><span class="o">.</span><span class="n">Handler</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">StreamHandler</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
-</span><span id="__span-26-7"><a id="__codelineno-26-7" name="__codelineno-26-7" href="#__codelineno-26-7"></a><span class="n">handler</span><span class="o">.</span><span class="n">addFilter</span><span class="p">(</span><span class="n">RedactionFilter</span><span class="p">(</span><span class="n">RedactionPolicy</span><span class="p">(</span><span class="n">extra_keys</span><span class="o">=</span><span class="p">{</span><span class="s2">"cpf"</span><span class="p">})))</span>
-</span><span id="__span-26-8"><a id="__codelineno-26-8" name="__codelineno-26-8" href="#__codelineno-26-8"></a><span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">()</span><span class="o">.</span><span class="n">addHandler</span><span class="p">(</span><span class="n">handler</span><span class="p">)</span>
-</span></code></pre></div>
-<div class="admonition warning">
-<p class="admonition-title">O que muda no registro</p>
-<p>A redação reescreve o <code>LogRecord</code> no lugar: <code>msg</code> vira a mensagem já
-renderizada e redigida, e <code>args</code> é limpo. Quem agrupa log pelo template
-(<code>"código enviado para %s"</code>) passa a ver a mensagem final. E o match por
-substring erra para o lado de esconder: <code>email_verified</code> e <code>token_type</code>
-também saem como <code>[REDACTED]</code>.</p>
-</div>
-<div class="admonition info">
-<p class="admonition-title">Custo</p>
-<p>Medido com <code>configure_logging(file_output=False)</code> escrevendo em
-<code>/dev/null</code>, 20 000 registros, melhor de 5 rodadas, Python 3.11: uma linha
-no formato do <code>AccessLogMiddleware</code> (mensagem com 4 argumentos, 7 campos
-de <code>extra=</code>) foi de ~13,5 µs para ~26 µs; um <code>logger.exception</code> com
-traceback curto, de ~44 µs para ~66 µs. O registro é redigido uma vez,
-não uma por handler. Com <code>redact=False</code> (o default) nenhum filtro é
-instalado.</p>
-</div>
-<p>Em <code>LogSettings</code>, <code>LOG_REDACT=true</code> liga a política default pelo <code>logging_kwargs()</code>.</p>
+<p><code>configure_logging(redact=True)</code> tira e-mail, <code>Bearer</code>, JWT e chave sensível de
+toda linha, inclusive as que você não escreveu. Veja
+<a href="redaction/">Redação de dado pessoal nos logs</a>.</p>
 <h2 id="exc_info-em-todos-os-niveis-e-o-nome-que-o-logrecord-nao-cede"><code>exc_info</code> em todos os níveis, e o nome que o <code>LogRecord</code> não cede<a class="headerlink" href="#exc_info-em-todos-os-niveis-e-o-nome-que-o-logrecord-nao-cede" title="Permanent link">&para;</a></h2>
 <p><code>debug</code>, <code>info</code>, <code>warning</code>, <code>error</code> e <code>critical</code> aceitam <code>exc_info</code> como
 parâmetro nomeado — <code>bool</code>, <code>"auto"</code> ou a própria exceção:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogUtils</span>
-</span><span id="__span-27-2"><a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>
-</span><span id="__span-27-3"><a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a><span class="n">logger</span><span class="p">:</span> <span class="n">LogUtils</span> <span class="o">=</span> <span class="n">LogUtils</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
-</span><span id="__span-27-4"><a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a>
-</span><span id="__span-27-5"><a id="__codelineno-27-5" name="__codelineno-27-5" href="#__codelineno-27-5"></a>
-</span><span id="__span-27-6"><a id="__codelineno-27-6" name="__codelineno-27-6" href="#__codelineno-27-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">refresh_cache</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-27-7"><a id="__codelineno-27-7" name="__codelineno-27-7" href="#__codelineno-27-7"></a><span class="w">    </span><span class="sd">"""Recarrega uma entrada, tolerando o cache indisponível."""</span>
-</span><span id="__span-27-8"><a id="__codelineno-27-8" name="__codelineno-27-8" href="#__codelineno-27-8"></a>    <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-27-9"><a id="__codelineno-27-9" name="__codelineno-27-9" href="#__codelineno-27-9"></a>        <span class="k">raise</span> <span class="ne">ConnectionError</span><span class="p">(</span><span class="s2">"redis down"</span><span class="p">)</span>
-</span><span id="__span-27-10"><a id="__codelineno-27-10" name="__codelineno-27-10" href="#__codelineno-27-10"></a>    <span class="k">except</span> <span class="ne">ConnectionError</span><span class="p">:</span>
-</span><span id="__span-27-11"><a id="__codelineno-27-11" name="__codelineno-27-11" href="#__codelineno-27-11"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Cache miss em </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">exc_info</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span> <span class="n">op</span><span class="o">=</span><span class="s2">"refresh"</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogUtils</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="n">logger</span><span class="p">:</span> <span class="n">LogUtils</span> <span class="o">=</span> <span class="n">LogUtils</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">refresh_cache</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="w">    </span><span class="sd">"""Recarrega uma entrada, tolerando o cache indisponível."""</span>
+</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>    <span class="k">try</span><span class="p">:</span>
+</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>        <span class="k">raise</span> <span class="ne">ConnectionError</span><span class="p">(</span><span class="s2">"redis down"</span><span class="p">)</span>
+</span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>    <span class="k">except</span> <span class="ne">ConnectionError</span><span class="p">:</span>
+</span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Cache miss em </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">exc_info</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span> <span class="n">op</span><span class="o">=</span><span class="s2">"refresh"</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Os outros nomes que o <code>LogRecord</code> já usa não servem de campo:
 <code>stack_info</code>, <code>msg</code>, <code>args</code>, <code>levelname</code>, <code>name</code>, <code>asctime</code> e mais. Um
 campo com esse nome é recusado <strong>na chamada</strong>, com <code>TypeError</code>,
 independente do nível:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogUtils</span>
-</span><span id="__span-28-2"><a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a>
-</span><span id="__span-28-3"><a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a><span class="n">logger</span><span class="p">:</span> <span class="n">LogUtils</span> <span class="o">=</span> <span class="n">LogUtils</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
-</span><span id="__span-28-4"><a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a>
-</span><span id="__span-28-5"><a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a><span class="k">try</span><span class="p">:</span>
-</span><span id="__span-28-6"><a id="__codelineno-28-6" name="__codelineno-28-6" href="#__codelineno-28-6"></a>    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"pedido processado"</span><span class="p">,</span> <span class="n">levelname</span><span class="o">=</span><span class="s2">"FAKE"</span><span class="p">)</span>
-</span><span id="__span-28-7"><a id="__codelineno-28-7" name="__codelineno-28-7" href="#__codelineno-28-7"></a><span class="k">except</span> <span class="ne">TypeError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-</span><span id="__span-28-8"><a id="__codelineno-28-8" name="__codelineno-28-8" href="#__codelineno-28-8"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogUtils</span>
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="n">logger</span><span class="p">:</span> <span class="n">LogUtils</span> <span class="o">=</span> <span class="n">LogUtils</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>
+</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="k">try</span><span class="p">:</span>
+</span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"pedido processado"</span><span class="p">,</span> <span class="n">levelname</span><span class="o">=</span><span class="s2">"FAKE"</span><span class="p">)</span>
+</span><span id="__span-17-7"><a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="k">except</span> <span class="ne">TypeError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+</span><span id="__span-17-8"><a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
 </span></code></pre></div>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-29-1"><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>LogUtils: reserved LogRecord attribute used as a structured field:
-</span><span id="__span-29-2"><a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a>'levelname'. logging would raise KeyError while building the record — after
-</span><span id="__span-29-3"><a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a>the level check, so the failure stays dormant until the verbosity goes up.
-</span><span id="__span-29-4"><a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a>Rename the field, or pass exc_info= as the named parameter every level method
-</span><span id="__span-29-5"><a id="__codelineno-29-5" name="__codelineno-29-5" href="#__codelineno-29-5"></a>accepts.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>LogUtils: reserved LogRecord attribute used as a structured field:
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>'levelname'. logging would raise KeyError while building the record — after
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>the level check, so the failure stays dormant until the verbosity goes up.
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>Rename the field, or pass exc_info= as the named parameter every level method
+</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>accepts.
 </span></code></pre></div>
 <p>O conjunto de nomes é lido de um <code>LogRecord</code> de verdade, não digitado à mão,
 então ele acompanha o interpretador. Medido: <strong>22</strong> nomes no 3.11, <strong>23</strong> no
@@ -14535,336 +14408,30 @@ existia. O <code>env.py</code> que este SDK ships chama exatamente isso, então 
 migration silencia os loggers da aplicação pelo resto do processo — os
 registros são descartados antes de qualquer handler ver, o que parece problema
 de configuração de log e não é.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">reinitialize_logging</span>
-</span><span id="__span-30-2"><a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a>
-</span><span id="__span-30-3"><a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a><span class="n">reinitialize_logging</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">reinitialize_logging</span>
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="n">reinitialize_logging</span><span class="p">()</span>
 </span></code></pre></div>
 <p>Chame depois de qualquer código que reconfigure o sistema de logging. A função
 re-habilita os loggers e limpa o latch de "raiz já configurado", então o
 próximo <code>LogUtils(...)</code> volta a instalar handlers.</p>
 <h2 id="lendo-logs-por-http-make_logs_router">Lendo logs por HTTP — <code>make_logs_router</code><a class="headerlink" href="#lendo-logs-por-http-make_logs_router" title="Permanent link">&para;</a></h2>
-<p><code>make_logs_router</code> monta <code>GET /logs</code>, que lê os arquivos JSON em disco e devolve um <code>BasePaginationSchema[LogEntrySchema]</code> paginado (mais recentes primeiro).</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
-</span><span id="__span-31-2"><a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>
-</span><span id="__span-31-3"><a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_logs_router</span>
-</span><span id="__span-31-4"><a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a>
-</span><span id="__span-31-5"><a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.core.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
-</span><span id="__span-31-6"><a id="__codelineno-31-6" name="__codelineno-31-6" href="#__codelineno-31-6"></a>
-</span><span id="__span-31-7"><a id="__codelineno-31-7" name="__codelineno-31-7" href="#__codelineno-31-7"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
-</span><span id="__span-31-8"><a id="__codelineno-31-8" name="__codelineno-31-8" href="#__codelineno-31-8"></a>
-</span><span id="__span-31-9"><a id="__codelineno-31-9" name="__codelineno-31-9" href="#__codelineno-31-9"></a>
-</span><span id="__span-31-10"><a id="__codelineno-31-10" name="__codelineno-31-10" href="#__codelineno-31-10"></a><span class="n">app</span><span class="o">.</span><span class="n">include_router</span><span class="p">(</span>
-</span><span id="__span-31-11"><a id="__codelineno-31-11" name="__codelineno-31-11" href="#__codelineno-31-11"></a>    <span class="n">make_logs_router</span><span class="p">(</span><span class="n">log_dir</span><span class="o">=</span><span class="s2">"logs"</span><span class="p">,</span> <span class="n">token_secret</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">TOKEN_SECRET</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">()),</span>
-</span><span id="__span-31-12"><a id="__codelineno-31-12" name="__codelineno-31-12" href="#__codelineno-31-12"></a><span class="p">)</span>
-</span></code></pre></div>
-<div class="admonition info">
-<p class="admonition-title">O comando <code>tempest</code> pede o extra <code>[cli]</code> (ou <code>[cli-ops]</code> no servidor)</p>
-<p>Sem um dos dois, <code>tempest</code> sai com código 2 e imprime como instalar. Em
-desenvolvimento: <code>uv add --dev "tempest-fastapi-sdk[cli]"</code>. Detalhes em
-<a href="../../installation/#cli">Instalação → CLI</a>.</p>
-</div>
-<div class="admonition warning">
-<p class="admonition-title">Segredo vazio é recusado</p>
-<p><code>GET /logs</code> expõe tracebacks e metadados de request, e <code>DELETE /logs</code>
-trunca os arquivos. Os dois exigem o header <code>X-Token</code>, comparado com
-<code>token_secret</code> via <code>make_token_dependency</code> — ou as suas <code>dependencies=</code>
-(ver "Atrás da sua própria auth" abaixo). Um <code>token_secret</code> vazio (ou só
-espaço) sem <code>dependencies=</code> faz o <code>make_logs_router</code> levantar
-<code>ValueError</code> na construção: o app não sobe, em vez de subir com <code>/logs</code>
-aberto.
-Preencha o <code>TOKEN_SECRET</code> com <code>uv run tempest secrets init</code>.</p>
-<p>O serviço gerado pelo <code>tempest new</code> monta <code>/logs</code> só quando
-<code>TOKEN_SECRET</code> não está vazio, porque o <code>.env.example</code> sai com
-<code>TOKEN_SECRET=</code> em branco.</p>
-</div>
-<p>Para uma execução local que nada mais alcança, a recusa se desliga pelo
-nome, onde quem lê a chamada vê:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-32-1"><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
-</span><span id="__span-32-2"><a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a>
-</span><span id="__span-32-3"><a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_logs_router</span>
-</span><span id="__span-32-4"><a id="__codelineno-32-4" name="__codelineno-32-4" href="#__codelineno-32-4"></a>
-</span><span id="__span-32-5"><a id="__codelineno-32-5" name="__codelineno-32-5" href="#__codelineno-32-5"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
-</span><span id="__span-32-6"><a id="__codelineno-32-6" name="__codelineno-32-6" href="#__codelineno-32-6"></a>
-</span><span id="__span-32-7"><a id="__codelineno-32-7" name="__codelineno-32-7" href="#__codelineno-32-7"></a>
-</span><span id="__span-32-8"><a id="__codelineno-32-8" name="__codelineno-32-8" href="#__codelineno-32-8"></a><span class="n">app</span><span class="o">.</span><span class="n">include_router</span><span class="p">(</span>
-</span><span id="__span-32-9"><a id="__codelineno-32-9" name="__codelineno-32-9" href="#__codelineno-32-9"></a>    <span class="n">make_logs_router</span><span class="p">(</span><span class="n">log_dir</span><span class="o">=</span><span class="s2">"logs"</span><span class="p">,</span> <span class="n">allow_unauthenticated</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
-</span><span id="__span-32-10"><a id="__codelineno-32-10" name="__codelineno-32-10" href="#__codelineno-32-10"></a><span class="p">)</span>
-</span></code></pre></div>
-<p>Com <code>token_secret</code> preenchido, <code>allow_unauthenticated</code> não tem efeito: a
-requisição sem <code>X-Token</code> continua recebendo <code>401</code>.</p>
-<p>Exemplos de consulta:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-33-1"><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="c1"># Últimos 20 registros de todos os níveis</span>
-</span><span id="__span-33-2"><a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a>curl<span class="w"> </span>-H<span class="w"> </span><span class="s2">"X-Token: </span><span class="nv">$TOKEN_SECRET</span><span class="s2">"</span><span class="w"> </span><span class="s2">"http://localhost:8000/logs"</span>
-</span><span id="__span-33-3"><a id="__codelineno-33-3" name="__codelineno-33-3" href="#__codelineno-33-3"></a>
-</span><span id="__span-33-4"><a id="__codelineno-33-4" name="__codelineno-33-4" href="#__codelineno-33-4"></a><span class="c1"># Só os 500 isolados, página 1, 50 por página</span>
-</span><span id="__span-33-5"><a id="__codelineno-33-5" name="__codelineno-33-5" href="#__codelineno-33-5"></a>curl<span class="w"> </span>-H<span class="w"> </span><span class="s2">"X-Token: </span><span class="nv">$TOKEN_SECRET</span><span class="s2">"</span><span class="w"> </span><span class="s2">"http://localhost:8000/logs?source=500&amp;page_size=50"</span>
-</span><span id="__span-33-6"><a id="__codelineno-33-6" name="__codelineno-33-6" href="#__codelineno-33-6"></a>
-</span><span id="__span-33-7"><a id="__codelineno-33-7" name="__codelineno-33-7" href="#__codelineno-33-7"></a><span class="c1"># Erros mencionando "timeout" numa janela de tempo</span>
-</span><span id="__span-33-8"><a id="__codelineno-33-8" name="__codelineno-33-8" href="#__codelineno-33-8"></a>curl<span class="w"> </span>-H<span class="w"> </span><span class="s2">"X-Token: </span><span class="nv">$TOKEN_SECRET</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-</span><span id="__span-33-9"><a id="__codelineno-33-9" name="__codelineno-33-9" href="#__codelineno-33-9"></a><span class="w">  </span><span class="s2">"http://localhost:8000/logs?source=error&amp;q=timeout&amp;start=2026-05-31T00:00:00Z"</span>
-</span></code></pre></div>
-<p>Parâmetros de query:</p>
-<table>
-<thead>
-<tr>
-<th>Parâmetro</th>
-<th>Valores</th>
-<th>Descrição</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>source</code></td>
-<td><code>all</code> (padrão), <code>debug</code>, <code>info</code>, <code>warning</code>, <code>error</code>, <code>critical</code>, <code>500</code></td>
-<td>Qual arquivo ler. <code>all</code> mescla todos os níveis; <code>500</code> retorna só os 500 isolados.</td>
-</tr>
-<tr>
-<td><code>q</code></td>
-<td>texto</td>
-<td>Substring (case-insensitive) na mensagem.</td>
-</tr>
-<tr>
-<td><code>start</code> / <code>end</code></td>
-<td>ISO-8601</td>
-<td>Limita os registros a uma janela de tempo. Um valor sem offset (<code>2026-05-31T00:00:00</code>, ou só a data) é lido como UTC.</td>
-</tr>
-<tr>
-<td><code>page</code> / <code>page_size</code></td>
-<td>inteiros</td>
-<td>Paginação (1-indexada).</td>
-</tr>
-</tbody>
-</table>
-<div class="admonition info">
-<p class="admonition-title">A leitura é limitada por arquivo</p>
-<p>Cada request lê os <strong>20 000 registros mais recentes</strong> de cada nível
-selecionado (<code>DEFAULT_MAX_RECORDS_PER_FILE</code>) — o arquivo corrente e os
-backups rotacionados somados, do mais novo pro mais antigo —, não o
-histórico inteiro. O
-endpoint ordena do mais novo pro mais antigo e pagina, então o que ficou de
-fora não era alcançável de qualquer forma — e sem o limite um diretório de
-log de vários gigabytes ia inteiro pra memória a cada request, derrubando o
-worker antes de responder. Ajuste com
-<code>make_logs_router(max_records_per_file=...)</code>; quando o corte acontece, um
-<code>WARNING</code> é logado nomeando o <code>source</code>.</p>
-</div>
-<div class="admonition info">
-<p class="admonition-title">Uma linha ruim não derruba a página</p>
-<p>Linha que não é JSON ou não valida como <code>LogEntrySchema</code> (sem <code>logger</code>,
-<code>level</code> que não é texto) fica de fora da página e do <code>total</code>, com um
-<code>WARNING</code> por request contando as puladas. Timestamp sem offset é lido
-como UTC, e byte que não é UTF-8 vira <code>U+FFFD</code> (<code>caf\xe9</code> sai <code>"caf�"</code>).</p>
-</div>
-<h3 id="limpando-delete-logs">Limpando — <code>DELETE /logs</code><a class="headerlink" href="#limpando-delete-logs" title="Permanent link">&para;</a></h3>
-<p>O mesmo router monta o verbo oposto, atrás do mesmo <code>X-Token</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-34-1"><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="c1"># Esvazia um nível</span>
-</span><span id="__span-34-2"><a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a>curl<span class="w"> </span>-X<span class="w"> </span>DELETE<span class="w"> </span>-H<span class="w"> </span><span class="s2">"X-Token: </span><span class="nv">$TOKEN_SECRET</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-</span><span id="__span-34-3"><a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a><span class="w">  </span><span class="s2">"http://localhost:8000/logs?source=info"</span>
-</span><span id="__span-34-4"><a id="__codelineno-34-4" name="__codelineno-34-4" href="#__codelineno-34-4"></a>
-</span><span id="__span-34-5"><a id="__codelineno-34-5" name="__codelineno-34-5" href="#__codelineno-34-5"></a><span class="c1"># Esvazia tudo, o 500.log incluído</span>
-</span><span id="__span-34-6"><a id="__codelineno-34-6" name="__codelineno-34-6" href="#__codelineno-34-6"></a>curl<span class="w"> </span>-X<span class="w"> </span>DELETE<span class="w"> </span>-H<span class="w"> </span><span class="s2">"X-Token: </span><span class="nv">$TOKEN_SECRET</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-</span><span id="__span-34-7"><a id="__codelineno-34-7" name="__codelineno-34-7" href="#__codelineno-34-7"></a><span class="w">  </span><span class="s2">"http://localhost:8000/logs"</span>
-</span></code></pre></div>
-<p>A resposta nomeia o que foi esvaziado:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-35-1"><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="p">{</span><span class="nt">"cleared"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"debug.log"</span><span class="p">,</span><span class="w"> </span><span class="s2">"info.log"</span><span class="p">,</span><span class="w"> </span><span class="s2">"warning.log"</span><span class="p">,</span><span class="w"> </span><span class="s2">"error.log"</span><span class="p">,</span><span class="w"> </span><span class="s2">"critical.log"</span><span class="p">,</span><span class="w"> </span><span class="s2">"500.log"</span><span class="p">]}</span>
-</span></code></pre></div>
-<div class="admonition warning">
-<p class="admonition-title"><code>all</code> aqui alcança o <code>500.log</code>; na leitura, não</p>
-<p>É a única divergência entre os dois verbos, e é deliberada. Ler <code>all</code>
-<strong>não</strong> inclui o <code>500.log</code> porque todo registro dele também está no
-<code>error.log</code> — a página listaria o mesmo registro duas vezes. Limpar <code>all</code>
-<strong>inclui</strong>, porque um clear que deixasse o stream de 500 para trás é o
-desfecho que surpreende.</p>
-</div>
-<div class="admonition info">
-<p class="admonition-title">Trunca, nunca apaga — salvo os backups, se você pedir</p>
-<p>Os handlers que o <code>configure_logging</code> instalou seguram um descritor aberto
-em cada caminho. Remover o arquivo os deixaria escrevendo num inode que
-nada consegue ler de volta — o endpoint pareceria funcionar exatamente uma
-vez. Arquivo ausente é criado vazio, então a pós-condição é a mesma.</p>
-<p>Os backups rotacionados (<code>info.log.1</code>, <code>info.log.2026-10-20</code>) ficam
-<strong>intactos</strong> por padrão: apagar histórico não tem volta. Como a leitura
-os inclui, a página continua mostrando os períodos anteriores depois de
-um clear. Para apagá-los também, peça explicitamente —
-<code>DELETE /logs?delete_backups=true</code> ou
-<code>clear_log_files(..., delete_backups=True)</code> —, e eles aparecem em
-<code>cleared</code> logo depois do arquivo do nível.</p>
-</div>
-<div class="admonition warning">
-<p class="admonition-title"><code>log_dir</code> vazio nunca vira o diretório corrente</p>
-<p><code>LOG_DIR=""</code> desliga o log em arquivo, mas <code>Path("")</code> é <code>.</code>. Por isso
-<code>make_logs_router(log_dir="")</code> e <code>clear_log_files("")</code> levantam
-<code>ValueError</code>, a leitura (<code>read_log_entries("")</code>) devolve nada, e a página
-<code>/admin/logs</code> mostra o estado vazio — nenhum deles lê ou trunca o
-<code>*.log</code> de onde o processo foi iniciado.</p>
-</div>
-<p>Quem precisa dos caminhos fora de uma rota — um job de arquivamento, um
-coletor, um contador — usa o mesmo resolvedor que o router usa, em vez de
-recopiar o mapa de nível para nome de arquivo:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-36-1"><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-</span><span id="__span-36-2"><a id="__codelineno-36-2" name="__codelineno-36-2" href="#__codelineno-36-2"></a>
-</span><span id="__span-36-3"><a id="__codelineno-36-3" name="__codelineno-36-3" href="#__codelineno-36-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api.routers.logs</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_log_files</span>
-</span><span id="__span-36-4"><a id="__codelineno-36-4" name="__codelineno-36-4" href="#__codelineno-36-4"></a>
-</span><span id="__span-36-5"><a id="__codelineno-36-5" name="__codelineno-36-5" href="#__codelineno-36-5"></a><span class="n">paths</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="n">resolve_log_files</span><span class="p">(</span><span class="s2">"logs"</span><span class="p">,</span> <span class="s2">"error"</span><span class="p">)</span>
-</span><span id="__span-36-6"><a id="__codelineno-36-6" name="__codelineno-36-6" href="#__codelineno-36-6"></a><span class="n">every</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="n">resolve_log_files</span><span class="p">(</span><span class="s2">"logs"</span><span class="p">,</span> <span class="s2">"all"</span><span class="p">,</span> <span class="n">include_http_500</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span></code></pre></div>
-<h3 id="atras-da-sua-propria-auth-dependencies">Atrás da sua própria auth — <code>dependencies=</code><a class="headerlink" href="#atras-da-sua-propria-auth-dependencies" title="Permanent link">&para;</a></h3>
-<p>Serviço que já tem login próprio (Bearer JWT de admin, role, sessão) não
-precisa inventar um segredo compartilhado só para os logs. Passe a
-dependência que já protege o resto do painel em <code>dependencies=</code>, e ela vale
-para <code>GET</code> <strong>e</strong> <code>DELETE</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-37-1"><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">Depends</span><span class="p">,</span> <span class="n">FastAPI</span>
-</span><span id="__span-37-2"><a id="__codelineno-37-2" name="__codelineno-37-2" href="#__codelineno-37-2"></a>
-</span><span id="__span-37-3"><a id="__codelineno-37-3" name="__codelineno-37-3" href="#__codelineno-37-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_exception_handlers</span>
-</span><span id="__span-37-4"><a id="__codelineno-37-4" name="__codelineno-37-4" href="#__codelineno-37-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_logs_router</span><span class="p">,</span> <span class="n">make_role_dependency</span>
-</span><span id="__span-37-5"><a id="__codelineno-37-5" name="__codelineno-37-5" href="#__codelineno-37-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure_logging</span>
-</span><span id="__span-37-6"><a id="__codelineno-37-6" name="__codelineno-37-6" href="#__codelineno-37-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">JWTUtils</span>
-</span><span id="__span-37-7"><a id="__codelineno-37-7" name="__codelineno-37-7" href="#__codelineno-37-7"></a>
-</span><span id="__span-37-8"><a id="__codelineno-37-8" name="__codelineno-37-8" href="#__codelineno-37-8"></a><span class="n">configure_logging</span><span class="p">(</span><span class="n">log_dir</span><span class="o">=</span><span class="s2">"logs"</span><span class="p">)</span>
-</span><span id="__span-37-9"><a id="__codelineno-37-9" name="__codelineno-37-9" href="#__codelineno-37-9"></a>
-</span><span id="__span-37-10"><a id="__codelineno-37-10" name="__codelineno-37-10" href="#__codelineno-37-10"></a><span class="n">tokens</span><span class="p">:</span> <span class="n">JWTUtils</span> <span class="o">=</span> <span class="n">JWTUtils</span><span class="p">(</span><span class="n">secret</span><span class="o">=</span><span class="s2">"a-32-character-secret-for-tests!"</span><span class="p">)</span>
-</span><span id="__span-37-11"><a id="__codelineno-37-11" name="__codelineno-37-11" href="#__codelineno-37-11"></a><span class="n">require_admin</span> <span class="o">=</span> <span class="n">make_role_dependency</span><span class="p">(</span><span class="n">tokens</span><span class="p">,</span> <span class="p">[</span><span class="s2">"admin"</span><span class="p">])</span>
-</span><span id="__span-37-12"><a id="__codelineno-37-12" name="__codelineno-37-12" href="#__codelineno-37-12"></a>
-</span><span id="__span-37-13"><a id="__codelineno-37-13" name="__codelineno-37-13" href="#__codelineno-37-13"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
-</span><span id="__span-37-14"><a id="__codelineno-37-14" name="__codelineno-37-14" href="#__codelineno-37-14"></a><span class="n">register_exception_handlers</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
-</span><span id="__span-37-15"><a id="__codelineno-37-15" name="__codelineno-37-15" href="#__codelineno-37-15"></a><span class="n">app</span><span class="o">.</span><span class="n">include_router</span><span class="p">(</span>
-</span><span id="__span-37-16"><a id="__codelineno-37-16" name="__codelineno-37-16" href="#__codelineno-37-16"></a>    <span class="n">make_logs_router</span><span class="p">(</span><span class="n">log_dir</span><span class="o">=</span><span class="s2">"logs"</span><span class="p">,</span> <span class="n">dependencies</span><span class="o">=</span><span class="p">[</span><span class="n">Depends</span><span class="p">(</span><span class="n">require_admin</span><span class="p">)]),</span>
-</span><span id="__span-37-17"><a id="__codelineno-37-17" name="__codelineno-37-17" href="#__codelineno-37-17"></a><span class="p">)</span>
-</span></code></pre></div>
-<p>O que cada chamada recebe, medido com esse app:</p>
-<table>
-<thead>
-<tr>
-<th>Requisição</th>
-<th>Resposta</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>sem <code>Authorization</code></td>
-<td><code>401</code> (<code>UNAUTHORIZED</code>)</td>
-</tr>
-<tr>
-<td>Bearer com <code>roles: ["user"]</code></td>
-<td><code>403</code> (<code>FORBIDDEN</code>)</td>
-</tr>
-<tr>
-<td>Bearer com <code>roles: ["admin"]</code></td>
-<td><code>200</code>, sem <code>X-Token</code> nenhum</td>
-</tr>
-</tbody>
-</table>
-<p>Cada item aceita as duas grafias, <code>Depends(require_admin)</code> ou só
-<code>require_admin</code>. O <code>Depends</code> pronto é usado como veio, não é embrulhado de
-novo.</p>
-<div class="admonition info">
-<p class="admonition-title">Como <code>dependencies=</code> convive com o <code>X-Token</code></p>
-<p>As duas peças <strong>somam</strong>, nunca se anulam:</p>
-<ul>
-<li>Só <code>dependencies=</code>: elas são o gate inteiro. Nenhum <code>X-Token</code> é lido, e
-  o header nem aparece no schema OpenAPI.</li>
-<li><code>token_secret</code> <strong>e</strong> <code>dependencies=</code>: a requisição precisa do header
-  <strong>e</strong> de passar em toda dependência.</li>
-<li>Nenhuma das duas: <code>ValueError</code> na construção, como antes, a menos que
-  você passe <code>allow_unauthenticated=True</code>. Lista vazia
-  (<code>dependencies=[]</code>) não conta como gate.</li>
-</ul>
-</div>
-<h3 id="outro-contrato-de-resposta-read_log_entries-e-clear_log_files">Outro contrato de resposta — <code>read_log_entries</code> e <code>clear_log_files</code><a class="headerlink" href="#outro-contrato-de-resposta-read_log_entries-e-clear_log_files" title="Permanent link">&para;</a></h3>
-<p>O router é uma casca sobre duas funções públicas. Quando o painel precisa de
-outra forma de resposta, chame-as direto em vez de reescrever a leitura: é
-nela que mora o teto por arquivo, e um leitor feito à mão que carrega o
-arquivo inteiro funciona no diretório novo e derruba o worker no de vários
-gigabytes.</p>
-<p>As duas são síncronas (I/O de arquivo). Numa rota <code>async</code>, rode-as fora do
-event loop com <code>asyncio.to_thread</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-38-1"><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
-</span><span id="__span-38-2"><a id="__codelineno-38-2" name="__codelineno-38-2" href="#__codelineno-38-2"></a>
-</span><span id="__span-38-3"><a id="__codelineno-38-3" name="__codelineno-38-3" href="#__codelineno-38-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">APIRouter</span><span class="p">,</span> <span class="n">Depends</span><span class="p">,</span> <span class="n">FastAPI</span>
-</span><span id="__span-38-4"><a id="__codelineno-38-4" name="__codelineno-38-4" href="#__codelineno-38-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
-</span><span id="__span-38-5"><a id="__codelineno-38-5" name="__codelineno-38-5" href="#__codelineno-38-5"></a>
-</span><span id="__span-38-6"><a id="__codelineno-38-6" name="__codelineno-38-6" href="#__codelineno-38-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span id="__span-38-7"><a id="__codelineno-38-7" name="__codelineno-38-7" href="#__codelineno-38-7"></a>    <span class="n">LogReadResult</span><span class="p">,</span>
-</span><span id="__span-38-8"><a id="__codelineno-38-8" name="__codelineno-38-8" href="#__codelineno-38-8"></a>    <span class="n">clear_log_files</span><span class="p">,</span>
-</span><span id="__span-38-9"><a id="__codelineno-38-9" name="__codelineno-38-9" href="#__codelineno-38-9"></a>    <span class="n">make_role_dependency</span><span class="p">,</span>
-</span><span id="__span-38-10"><a id="__codelineno-38-10" name="__codelineno-38-10" href="#__codelineno-38-10"></a>    <span class="n">read_log_entries</span><span class="p">,</span>
-</span><span id="__span-38-11"><a id="__codelineno-38-11" name="__codelineno-38-11" href="#__codelineno-38-11"></a><span class="p">)</span>
-</span><span id="__span-38-12"><a id="__codelineno-38-12" name="__codelineno-38-12" href="#__codelineno-38-12"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">JWTUtils</span>
-</span><span id="__span-38-13"><a id="__codelineno-38-13" name="__codelineno-38-13" href="#__codelineno-38-13"></a>
-</span><span id="__span-38-14"><a id="__codelineno-38-14" name="__codelineno-38-14" href="#__codelineno-38-14"></a><span class="n">tokens</span><span class="p">:</span> <span class="n">JWTUtils</span> <span class="o">=</span> <span class="n">JWTUtils</span><span class="p">(</span><span class="n">secret</span><span class="o">=</span><span class="s2">"a-32-character-secret-for-tests!"</span><span class="p">)</span>
-</span><span id="__span-38-15"><a id="__codelineno-38-15" name="__codelineno-38-15" href="#__codelineno-38-15"></a><span class="n">require_admin</span> <span class="o">=</span> <span class="n">make_role_dependency</span><span class="p">(</span><span class="n">tokens</span><span class="p">,</span> <span class="p">[</span><span class="s2">"admin"</span><span class="p">])</span>
-</span><span id="__span-38-16"><a id="__codelineno-38-16" name="__codelineno-38-16" href="#__codelineno-38-16"></a>
-</span><span id="__span-38-17"><a id="__codelineno-38-17" name="__codelineno-38-17" href="#__codelineno-38-17"></a>
-</span><span id="__span-38-18"><a id="__codelineno-38-18" name="__codelineno-38-18" href="#__codelineno-38-18"></a><span class="k">class</span><span class="w"> </span><span class="nc">AppLogsResponseSchema</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
-</span><span id="__span-38-19"><a id="__codelineno-38-19" name="__codelineno-38-19" href="#__codelineno-38-19"></a>    <span class="n">messages</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
-</span><span id="__span-38-20"><a id="__codelineno-38-20" name="__codelineno-38-20" href="#__codelineno-38-20"></a>    <span class="n">truncated</span><span class="p">:</span> <span class="nb">bool</span>
-</span><span id="__span-38-21"><a id="__codelineno-38-21" name="__codelineno-38-21" href="#__codelineno-38-21"></a>
-</span><span id="__span-38-22"><a id="__codelineno-38-22" name="__codelineno-38-22" href="#__codelineno-38-22"></a>
-</span><span id="__span-38-23"><a id="__codelineno-38-23" name="__codelineno-38-23" href="#__codelineno-38-23"></a><span class="n">router</span><span class="p">:</span> <span class="n">APIRouter</span> <span class="o">=</span> <span class="n">APIRouter</span><span class="p">(</span>
-</span><span id="__span-38-24"><a id="__codelineno-38-24" name="__codelineno-38-24" href="#__codelineno-38-24"></a>    <span class="n">prefix</span><span class="o">=</span><span class="s2">"/api/admin/metrics"</span><span class="p">,</span>
-</span><span id="__span-38-25"><a id="__codelineno-38-25" name="__codelineno-38-25" href="#__codelineno-38-25"></a>    <span class="n">dependencies</span><span class="o">=</span><span class="p">[</span><span class="n">Depends</span><span class="p">(</span><span class="n">require_admin</span><span class="p">)],</span>
-</span><span id="__span-38-26"><a id="__codelineno-38-26" name="__codelineno-38-26" href="#__codelineno-38-26"></a><span class="p">)</span>
-</span><span id="__span-38-27"><a id="__codelineno-38-27" name="__codelineno-38-27" href="#__codelineno-38-27"></a>
-</span><span id="__span-38-28"><a id="__codelineno-38-28" name="__codelineno-38-28" href="#__codelineno-38-28"></a>
-</span><span id="__span-38-29"><a id="__codelineno-38-29" name="__codelineno-38-29" href="#__codelineno-38-29"></a><span class="nd">@router</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/app-logs"</span><span class="p">)</span>
-</span><span id="__span-38-30"><a id="__codelineno-38-30" name="__codelineno-38-30" href="#__codelineno-38-30"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">app_logs</span><span class="p">(</span><span class="n">q</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AppLogsResponseSchema</span><span class="p">:</span>
-</span><span id="__span-38-31"><a id="__codelineno-38-31" name="__codelineno-38-31" href="#__codelineno-38-31"></a>    <span class="n">result</span><span class="p">:</span> <span class="n">LogReadResult</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">to_thread</span><span class="p">(</span>
-</span><span id="__span-38-32"><a id="__codelineno-38-32" name="__codelineno-38-32" href="#__codelineno-38-32"></a>        <span class="n">read_log_entries</span><span class="p">,</span> <span class="s2">"logs"</span><span class="p">,</span> <span class="s2">"error"</span><span class="p">,</span> <span class="n">q</span><span class="o">=</span><span class="n">q</span>
-</span><span id="__span-38-33"><a id="__codelineno-38-33" name="__codelineno-38-33" href="#__codelineno-38-33"></a>    <span class="p">)</span>
-</span><span id="__span-38-34"><a id="__codelineno-38-34" name="__codelineno-38-34" href="#__codelineno-38-34"></a>    <span class="k">return</span> <span class="n">AppLogsResponseSchema</span><span class="p">(</span>
-</span><span id="__span-38-35"><a id="__codelineno-38-35" name="__codelineno-38-35" href="#__codelineno-38-35"></a>        <span class="n">messages</span><span class="o">=</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">entry</span><span class="p">[</span><span class="s2">"message"</span><span class="p">])</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">entries</span><span class="p">[:</span><span class="n">limit</span><span class="p">]],</span>
-</span><span id="__span-38-36"><a id="__codelineno-38-36" name="__codelineno-38-36" href="#__codelineno-38-36"></a>        <span class="n">truncated</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">truncated</span><span class="p">,</span>
-</span><span id="__span-38-37"><a id="__codelineno-38-37" name="__codelineno-38-37" href="#__codelineno-38-37"></a>    <span class="p">)</span>
-</span><span id="__span-38-38"><a id="__codelineno-38-38" name="__codelineno-38-38" href="#__codelineno-38-38"></a>
-</span><span id="__span-38-39"><a id="__codelineno-38-39" name="__codelineno-38-39" href="#__codelineno-38-39"></a>
-</span><span id="__span-38-40"><a id="__codelineno-38-40" name="__codelineno-38-40" href="#__codelineno-38-40"></a><span class="nd">@router</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="s2">"/app-logs"</span><span class="p">)</span>
-</span><span id="__span-38-41"><a id="__codelineno-38-41" name="__codelineno-38-41" href="#__codelineno-38-41"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">clear_app_logs</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span id="__span-38-42"><a id="__codelineno-38-42" name="__codelineno-38-42" href="#__codelineno-38-42"></a>    <span class="k">return</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">to_thread</span><span class="p">(</span><span class="n">clear_log_files</span><span class="p">,</span> <span class="s2">"logs"</span><span class="p">,</span> <span class="s2">"error"</span><span class="p">)</span>
-</span><span id="__span-38-43"><a id="__codelineno-38-43" name="__codelineno-38-43" href="#__codelineno-38-43"></a>
-</span><span id="__span-38-44"><a id="__codelineno-38-44" name="__codelineno-38-44" href="#__codelineno-38-44"></a>
-</span><span id="__span-38-45"><a id="__codelineno-38-45" name="__codelineno-38-45" href="#__codelineno-38-45"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
-</span><span id="__span-38-46"><a id="__codelineno-38-46" name="__codelineno-38-46" href="#__codelineno-38-46"></a><span class="n">app</span><span class="o">.</span><span class="n">include_router</span><span class="p">(</span><span class="n">router</span><span class="p">)</span>
-</span></code></pre></div>
-<p>Com um <code>logger.error("payment gateway timeout")</code> gravado, o
-<code>GET /api/admin/metrics/app-logs?q=timeout</code> de um admin respondeu:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-39-1"><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a><span class="p">{</span><span class="nt">"messages"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"payment gateway timeout"</span><span class="p">],</span><span class="w"> </span><span class="nt">"truncated"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">}</span>
-</span></code></pre></div>
-<p>e o <code>DELETE</code> respondeu <code>["error.log"]</code>.</p>
-<ul>
-<li><code>read_log_entries(log_dir, source="all", *, q, start, end, max_records_per_file)</code>
-  devolve um <code>LogReadResult</code>: <code>entries</code> já filtrados e do mais novo pro mais
-  antigo, <code>truncated</code>, que diz se o teto cortou algum arquivo, e <code>skipped</code>,
-  quantas linhas dos arquivos lidos não eram registro válido e ficaram de
-  fora. Nada casou? <code>entries</code> vem <code>[]</code>.</li>
-<li><code>clear_log_files(log_dir, source="all")</code> trunca no lugar e devolve os nomes
-  esvaziados. Em <code>"all"</code>, o <code>500.log</code> entra — a mesma regra do <code>DELETE /logs</code>.</li>
-</ul>
-<div class="admonition check">
-<p class="admonition-title">Recap</p>
-<ul>
-<li><code>configure_logging(log_dir=...)</code> → stdout <strong>+</strong> um arquivo por nível.</li>
-<li>Exatidão por nível: cada arquivo só recebe a sua severidade.</li>
-<li><code>500.log</code> isola erros 500 não tratados (marcador <code>http_500</code>).</li>
-<li><code>make_logs_router</code> serve esses arquivos paginados e autenticados —
-  pelo <code>X-Token</code> ou pela sua própria auth em <code>dependencies=</code>.</li>
-<li><code>read_log_entries</code> / <code>clear_log_files</code> são a leitura e a limpeza
-  sem o router, para outro contrato de resposta.</li>
-</ul>
-</div>
+<p><code>make_logs_router</code> monta <code>GET /logs</code> e <code>DELETE /logs</code> sobre esses arquivos,
+paginado e autenticado. Veja <a href="http/">Ler e limpar logs por HTTP</a>.</p>
 <h2 id="uma-linha-por-request-accesslogmiddleware">Uma linha por request — <code>AccessLogMiddleware</code><a class="headerlink" href="#uma-linha-por-request-accesslogmiddleware" title="Permanent link">&para;</a></h2>
 <p><code>configure_logging</code> formata o que você loga e <code>RequestIDMiddleware</code> amarra o id
 de correlação, mas nada disso emite a <strong>linha por request</strong> que faz o
 <code>make_logs_router</code> valer a leitura. Esse é o trabalho do <code>AccessLogMiddleware</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-40-1"><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a><span class="c1"># src/api/app.py</span>
-</span><span id="__span-40-2"><a id="__codelineno-40-2" name="__codelineno-40-2" href="#__codelineno-40-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
-</span><span id="__span-40-3"><a id="__codelineno-40-3" name="__codelineno-40-3" href="#__codelineno-40-3"></a>
-</span><span id="__span-40-4"><a id="__codelineno-40-4" name="__codelineno-40-4" href="#__codelineno-40-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
-</span><span id="__span-40-5"><a id="__codelineno-40-5" name="__codelineno-40-5" href="#__codelineno-40-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">AccessLogMiddleware</span><span class="p">,</span> <span class="n">RequestIDMiddleware</span>
-</span><span id="__span-40-6"><a id="__codelineno-40-6" name="__codelineno-40-6" href="#__codelineno-40-6"></a>
-</span><span id="__span-40-7"><a id="__codelineno-40-7" name="__codelineno-40-7" href="#__codelineno-40-7"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
-</span><span id="__span-40-8"><a id="__codelineno-40-8" name="__codelineno-40-8" href="#__codelineno-40-8"></a>
-</span><span id="__span-40-9"><a id="__codelineno-40-9" name="__codelineno-40-9" href="#__codelineno-40-9"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">AccessLogMiddleware</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="n">logging</span><span class="o">.</span><span class="n">INFO</span><span class="p">)</span>
-</span><span id="__span-40-10"><a id="__codelineno-40-10" name="__codelineno-40-10" href="#__codelineno-40-10"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">RequestIDMiddleware</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="c1"># src/api/app.py</span>
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>
+</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
+</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">AccessLogMiddleware</span><span class="p">,</span> <span class="n">RequestIDMiddleware</span>
+</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>
+</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>
+</span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">AccessLogMiddleware</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="n">logging</span><span class="o">.</span><span class="n">INFO</span><span class="p">)</span>
+</span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">RequestIDMiddleware</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Cada request vira um registro cujo <code>message</code> é a linha familiar
 (<code>GET /api/users 200 12.4ms</code>) e cujos detalhes vão como campos de verdade —
@@ -14893,16 +14460,16 @@ não existe status para ler. O middleware registra <code>500</code>, acrescenta 
 <code>error</code> com o nome da classe da exceção, e <strong>re-levanta</strong> — quem decide o que o
 cliente vê continua sendo o seu tratamento de erro.</p>
 <h3 id="stream-nao-e-request-de-uma-hora">Stream não é request de uma hora<a class="headerlink" href="#stream-nao-e-request-de-uma-hora" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-41-1"><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a><span class="c1"># src/api/app.py</span>
-</span><span id="__span-41-2"><a id="__codelineno-41-2" name="__codelineno-41-2" href="#__codelineno-41-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
-</span><span id="__span-41-3"><a id="__codelineno-41-3" name="__codelineno-41-3" href="#__codelineno-41-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">AccessLogMiddleware</span>
-</span><span id="__span-41-4"><a id="__codelineno-41-4" name="__codelineno-41-4" href="#__codelineno-41-4"></a>
-</span><span id="__span-41-5"><a id="__codelineno-41-5" name="__codelineno-41-5" href="#__codelineno-41-5"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
-</span><span id="__span-41-6"><a id="__codelineno-41-6" name="__codelineno-41-6" href="#__codelineno-41-6"></a>
-</span><span id="__span-41-7"><a id="__codelineno-41-7" name="__codelineno-41-7" href="#__codelineno-41-7"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span>
-</span><span id="__span-41-8"><a id="__codelineno-41-8" name="__codelineno-41-8" href="#__codelineno-41-8"></a>    <span class="n">AccessLogMiddleware</span><span class="p">,</span>
-</span><span id="__span-41-9"><a id="__codelineno-41-9" name="__codelineno-41-9" href="#__codelineno-41-9"></a>    <span class="n">exempt_paths</span><span class="o">=</span><span class="p">(</span><span class="s2">"/api/sse"</span><span class="p">,</span> <span class="s2">"/api/metrics"</span><span class="p">),</span>
-</span><span id="__span-41-10"><a id="__codelineno-41-10" name="__codelineno-41-10" href="#__codelineno-41-10"></a><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="c1"># src/api/app.py</span>
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">AccessLogMiddleware</span>
+</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>
+</span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+</span><span id="__span-21-6"><a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a>
+</span><span id="__span-21-7"><a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span>
+</span><span id="__span-21-8"><a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a>    <span class="n">AccessLogMiddleware</span><span class="p">,</span>
+</span><span id="__span-21-9"><a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a>    <span class="n">exempt_paths</span><span class="o">=</span><span class="p">(</span><span class="s2">"/api/sse"</span><span class="p">,</span> <span class="s2">"/api/metrics"</span><span class="p">),</span>
+</span><span id="__span-21-10"><a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a><span class="p">)</span>
 </span></code></pre></div>
 <p><code>exempt_paths</code> casa por <strong>prefixo</strong>, então <code>("/api/sse",)</code> cobre
 <code>/api/sse/stream</code>. Uma conexão SSE aberta por uma hora sairia no log, no
@@ -14942,36 +14509,36 @@ desligue só se todo mundo que lê o log também pode resgatar esses links.</p>
 </tbody>
 </table>
 <p>Parâmetro de query seu que carrega credencial: <code>register_credential_query_keys("invite_key")</code> (de <code>tempest_fastapi_sdk.core</code>), uma vez, e ele sai <code>[REDACTED]</code> em todos esses lugares. Já segredo no <strong>path</strong> passa pelo <code>redact</code>, <strong>depois</strong> disso:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-42-1"><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a><span class="c1"># src/api/app.py</span>
-</span><span id="__span-42-2"><a id="__codelineno-42-2" name="__codelineno-42-2" href="#__codelineno-42-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-</span><span id="__span-42-3"><a id="__codelineno-42-3" name="__codelineno-42-3" href="#__codelineno-42-3"></a>
-</span><span id="__span-42-4"><a id="__codelineno-42-4" name="__codelineno-42-4" href="#__codelineno-42-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
-</span><span id="__span-42-5"><a id="__codelineno-42-5" name="__codelineno-42-5" href="#__codelineno-42-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">AccessLogMiddleware</span>
-</span><span id="__span-42-6"><a id="__codelineno-42-6" name="__codelineno-42-6" href="#__codelineno-42-6"></a>
-</span><span id="__span-42-7"><a id="__codelineno-42-7" name="__codelineno-42-7" href="#__codelineno-42-7"></a><span class="n">_LEGACY_TOKEN_PATH</span><span class="p">:</span> <span class="n">re</span><span class="o">.</span><span class="n">Pattern</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
-</span><span id="__span-42-8"><a id="__codelineno-42-8" name="__codelineno-42-8" href="#__codelineno-42-8"></a>    <span class="sa">r</span><span class="s2">"^(?P&lt;prefix&gt;/api)?/auth/google/[^/]+$"</span>
-</span><span id="__span-42-9"><a id="__codelineno-42-9" name="__codelineno-42-9" href="#__codelineno-42-9"></a><span class="p">)</span>
-</span><span id="__span-42-10"><a id="__codelineno-42-10" name="__codelineno-42-10" href="#__codelineno-42-10"></a>
-</span><span id="__span-42-11"><a id="__codelineno-42-11" name="__codelineno-42-11" href="#__codelineno-42-11"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
-</span><span id="__span-42-12"><a id="__codelineno-42-12" name="__codelineno-42-12" href="#__codelineno-42-12"></a>
-</span><span id="__span-42-13"><a id="__codelineno-42-13" name="__codelineno-42-13" href="#__codelineno-42-13"></a>
-</span><span id="__span-42-14"><a id="__codelineno-42-14" name="__codelineno-42-14" href="#__codelineno-42-14"></a><span class="k">def</span><span class="w"> </span><span class="nf">redact_path</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="__span-42-15"><a id="__codelineno-42-15" name="__codelineno-42-15" href="#__codelineno-42-15"></a><span class="w">    </span><span class="sd">"""Replace the secret segment of a legacy path before it is logged."""</span>
-</span><span id="__span-42-16"><a id="__codelineno-42-16" name="__codelineno-42-16" href="#__codelineno-42-16"></a>    <span class="k">if</span> <span class="n">_LEGACY_TOKEN_PATH</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
-</span><span id="__span-42-17"><a id="__codelineno-42-17" name="__codelineno-42-17" href="#__codelineno-42-17"></a>        <span class="k">return</span> <span class="n">_LEGACY_TOKEN_PATH</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\g&lt;prefix&gt;/auth/google/&lt;redacted&gt;"</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
-</span><span id="__span-42-18"><a id="__codelineno-42-18" name="__codelineno-42-18" href="#__codelineno-42-18"></a>    <span class="k">return</span> <span class="n">value</span>
-</span><span id="__span-42-19"><a id="__codelineno-42-19" name="__codelineno-42-19" href="#__codelineno-42-19"></a>
-</span><span id="__span-42-20"><a id="__codelineno-42-20" name="__codelineno-42-20" href="#__codelineno-42-20"></a>
-</span><span id="__span-42-21"><a id="__codelineno-42-21" name="__codelineno-42-21" href="#__codelineno-42-21"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">AccessLogMiddleware</span><span class="p">,</span> <span class="n">redact</span><span class="o">=</span><span class="n">redact_path</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="c1"># src/api/app.py</span>
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>
+</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
+</span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">AccessLogMiddleware</span>
+</span><span id="__span-22-6"><a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>
+</span><span id="__span-22-7"><a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a><span class="n">_LEGACY_TOKEN_PATH</span><span class="p">:</span> <span class="n">re</span><span class="o">.</span><span class="n">Pattern</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+</span><span id="__span-22-8"><a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a>    <span class="sa">r</span><span class="s2">"^(?P&lt;prefix&gt;/api)?/auth/google/[^/]+$"</span>
+</span><span id="__span-22-9"><a id="__codelineno-22-9" name="__codelineno-22-9" href="#__codelineno-22-9"></a><span class="p">)</span>
+</span><span id="__span-22-10"><a id="__codelineno-22-10" name="__codelineno-22-10" href="#__codelineno-22-10"></a>
+</span><span id="__span-22-11"><a id="__codelineno-22-11" name="__codelineno-22-11" href="#__codelineno-22-11"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+</span><span id="__span-22-12"><a id="__codelineno-22-12" name="__codelineno-22-12" href="#__codelineno-22-12"></a>
+</span><span id="__span-22-13"><a id="__codelineno-22-13" name="__codelineno-22-13" href="#__codelineno-22-13"></a>
+</span><span id="__span-22-14"><a id="__codelineno-22-14" name="__codelineno-22-14" href="#__codelineno-22-14"></a><span class="k">def</span><span class="w"> </span><span class="nf">redact_path</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="__span-22-15"><a id="__codelineno-22-15" name="__codelineno-22-15" href="#__codelineno-22-15"></a><span class="w">    </span><span class="sd">"""Replace the secret segment of a legacy path before it is logged."""</span>
+</span><span id="__span-22-16"><a id="__codelineno-22-16" name="__codelineno-22-16" href="#__codelineno-22-16"></a>    <span class="k">if</span> <span class="n">_LEGACY_TOKEN_PATH</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+</span><span id="__span-22-17"><a id="__codelineno-22-17" name="__codelineno-22-17" href="#__codelineno-22-17"></a>        <span class="k">return</span> <span class="n">_LEGACY_TOKEN_PATH</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\g&lt;prefix&gt;/auth/google/&lt;redacted&gt;"</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+</span><span id="__span-22-18"><a id="__codelineno-22-18" name="__codelineno-22-18" href="#__codelineno-22-18"></a>    <span class="k">return</span> <span class="n">value</span>
+</span><span id="__span-22-19"><a id="__codelineno-22-19" name="__codelineno-22-19" href="#__codelineno-22-19"></a>
+</span><span id="__span-22-20"><a id="__codelineno-22-20" name="__codelineno-22-20" href="#__codelineno-22-20"></a>
+</span><span id="__span-22-21"><a id="__codelineno-22-21" name="__codelineno-22-21" href="#__codelineno-22-21"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">AccessLogMiddleware</span><span class="p">,</span> <span class="n">redact</span><span class="o">=</span><span class="n">redact_path</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="atras-de-proxy">Atrás de proxy<a class="headerlink" href="#atras-de-proxy" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-43-1"><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="c1"># src/api/app.py</span>
-</span><span id="__span-43-2"><a id="__codelineno-43-2" name="__codelineno-43-2" href="#__codelineno-43-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
-</span><span id="__span-43-3"><a id="__codelineno-43-3" name="__codelineno-43-3" href="#__codelineno-43-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">AccessLogMiddleware</span>
-</span><span id="__span-43-4"><a id="__codelineno-43-4" name="__codelineno-43-4" href="#__codelineno-43-4"></a>
-</span><span id="__span-43-5"><a id="__codelineno-43-5" name="__codelineno-43-5" href="#__codelineno-43-5"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
-</span><span id="__span-43-6"><a id="__codelineno-43-6" name="__codelineno-43-6" href="#__codelineno-43-6"></a>
-</span><span id="__span-43-7"><a id="__codelineno-43-7" name="__codelineno-43-7" href="#__codelineno-43-7"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">AccessLogMiddleware</span><span class="p">,</span> <span class="n">trusted_ip_header</span><span class="o">=</span><span class="s2">"x-real-ip"</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="c1"># src/api/app.py</span>
+</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
+</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">AccessLogMiddleware</span>
+</span><span id="__span-23-4"><a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>
+</span><span id="__span-23-5"><a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+</span><span id="__span-23-6"><a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a>
+</span><span id="__span-23-7"><a id="__codelineno-23-7" name="__codelineno-23-7" href="#__codelineno-23-7"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">AccessLogMiddleware</span><span class="p">,</span> <span class="n">trusted_ip_header</span><span class="o">=</span><span class="s2">"x-real-ip"</span><span class="p">)</span>
 </span></code></pre></div>
 <p><code>client_ip</code> sai de <code>get_client_ip_from_scope</code>. Nunca aponte
 <code>trusted_ip_header</code> para um <code>X-Forwarded-For</code> cru: esse header é <strong>acrescentado</strong>
@@ -15069,13 +14636,13 @@ atacante — e o log passaria a atribuir requests ao endereço que ele quis. Vej
         
         
           
-          <a href="../auth-pages/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Login e cadastro server-side">
+          <a href="http/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Ler e limpar logs por HTTP">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Próximo
               </span>
               <div class="md-ellipsis">
-                Login e cadastro server-side
+                Ler e limpar logs por HTTP
               </div>
             </div>
             <div class="md-footer__button md-icon">

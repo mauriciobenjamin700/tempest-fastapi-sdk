@@ -174,6 +174,8 @@ Since 1.12.0 it also brings [`tempestweb`](https://mauriciobenjamin700.github.io
 
 Since 1.14.0 it also brings [`tempest-workers`](https://mauriciobenjamin700.github.io/tempest-workers/en/) (only `pydantic` and `tempest-common`), where queues and tasks live. `tempest_fastapi_sdk.queue` and `tempest_fastapi_sdk.tasks` re-export the same objects and keep `lifespan_dependency`, `JobStore` and the admin screens. The `[queue*]` and `[tasks*]` extras install its extras of the same name. The swap changed behaviour: read [Migration 1.14](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md).
 
+Since 1.15.0 it also brings [`tempest-faces`](https://mauriciobenjamin700.github.io/tempest-faces/en/) (only `pydantic` and `tempest-common`), where face detection and recognition live. `tempest_fastapi_sdk.faces` re-exports the same objects, and the `[faces]` extra installs what runs the model (`tempest-faces[onnx]`). The default weights are for internal, non-commercial use only.
+
 !!! tip "Use `uv` instead"
     `uv add tempest-fastapi-sdk` is faster and writes to `pyproject.toml` for you.
 
@@ -204,7 +206,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[spreadsheet]` | `tempest-common[spreadsheet]` (`openpyxl`) | `.xlsx` spreadsheets: typed reading, writing and bulk import |
 | `[websocket]` | `websockets`, `tempest-integrations[zap-ws]` | Protocol driver for `make_websocket_router` and `ZapStream` — without it the handshake 404s |
 | `[email]` | `aiosmtplib`, `jinja2`, `email-validator` | `EmailUtils` (with `render_template` + Jinja2 templates) |
-| `[faces]` | `onnxruntime`, `pillow`, `numpy` | Face recognition on ONNX Runtime, no opencv and no torch: `FaceRecognizer` (detect/embed/compare), `compare_faces`. 16 MB models fetched by `ensure_models()`. **No system libraries** |
+| `[faces]` | `tempest-faces[onnx]` | Face recognition on ONNX Runtime, no opencv and no torch: `FaceRecognizer` (detect/embed/compare), `compare_faces`. 16 MB models fetched by `ensure_models()`. **No system libraries**. The default weights (InsightFace) are for internal, non-commercial use only |
 | `[fastmcp]` | `fastmcp` | MCP in both directions: `mount_mcp` (a `FastMCP` server at `/mcp` behind `current_user`), `add_agent_tools`, `add_fastapi_routes`, `MCPToolset` (another MCP server's tools in an `Agent`, stdio and HTTP). Adds 47 packages to the base install (fastmcp 4.1.8), `httpx2` among them — and therefore **out of `[all]`** |
 | `[firebase]` | `firebase-admin` | Firebase ID token verification: `FirebaseAuth` (idempotent init, `get_identity` / `get_uid` / `get_optional_identity`), `FirebaseIdentity`, `FirebaseUserResolver`, `FirebaseSettings`. Heavy — 33 packages, 52 MB measured on `firebase-admin` 7.5.0 — and therefore **out of `[all]`** |
 | `[genai]` | `transformers`, `torch`, `accelerate`, `safetensors`, `huggingface-hub` | local (heavy) GenAI: `TextGenerator`, `Embedder`, `MusicGenerator`, `BarkSpeech`, `AIChatPipeline`, `make_genai_router` via HuggingFace/torch |
@@ -1885,6 +1887,7 @@ domain.
 | Code | Reports |
 | --- | --- |
 | `LAY003` | a module of one of the four layers carrying that layer's suffix in its name (`_controller`, `_service`, `_repository`, `_model`) |
+| `LAY005` | a constant or a type alias in a layer module (it belongs in `core/constants/` or `core/types/`) |
 | `SIZE001` | a source or test module over 1000 lines, reported at line 1001 |
 
 ## 2. Import through the layer package; relative `__init__`
@@ -2538,7 +2541,7 @@ exception contract.
 
 | Rule | What it looks like | What enforces it today |
 | --- | --- | --- |
-| One layer class per file, per context | `src/<layer>/<context>/<file>.py`, only the class + `logger` + `__all__` | `LAY001`, `LAY002` |
+| One layer class per file, per context | `src/<layer>/<context>/<file>.py`, only the class + `logger` + `__all__` | `LAY001`, `LAY002`, `LAY005` |
 | A file name without the layer suffix | `services/orders/checkout.py` → `CheckoutService` (never `checkout_service.py`) | `LAY003` |
 | At most 1000 lines per file, code and tests, no exception list | a big service becomes several by responsibility; a big test file, one file per theme | `SIZE001` |
 | No nested `def` and no module-level `_x`, in `src` and `tests` | a stateful callback becomes a callable object | `STR001`, `STR002` |
@@ -4971,7 +4974,7 @@ come back here to plug in each capability as you need it.
 | **[Modelops (export, bench, quantization) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/modelops.md)** | `benchmark_onnx` (latency/RAM/GPU/energy), `export_onnx_to_ort`, `quantize_onnx_dynamic`, `quantize_hf_onnx`, `rank` + Pareto frontier, `tempest model` |
 | **[Multi-tenant »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/multi-tenant.md)** | `TenantScopedRepository` — `tenant_id` isolation on every query |
 | **[n8n (workflow automation) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/n8n.md)** | call the Webhook node with `HTTPClient` + Header Auth (immediate response or Respond to Webhook, test vs production URL), the HTTP Request node calling a route protected by `make_token_dependency`, and outbox + `WebhookInbox`; run against n8n 2.43.7 |
-| **[Notification center »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/notifications.md)** | `UserNotifier`, `NotificationProcessor`, SSE / push / e-mail channels, texts per language, opt-out, `make_notifications_router` and `NotificationDeliveryLog` (why it did not arrive) |
+| **[Notification center »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/notifications.md)** | `UserNotifier`, `NotificationProcessor`, SSE / push / e-mail channels, texts per language, opt-out, `make_notifications_router`, `NotificationDeliveryLog` (why it did not arrive) and `NotificationAckSigner` (the client confirms it got it) |
 | **[Object-level permissions »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/authz.md)** | `permission` (rule decorator), `has_perm` / `check_permission`, `PermissionRegistry`, `make_permission_checker`, `PermissionMixin` |
 | **[Observability (tracing) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/observability.md)** | `setup_tracing` (OpenTelemetry), `SlowQueryLogger` |
 | **[Offline-first sync (delta) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/offline-sync.md)** | `OwnedSyncService` (idempotent push by client `id`, owner in the `WHERE`, tombstones), `make_sync_router`, `BaseRepository.changes_since`, `SyncFilterSchema`, `SyncPaginationSchema`, cursor deltas + soft-delete |
@@ -5039,7 +5042,7 @@ come back here to plug in each capability as you need it.
 | **[WebAuthn / passkeys »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/webauthn.md)** | `WebAuthnService`, `make_web_authn_credential_model`, registration + passwordless login, memory/Redis challenge store |
 | **[WebSocket client (AsyncAPI) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/asyncapi-client.md)** | `tempest asyncapi-client` — a typed socket client from an AsyncAPI 3 document |
 | **[WebSocket router »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/websocket.md)** | `WebSocketHub`, `make_websocket_router`, `broadcast` / `send_to`, heartbeat, bearer auth |
-| **[WhatsApp (zap-api) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap.md)** | `ZapClient` over the in-house gateway — 27 generated operations, asynchronous send (`202` + enqueued row), one `idempotency_key` per message, session and pairing QR |
+| **[WhatsApp (zap-api) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap.md)** | `ZapClient` over the in-house gateway — 34 generated operations, asynchronous send (`202` + enqueued row), one `idempotency_key` per message, session and pairing QR |
 
 ## Complete examples
 
@@ -5200,6 +5203,8 @@ If you spot a recipe that doesn't follow this shape, [open an issue](https://git
 - [LinkedIn (OAuth and Posts API)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/linkedin.md): Use to automate LinkedIn publishing: OAuth 2.0 with separate personal vs organization scopes, Posts API, image uploads, typed exceptions and FakeLinkedInClient.
 - [Live location](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/live-location.md): Use for live driver or courier positions; covers a ride-sharing example, `LivePositionSchema`, `LivePositionStore`, `audience`, ETA and `make_live_position_router`.
 - [Logging](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging.md): Use to set up JSON logs carrying the request ID; covers `configure_logging`, per-level files, rotation, data redaction, `make_logs_router` and `AccessLogMiddleware`.
+- [Read and clear logs over HTTP](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging/http.md): Use to read or empty the log files over HTTP; covers `make_logs_router`, filters, `DELETE /logs`, `dependencies=`, `read_log_entries` and `clear_log_files`.
+- [Redacting personal data in logs](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging/redaction.md): Use to keep personal data and credentials out of the logs; covers `redact_rejected_values`, `describe_exception`, `safe_exc_info`, `redact=True` and `RedactionPolicy`.
 - [Management commands (project `tempest <cmd>`)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/management-commands.md): Use to register your own commands in the `tempest` CLI, like Django's `manage.py`; covers the `src/commands.py` convention, custom location, collisions and nested groups.
 - [MCP (Model Context Protocol)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/mcp.md): Use to expose service tools over MCP or consume another MCP server in an `Agent`; covers `mount_mcp`, auth, sessions, `add_agent_tools`, `add_fastapi_routes`, tools over a controller and stdio.
 - [Mercado Pago: charging on Brazil's most-used gateway](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/mercado-pago.md): Use to charge through Mercado Pago (Pix, card, Checkout Pro and Transparent); covers `MercadoPagoClient`, amounts in reais, webhook verification and re-reading the order.

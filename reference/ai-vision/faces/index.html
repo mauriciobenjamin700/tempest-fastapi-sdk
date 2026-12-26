@@ -6134,9 +6134,35 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../../recipes/logging/" class="md-nav__link">
+    
+    
+      
         
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_79" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_79" id="__nav_5_79_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
@@ -6150,7 +6176,107 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_79_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_79">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Logging
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/logging/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ler e limpar logs por HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/logging/redaction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redação de dado pessoal nos logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -10914,6 +11040,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.faces.models.default_pack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;default_pack
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.faces.models.register_pack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;register_pack
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.faces.schemas.DetectedFace" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -14028,12 +14176,7 @@
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span> <span class="o">|</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;LIGHT_PACK&lt;/span&gt;
-
-
-  &lt;span class=&quot;doc doc-labels&quot;&gt;
-      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.LIGHT_PACK&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.LIGHT_PACK">LIGHT_PACK</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span> <span class="o">|</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">cache_dir</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">detector_model</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">recognizer_model</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -14042,13 +14185,13 @@
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.recognizer.DEFAULT_MATCH_THRESHOLD&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.recognizer.DEFAULT_MATCH_THRESHOLD">DEFAULT_MATCH_THRESHOLD</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.recognizer.DEFAULT_MATCH_THRESHOLD&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.recognizer.DEFAULT_MATCH_THRESHOLD">DEFAULT_MATCH_THRESHOLD</a></span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">min_face_pixels</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;MIN_FACE_PIXELS&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.recognizer.MIN_FACE_PIXELS&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.recognizer.MIN_FACE_PIXELS">MIN_FACE_PIXELS</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.recognizer.MIN_FACE_PIXELS&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.recognizer.MIN_FACE_PIXELS">MIN_FACE_PIXELS</a></span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">num_threads</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">max_concurrent</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">2</span><span class="p">,</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">idle_unload_seconds</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -14083,7 +14226,7 @@ explicit <code>unload</code> waits for the last one to finish.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14141,20 +14284,18 @@ explicit <code>unload</code> waits for the last one to finish.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a> | <span title="str">str</span></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a> | <span title="str">str</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Model pack, by object or name.</p>
+                <p>Model pack, by object or name.
+<code>None</code> uses :func:<code>~tempest_faces.models.default_pack</code>:
+<code>TEMPEST_FACE_PACK</code>, or the light pack. Name it when you
+store the vectors, which only compare within one pack.</p>
               </div>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;LIGHT_PACK&lt;/span&gt;
-
-
-  &lt;span class=&quot;doc doc-labels&quot;&gt;
-      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.LIGHT_PACK&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.LIGHT_PACK">LIGHT_PACK</a></code>
+                  <code>None</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -14225,7 +14366,7 @@ recognition model path.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.recognizer.DEFAULT_MATCH_THRESHOLD&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.recognizer.DEFAULT_MATCH_THRESHOLD">DEFAULT_MATCH_THRESHOLD</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.recognizer.DEFAULT_MATCH_THRESHOLD&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.recognizer.DEFAULT_MATCH_THRESHOLD">DEFAULT_MATCH_THRESHOLD</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -14246,7 +14387,7 @@ recognition model path.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.recognizer.MIN_FACE_PIXELS&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.recognizer.MIN_FACE_PIXELS">MIN_FACE_PIXELS</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.recognizer.MIN_FACE_PIXELS&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.recognizer.MIN_FACE_PIXELS">MIN_FACE_PIXELS</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -14475,7 +14616,7 @@ concurrent callers on a cold instance wait for one build.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the <code>[faces]</code> extra is absent.</p>
+                <p>When the <code>[onnx]</code> extra is absent.</p>
               </div>
             </td>
           </tr>
@@ -14584,7 +14725,7 @@ call to finish drops the sessions.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.faces.recognizer.FaceRecognizer.detect" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">detect</span><span class="p">(</span><span class="n">image</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="n"><span title="bytes">bytes</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">detect</span><span class="p">(</span><span class="n">image</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="n"><span title="bytes">bytes</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14637,7 +14778,7 @@ thumbnail — and it touches no biometric data.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14647,7 +14788,7 @@ thumbnail — and it touches no biometric data.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14675,7 +14816,7 @@ thumbnail — and it touches no biometric data.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.faces.recognizer.FaceRecognizer.recognize" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">recognize</span><span class="p">(</span><span class="n">image</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="n"><span title="bytes">bytes</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">recognize</span><span class="p">(</span><span class="n">image</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="n"><span title="bytes">bytes</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14725,7 +14866,7 @@ thumbnail — and it touches no biometric data.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14735,7 +14876,7 @@ thumbnail — and it touches no biometric data.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14745,7 +14886,7 @@ thumbnail — and it touches no biometric data.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14755,7 +14896,7 @@ thumbnail — and it touches no biometric data.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15096,13 +15237,13 @@ face at all".</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.detector.DEFAULT_SCORE_THRESHOLD&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.detector.DEFAULT_SCORE_THRESHOLD">DEFAULT_SCORE_THRESHOLD</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.detector.DEFAULT_SCORE_THRESHOLD&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.detector.DEFAULT_SCORE_THRESHOLD">DEFAULT_SCORE_THRESHOLD</a></span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">nms_threshold</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_NMS_THRESHOLD&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.detector.DEFAULT_NMS_THRESHOLD&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.detector.DEFAULT_NMS_THRESHOLD">DEFAULT_NMS_THRESHOLD</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.detector.DEFAULT_NMS_THRESHOLD&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.detector.DEFAULT_NMS_THRESHOLD">DEFAULT_NMS_THRESHOLD</a></span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">num_threads</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">providers</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
@@ -15198,7 +15339,7 @@ face at all".</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.detector.DEFAULT_SCORE_THRESHOLD&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.detector.DEFAULT_SCORE_THRESHOLD">DEFAULT_SCORE_THRESHOLD</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.detector.DEFAULT_SCORE_THRESHOLD&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.detector.DEFAULT_SCORE_THRESHOLD">DEFAULT_SCORE_THRESHOLD</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -15219,7 +15360,7 @@ face at all".</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.detector.DEFAULT_NMS_THRESHOLD&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.detector.DEFAULT_NMS_THRESHOLD">DEFAULT_NMS_THRESHOLD</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.detector.DEFAULT_NMS_THRESHOLD&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.detector.DEFAULT_NMS_THRESHOLD">DEFAULT_NMS_THRESHOLD</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -15381,7 +15522,7 @@ uses CPU, which is what a web worker has.</p>
             <td>
               <div class="doc-md-description">
                 <p>When ONNX Runtime is missing — install the
-<code>[faces]</code> extra.</p>
+<code>[onnx]</code> extra.</p>
               </div>
             </td>
           </tr>
@@ -15421,7 +15562,7 @@ uses CPU, which is what a web worker has.</p>
 
 
 <a href="#tempest_fastapi_sdk.faces.detector.FaceDetector.detect" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">detect</span><span class="p">(</span><span class="n">image</span><span class="p">:</span> <span class="n"><span title="PIL.Image.Image">Image</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">detect</span><span class="p">(</span><span class="n">image</span><span class="p">:</span> <span class="n"><span title="PIL.Image.Image">Image</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15471,7 +15612,7 @@ uses CPU, which is what a web worker has.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15481,7 +15622,7 @@ uses CPU, which is what a web worker has.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15491,7 +15632,7 @@ uses CPU, which is what a web worker has.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15501,7 +15642,7 @@ uses CPU, which is what a web worker has.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DetectedFace&lt;/span&gt; (&lt;code&gt;tempest_faces.schemas.DetectedFace&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.DetectedFace">DetectedFace</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15528,7 +15669,7 @@ uses CPU, which is what a web worker has.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the <code>[faces]</code> extra is absent.</p>
+                <p>When the <code>[onnx]</code> extra is absent.</p>
               </div>
             </td>
           </tr>
@@ -15692,6 +15833,9 @@ that was already tight has none to give.</p>
     <div class="doc doc-contents first">
 
         <p>Warp a face into the recognizer's canonical 112x112 crop.</p>
+<p>Pillow's <code>AFFINE</code> maps <em>output</em> coordinates back to input, so it gets
+the inverse of the fitted transform. Passing the forward matrix produces
+a plausible-looking crop of the wrong region.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -15791,7 +15935,7 @@ image coordinates.</p>
             <td>
               <div class="doc-md-description">
                 <p>When Pillow or NumPy is missing — install the
-<code>[faces]</code> extra.</p>
+<code>[onnx]</code> extra.</p>
               </div>
             </td>
           </tr>
@@ -16176,26 +16320,28 @@ recognition model, checked the same way.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FaceModelPack&lt;/span&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FaceModelPack&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(name)">name</span></span><span class="o">=</span><span class="s2">"buffalo_s"</span><span class="p">,</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(url)">url</span></span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n"><span title="tempest_fastapi_sdk.faces.models._RELEASE">_RELEASE</span></span><span class="si">}</span><span class="s2">/buffalo_s.zip"</span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(detector)">detector</span></span><span class="o">=</span><span class="s2">"det_500m.onnx"</span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(recognizer)">recognizer</span></span><span class="o">=</span><span class="s2">"w600k_mbf.onnx"</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(embedding_dimensions)">embedding_dimensions</span></span><span class="o">=</span><span class="mi">512</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(megabytes)">megabytes</span></span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(detector_sha256)">detector_sha256</span></span><span class="o">=</span><span class="s2">"5e4447f50245bbd7966bd6c0fa52938c61474a04ec7def48753668a9d8b4ea3a"</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(recognizer_sha256)">recognizer_sha256</span></span><span class="o">=</span><span class="s2">"9cc6e4a75f0e2bf0b1aed94578f144d15175f357bdc05e815e5c4a02b319eb4f"</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n"><span title="tempest_faces.models.FaceModelPack(name)">name</span></span><span class="o">=</span><span class="s2">"buffalo_s"</span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n"><span title="tempest_faces.models.FaceModelPack(url)">url</span></span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n"><span title="tempest_faces.models._RELEASE">_RELEASE</span></span><span class="si">}</span><span class="s2">/buffalo_s.zip"</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n"><span title="tempest_faces.models.FaceModelPack(detector)">detector</span></span><span class="o">=</span><span class="s2">"det_500m.onnx"</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n"><span title="tempest_faces.models.FaceModelPack(recognizer)">recognizer</span></span><span class="o">=</span><span class="s2">"w600k_mbf.onnx"</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n"><span title="tempest_faces.models.FaceModelPack(embedding_dimensions)">embedding_dimensions</span></span><span class="o">=</span><span class="mi">512</span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n"><span title="tempest_faces.models.FaceModelPack(megabytes)">megabytes</span></span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n"><span title="tempest_faces.models.FaceModelPack(detector_sha256)">detector_sha256</span></span><span class="o">=</span><span class="s2">"5e4447f50245bbd7966bd6c0fa52938c61474a04ec7def48753668a9d8b4ea3a"</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n"><span title="tempest_faces.models.FaceModelPack(recognizer_sha256)">recognizer_sha256</span></span><span class="o">=</span><span class="s2">"9cc6e4a75f0e2bf0b1aed94578f144d15175f357bdc05e815e5c4a02b319eb4f"</span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>The default pack: SCRFD-500M detection plus MobileFaceNet recognition.</p>
+<p>InsightFace weights, for internal and non-commercial use only (see the module
+docstring).</p>
 <p>Measured against the large pack with <code>scripts/face_separation.py</code>, over
 six generated portraits: same person 0.898-0.991 against 0.932-0.992, and
 different people at most 0.285 against 0.231 — a gap of 0.614 against
@@ -16229,26 +16375,28 @@ heavier detector exists for.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FaceModelPack&lt;/span&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FaceModelPack&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(name)">name</span></span><span class="o">=</span><span class="s2">"buffalo_l"</span><span class="p">,</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(url)">url</span></span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n"><span title="tempest_fastapi_sdk.faces.models._RELEASE">_RELEASE</span></span><span class="si">}</span><span class="s2">/buffalo_l.zip"</span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(detector)">detector</span></span><span class="o">=</span><span class="s2">"det_10g.onnx"</span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(recognizer)">recognizer</span></span><span class="o">=</span><span class="s2">"w600k_r50.onnx"</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(embedding_dimensions)">embedding_dimensions</span></span><span class="o">=</span><span class="mi">512</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(megabytes)">megabytes</span></span><span class="o">=</span><span class="mi">191</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(detector_sha256)">detector_sha256</span></span><span class="o">=</span><span class="s2">"5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91"</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(recognizer_sha256)">recognizer_sha256</span></span><span class="o">=</span><span class="s2">"4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43"</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n"><span title="tempest_faces.models.FaceModelPack(name)">name</span></span><span class="o">=</span><span class="s2">"buffalo_l"</span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n"><span title="tempest_faces.models.FaceModelPack(url)">url</span></span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n"><span title="tempest_faces.models._RELEASE">_RELEASE</span></span><span class="si">}</span><span class="s2">/buffalo_l.zip"</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n"><span title="tempest_faces.models.FaceModelPack(detector)">detector</span></span><span class="o">=</span><span class="s2">"det_10g.onnx"</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n"><span title="tempest_faces.models.FaceModelPack(recognizer)">recognizer</span></span><span class="o">=</span><span class="s2">"w600k_r50.onnx"</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n"><span title="tempest_faces.models.FaceModelPack(embedding_dimensions)">embedding_dimensions</span></span><span class="o">=</span><span class="mi">512</span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n"><span title="tempest_faces.models.FaceModelPack(megabytes)">megabytes</span></span><span class="o">=</span><span class="mi">191</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n"><span title="tempest_faces.models.FaceModelPack(detector_sha256)">detector_sha256</span></span><span class="o">=</span><span class="s2">"5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91"</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n"><span title="tempest_faces.models.FaceModelPack(recognizer_sha256)">recognizer_sha256</span></span><span class="o">=</span><span class="s2">"4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43"</span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>SCRFD-10G plus a ResNet50 recognizer.</p>
+<p>InsightFace weights, for internal and non-commercial use only (see the module
+docstring).</p>
 <p>Tighter separation than :data:<code>LIGHT_PACK</code> — a 0.701 gap against 0.614,
 measured by <code>scripts/face_separation.py</code> — at twelve times the size and
 roughly eight times the detection latency on the machine that took the
@@ -16278,35 +16426,13 @@ missing faces the heavier one still finds.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;LIGHT_PACK&lt;/span&gt;
-
-
-  &lt;span class=&quot;doc doc-labels&quot;&gt;
-      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.LIGHT_PACK&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.LIGHT_PACK">LIGHT_PACK</a></span><span class="o">.</span><span class="n"><span title="tempest_fastapi_sdk.faces.models.LIGHT_PACK.name">name</span></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;LIGHT_PACK&lt;/span&gt;
-
-
-  &lt;span class=&quot;doc doc-labels&quot;&gt;
-      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.LIGHT_PACK&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.LIGHT_PACK">LIGHT_PACK</a></span><span class="p">,</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;LARGE_PACK&lt;/span&gt;
-
-
-  &lt;span class=&quot;doc doc-labels&quot;&gt;
-      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.LARGE_PACK&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.LARGE_PACK">LARGE_PACK</a></span><span class="o">.</span><span class="n"><span title="tempest_fastapi_sdk.faces.models.LARGE_PACK.name">name</span></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;LARGE_PACK&lt;/span&gt;
-
-
-  &lt;span class=&quot;doc doc-labels&quot;&gt;
-      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.LARGE_PACK&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.LARGE_PACK">LARGE_PACK</a></span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="p">}</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="tempest_faces.models._REGISTRY">_REGISTRY</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>Pack name to definition, for the CLI and for <code>pack=</code> by string.</p>
+        <p>Pack name to definition, for <code>pack=</code> by string and <code>TEMPEST_FACE_PACK</code>.</p>
+<p>The built-in packs plus whatever :func:<code>register_pack</code> added.</p>
 
     </div>
 
@@ -16326,12 +16452,7 @@ missing faces the heavier one still finds.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span> <span class="o">|</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;LIGHT_PACK&lt;/span&gt;
-
-
-  &lt;span class=&quot;doc doc-labels&quot;&gt;
-      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.LIGHT_PACK&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.LIGHT_PACK">LIGHT_PACK</a></span><span class="p">,</span> <span class="n">cache_dir</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span> <span class="o">|</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">cache_dir</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="pathlib.Path">Path</span></span><span class="p">,</span> <span class="n"><span title="pathlib.Path">Path</span></span><span class="p">]</span>
 </span></code></pre></div>
 
@@ -16369,20 +16490,16 @@ the cache. A pack whose digest fields are <code>None</code> skips the check.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a> | <span title="str">str</span></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a> | <span title="str">str</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Which pack to ensure.</p>
+                <p>Which pack to ensure. <code>None</code>
+uses :func:<code>default_pack</code>.</p>
               </div>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;LIGHT_PACK&lt;/span&gt;
-
-
-  &lt;span class=&quot;doc doc-labels&quot;&gt;
-      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.LIGHT_PACK&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.LIGHT_PACK">LIGHT_PACK</a></code>
+                  <code>None</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -16440,6 +16557,16 @@ the cache. A pack whose digest fields are <code>None</code> skips the check.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the pack name is unknown.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                   <code><span title="OSError">OSError</span></code>
             </td>
             <td>
@@ -16470,17 +16597,17 @@ model's SHA-256 differs from the one the pack pins.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span> <span class="o">|</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FaceModelPack&lt;/span&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span> <span class="o">|</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FaceModelPack&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>Accept a pack or its name.</p>
+        <p>Accept a pack, its name, or nothing.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -16504,15 +16631,16 @@ model's SHA-256 differs from the one the pack pins.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a> | <span title="str">str</span></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a> | <span title="str">str</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The pack, or a key of :data:<code>PACKS</code>.</p>
+                <p>The pack, or a key of
+:data:<code>PACKS</code>. <code>None</code> is :func:<code>default_pack</code>.</p>
               </div>
             </td>
             <td>
-                <em>required</em>
+                  <code>None</code>
             </td>
           </tr>
       </tbody>
@@ -16535,7 +16663,7 @@ model's SHA-256 differs from the one the pack pins.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16620,6 +16748,173 @@ a baked image layer or a mounted volume.</p>
 
 </div>
 
+<div class="doc doc-object doc-function">
+
+
+<h2 id="tempest_fastapi_sdk.faces.models.default_pack" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">default_pack</span>
+
+
+<a href="#tempest_fastapi_sdk.faces.models.default_pack" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">default_pack</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FaceModelPack&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Return the pack used when a call names none.</p>
+<p><code>TEMPEST_FACE_PACK</code> picks it by name, read at each call; unset or empty,
+it is :data:<code>LIGHT_PACK</code>.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>FaceModelPack</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FaceModelPack&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The default pack of this process.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the variable names an unknown pack.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="tempest_fastapi_sdk.faces.models.register_pack" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">register_pack</span>
+
+
+<a href="#tempest_fastapi_sdk.faces.models.register_pack" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">register_pack</span><span class="p">(</span><span class="n">pack</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FaceModelPack&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Make a pack available by name, to <code>pack=</code> and <code>TEMPEST_FACE_PACK</code>.</p>
+<p>Call it at import or startup, before the first recognizer is built.
+Registering an equal pack again does nothing.</p>
+<p>A name keeps the weights it was registered with. Two packs produce vectors
+that cannot be compared, and both built-in ones have 512 dimensions, so
+nothing downstream would notice a name that changed meaning.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>pack</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FaceModelPack&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_faces.models.FaceModelPack&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.models.FaceModelPack">FaceModelPack</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The pack to add under <code>pack.name</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the name already belongs to a different pack.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
 <div class="doc doc-object doc-class">
 
 
@@ -16633,7 +16928,7 @@ a baked image layer or a mounted volume.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -16653,7 +16948,7 @@ a baked image layer or a mounted volume.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.faces.schemas.DetectedFace.box">box</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BoundingBox&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.faces.schemas.BoundingBox&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.BoundingBox">BoundingBox</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BoundingBox&lt;/span&gt; (&lt;code&gt;tempest_faces.schemas.BoundingBox&lt;/code&gt;)" href="#tempest_fastapi_sdk.faces.schemas.BoundingBox">BoundingBox</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16742,7 +17037,7 @@ when the caller asked to detect without recognising.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -16942,7 +17237,7 @@ when the caller asked to detect without recognising.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 

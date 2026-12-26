@@ -6134,9 +6134,35 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../../recipes/logging/" class="md-nav__link">
+    
+    
+      
         
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_79" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_79" id="__nav_5_79_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
@@ -6150,7 +6176,107 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_79_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_79">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Logging
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/logging/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ler e limpar logs por HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/logging/redaction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redação de dado pessoal nos logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -48501,7 +48627,12 @@ alphanumeric CNPJ is accepted.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.regex.validate_pix_key" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">validate_pix_key</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">declared_type</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixKeyType&lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.PixKeyType&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.PixKeyType">PixKeyType</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">validate_pix_key</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">declared_type</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixKeyType&lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.PixKeyType&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.PixKeyType">PixKeyType</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">ambiguous_phone</span><span class="p">:</span> <span class="n"><span title="typing.Literal">Literal</span></span><span class="p">[</span><span class="s2">"accept"</span><span class="p">,</span> <span class="s2">"refuse"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"accept"</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -48511,6 +48642,15 @@ alphanumeric CNPJ is accepted.</p>
 CPF whose third digit is <code>9</code> has the shape of a mobile number. The
 declared type settles it. Without one, such a value is a CPF, as in
 :func:<code>normalize_pix_key</code>.</p>
+<p>A declared phone has to be a mobile number. A PIX phone key is a mobile
+one, and a landline accepted here would only be refused by the bank, at
+the transfer.</p>
+<p>The declared type itself may be the mistake: a user who picks "phone" and
+types their CPF would register a number that may be somebody else's, and
+the money would go there. Pass <code>ambiguous_phone="refuse"</code> where a person
+types the key, and ask for the <code>+55</code> when the error comes. Keep the
+default where the type is known to be right, such as a key read back from
+a bank.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -48554,6 +48694,25 @@ declared type settles it. Without one, such a value is a CPF, as in
             </td>
             <td>
                   <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>ambiguous_phone</code>
+            </td>
+            <td>
+                  <code><span title="typing.Literal">Literal</span>[&#39;accept&#39;, &#39;refuse&#39;]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What to do with a
+declared phone typed without the country code whose eleven digits
+are a valid CPF too, masked or not. <code>"accept"</code> reads the phone;
+<code>"refuse"</code> raises. Ignored for the other types.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;accept&#39;</code>
             </td>
           </tr>
       </tbody>
@@ -48609,7 +48768,8 @@ declared type settles it. Without one, such a value is a CPF, as in
             <td>
               <div class="doc-md-description">
                 <p>When <code>key</code> is not valid for the declared type or, with
-no type, for any type.</p>
+no type, for any type (<code>INVALID_PIX_KEY</code>), or is an ambiguous
+phone being refused (<code>AMBIGUOUS_PIX_PHONE_KEY</code>).</p>
               </div>
             </td>
           </tr>

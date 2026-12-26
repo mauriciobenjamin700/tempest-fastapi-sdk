@@ -6134,9 +6134,35 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../../recipes/logging/" class="md-nav__link">
+    
+    
+      
         
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_79" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_79" id="__nav_5_79_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
@@ -6150,7 +6176,107 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_79_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_79">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Logging
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/logging/http/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ler e limpar logs por HTTP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/logging/redaction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redação de dado pessoal nos logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -12646,6 +12772,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.tasks.JobSlotMixin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;JobSlotMixin
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.tasks.JobStatusEnum" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -15100,6 +15237,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;STORE_OWNED_JOB_COLUMNS
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.tasks.jobs.JobSlotMixin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;JobSlotMixin
       
     </span>
   </a>
@@ -19846,6 +19994,87 @@ exposes job status can raise its own 404 from
 
 
 
+<h3 id="tempest_fastapi_sdk.tasks.JobSlotMixin" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">JobSlotMixin</span>
+
+
+<a href="#tempest_fastapi_sdk.tasks.JobSlotMixin" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>Add <code>slot_token</code>, the slot a job holds, to a job model.</p>
+<p>Needed only by a store built with <code>slots=</code>; a job table without it keeps
+working with no migration.</p>
+<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; class JobModel(JobSlotMixin, BaseJobModel):
+...     __tablename__ = "jobs"
+&gt;&gt;&gt; store = JobStore(db, model=JobModel, slots=limiter)
+</code></pre></div>
+<p>The token carries the owner in clear text, which is why it is in
+<code>__secret_columns__</code>: the admin panel does not show it. It stays on the
+row after the job ends.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.tasks.JobSlotMixin.slot_token">slot_token</span></code></td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What the limiter returned on enqueue.
+<code>None</code> on a job enqueued by a store without a limiter.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
 <h3 id="tempest_fastapi_sdk.tasks.JobStatusEnum" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">JobStatusEnum</span>
 
@@ -19915,7 +20144,8 @@ exposes job status can raise its own 404 from
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">model</span><span class="p">:</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.tasks._job_models.JobT">JobT</span></span><span class="p">],</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">stale_after</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="n"><span title="datetime.timedelta">timedelta</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">slots</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SlotLimiter&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.slots.SlotLimiter&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.slots.SlotLimiter">SlotLimiter</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -19931,6 +20161,15 @@ that enqueues, a worker that claims and closes, and a UI poll that
 asks every couple of seconds; none of them should hold a session
 across the long work in between — on SQLite that is exactly the
 read-then-write transaction no busy timeout can rescue.</p>
+<p>With <code>slots</code>, each job holds one slot of its owner from
+:meth:<code>enqueue</code> until it ends, by whatever path: :meth:<code>succeed</code>,
+:meth:<code>fail</code>, :meth:<code>cancel</code> or :meth:<code>reclaim_stale</code> giving up. The
+slot goes back after the new status is committed. It is renewed by
+:meth:<code>claim</code>, :meth:<code>report_progress</code>, :meth:<code>is_cancelled</code>,
+:meth:<code>redispatch_queued</code> and the requeue of :meth:<code>reclaim_stale</code>. A
+limiter that cannot answer makes :meth:<code>enqueue</code> raise, and is only
+logged everywhere else: the TTL of the slot frees it. Every store that
+closes jobs of the table needs the same limiter, the admin's included.</p>
 
 
 <details class="example" open>
@@ -20042,6 +20281,27 @@ default — means :meth:<code>reclaim_stale</code> refuses to run.</p>
                   <code>None</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>slots</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SlotLimiter&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.slots.SlotLimiter&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.slots.SlotLimiter">SlotLimiter</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Limits the unfinished jobs of each
+owner, usually an
+:class:<code>~tempest_fastapi_sdk.tasks.OwnerSlotLimiter</code>. Needs
+:class:<code>JobSlotMixin</code> on <code>model</code> and makes <code>owner</code>
+required on :meth:<code>enqueue</code>. <code>None</code>, the default, counts
+nothing.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -20062,6 +20322,17 @@ default — means :meth:<code>reclaim_stale</code> refuses to run.</p>
             <td>
               <div class="doc-md-description">
                 <p>If <code>stale_after</code> is not positive.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>slots</code> is given and <code>model</code> does not inherit
+:class:<code>JobSlotMixin</code>.</p>
               </div>
             </td>
           </tr>
@@ -20134,6 +20405,8 @@ for job_id in reclaimed.requeued:
     await extract_task.enqueue(str(job_id))
 </code></pre></div>
 <p>or let :meth:<code>redispatch_queued</code> find them on a later sweep.</p>
+<p>With a limiter, a job given up on returns its slot and a requeued one
+keeps it, renewed.</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -20270,7 +20543,8 @@ a row is resent at most once per <code>older_than</code> rather than on
 every sweep. No session is held while <code>dispatch</code> runs — the
 candidate read is its own short transaction, and the refresh is a
 conditional <code>UPDATE</code> that skips a row a worker claimed in the
-meantime.</p>
+meantime. With a limiter, a row still queued also gets its slot
+renewed, so a long backlog does not cost the owner the place.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -20647,7 +20921,8 @@ is empty or names a column the model does not have.</p>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">params</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">payload</span><span class="p">:</span> <span class="n"><span title="bytes">bytes</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">max_attempts</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">3</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_fastapi_sdk.tasks._job_models.JobT">JobT</span></span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">owner</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_fastapi_sdk.tasks._job_models.JobT">JobT</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -20657,6 +20932,8 @@ is empty or names a column the model does not have.</p>
 purpose: the row is what the interface reads, and it must exist
 before the worker can claim it. Write the row first, then send
 the task its id.</p>
+<p>With a limiter, the slot is taken before the row is written and
+given back if writing it fails.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -20735,6 +21012,24 @@ broker should not be carrying.</p>
                   <code>3</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>owner</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Who the job counts against: a user id, an
+IP. Required by a store with <code>slots</code>, refused by one
+without.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -20755,6 +21050,53 @@ broker should not be carrying.</p>
             <td>
               <div class="doc-md-description">
                 <p>The persisted, queued job.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="JobOwnerLimitException">JobOwnerLimitException</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the owner has no slot left. A
+<code>429</code> in a route.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>owner</code> is missing on a store with <code>slots</code>,
+or given to one without.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="Exception">Exception</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whatever the limiter raises when it cannot answer,
+such as the connection error of the Redis client. No row is
+written.</p>
               </div>
             </td>
           </tr>
@@ -20992,6 +21334,8 @@ second. A refused write is not an error — it is the row already
 being further along than this tick believed.</p>
 <p>A job that is not <code>RUNNING</code> is not written either. Progress on a
 cancelled job would repaint a bar the user already stopped.</p>
+<p>With a limiter, any call on a running job renews its slot, including
+one that does not move the bar.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -21450,6 +21794,9 @@ behind it takes a few seconds more to actually stop.</p>
 just as the job finished on its own, is not an error. That makes
 <code>None</code> mean "there was nothing to stop", covering an unknown id,
 a job already done, already failed, or already cancelled.</p>
+<p>With a limiter, the slot goes back here, not when the worker stops:
+for those few seconds the owner may have one more job running than
+the limit.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -21559,6 +21906,9 @@ failure message — say who asked, not what broke.</p>
 is inside a transaction that started before the cancel was
 committed, so asking it would serve the pre-cancel snapshot — the
 exact opposite of what a checkpoint needs.</p>
+<p>With a limiter, asking about a running job also renews its slot. The
+worker asks at every checkpoint, so a job longer than the TTL keeps
+its place. Call it from the worker, not from a screen.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -40380,6 +40730,87 @@ letting it reach these would make <code>succeed</code> able to write a <code>DON
 that says <code>RUNNING</code>. A test pins this set against a concrete model, so a
 column added to :class:<code>BaseJobModel</code> fails there instead of becoming
 writable by accident.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.tasks.jobs.JobSlotMixin" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">JobSlotMixin</span>
+
+
+<a href="#tempest_fastapi_sdk.tasks.jobs.JobSlotMixin" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>Add <code>slot_token</code>, the slot a job holds, to a job model.</p>
+<p>Needed only by a store built with <code>slots=</code>; a job table without it keeps
+working with no migration.</p>
+<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; class JobModel(JobSlotMixin, BaseJobModel):
+...     __tablename__ = "jobs"
+&gt;&gt;&gt; store = JobStore(db, model=JobModel, slots=limiter)
+</code></pre></div>
+<p>The token carries the owner in clear text, which is why it is in
+<code>__secret_columns__</code>: the admin panel does not show it. It stays on the
+row after the job ends.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.tasks.jobs.JobSlotMixin.slot_token">slot_token</span></code></td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What the limiter returned on enqueue.
+<code>None</code> on a job enqueued by a store without a limiter.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
 
     </div>
 
