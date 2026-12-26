@@ -56,7 +56,8 @@ falha se um voltar. O fluxo inteiro roda nesta máquina:
 1. `make release VERSION=X.Y.Z SUBJECT="<assunto>"` é a autoridade do gate:
    recusa árvore suja e CHANGELOG sem entrada, bumpa os dois arquivos de
    versão, roda lint + format + mypy + a suíte em paralelo (`make check`,
-   ~7 min), audit, `docs-build` e `smoke`, commita e cria a tag. **É o único
+   ~7 min), audit, `docs-build` e `smoke`, commita e cria a tag. Se a árvore de partida já passou no `make check`, a
+   suíte não se repete: rodam lint, mypy e os guards. **É o único
    lugar onde a suíte roda antes de uma tag.**
 2. `git push origin main && git push origin vX.Y.Z` — manual, com
    confirmação do usuário.
@@ -102,6 +103,12 @@ autorização durável; não a trate como algo que precisa ser renovado a cada P
 - **Verde é o `make check` inteiro passando**, não "os testes da área". Teste
   vermelho não se mergeia por "não é deste PR": rode de novo e abra issue para
   o intermitente (foi assim com o `test_scheduler_lease` no #309 → #322).
+- **Enquanto edita, use `make test-changed`**: roda os testes até dois imports
+  de distância do que mudou, mais os guards da raiz de `tests/`. Não é o gate.
+- **Não rode a suíte duas vezes na mesma árvore.** O `make check` grava a árvore
+  git que passou, e o `make release` que parte dela roda só lint, mypy e guards
+  sobre o bump. Para aproveitar, o commit `chore: prepara a X.Y.Z` (CHANGELOG e
+  `RELEASE_UNDER_PREPARATION`) entra no PR, **antes** do `make check`.
 - **A matriz de Python é `make test-matrix`** (3.12, 3.13, 3.14, uma venv por
   versão fora do repo). Rode antes de release que mexa em dependência ou em
   código sensível à versão — nenhuma CI roda por você.
