@@ -1,6 +1,7 @@
 """Exceptions raised by :mod:`tempest_fastapi_sdk.notifications`."""
 
 from tempest_fastapi_sdk.exceptions.base import AppException
+from tempest_fastapi_sdk.exceptions.forbidden import ForbiddenException
 from tempest_fastapi_sdk.exceptions.not_found import NotFoundException
 
 
@@ -30,7 +31,32 @@ class NotificationContentException(AppException):
     code: str = "NOTIFICATION_CONTENT_INVALID"
 
 
+class NotificationAckInvalidException(ForbiddenException):
+    """Raised when an acknowledgement URL is not one this service issued.
+
+    An altered, truncated, expired or malformed URL, and one issued for
+    another channel, all answer the same: the caller learns nothing about
+    which part was wrong.
+    """
+
+    message: str = "The acknowledgement link is invalid or expired"
+    code: str = "NOTIFICATION_ACK_INVALID"
+
+
+class NotificationDeliveryNotFoundException(NotFoundException):
+    """Raised when a valid acknowledgement finds no delivery to mark.
+
+    Nothing was delivered on that channel, the record was purged, or it was
+    not written yet: a client faster than the delivery log tries again.
+    """
+
+    message: str = "Notification delivery not found"
+    code: str = "NOTIFICATION_DELIVERY_NOT_FOUND"
+
+
 __all__: list[str] = [
+    "NotificationAckInvalidException",
     "NotificationContentException",
+    "NotificationDeliveryNotFoundException",
     "NotificationNotFoundException",
 ]

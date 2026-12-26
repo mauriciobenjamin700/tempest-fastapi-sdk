@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
 from tempest_fastapi_sdk.db.retention import _as_manager
 from tempest_fastapi_sdk.db.user_id import UserId
+from tempest_fastapi_sdk.notifications.ack import NotificationAckSigner
 from tempest_fastapi_sdk.notifications.delivery_log import push_delivery_results
 from tempest_fastapi_sdk.notifications.schemas import (
     DeliveryOutcomeEnum,
@@ -79,6 +80,8 @@ class SSENotificationChannel:
     Attributes:
         name (str): ``"sse"``.
         delivers_signals (bool): ``True``.
+        ack_signer (NotificationAckSigner | None): Signs the
+            acknowledgement URLs.
     """
 
     name: str = NotificationChannelEnum.SSE.value
@@ -89,6 +92,7 @@ class SSENotificationChannel:
         broker: SSEBroker,
         *,
         channel_for: Callable[[UserId], str] = str,
+        ack_signer: NotificationAckSigner | None = None,
     ) -> None:
         """Initialize the channel.
 
@@ -98,9 +102,13 @@ class SSENotificationChannel:
                 Defaults to the id as text, which is what
                 :func:`~tempest_fastapi_sdk.sse.make_sse_router` uses when
                 it is given no ``channel_for`` either.
+            ack_signer (NotificationAckSigner | None): Puts in ``data`` the
+                URL the client calls to say it received the notification.
+                Without it, ``data`` goes as it was sent.
         """
         self._broker: SSEBroker = broker
         self._channel_for: Callable[[UserId], str] = channel_for
+        self.ack_signer: NotificationAckSigner | None = ack_signer
 
     async def deliver(
         self, notification: NotificationMessage, /
@@ -114,6 +122,9 @@ class SSENotificationChannel:
             Sequence[DeliveryResult]: One ``DELIVERED``: the stream keeps no
             record of who was listening.
         """
+        data = notification.data
+        if self.ack_signer is not None:
+            data = self.ack_signer.data_for(notification, self.name)
         await self._broker.publish(
             self._channel_for(notification.user_id),
             {
@@ -123,7 +134,7 @@ class SSENotificationChannel:
                 "title": notification.title,
                 "message": notification.message,
                 "url": notification.url,
-                "data": notification.data,
+                "data": data,
                 "created_at": notification.created_at.isoformat(),
             },
             event=SSE_EVENT_NAME,
@@ -138,6 +149,8 @@ class PushNotificationChannel:
     Attributes:
         name (str): ``"push"``.
         delivers_signals (bool): ``False``.
+        ack_signer (NotificationAckSigner | None): Signs the
+            acknowledgement URLs.
     """
 
     name: str = NotificationChannelEnum.PUSH.value
@@ -147,6 +160,8 @@ class PushNotificationChannel:
         self,
         db: AsyncDatabaseManager | async_sessionmaker[AsyncSession],
         service_factory: Callable[[AsyncSession], DeviceService[Any, Any]],
+        *,
+        ack_signer: NotificationAckSigner | None = None,
     ) -> None:
         """Initialize the channel.
 
@@ -157,11 +172,15 @@ class PushNotificationChannel:
             service_factory (Callable[[AsyncSession], DeviceService]): Builds
                 the device service, the same factory ``make_push_router``
                 takes.
+            ack_signer (NotificationAckSigner | None): Puts in ``data`` the
+                URL the client calls to say it received the notification.
+                Without it, ``data`` goes as it was sent.
         """
         self._db: AsyncDatabaseManager = _as_manager(db)
         self._service_factory: Callable[[AsyncSession], DeviceService[Any, Any]] = (
             service_factory
         )
+        self.ack_signer: NotificationAckSigner | None = ack_signer
 
     async def deliver(
         self, notification: NotificationMessage, /
@@ -171,7 +190,8 @@ class PushNotificationChannel:
         The payload's ``data`` always has ``url`` (``/`` when the
         notification names no target, so a click opens the app instead of
         nothing), ``kind`` and ``notification_id``, with which the client
-        marks the item read.
+        marks the item read. With an ``ack_signer`` it also has the
+        acknowledgement URL, the same one on every device.
 
         Args:
             notification (NotificationMessage): What to deliver.
@@ -180,11 +200,14 @@ class PushNotificationChannel:
             Sequence[DeliveryResult]: One per device, or a ``NO_DEVICE``
             skip.
         """
+        data = notification.data
+        if self.ack_signer is not None:
+            data = self.ack_signer.data_for(notification, self.name)
         payload = PushPayloadSchema(
             title=notification.title,
             body=notification.message,
             data={
-                **notification.data,
+                **data,
                 "url": notification.url or DEFAULT_CLICK_URL,
                 "kind": notification.kind,
                 "notification_id": str(notification.id),

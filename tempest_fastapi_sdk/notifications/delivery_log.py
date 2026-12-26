@@ -1,6 +1,6 @@
 """The delivery log: what was sent, what was refused, what never left.
 
-One append-only table for every channel, push included. It exists to answer
+One table for every channel, push included, that only grows. It exists to answer
 "why did this user not get the notification?", so it also records the
 attempts that never reached a provider.
 
@@ -26,8 +26,9 @@ from typing import Any, Final
 from uuid import UUID
 
 from pydantic import JsonValue
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import InstrumentedAttribute
 
 from tempest_fastapi_sdk.api.redaction import redact_rejected_values
 from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
@@ -47,6 +48,7 @@ from tempest_fastapi_sdk.notifications.models import (
 from tempest_fastapi_sdk.notifications.schemas import (
     DeliveryFailureSchema,
     DeliveryOutcomeEnum,
+    DeliveryReceiptResponseSchema,
     DeliveryResponseSchema,
     DeliveryResult,
     DeliverySkipReasonEnum,
@@ -54,6 +56,7 @@ from tempest_fastapi_sdk.notifications.schemas import (
     NotificationChannelEnum,
 )
 from tempest_fastapi_sdk.push.schemas import PushFanoutResult
+from tempest_fastapi_sdk.utils.datetime import utcnow
 
 logger = logging.getLogger("tempest_fastapi_sdk.notifications")
 
@@ -128,7 +131,8 @@ def push_delivery_results(result: PushFanoutResult) -> list[DeliveryResult]:
 class NotificationDeliveryLog:
     """Append to, and read, the delivery table.
 
-    The ``record*`` methods never raise. The reads do, like any query.
+    The ``record*`` methods never raise. The reads and
+    :meth:`mark_received` do, like any query.
 
     Call the ``record*`` methods **after** committing. A transaction that
     still holds the recipient's row, or any write on SQLite, keeps the log
@@ -169,6 +173,36 @@ class NotificationDeliveryLog:
         self.model: type[BaseNotificationDeliveryModel] = model
         self.write_timeout: float = write_timeout
         self._writes: set[asyncio.Task[None]] = set()
+
+    @property
+    def tracks_receipts(self) -> bool:
+        """Return whether the table has a ``received_at`` column.
+
+        Returns:
+            bool: ``True`` with
+            :class:`~tempest_fastapi_sdk.notifications.NotificationReceiptMixin`.
+        """
+        return isinstance(
+            getattr(self.model, "received_at", None), InstrumentedAttribute
+        )
+
+    def require_receipts(self) -> None:
+        """Refuse a table that has nowhere to keep a receipt.
+
+        What the router and the processor call when they are given an
+        acknowledgement signer, so the mistake shows at start-up.
+
+        Raises:
+            ValueError: When the table has no ``received_at``.
+        """
+        if not self.tracks_receipts:
+            raise ValueError(
+                f"{self.model.__name__} has no received_at column, which "
+                "acknowledgement URLs need: add NotificationReceiptMixin to the "
+                "model, or build it with "
+                "make_notification_delivery_model(track_receipts=True), and "
+                "create the column with a migration"
+            )
 
     async def _insert(self, rows: Sequence[dict[str, Any]]) -> None:
         """Insert every row in one transaction, or none. Never raises.
@@ -331,6 +365,54 @@ class NotificationDeliveryLog:
             ]
         )
 
+    async def mark_received(self, notification_id: UUID, channel: str) -> bool:
+        """Keep the time a client confirmed a notification on a channel.
+
+        Marks every ``delivered`` row of the pair, one per device on push:
+        all of them got the same URL, so what is known is that at least one
+        received it. A failed or skipped attempt is never marked.
+
+        The first call wins. The rows are taken in one statement, in ``id``
+        order, so simultaneous calls neither overwrite the time nor lock
+        each other out.
+
+        Args:
+            notification_id (UUID): The notification.
+            channel (str): The channel's name.
+
+        Returns:
+            bool: ``False`` when nothing was delivered there, or the record
+            is not written yet.
+
+        Raises:
+            ValueError: When the table has no ``received_at``.
+        """
+        self.require_receipts()
+        model: Any = self.model
+        delivered = (
+            model.notification_id == notification_id,
+            model.channel == channel[:CHANNEL_MAX_LENGTH],
+            model.outcome == DeliveryOutcomeEnum.DELIVERED.value,
+        )
+        pending = (
+            select(model.id)
+            .where(*delivered, model.received_at.is_(None))
+            .order_by(model.id)
+            .with_for_update()
+        )
+        async with self.db.get_session_context() as session, transaction(session):
+            marked = await session.scalars(
+                update(model)
+                .where(model.id.in_(pending), model.received_at.is_(None))
+                .values(received_at=utcnow())
+                .returning(model.id)
+                .execution_options(synchronize_session=False)
+            )
+            if marked.first() is not None:
+                return True
+            known = await session.scalar(select(model.id).where(*delivered).limit(1))
+            return known is not None
+
     async def channels_of(self, notification_id: UUID) -> frozenset[str]:
         """Return the channels that already have a row for a notification.
 
@@ -365,8 +447,15 @@ class NotificationDeliveryLog:
             channel (str | None): Only this channel.
 
         Returns:
-            OffsetPageDict[DeliveryResponseSchema]: The page.
+            OffsetPageDict[DeliveryResponseSchema]: The page. Its lines are
+            :class:`~tempest_fastapi_sdk.notifications.DeliveryReceiptResponseSchema`
+            when the table tracks receipts.
         """
+        line: type[DeliveryResponseSchema] = (
+            DeliveryReceiptResponseSchema
+            if self.tracks_receipts
+            else DeliveryResponseSchema
+        )
         filters: dict[str, Any] = {"user_id": user_id}
         if channel is not None:
             filters["channel"] = channel
@@ -380,10 +469,7 @@ class NotificationDeliveryLog:
                 ),
             )
             return {
-                "items": [
-                    DeliveryResponseSchema.model_validate(row)
-                    for row in result["items"]
-                ],
+                "items": [line.model_validate(row) for row in result["items"]],
                 "total": result["total"],
                 "page": result["page"],
                 "page_size": result["page_size"],

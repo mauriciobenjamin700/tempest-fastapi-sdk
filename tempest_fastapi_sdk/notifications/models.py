@@ -2,9 +2,11 @@
 
 :class:`BaseNotificationModel` is what the user reads: one row per
 notification, with ``read_at``. :class:`BaseNotificationDeliveryModel` is
-what the team reads: one row per attempt on each channel, appended and never
-updated, answering "why did this user not get it?". Push is one channel of
-that log, so a service that only sends push uses the second table alone.
+what the team reads: one row per attempt on each channel, answering "why did
+this user not get it?". Push is one channel of that log, so a service that
+only sends push uses the second table alone. A row is appended and never
+updated, except for ``received_at`` on a table that has
+:class:`NotificationReceiptMixin`.
 
 As with the SDK's other reusable tables, the abstract rows live here and
 the project ships the concrete ones, so the user foreign key and
@@ -120,7 +122,8 @@ class BaseNotificationModel(BaseModel):
 class BaseNotificationDeliveryModel(BaseModel):
     """Abstract log row: what happened to one attempt on one channel.
 
-    Append-only. It never stores a device token or an address: ``target``
+    Append-only, apart from the receipt :class:`NotificationReceiptMixin`
+    adds. It never stores a device token or an address: ``target``
     is a masked device (``android/3f2a…``), and a channel without one leaves
     it ``None``.
 
@@ -223,6 +226,35 @@ class BaseNotificationDeliveryModel(BaseModel):
         )
 
 
+class NotificationReceiptMixin:
+    """Add ``received_at`` to a delivery table: the client got it.
+
+    ``delivered`` says the channel took the message. This column says the
+    app or the service worker called the acknowledgement URL. It is a mixin
+    because it needs a migration, and a table that does not track receipts
+    keeps working without one.
+
+    Compose it before the base::
+
+        class NotificationDeliveryModel(
+            NotificationReceiptMixin, BaseNotificationDeliveryModel
+        ):
+            __tablename__ = "notification_deliveries"
+
+    Attributes:
+        received_at (datetime | None): When the first acknowledgement
+            arrived. ``None`` until then, and for ever when no client
+            answers.
+    """
+
+    received_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime,
+        nullable=True,
+        default=None,
+        doc="When the client confirmed it; NULL until then.",
+    )
+
+
 def make_notification_model(
     *,
     user_table: str = "users",
@@ -258,6 +290,7 @@ def make_notification_delivery_model(
     tablename: str = "notification_deliveries",
     class_name: str = "NotificationDeliveryModel",
     user_id_type: UserIdType = UUID,
+    track_receipts: bool = False,
 ) -> type[BaseNotificationDeliveryModel]:
     """Build a concrete ``NotificationDeliveryModel`` subclass at runtime.
 
@@ -272,6 +305,9 @@ def make_notification_delivery_model(
         class_name (str): Python class name.
         user_id_type (UserIdType): The user primary key's type, ``UUID``
             or ``int``.
+        track_receipts (bool): Add :class:`NotificationReceiptMixin`, which
+            the acknowledgement URL needs. A table that already exists needs
+            a migration for the new column.
 
     Returns:
         type[BaseNotificationDeliveryModel]: A concrete mapped class.
@@ -290,7 +326,10 @@ def make_notification_delivery_model(
             default=None,
             index=True,
         )
-    return type(class_name, (BaseNotificationDeliveryModel,), attrs)
+    bases: tuple[type, ...] = (BaseNotificationDeliveryModel,)
+    if track_receipts:
+        bases = (NotificationReceiptMixin, *bases)
+    return type(class_name, bases, attrs)
 
 
 __all__: list[str] = [
@@ -301,6 +340,7 @@ __all__: list[str] = [
     "TARGET_MAX_LENGTH",
     "BaseNotificationDeliveryModel",
     "BaseNotificationModel",
+    "NotificationReceiptMixin",
     "make_notification_delivery_model",
     "make_notification_model",
 ]

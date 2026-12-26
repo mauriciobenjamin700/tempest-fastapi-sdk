@@ -121,6 +121,8 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
             "Esta referência de estorno já foi usada com outro valor"
         ),
         "NOTIFICATION_NOT_FOUND": "Notificação não encontrada",
+        "NOTIFICATION_ACK_INVALID": "O link de confirmação é inválido ou expirou",
+        "NOTIFICATION_DELIVERY_NOT_FOUND": "Entrega da notificação não encontrada",
         "NOTIFICATION_CONTENT_INVALID": "A notificação não tem texto para entregar",
         "COUPON_REJECTED": "Este cupom não pode ser usado nesta compra",
         "COUPON_REFERENCE_CONFLICT": "Esta compra já tem um cupom aplicado",
@@ -365,6 +367,8 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
             "The refund reference was already used for another amount"
         ),
         "NOTIFICATION_NOT_FOUND": "Notification not found",
+        "NOTIFICATION_ACK_INVALID": "The acknowledgement link is invalid or expired",
+        "NOTIFICATION_DELIVERY_NOT_FOUND": "Notification delivery not found",
         "NOTIFICATION_CONTENT_INVALID": "The notification has no deliverable text",
         "COUPON_REJECTED": "This coupon cannot be used on this purchase",
         "COUPON_REFERENCE_CONFLICT": "This purchase already has a coupon applied",
