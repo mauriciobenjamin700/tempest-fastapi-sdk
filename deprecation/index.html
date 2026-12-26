@@ -12977,6 +12977,8 @@
       
         
       
+        
+      
     
     
     
@@ -13039,6 +13041,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-14/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.14
   
 
     
@@ -13558,6 +13588,10 @@
 <li>A remoção acontece na versão anunciada. A suíte do SDK falha quando a versão atual alcança essa versão e o nome ainda está lá.</li>
 <li>Toda entrada do CHANGELOG que quebra compatibilidade (prosa marcada com <strong>Quebra</strong>) traz uma linha <strong>Migração:</strong> dizendo o que trocar no seu código.</li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Exceção registrada: a 1.14.0</p>
+<p>A 1.14.0 mudou o comportamento de filas e tarefas numa minor, sem período de aviso, ao trocar o código delas pelo pacote <code>tempest-workers</code>. Nenhum nome saiu e nenhum import muda. O motivo e o passo a passo estão na <a href="../migration/1-14/">Migração 1.14</a>.</p>
+</div>
 <div class="admonition info">
 <p class="admonition-title">A 1.0.0 removeu tudo que a 0.x depreciou</p>
 <p>Durante a 0.x nada saiu: toda versão de remoção era a 1.0.0. A 1.0.0 apagou de uma vez os nomes da raiz fora do núcleo, os apelidos <code>CPF</code>/<code>CNPJ</code>/<code>CPFOrCNPJ</code>/<code>PhoneBR</code>/<code>CEP</code>, <code>AsyncBrokerManager</code>, <code>test_database</code>/<code>test_session</code>, <code>MinIOSettings</code> e as variáveis <code>MINIO_*</code>. Na mesma release ela renomeou os nomes MinIO para S3 (<code>AsyncMinIOClient</code> → <code>AsyncS3Client</code>, <code>[minio]</code> → <code>[s3]</code> e os outros) sem apelido — tabela em <a href="../migration/1-0/#minio-s3">MinIO → S3</a>. O que trocar em cada caso está no <a href="../migration/1-0/">Guia de migração 1.0</a>. O que está depreciado hoje está <a href="#depreciado-hoje">na tabela abaixo</a>.</p>

@@ -13005,6 +13005,8 @@
       
         
       
+        
+      
     
     
     
@@ -13067,6 +13069,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-14/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.14
   
 
     
@@ -13627,6 +13657,7 @@
 <p>It also brings <a href="https://mauriciobenjamin700.github.io/tempest-modelops/en/"><code>tempest-modelops</code></a> (only <code>pydantic</code>, <code>tempest-agents</code> and <code>tempest-common</code>), where the core of <code>tempest_fastapi_sdk.modelops</code> lives: exporting, quantizing, measuring and monitoring models. The SDK re-exports the same objects and keeps the prediction router and <code>tempest model</code>. The <code>[modelops]</code>, <code>[modelops-onnx]</code>, <code>[modelops-sklearn]</code> and <code>[modelops-compose]</code> extras install its matching extras.</p>
 <p>It also brings <a href="https://mauriciobenjamin700.github.io/tempest-integrations/en/"><code>tempest-integrations</code></a> (only <code>pydantic</code>, <code>httpx</code> and <code>tempest-common</code>), where the payment, WhatsApp, Places, Apify, LinkedIn, Google Drive, RevenueCat and Keycloak clients live, along with their fakes, without FastAPI or SQLAlchemy. <code>tempest_fastapi_sdk.integrations</code> and <code>tempest_fastapi_sdk.testing.fakes</code> re-export the same objects from their usual paths and keep the webhook dependencies, the routers and the tables.</p>
 <p>Since 1.12.0 it also brings <a href="https://mauriciobenjamin700.github.io/tempestweb/en/"><code>tempestweb</code></a> (<code>pydantic</code> and <code>tempest-core</code>), where the <code>ui</code> layer lives: pages, components, layout, forms generated from a schema and typed CSS, without FastAPI. <code>tempest_fastapi_sdk.ui</code> and <code>tempest_fastapi_sdk.ssr</code> re-export the same objects and keep <code>parse_form</code>, <code>make_css_router</code>, <code>html_response</code> and the routers. The <code>[ssr]</code> extra installs the same <code>tempestweb</code>.</p>
+<p>Since 1.14.0 it also brings <a href="https://mauriciobenjamin700.github.io/tempest-workers/en/"><code>tempest-workers</code></a> (only <code>pydantic</code> and <code>tempest-common</code>), where queues and tasks live. <code>tempest_fastapi_sdk.queue</code> and <code>tempest_fastapi_sdk.tasks</code> re-export the same objects and keep <code>lifespan_dependency</code>, <code>JobStore</code> and the admin screens. The <code>[queue*]</code> and <code>[tasks*]</code> extras install its extras of the same name. The swap changed behaviour: read <a href="../migration/1-14/">Migration 1.14</a>.</p>
 <div class="admonition tip">
 <p class="admonition-title">Use <code>uv</code> instead</p>
 <p><code>uv add tempest-fastapi-sdk</code> is faster and writes to <code>pyproject.toml</code> for you.</p>

@@ -83,7 +83,7 @@ async def pay_order(order_id: str) -> dict[str, str]:
     - `MessageBroker.rabbitmq(url)` — escolhe o transporte, esconde o FastStream.
     - `@mq.on("channel")` — declara um consumidor; o tipo do parâmetro valida a mensagem.
     - `await mq.publish("channel", modelo)` — publica; channel primeiro.
-    - `mq.publish(...)` só funciona depois de `connect()` (levanta `RuntimeError` antes).
+    - `mq.publish(...)` só funciona depois de `connect()` (levanta `RuntimeError` antes), a não ser com [`auto_connect=True`](#publicar-sem-abrir-a-conexao-antes).
 
 Conecte no health router: `make_health_router(checks={"queue": mq.health_check})`. O `health_check()` faz o `ping` real do FastStream (`timeout=2.0` por default) e devolve `False` antes do `connect()` ou com a conexão caída — veja [Liveness e readiness](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/http/bootstrap.md#liveness-e-readiness).
 
@@ -421,3 +421,35 @@ Composto com `EnvironmentSettings` e `ENV=production`, o mixin recusa `SASL_PLAI
 
 !!! tip "Opção do FastStream que o mixin não modela"
     `MessageBroker.kafka_from_settings(settings, acks="all", enable_idempotence=True)` repassa o resto ao `KafkaBroker`. Uma chave que o `kafka_kwargs()` também devolve (`security`, `client_id`) vence a das settings.
+
+## Publicar sem abrir a conexão antes
+
+Use num processo sem lifespan: uma task, um script, um comando. Com `auto_connect=True`, o primeiro `publish` conecta, publicações simultâneas dividem uma conexão só, e publicar de outro event loop fecha a conexão antiga e abre outra:
+
+```python
+from pydantic import BaseModel
+
+from tempest_fastapi_sdk.queue import MessageBroker
+
+mq: MessageBroker = MessageBroker.rabbitmq(
+    "amqp://guest:guest@localhost:5672/",
+    auto_connect=True,
+)
+
+
+class ReportReady(BaseModel):
+    """O evento publicado."""
+
+    report_id: str
+
+
+async def announce(report_id: str) -> None:
+    """Publica sem chamar connect() antes.
+
+    Args:
+        report_id (str): O relatório que ficou pronto.
+    """
+    await mq.publish("reports.ready", ReportReady(report_id=report_id))
+```
+
+`await mq.reset()` esquece a conexão atual, mesmo com o event loop dela já fechado; o próximo `publish` abre outra. Conectar assim também inicia os consumidores registrados em `mq`. Detalhes no site do [`tempest-workers`](https://mauriciobenjamin700.github.io/tempest-workers/recipes/broker/).

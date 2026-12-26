@@ -5076,6 +5076,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#publicar-sem-abrir-a-conexao-antes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Publicar sem abrir a conexão antes
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -13005,6 +13016,8 @@
       
         
       
+        
+      
     
     
     
@@ -13067,6 +13080,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-14/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.14
   
 
     
@@ -13707,7 +13748,7 @@
 <li><code>MessageBroker.rabbitmq(url)</code> — escolhe o transporte, esconde o FastStream.</li>
 <li><code>@mq.on("channel")</code> — declara um consumidor; o tipo do parâmetro valida a mensagem.</li>
 <li><code>await mq.publish("channel", modelo)</code> — publica; channel primeiro.</li>
-<li><code>mq.publish(...)</code> só funciona depois de <code>connect()</code> (levanta <code>RuntimeError</code> antes).</li>
+<li><code>mq.publish(...)</code> só funciona depois de <code>connect()</code> (levanta <code>RuntimeError</code> antes), a não ser com <a href="#publicar-sem-abrir-a-conexao-antes"><code>auto_connect=True</code></a>.</li>
 </ul>
 </div>
 <p>Conecte no health router: <code>make_health_router(checks={"queue": mq.health_check})</code>. O <code>health_check()</code> faz o <code>ping</code> real do FastStream (<code>timeout=2.0</code> por default) e devolve <code>False</code> antes do <code>connect()</code> ou com a conexão caída — veja <a href="../../http/bootstrap/#liveness-e-readiness">Liveness e readiness</a>.</p>
@@ -14051,6 +14092,33 @@ nome não seja engolida.</p>
 <p class="admonition-title">Opção do FastStream que o mixin não modela</p>
 <p><code>MessageBroker.kafka_from_settings(settings, acks="all", enable_idempotence=True)</code> repassa o resto ao <code>KafkaBroker</code>. Uma chave que o <code>kafka_kwargs()</code> também devolve (<code>security</code>, <code>client_id</code>) vence a das settings.</p>
 </div>
+<h2 id="publicar-sem-abrir-a-conexao-antes">Publicar sem abrir a conexão antes<a class="headerlink" href="#publicar-sem-abrir-a-conexao-antes" title="Permanent link">&para;</a></h2>
+<p>Use num processo sem lifespan: uma task, um script, um comando. Com <code>auto_connect=True</code>, o primeiro <code>publish</code> conecta, publicações simultâneas dividem uma conexão só, e publicar de outro event loop fecha a conexão antiga e abre outra:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.queue</span><span class="w"> </span><span class="kn">import</span> <span class="n">MessageBroker</span>
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="n">mq</span><span class="p">:</span> <span class="n">MessageBroker</span> <span class="o">=</span> <span class="n">MessageBroker</span><span class="o">.</span><span class="n">rabbitmq</span><span class="p">(</span>
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>    <span class="s2">"amqp://guest:guest@localhost:5672/"</span><span class="p">,</span>
+</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>    <span class="n">auto_connect</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a><span class="p">)</span>
+</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>
+</span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>
+</span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a><span class="k">class</span><span class="w"> </span><span class="nc">ReportReady</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+</span><span id="__span-16-12"><a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a><span class="w">    </span><span class="sd">"""O evento publicado."""</span>
+</span><span id="__span-16-13"><a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a>
+</span><span id="__span-16-14"><a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a>    <span class="n">report_id</span><span class="p">:</span> <span class="nb">str</span>
+</span><span id="__span-16-15"><a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a>
+</span><span id="__span-16-16"><a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a>
+</span><span id="__span-16-17"><a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">announce</span><span class="p">(</span><span class="n">report_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-16-18"><a id="__codelineno-16-18" name="__codelineno-16-18" href="#__codelineno-16-18"></a><span class="w">    </span><span class="sd">"""Publica sem chamar connect() antes.</span>
+</span><span id="__span-16-19"><a id="__codelineno-16-19" name="__codelineno-16-19" href="#__codelineno-16-19"></a>
+</span><span id="__span-16-20"><a id="__codelineno-16-20" name="__codelineno-16-20" href="#__codelineno-16-20"></a><span class="sd">    Args:</span>
+</span><span id="__span-16-21"><a id="__codelineno-16-21" name="__codelineno-16-21" href="#__codelineno-16-21"></a><span class="sd">        report_id (str): O relatório que ficou pronto.</span>
+</span><span id="__span-16-22"><a id="__codelineno-16-22" name="__codelineno-16-22" href="#__codelineno-16-22"></a><span class="sd">    """</span>
+</span><span id="__span-16-23"><a id="__codelineno-16-23" name="__codelineno-16-23" href="#__codelineno-16-23"></a>    <span class="k">await</span> <span class="n">mq</span><span class="o">.</span><span class="n">publish</span><span class="p">(</span><span class="s2">"reports.ready"</span><span class="p">,</span> <span class="n">ReportReady</span><span class="p">(</span><span class="n">report_id</span><span class="o">=</span><span class="n">report_id</span><span class="p">))</span>
+</span></code></pre></div>
+<p><code>await mq.reset()</code> esquece a conexão atual, mesmo com o event loop dela já fechado; o próximo <code>publish</code> abre outra. Conectar assim também inicia os consumidores registrados em <code>mq</code>. Detalhes no site do <a href="https://mauriciobenjamin700.github.io/tempest-workers/recipes/broker/"><code>tempest-workers</code></a>.</p>
 
 
 

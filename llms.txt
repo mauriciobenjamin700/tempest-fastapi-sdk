@@ -394,6 +394,7 @@ Every link below is the Markdown source of a page, in English; the Portuguese or
 ## Migration guide
 
 - [Migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration.md): Use when upgrading the SDK across breaking changes; index of the per-version-range subpages and the list of all changes by release.
+- [Migration 1.14](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md): Use when upgrading from 1.13 or earlier to 1.14.0: queues and tasks now come from tempest-workers, and deduplication, dead letters, metrics and loggers change behaviour.
 - [Migration 1.0](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md): Use when upgrading from 0.x to 1.0.0: the root becomes the core, deprecated names and the MINIO_* variables leave, public returns get narrower and the MinIO names become S3.
 - [Migration 0.38x](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-38x.md): Use when upgrading from 0.385.0 or older: `SecretStr` secrets, the 500 no longer re-raised, legacy token type, webhook SSRF, MFA, SMTP, session, pure-ASGI middleware and `dead_letter()`.
 - [Migration 0.37x](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-37x.md): Use when upgrading from before 0.374.0: text-written tool calls in `Agent`, strict schemas, `ResponseT` in controller/service and new `tempest check` rules.

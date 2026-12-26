@@ -50,7 +50,10 @@ tq.dead_letter(to_dlq, default_max_retries=3)
 Qualquer função `async` que receba um `DeadLetter` serve de sink, com o nome de parâmetro que você quiser — `async def to_dlq(letter: DeadLetter)` passa no mypy e no basedpyright do mesmo jeito.
 
 !!! tip "Combine com o retry"
-    Passe o **mesmo** `default_max_retries` pro `enable_retries` e pro `dead_letter`: assim o ponto de "retries esgotados" bate pras tarefas que não definem `max_retries` próprio. A ordem de instalação não importa — o dead-letter decide sozinho lendo as labels da mensagem.
+    Passe o **mesmo** `default_max_retries` pro `enable_retries` e pro `dead_letter`: assim o ponto de "retries esgotados" bate pras tarefas que não definem `max_retries` próprio. A ordem de instalação não importa — o dead-letter decide sozinho, lendo as labels da mensagem e procurando o middleware de retry no broker.
+
+!!! warning "Sem `enable_retries()`, a primeira falha é a última"
+    Uma tarefa com `RetryPolicy` só é repetida com `tq.enable_retries()`. Sem ele, desde a 1.14.0, o sink recebe a primeira falha; antes ela não era registrada. Uma exceção fora dos tipos da política também chega na hora, e `Context.requeue()` não chega.
 
 !!! warning "Mensagem que o worker não consegue rodar também vira dead-letter"
     O `Receiver` do TaskIQ volta **sem ack** quando o corpo não decodifica
@@ -295,3 +298,50 @@ from src.tasks import tq
 for info in task_inventory(tq):
     print(info.name, info.schedule, info.retry_on_error, info.max_retries)
 ```
+
+## Limite de jobs por dono
+
+Use quando um job caro (transcrição, exportação) não pode deixar um usuário encher a fila. `OwnerSlotLimiter` conta no Redis quantos jobs cada dono tem, e a vaga que ninguém devolve expira sozinha em `ttl_seconds`:
+
+```python
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk.exceptions import TooManyRequestsException
+from tempest_fastapi_sdk.tasks import OwnerSlotLimiter
+
+slots: OwnerSlotLimiter = OwnerSlotLimiter(
+    Redis.from_url("redis://localhost:6379/0"),
+    limit=3,
+    ttl_seconds=600,
+)
+
+
+async def reserve(user_id: str) -> str:
+    """Reserva uma vaga antes de enfileirar.
+
+    Args:
+        user_id (str): O dono do job.
+
+    Returns:
+        str: O token da vaga, para enviar junto com o job.
+
+    Raises:
+        TooManyRequestsException: Quando o dono já tem 3 jobs.
+    """
+    token: str | None = await slots.acquire(f"user:{user_id}")
+    if token is None:
+        raise TooManyRequestsException()
+    return token
+
+
+async def run(token: str) -> None:
+    """Roda o job, renovando a vaga, e a devolve no fim.
+
+    Args:
+        token (str): O que o reserve() devolveu.
+    """
+    async with slots.hold(token):
+        ...
+```
+
+O `JobStore` ainda não devolve a vaga sozinho: guarde o token e chame `slots.release(token)` ou use `hold`. Numa tarefa que será repetida, use `renew` e libere só na última falha, porque o `hold` devolve a vaga já na primeira. Mais no site do [`tempest-workers`](https://mauriciobenjamin700.github.io/tempest-workers/recipes/slots/).

@@ -13007,6 +13007,8 @@
       
         
       
+        
+      
     
     
     
@@ -13069,6 +13071,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-14/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.14
   
 
     
@@ -13659,6 +13689,7 @@
 <p>The sink fires once per message: on the <a href="#delayed-retry-performed-by-the-broker">retry chain</a>, on the delivery that exhausts <code>max_attempts</code>, read from the <code>x-death</code> header. Alerting on every attempt turns one bad message into a stream of alerts.</p>
 </div>
 <p>Without a retry chain, the first failure is already the last: <code>x-death</code> only grows when the message comes back to the same queue, and only the chain sends it back. So on a queue with a plain DLQ (<code>QueueSpec.consumer(..., dead_letter_exchange=...)</code>) or no dead-letter at all, <code>dead_letter()</code> calls the sink on the first failure, with <code>retries=0</code>, and the message goes on to the DLQ (or is dropped, with no dead-letter). Measured on RabbitMQ 4 with the default <code>max_attempts=3</code> and a handler that always raises: 1 delivery, 1 sink call, 1 message in the DLQ.</p>
+<p>Kafka, NATS and Redis have no retry chain, so the sink is called on each failure. With <code>NACK_ON_ERROR</code> on RabbitMQ, Kafka or JetStream it is not called: the message comes back at once and no failure is the last. The exception is a quorum queue, which counts deliveries: from the second one on, it is called. Both cases changed in 1.14.0 (<a href="../../../migration/1-14/#dead_letter-on-queues">Migration 1.14</a>).</p>
 <h2 id="delayed-retry-performed-by-the-broker">Delayed retry, performed by the broker<a class="headerlink" href="#delayed-retry-performed-by-the-broker" title="Permanent link">&para;</a></h2>
 <p>AMQP has no per-message delay. The portable way is a pair of queues: the main one sends the rejected message to a queue whose only job is to hold it, and that queue's TTL returns it to the main exchange when it expires.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
@@ -13735,7 +13766,7 @@
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="n">mq</span><span class="o">.</span><span class="n">enable_metrics</span><span class="p">(</span><span class="n">QueueMetrics</span><span class="p">())</span>
 </span></code></pre></div>
 <p>Produces <code>queue_messages_total{channel,status}</code> and <code>queue_message_duration_seconds{channel}</code>. On the Redis transport the channel is <code>raw_message["channel"]</code> (pub/sub, list or stream); on a pattern subscription it is the subscribed pattern (<code>orders.*</code>), not the concrete channel, so all of them share one series. On RabbitMQ the channel is the name of the queue the subscriber declared, not the message's routing key: behind a <code>topic</code> or <code>headers</code> exchange, <code>orders.created.0</code>, <code>.1</code> and <code>.2</code> through the <code>orders.created.*</code> binding are one series (<code>tests/queue/test_rabbit_channel.py</code>). Without it the consumer failure rate is invisible — the message is rejected, the broker discards it, and nothing counts.</p>
-<p><code>status</code> is <code>ok</code>, <code>error</code> or <code>duplicate</code>. The last is a delivery <code>deduplicate()</code> rejected because a sibling worker held the claim: its own label, precisely so that deduplication doing its job does not inflate the error rate an alert is built on.</p>
+<p><code>status</code> is <code>ok</code>, <code>error</code>, <code>duplicate</code> or <code>cancelled</code>. <code>duplicate</code> is a copy that waited for the first delivery and was skipped: its own label, so that deduplication doing its job does not inflate the error rate an alert is built on. Call <code>enable_metrics()</code> before <code>deduplicate()</code>, or the skipped copy is not counted. <code>cancelled</code> is a handler interrupted by the shutdown.</p>
 <h3 id="time-between-publish-and-consume">Time between publish and consume<a class="headerlink" href="#time-between-publish-and-consume" title="Permanent link">&para;</a></h3>
 <p>Use this to know how long a message waited before its handler started. Every <code>MessageBroker.publish</code> (and every <code>Publisher</code>) on a transport whose publish takes headers writes the <code>x-published-at</code> header (<code>PUBLISHED_AT_HEADER</code>) with the epoch second of the send, replacing a value you passed. With <code>measure_lag=True</code>, the consumer records the difference into <code>queue_message_lag_seconds{channel}</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecordingSink</span>
@@ -13751,7 +13782,7 @@
 </span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="sd">    """</span>
 </span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="n">mq</span><span class="o">.</span><span class="n">enable_metrics</span><span class="p">(</span><span class="n">QueueMetrics</span><span class="p">(</span><span class="n">sink</span><span class="o">=</span><span class="n">sink</span><span class="p">,</span> <span class="n">measure_lag</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
 </span></code></pre></div>
-<p>With <code>sink=</code>, each handler run also goes to the key <code>queue.&lt;channel&gt;</code> (milliseconds, outcome from the exception; a dedup rejection is left out) and each wait to <code>queue.lag_ms</code> with label <code>channel</code>; with <code>prometheus=False</code>, to the sink only. A message published by another path arrives without the header and records no wait. A message that went through the retry queue keeps its header, so its wait includes the retry delay. Both sides read the wall clock: skew between the machines goes into the number, and a negative difference becomes <code>0</code>.</p>
+<p>With <code>sink=</code>, each handler run also goes to the key <code>queue.&lt;channel&gt;</code> (milliseconds, outcome from the exception; a copy skipped by deduplication is left out) and each wait to <code>queue.lag_ms</code> with label <code>channel</code>; with <code>prometheus=False</code>, to the sink only. A message published by another path arrives without the header and records no wait. A message that went through the retry queue keeps its header, so its wait includes the retry delay. Both sides read the wall clock: skew between the machines goes into the number, and a negative difference becomes <code>0</code>.</p>
 <h2 id="prefetch-how-many-messages-stay-in-flight">Prefetch — how many messages stay in flight<a class="headerlink" href="#prefetch-how-many-messages-stay-in-flight" title="Permanent link">&para;</a></h2>
 <p>Uncapped, the broker delivers as fast as the consumer acks. Three consequences, all in production: a slow handler accumulates messages in process memory; the first replica to connect takes the batch and its siblings sit idle; and the unacked backlog is held in RAM until the pod is OOM-killed and the whole lot is redelivered.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.queue</span><span class="w"> </span><span class="kn">import</span> <span class="n">MessageBroker</span>
@@ -13832,8 +13863,9 @@ what the type checker sees.</p>
 <p>If the handler's effect is a row keyed by something the domain owns, <code>INSERT ... ON CONFLICT DO NOTHING</code> is idempotent with <strong>no extra moving part</strong> — no TTL to tune, no second store to operate. This middleware is for effects that are not rows: an email, a third-party call, a downstream publish.</p>
 </div>
 <div class="admonition warning">
-<p class="admonition-title">A concurrent delivery is rejected, not acknowledged</p>
-<p>If another worker holds the claim, this copy raises <code>ConcurrentDeliveryError</code> and the broker rejects it. Acknowledging would be dangerous: the in-flight worker may still fail, and the copy that could have retried would be gone.</p>
+<p class="admonition-title">A concurrent delivery waits for the first (changed in 1.14.0)</p>
+<p>If another worker holds the claim, the copy waits for the outcome: it is skipped if the first ends well, and runs if it fails. While it waits, it takes a place in the <code>prefetch</code>. Acknowledging right away would be dangerous: the in-flight worker may still fail, and the copy that could have retried would be gone.</p>
+<p>The claim lasts <code>claim_ttl_seconds</code> (60 s) and the worker renews it while the handler runs. Up to 1.13.0 the copy raised <code>ConcurrentDeliveryError</code>, and a store of yours without the <code>renew()</code> method still does. <strong>When upgrading, change the store's <code>prefix</code></strong>: see <a href="../../../migration/1-14/#deduplication-the-copy-waits">Migration 1.14</a>.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">The key is per subscriber, not just the id</p>

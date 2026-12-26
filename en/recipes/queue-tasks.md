@@ -2,6 +2,9 @@
 
 Background work without the pain. The SDK wraps **FastStream** (messaging) and **TaskIQ** (tasks + scheduling) in typed classes with a single vocabulary — the common path (publish, consume, enqueue, schedule) imports neither `faststream` nor `taskiq` in application code. The exception is a transport-specific option, such as the `RabbitExchange` passed as `exchange=` in [class-based consumers](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/queue-tasks/broker.md#class-based-consumers).
 
+!!! warning "Upgrading to 1.14.0?"
+    Since 1.14.0 this code comes from the [`tempest-workers`](https://mauriciobenjamin700.github.io/tempest-workers/en/) package. The imports do not change, but deduplication, dead letters, metrics and logger names changed behaviour in a minor release, which is an exception to the SDK's rule. What happened and what to do is in [Migration 1.14](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md).
+
 !!! tip "Which tool?"
     - **`MessageBroker`** (messaging) — an event happens and **many** services/consumers react. Fan-out, at-least-once, decoupled from the request. E.g. "order paid" → inventory, email, analytics.
     - **`TaskQueue`** (tasks) — offload slow work from **one** request handler to a worker, keeping the HTTP response fast. E.g. send an email, render a PDF.

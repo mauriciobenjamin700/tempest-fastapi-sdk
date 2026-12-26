@@ -16,7 +16,7 @@
         <link rel="prev" href="../deprecation/">
       
       
-        <link rel="next" href="1-0/">
+        <link rel="next" href="1-14/">
       
       
         
@@ -12844,6 +12844,8 @@
       
         
       
+        
+      
     
     
     
@@ -12984,6 +12986,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="1-14/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.14
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -13536,6 +13566,10 @@
 </thead>
 <tbody>
 <tr>
+<td><a href="1-14/">Migração 1.14</a></td>
+<td>Use ao atualizar da 1.13.0 ou anterior, se o serviço usa filas ou tarefas.</td>
+</tr>
+<tr>
 <td><a href="1-0/">Migração 1.0</a></td>
 <td>Use ao atualizar de qualquer 0.x para a 1.0.0.</td>
 </tr>
@@ -13596,6 +13630,11 @@
 <h2 id="todas-as-mudancas-por-release">Todas as mudanças, por release<a class="headerlink" href="#todas-as-mudancas-por-release" title="Permanent link">&para;</a></h2>
 <p>Use esta lista para achar a mudança pelo nome; cada item abre a seção na subpágina da faixa.</p>
 <ul>
+<li><a href="1-14/#deduplicacao-a-copia-espera">1.14.0 — a cópia concorrente espera, em vez de levantar <code>ConcurrentDeliveryError</code></a></li>
+<li><a href="1-14/#dead_letter-nas-filas">1.14.0 — <code>dead_letter()</code> nas filas</a></li>
+<li><a href="1-14/#dead_letter-e-metricas-nas-tarefas">1.14.0 — <code>dead_letter()</code> e métricas nas tarefas</a></li>
+<li><a href="1-14/#metricas-e-traces">1.14.0 — nomes em métricas e traces</a></li>
+<li><a href="1-14/#loggers">1.14.0 — loggers <code>tempest_workers.*</code></a></li>
 <li><a href="1-0/#a-raiz-exporta-so-o-nucleo">1.0.0 — a raiz exporta só o núcleo</a></li>
 <li><a href="1-0/#apelidos-br-sem-sufixo-field">1.0.0 — apelidos BR sem sufixo <code>Field</code></a></li>
 <li><a href="1-0/#asyncbrokermanager">1.0.0 — <code>AsyncBrokerManager</code></a></li>
@@ -13752,13 +13791,13 @@
         
         
           
-          <a href="1-0/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Migração 1.0">
+          <a href="1-14/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Migração 1.14">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Próximo
               </span>
               <div class="md-ellipsis">
-                Migração 1.0
+                Migração 1.14
               </div>
             </div>
             <div class="md-footer__button md-icon">

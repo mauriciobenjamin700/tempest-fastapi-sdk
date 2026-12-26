@@ -13005,6 +13005,8 @@
       
         
       
+        
+      
     
     
     
@@ -13067,6 +13069,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-14/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.14
   
 
     
@@ -13657,6 +13687,7 @@
 <p>O sink é chamado uma vez por mensagem: na <a href="#retry-com-atraso-feito-pelo-broker">cadeia de retry</a>, na entrega que esgota o <code>max_attempts</code>, lido do header <code>x-death</code>. Alertar em toda tentativa transforma uma mensagem ruim num fluxo de alertas.</p>
 </div>
 <p>Sem cadeia de retry, a primeira falha já é a última: o <code>x-death</code> só cresce quando a mensagem volta para a mesma fila, e só a cadeia a devolve. Então, numa fila com DLQ simples (<code>QueueSpec.consumer(..., dead_letter_exchange=...)</code>) ou sem dead-letter, o <code>dead_letter()</code> chama o sink na primeira falha, com <code>retries=0</code>, e a mensagem segue para a DLQ (ou é descartada, sem dead-letter). Medido no RabbitMQ 4 com o <code>max_attempts=3</code> padrão e um handler que sempre levanta: 1 entrega, 1 chamada do sink, 1 mensagem na DLQ.</p>
+<p>No Kafka, no NATS e no Redis não há cadeia de retry, então o sink é chamado em cada falha. Com <code>NACK_ON_ERROR</code> no RabbitMQ, no Kafka ou no JetStream ele não é chamado: a mensagem volta na hora e nenhuma falha é a última. A exceção é a fila quorum, que conta as entregas: a partir da segunda, ele é chamado. Os dois casos mudaram na 1.14.0 (<a href="../../../migration/1-14/#dead_letter-nas-filas">Migração 1.14</a>).</p>
 <h2 id="retry-com-atraso-feito-pelo-broker">Retry com atraso, feito pelo broker<a class="headerlink" href="#retry-com-atraso-feito-pelo-broker" title="Permanent link">&para;</a></h2>
 <p>O AMQP não tem atraso por mensagem. O jeito portátil é um par de filas: a principal manda a rejeitada para uma fila que só a segura, e o TTL dessa fila a devolve para a exchange principal ao expirar.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
@@ -13733,7 +13764,7 @@
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="n">mq</span><span class="o">.</span><span class="n">enable_metrics</span><span class="p">(</span><span class="n">QueueMetrics</span><span class="p">())</span>
 </span></code></pre></div>
 <p>Gera <code>queue_messages_total{channel,status}</code> e <code>queue_message_duration_seconds{channel}</code>. No transporte Redis o canal é o <code>raw_message["channel"]</code> (pub/sub, list ou stream); numa assinatura por padrão é o padrão assinado (<code>orders.*</code>), não o canal concreto, então todos os canais caem numa série só. No RabbitMQ o canal é o nome da fila que o subscriber declarou, não a routing key da mensagem: atrás de um exchange <code>topic</code> ou <code>headers</code>, <code>orders.created.0</code>, <code>.1</code> e <code>.2</code> pelo binding <code>orders.created.*</code> são uma série só (<code>tests/queue/test_rabbit_channel.py</code>). Sem isso a taxa de falha do consumidor é invisível — a mensagem é rejeitada, o broker descarta, e nada conta.</p>
-<p>O <code>status</code> é <code>ok</code>, <code>error</code> ou <code>duplicate</code>. O último é a entrega que o <code>deduplicate()</code> rejeitou porque outro worker segurava a claim: rótulo próprio justamente para que a deduplicação funcionando não engorde a taxa de erro em que o alerta se apoia.</p>
+<p>O <code>status</code> é <code>ok</code>, <code>error</code>, <code>duplicate</code> ou <code>cancelled</code>. <code>duplicate</code> é a cópia que esperou a primeira entrega e foi pulada: rótulo próprio, para que a deduplicação funcionando não engorde a taxa de erro em que o alerta se apoia. Chame <code>enable_metrics()</code> antes de <code>deduplicate()</code>, ou a cópia pulada não é contada. <code>cancelled</code> é o handler interrompido pelo desligamento.</p>
 <h3 id="tempo-entre-o-publish-e-o-consumo">Tempo entre o publish e o consumo<a class="headerlink" href="#tempo-entre-o-publish-e-o-consumo" title="Permanent link">&para;</a></h3>
 <p>Use quando quer saber quanto uma mensagem esperou antes do handler começar. Todo <code>MessageBroker.publish</code> (e todo <code>Publisher</code>) num transporte cujo publish aceita headers grava o header <code>x-published-at</code> (<code>PUBLISHED_AT_HEADER</code>) com o segundo epoch do envio, substituindo um valor que você tenha passado. Com <code>measure_lag=True</code>, o consumidor registra a diferença em <code>queue_message_lag_seconds{channel}</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecordingSink</span>
@@ -13749,7 +13780,7 @@
 </span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="sd">    """</span>
 </span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="n">mq</span><span class="o">.</span><span class="n">enable_metrics</span><span class="p">(</span><span class="n">QueueMetrics</span><span class="p">(</span><span class="n">sink</span><span class="o">=</span><span class="n">sink</span><span class="p">,</span> <span class="n">measure_lag</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
 </span></code></pre></div>
-<p>Com <code>sink=</code>, cada execução do handler vai também para a chave <code>queue.&lt;channel&gt;</code> (milissegundos, outcome pela exceção; rejeição de dedup fica de fora) e cada espera para <code>queue.lag_ms</code> com label <code>channel</code>; com <code>prometheus=False</code>, só para o sink. Mensagem publicada por outro caminho chega sem o header e não registra espera. Mensagem que passou pela fila de retry mantém o header, então a espera inclui o atraso do retry. Os dois lados leem o relógio de parede: o skew entre as máquinas entra no número, e diferença negativa vira <code>0</code>.</p>
+<p>Com <code>sink=</code>, cada execução do handler vai também para a chave <code>queue.&lt;channel&gt;</code> (milissegundos, outcome pela exceção; cópia pulada pela deduplicação fica de fora) e cada espera para <code>queue.lag_ms</code> com label <code>channel</code>; com <code>prometheus=False</code>, só para o sink. Mensagem publicada por outro caminho chega sem o header e não registra espera. Mensagem que passou pela fila de retry mantém o header, então a espera inclui o atraso do retry. Os dois lados leem o relógio de parede: o skew entre as máquinas entra no número, e diferença negativa vira <code>0</code>.</p>
 <h2 id="prefetch-quantas-mensagens-ficam-em-voo">Prefetch — quantas mensagens ficam em voo<a class="headerlink" href="#prefetch-quantas-mensagens-ficam-em-voo" title="Permanent link">&para;</a></h2>
 <p>Sem limite, o broker entrega tão rápido quanto o consumidor acka. Três consequências, todas em produção: um handler lento acumula mensagens na memória do processo; a primeira réplica a conectar puxa o lote e as outras ficam ociosas; e o backlog não-ackado fica em RAM até o pod morrer por OOM, devolvendo tudo para a fila.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.queue</span><span class="w"> </span><span class="kn">import</span> <span class="n">MessageBroker</span>
@@ -13830,8 +13861,9 @@ de classe até a v0.209.0. Nomear o parâmetro é o que permite traduzir
 <p>Se o efeito do handler for uma linha com chave natural do domínio, <code>INSERT ... ON CONFLICT DO NOTHING</code> é idempotente <strong>sem peça móvel nenhuma</strong> — sem TTL para calibrar, sem segundo store para operar. Este middleware é para efeito que não é linha: e-mail, chamada a terceiro, publicação downstream.</p>
 </div>
 <div class="admonition warning">
-<p class="admonition-title">Entrega concorrente é rejeitada, não ackada</p>
-<p>Se outro worker está com a claim, a cópia levanta <code>ConcurrentDeliveryError</code> e o broker rejeita. Ackar seria perigoso: o worker em voo ainda pode falhar, e a cópia que poderia retentar teria sumido.</p>
+<p class="admonition-title">Entrega concorrente espera a primeira (mudou na 1.14.0)</p>
+<p>Se outro worker está com a claim, a cópia espera o desfecho: é pulada se a primeira termina bem, e roda se ela falha. Enquanto espera, ocupa uma vaga do <code>prefetch</code>. Ackar na hora seria perigoso: o worker em voo ainda pode falhar, e a cópia que poderia retentar teria sumido.</p>
+<p>A claim dura <code>claim_ttl_seconds</code> (60 s) e o worker a renova enquanto o handler roda. Até a 1.13.0 a cópia levantava <code>ConcurrentDeliveryError</code>, e uma store sua sem o método <code>renew()</code> ainda faz isso. <strong>Ao atualizar, troque o <code>prefix</code> da store</strong>: veja a <a href="../../../migration/1-14/#deduplicacao-a-copia-espera">Migração 1.14</a>.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">A chave é por assinante, não só pelo id</p>

@@ -12979,6 +12979,8 @@
       
         
       
+        
+      
     
     
     
@@ -13041,6 +13043,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-14/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.14
   
 
     
@@ -13560,6 +13590,10 @@
 <li>The removal happens in the announced version. The SDK's suite fails when the current version reaches it and the name is still there.</li>
 <li>Every CHANGELOG entry that breaks compatibility (prose marked <strong>Quebra</strong>) carries a <strong>Migração:</strong> line saying what to change in your code.</li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">A recorded exception: 1.14.0</p>
+<p>1.14.0 changed the behaviour of queues and tasks in a minor release, with no warning period, when their code was swapped for the <code>tempest-workers</code> package. No name left and no import changes. The reason and the steps are in <a href="../migration/1-14/">Migration 1.14</a>.</p>
+</div>
 <div class="admonition info">
 <p class="admonition-title">1.0.0 removed everything 0.x deprecated</p>
 <p>During 0.x nothing left: every removal version was 1.0.0. 1.0.0 deleted at once the root names outside the core, the <code>CPF</code>/<code>CNPJ</code>/<code>CPFOrCNPJ</code>/<code>PhoneBR</code>/<code>CEP</code> aliases, <code>AsyncBrokerManager</code>, <code>test_database</code>/<code>test_session</code>, <code>MinIOSettings</code> and the <code>MINIO_*</code> variables. In the same release it renamed the MinIO names to S3 (<code>AsyncMinIOClient</code> → <code>AsyncS3Client</code>, <code>[minio]</code> → <code>[s3]</code> and the rest) with no alias — table in <a href="../migration/1-0/#minio-s3">MinIO → S3</a>. What to change in each case is in the <a href="../migration/1-0/">1.0 migration guide</a>. What is deprecated today is <a href="#deprecated-today">in the table below</a>.</p>

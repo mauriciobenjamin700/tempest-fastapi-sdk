@@ -32,6 +32,8 @@ O mapeamento é deliberado: `task_name` carrega o **canal**, `task_id` o message
 
 Sem cadeia de retry, a primeira falha já é a última: o `x-death` só cresce quando a mensagem volta para a mesma fila, e só a cadeia a devolve. Então, numa fila com DLQ simples (`QueueSpec.consumer(..., dead_letter_exchange=...)`) ou sem dead-letter, o `dead_letter()` chama o sink na primeira falha, com `retries=0`, e a mensagem segue para a DLQ (ou é descartada, sem dead-letter). Medido no RabbitMQ 4 com o `max_attempts=3` padrão e um handler que sempre levanta: 1 entrega, 1 chamada do sink, 1 mensagem na DLQ.
 
+No Kafka, no NATS e no Redis não há cadeia de retry, então o sink é chamado em cada falha. Com `NACK_ON_ERROR` no RabbitMQ, no Kafka ou no JetStream ele não é chamado: a mensagem volta na hora e nenhuma falha é a última. A exceção é a fila quorum, que conta as entregas: a partir da segunda, ele é chamado. Os dois casos mudaram na 1.14.0 ([Migração 1.14](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-14.md#dead_letter-nas-filas)).
+
 ## Retry com atraso, feito pelo broker
 
 O AMQP não tem atraso por mensagem. O jeito portátil é um par de filas: a principal manda a rejeitada para uma fila que só a segura, e o TTL dessa fila a devolve para a exchange principal ao expirar.
@@ -116,7 +118,7 @@ def wire_metrics(mq: MessageBroker) -> None:
 
 Gera `queue_messages_total{channel,status}` e `queue_message_duration_seconds{channel}`. No transporte Redis o canal é o `raw_message["channel"]` (pub/sub, list ou stream); numa assinatura por padrão é o padrão assinado (`orders.*`), não o canal concreto, então todos os canais caem numa série só. No RabbitMQ o canal é o nome da fila que o subscriber declarou, não a routing key da mensagem: atrás de um exchange `topic` ou `headers`, `orders.created.0`, `.1` e `.2` pelo binding `orders.created.*` são uma série só (`tests/queue/test_rabbit_channel.py`). Sem isso a taxa de falha do consumidor é invisível — a mensagem é rejeitada, o broker descarta, e nada conta.
 
-O `status` é `ok`, `error` ou `duplicate`. O último é a entrega que o `deduplicate()` rejeitou porque outro worker segurava a claim: rótulo próprio justamente para que a deduplicação funcionando não engorde a taxa de erro em que o alerta se apoia.
+O `status` é `ok`, `error`, `duplicate` ou `cancelled`. `duplicate` é a cópia que esperou a primeira entrega e foi pulada: rótulo próprio, para que a deduplicação funcionando não engorde a taxa de erro em que o alerta se apoia. Chame `enable_metrics()` antes de `deduplicate()`, ou a cópia pulada não é contada. `cancelled` é o handler interrompido pelo desligamento.
 
 ### Tempo entre o publish e o consumo
 
@@ -137,7 +139,7 @@ def wire_lag(mq: MessageBroker, sink: RecordingSink) -> None:
     mq.enable_metrics(QueueMetrics(sink=sink, measure_lag=True))
 ```
 
-Com `sink=`, cada execução do handler vai também para a chave `queue.<channel>` (milissegundos, outcome pela exceção; rejeição de dedup fica de fora) e cada espera para `queue.lag_ms` com label `channel`; com `prometheus=False`, só para o sink. Mensagem publicada por outro caminho chega sem o header e não registra espera. Mensagem que passou pela fila de retry mantém o header, então a espera inclui o atraso do retry. Os dois lados leem o relógio de parede: o skew entre as máquinas entra no número, e diferença negativa vira `0`.
+Com `sink=`, cada execução do handler vai também para a chave `queue.<channel>` (milissegundos, outcome pela exceção; cópia pulada pela deduplicação fica de fora) e cada espera para `queue.lag_ms` com label `channel`; com `prometheus=False`, só para o sink. Mensagem publicada por outro caminho chega sem o header e não registra espera. Mensagem que passou pela fila de retry mantém o header, então a espera inclui o atraso do retry. Os dois lados leem o relógio de parede: o skew entre as máquinas entra no número, e diferença negativa vira `0`.
 
 
 ## Prefetch — quantas mensagens ficam em voo
@@ -227,8 +229,10 @@ Marcação em **duas fases**: a primeira entrega marca `in_flight` e roda; suces
 !!! tip "Quando o banco já resolve, use o banco"
     Se o efeito do handler for uma linha com chave natural do domínio, `INSERT ... ON CONFLICT DO NOTHING` é idempotente **sem peça móvel nenhuma** — sem TTL para calibrar, sem segundo store para operar. Este middleware é para efeito que não é linha: e-mail, chamada a terceiro, publicação downstream.
 
-!!! warning "Entrega concorrente é rejeitada, não ackada"
-    Se outro worker está com a claim, a cópia levanta `ConcurrentDeliveryError` e o broker rejeita. Ackar seria perigoso: o worker em voo ainda pode falhar, e a cópia que poderia retentar teria sumido.
+!!! warning "Entrega concorrente espera a primeira (mudou na 1.14.0)"
+    Se outro worker está com a claim, a cópia espera o desfecho: é pulada se a primeira termina bem, e roda se ela falha. Enquanto espera, ocupa uma vaga do `prefetch`. Ackar na hora seria perigoso: o worker em voo ainda pode falhar, e a cópia que poderia retentar teria sumido.
+
+    A claim dura `claim_ttl_seconds` (60 s) e o worker a renova enquanto o handler roda. Até a 1.13.0 a cópia levantava `ConcurrentDeliveryError`, e uma store sua sem o método `renew()` ainda faz isso. **Ao atualizar, troque o `prefix` da store**: veja a [Migração 1.14](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-14.md#deduplicacao-a-copia-espera).
 
 !!! info "A chave é por assinante, não só pelo id"
     Toda cópia de um fan-out carrega o mesmo `message_id`. Por isso a chave da claim é `<assinante>|<id>`, em que o assinante é a fila (e o exchange) no RabbitMQ, tópico + `group_id` no Kafka, subject + queue group no NATS e canal + grupo do stream no Redis. Cada fila ligada a um exchange e cada consumer group roda a sua cópia uma vez; a redelivery para o mesmo assinante continua pulada, e réplicas concorrentes da mesma fila compartilham a chave. Até a 1.6.1 a chave era o id puro, e no fan-out o primeiro assinante a terminar fazia todos os outros pularem a mensagem em silêncio (`tests/queue/test_dedup_scope.py`). `mq.deduplicate(store, per_consumer=False)` volta à chave antiga, para quando nenhum par de assinantes deve ver a mesma mensagem.

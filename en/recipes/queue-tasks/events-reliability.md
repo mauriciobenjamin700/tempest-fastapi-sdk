@@ -32,6 +32,8 @@ The mapping is deliberate: `task_name` carries the **channel**, `task_id` the br
 
 Without a retry chain, the first failure is already the last: `x-death` only grows when the message comes back to the same queue, and only the chain sends it back. So on a queue with a plain DLQ (`QueueSpec.consumer(..., dead_letter_exchange=...)`) or no dead-letter at all, `dead_letter()` calls the sink on the first failure, with `retries=0`, and the message goes on to the DLQ (or is dropped, with no dead-letter). Measured on RabbitMQ 4 with the default `max_attempts=3` and a handler that always raises: 1 delivery, 1 sink call, 1 message in the DLQ.
 
+Kafka, NATS and Redis have no retry chain, so the sink is called on each failure. With `NACK_ON_ERROR` on RabbitMQ, Kafka or JetStream it is not called: the message comes back at once and no failure is the last. The exception is a quorum queue, which counts deliveries: from the second one on, it is called. Both cases changed in 1.14.0 ([Migration 1.14](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md#dead_letter-on-queues)).
+
 ## Delayed retry, performed by the broker
 
 AMQP has no per-message delay. The portable way is a pair of queues: the main one sends the rejected message to a queue whose only job is to hold it, and that queue's TTL returns it to the main exchange when it expires.
@@ -116,7 +118,7 @@ def wire_metrics(mq: MessageBroker) -> None:
 
 Produces `queue_messages_total{channel,status}` and `queue_message_duration_seconds{channel}`. On the Redis transport the channel is `raw_message["channel"]` (pub/sub, list or stream); on a pattern subscription it is the subscribed pattern (`orders.*`), not the concrete channel, so all of them share one series. On RabbitMQ the channel is the name of the queue the subscriber declared, not the message's routing key: behind a `topic` or `headers` exchange, `orders.created.0`, `.1` and `.2` through the `orders.created.*` binding are one series (`tests/queue/test_rabbit_channel.py`). Without it the consumer failure rate is invisible — the message is rejected, the broker discards it, and nothing counts.
 
-`status` is `ok`, `error` or `duplicate`. The last is a delivery `deduplicate()` rejected because a sibling worker held the claim: its own label, precisely so that deduplication doing its job does not inflate the error rate an alert is built on.
+`status` is `ok`, `error`, `duplicate` or `cancelled`. `duplicate` is a copy that waited for the first delivery and was skipped: its own label, so that deduplication doing its job does not inflate the error rate an alert is built on. Call `enable_metrics()` before `deduplicate()`, or the skipped copy is not counted. `cancelled` is a handler interrupted by the shutdown.
 
 ### Time between publish and consume
 
@@ -137,7 +139,7 @@ def wire_lag(mq: MessageBroker, sink: RecordingSink) -> None:
     mq.enable_metrics(QueueMetrics(sink=sink, measure_lag=True))
 ```
 
-With `sink=`, each handler run also goes to the key `queue.<channel>` (milliseconds, outcome from the exception; a dedup rejection is left out) and each wait to `queue.lag_ms` with label `channel`; with `prometheus=False`, to the sink only. A message published by another path arrives without the header and records no wait. A message that went through the retry queue keeps its header, so its wait includes the retry delay. Both sides read the wall clock: skew between the machines goes into the number, and a negative difference becomes `0`.
+With `sink=`, each handler run also goes to the key `queue.<channel>` (milliseconds, outcome from the exception; a copy skipped by deduplication is left out) and each wait to `queue.lag_ms` with label `channel`; with `prometheus=False`, to the sink only. A message published by another path arrives without the header and records no wait. A message that went through the retry queue keeps its header, so its wait includes the retry delay. Both sides read the wall clock: skew between the machines goes into the number, and a negative difference becomes `0`.
 
 
 ## Prefetch — how many messages stay in flight
@@ -227,8 +229,10 @@ def wire_dedup(mq: MessageBroker, redis: object) -> None:
 !!! tip "When the database already solves it, use the database"
     If the handler's effect is a row keyed by something the domain owns, `INSERT ... ON CONFLICT DO NOTHING` is idempotent with **no extra moving part** — no TTL to tune, no second store to operate. This middleware is for effects that are not rows: an email, a third-party call, a downstream publish.
 
-!!! warning "A concurrent delivery is rejected, not acknowledged"
-    If another worker holds the claim, this copy raises `ConcurrentDeliveryError` and the broker rejects it. Acknowledging would be dangerous: the in-flight worker may still fail, and the copy that could have retried would be gone.
+!!! warning "A concurrent delivery waits for the first (changed in 1.14.0)"
+    If another worker holds the claim, the copy waits for the outcome: it is skipped if the first ends well, and runs if it fails. While it waits, it takes a place in the `prefetch`. Acknowledging right away would be dangerous: the in-flight worker may still fail, and the copy that could have retried would be gone.
+
+    The claim lasts `claim_ttl_seconds` (60 s) and the worker renews it while the handler runs. Up to 1.13.0 the copy raised `ConcurrentDeliveryError`, and a store of yours without the `renew()` method still does. **When upgrading, change the store's `prefix`**: see [Migration 1.14](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md#deduplication-the-copy-waits).
 
 !!! info "The key is per subscriber, not just the id"
     Every copy of a fan-out carries the same `message_id`. So the claim key is `<subscriber>|<id>`, where the subscriber is the queue (and exchange) on RabbitMQ, topic + `group_id` on Kafka, subject + queue group on NATS and channel + stream group on Redis. Each queue bound to an exchange and each consumer group runs its copy once; a redelivery to the same subscriber is still skipped, and competing replicas of one queue share the key. Up to 1.6.1 the key was the bare id, and on a fan-out the first subscriber to finish made every other one skip the message silently (`tests/queue/test_dedup_scope.py`). `mq.deduplicate(store, per_consumer=False)` restores the old key, for when no two subscribers are meant to see the same message.
