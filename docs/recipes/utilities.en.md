@@ -466,6 +466,19 @@ A CPF with a wrong check digit disappears too: if it is not a document, nobody
 knows what the characters left visible would be. A one-word name becomes its
 initial, because it may be a login.
 
+When someone checks the name against a document, as at an event gate, one
+initial is not enough. `keep_single_name=True` shows the word whole:
+
+```python
+from tempest_fastapi_sdk.utils import mask_person_name
+
+print(mask_person_name("Maria", keep_single_name=True))  # Maria
+print(mask_person_name("Maria Benedita dos Santos", keep_single_name=True))  # Maria B. S.
+print(mask_person_name("52998224725", keep_single_name=True))  # ***
+```
+
+Do not use it on a field that may hold a login: it would come out whole.
+
 ### Mask or `RedactionPolicy`?
 
 | | Mask | [`RedactionPolicy`](logging.md#personal-data-out-of-every-line-redacttrue) |

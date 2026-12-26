@@ -59,6 +59,17 @@ class TestBadInputIsHidden:
 class TestWhatStaysVisible:
     """Just enough for a person to recognize the value."""
 
+    @pytest.mark.parametrize(
+        ("name", "shown"),
+        [
+            ("Maria", "Maria"),
+            ("Maria Benedita dos Santos", "Maria B. S."),
+            ("52998224725", HIDDEN),
+        ],
+    )
+    def test_a_single_name_can_be_kept(self, name: str, shown: str) -> None:
+        assert mask_person_name(name, keep_single_name=True) == shown
+
     def test_email_keeps_the_first_letter_and_the_domain(self) -> None:
         assert mask_email("ana@example.com") == "a***@example.com"
 

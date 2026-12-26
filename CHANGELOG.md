@@ -7,9 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] — 2026-12-26
+
 ### Added
 
 - **`QueueBacklogProbe(history=True)`**: passa cada leitura também ao `sink.record()`, como as sondas de recurso, para o `LatencyRollup` guardar média e máximo da fila por janela. O padrão continua só com gauges. Teste: `tests/tasks/test_backlog.py`. Receita: `docs/recipes/queue-tasks/tasks-reliability.md`.
+- **`mask_person_name(keep_single_name=True)`**, do `tempest-common` 0.9.0: mostra inteiro o nome de uma palavra só, para quem confere com um documento. O padrão continua sendo a inicial (`M***`). Teste: `tests/utils/test_masking.py`. Receita: `docs/recipes/utilities.md`.
+
+### Changed
+
+- **O piso do `tempest-common` sobe para 0.9.0.**
 
 ## [1.12.0] — 2026-12-25
 

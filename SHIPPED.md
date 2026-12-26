@@ -7084,8 +7084,9 @@ entre as palavras). Testes: `tests/utils/test_fields.py`. Receita:
 `tempest_fastapi_sdk.utils` reexporta do `tempest-common` o `mask_email`, o
 `mask_person_name` e o `mask_ip` (`utils/masking.py`), ao lado do
 `mask_cpf_cnpj`. Servem para um valor conhecido que uma pessoa precisa
-reconhecer; texto livre é da `RedactionPolicy`. Testes:
-`tests/utils/test_masking.py`. Receita: `docs/recipes/utilities.md`.
+reconhecer; texto livre é da `RedactionPolicy`.
+`mask_person_name(keep_single_name=True)` (1.13.0) mostra inteiro o nome de uma
+palavra só. Testes: `tests/utils/test_masking.py`. Receita: `docs/recipes/utilities.md`.
 
 ## Data e hora no fuso local (#1201)
 
