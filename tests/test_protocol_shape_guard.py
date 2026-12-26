@@ -67,6 +67,7 @@ import tempest_common
 import tempest_geo
 import tempest_hostbridge
 import tempest_rooms
+import tempest_workers
 import tempestweb.ssr_kit
 
 PACKAGE_ROOT: Path = Path(__file__).resolve().parent.parent / "tempest_fastapi_sdk"
@@ -79,6 +80,9 @@ COMMON_ROOT: Path = Path(tempest_common.__file__).resolve().parent
 protocols of the two moved there, and ``tempest-common`` has no protocol-shape
 guard of its own.
 """
+
+WORKERS_ROOT: Path = Path(tempest_workers.__file__).resolve().parent
+"""Installed ``tempest-workers``, where queues and the task core live."""
 
 GEO_ROOT: Path = Path(tempest_geo.__file__).resolve().parent
 """The installed ``tempest-geo``, walked too.
@@ -108,8 +112,9 @@ THIRD_PARTY_CLIENT_PROTOCOLS: dict[str, str] = {
     "_LivePositionRedisClient": "tempest_geo/live.py",
     "LatencyRedisClient": "tempest_common/metrics/redis_latency.py",
     "RedisLike": "tempest_fastapi_sdk/api/middlewares/rate_limit.py",
-    "RedisLockClient": "tempest_fastapi_sdk/tasks/lock.py",
-    "RedisLockHandle": "tempest_fastapi_sdk/tasks/lock.py",
+    "RedisLockClient": "tempest_workers/tasks/lock.py",
+    "RedisLockHandle": "tempest_workers/tasks/lock.py",
+    "RedisSlotClient": "tempest_workers/tasks/slots.py",
     "SyncFormClient": "tempest_fastapi_sdk/testing/admin.py",
     "AsyncFormClient": "tempest_fastapi_sdk/testing/admin.py",
 }
@@ -281,6 +286,7 @@ def _walked_files() -> list[Path]:
         *sorted(GEO_ROOT.rglob("*.py")),
         *sorted(HOSTBRIDGE_ROOT.rglob("*.py")),
         *sorted(ROOMS_ROOT.rglob("*.py")),
+        *sorted(WORKERS_ROOT.rglob("*.py")),
         *sorted(SSR_KIT_ROOT.rglob("*.py")),
         *sorted((COMMON_ROOT / "metrics").rglob("*.py")),
         *sorted((COMMON_ROOT / "alerts").rglob("*.py")),
@@ -291,15 +297,17 @@ def _listed_path(path: str) -> Path:
     """Resolve a :data:`THIRD_PARTY_CLIENT_PROTOCOLS` path to a file.
 
     Args:
-        path (str): ``tempest_fastapi_sdk/...``, ``tempest_geo/...`` or
-            ``tempest_common/...``.
+        path (str): ``tempest_fastapi_sdk/...``, ``tempest_geo/...``,
+            ``tempest_workers/...`` or ``tempest_common/...``.
 
     Returns:
         Path: The file, under this repository or the installed
-        ``tempest-geo`` or ``tempest-common``.
+        ``tempest-geo``, ``tempest-workers`` or ``tempest-common``.
     """
     if path.startswith("tempest_geo/"):
         return GEO_ROOT.parent / path
+    if path.startswith("tempest_workers/"):
+        return WORKERS_ROOT.parent / path
     if path.startswith("tempest_common/"):
         return COMMON_ROOT.parent / path
     return PACKAGE_ROOT.parent / path
