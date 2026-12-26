@@ -90,8 +90,8 @@ Os passos, para rodar um deles à mão:
    diretório para a `gh-pages` (`ghp-import`). O Pages serve "Deploy from a
    branch: `gh-pages` /".
 
-A ordem em volta — CHANGELOG, docs, auditoria de prosa, confirmação antes do
-push — está na skill `/release`. Mudança só de tooling (Makefile, `scripts/`,
+A ordem em volta — CHANGELOG, docs, auditoria de prosa e
+— está na skill `/release`. Mudança só de tooling (Makefile, `scripts/`,
 `tests/`, `.github/`), sem delta em `tempest_fastapi_sdk/**`, também não
 bumpa: commit `chore:`/`tests:` sem release.
 

@@ -100,7 +100,7 @@ O push fica manual de propósito.
 Release que mexe em dependência ou em código sensível à versão do Python roda
 também `make test-matrix`.
 
-## 5. Push, com confirmação
+## 5. Push
 
 ```bash
 git push origin main && git push origin vX.Y.Z
