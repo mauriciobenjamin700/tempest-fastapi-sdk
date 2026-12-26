@@ -6886,7 +6886,7 @@ wheels = [
 
 [[package]]
 name = "tempest-common"
-version = "0.10.0"
+version = "0.11.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
@@ -6894,9 +6894,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "tzdata" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/88/b1/801880244a42f35391364e6924eead009de16c00ccd8dcb174c4cf9c042e/tempest_common-0.10.0.tar.gz", hash = "sha256:8e5e31dc844881426c23851ced988f74bb4eaba7e2d9af5daf2e410d97de8f35", size = 1574176, upload-time = "2026-12-26T16:14:04.163Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/73/07/0a6035a44dbeed2490dbf7b19ee07ea86172b21e3fd578dc979d354fea8f/tempest_common-0.11.0.tar.gz", hash = "sha256:e2cdb75514d70c049394c90cd4ab364c54165cb1f1448ae8501225707e417dfa", size = 1577409, upload-time = "2026-12-26T18:00:39.304Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ff/1a/38462f4c06c324083f140b8c269d15e86a8a55b117aee940c103d0dc8fb0/tempest_common-0.10.0-py3-none-any.whl", hash = "sha256:617cfd2a43ffd8494ad0e3c35f7064b0165f66809e61c01c1198adcaa7ae66be", size = 712075, upload-time = "2026-12-26T16:14:02.504Z" },
+    { url = "https://files.pythonhosted.org/packages/47/a1/c4803272540706d1c4724c7d0ca70fdb032743ea9b2f97444e6e47898065/tempest_common-0.11.0-py3-none-any.whl", hash = "sha256:319e6949af77bf8f6082cf98aeb6a1918705e1b1e2d4b8b38b029f748642cdb6", size = 713662, upload-time = "2026-12-26T18:00:34.351Z" },
 ]
 
 [package.optional-dependencies]
@@ -7447,24 +7447,24 @@ requires-dist = [
     { name = "tempest-agents", extras = ["vlm"], marker = "extra == 'genai-vlm'", specifier = ">=0.6.1" },
     { name = "tempest-cli", marker = "extra == 'all'", specifier = ">=0.8.0" },
     { name = "tempest-cli", marker = "extra == 'cli'", specifier = ">=0.8.0" },
-    { name = "tempest-common", specifier = ">=0.10.0" },
-    { name = "tempest-common", extras = ["email"], marker = "extra == 'email'", specifier = ">=0.10.0" },
-    { name = "tempest-common", extras = ["image"], marker = "extra == 'image'", specifier = ">=0.10.0" },
-    { name = "tempest-common", extras = ["kurrentdb"], marker = "extra == 'kurrentdb'", specifier = ">=0.10.0" },
-    { name = "tempest-common", extras = ["metrics"], marker = "extra == 'metrics'", specifier = ">=0.10.0" },
-    { name = "tempest-common", extras = ["oauth"], marker = "extra == 'oidc'", specifier = ">=0.10.0" },
-    { name = "tempest-common", extras = ["pdf"], marker = "extra == 'pdf'", specifier = ">=0.10.0" },
-    { name = "tempest-common", extras = ["pdf-layout"], marker = "extra == 'pdf-layout'", specifier = ">=0.10.0" },
-    { name = "tempest-common", extras = ["pdf-read"], marker = "extra == 'pdf-read'", specifier = ">=0.10.0" },
-    { name = "tempest-common", extras = ["prometheus"], marker = "extra == 'prometheus'", specifier = ">=0.10.0" },
-    { name = "tempest-common", extras = ["redis"], marker = "extra == 'cache'", specifier = ">=0.10.0" },
+    { name = "tempest-common", specifier = ">=0.11.0" },
+    { name = "tempest-common", extras = ["email"], marker = "extra == 'email'", specifier = ">=0.11.0" },
+    { name = "tempest-common", extras = ["image"], marker = "extra == 'image'", specifier = ">=0.11.0" },
+    { name = "tempest-common", extras = ["kurrentdb"], marker = "extra == 'kurrentdb'", specifier = ">=0.11.0" },
+    { name = "tempest-common", extras = ["metrics"], marker = "extra == 'metrics'", specifier = ">=0.11.0" },
+    { name = "tempest-common", extras = ["oauth"], marker = "extra == 'oidc'", specifier = ">=0.11.0" },
+    { name = "tempest-common", extras = ["pdf"], marker = "extra == 'pdf'", specifier = ">=0.11.0" },
+    { name = "tempest-common", extras = ["pdf-layout"], marker = "extra == 'pdf-layout'", specifier = ">=0.11.0" },
+    { name = "tempest-common", extras = ["pdf-read"], marker = "extra == 'pdf-read'", specifier = ">=0.11.0" },
+    { name = "tempest-common", extras = ["prometheus"], marker = "extra == 'prometheus'", specifier = ">=0.11.0" },
+    { name = "tempest-common", extras = ["redis"], marker = "extra == 'cache'", specifier = ">=0.11.0" },
     { name = "tempest-common", extras = ["s3"], marker = "extra == 's3'", specifier = ">=0.9.0" },
-    { name = "tempest-common", extras = ["sentry"], marker = "extra == 'sentry'", specifier = ">=0.10.0" },
-    { name = "tempest-common", extras = ["slides"], marker = "extra == 'slides'", specifier = ">=0.10.0" },
-    { name = "tempest-common", extras = ["slides-mermaid"], marker = "extra == 'slides-mermaid'", specifier = ">=0.10.0" },
-    { name = "tempest-common", extras = ["spreadsheet"], marker = "extra == 'spreadsheet'", specifier = ">=0.10.0" },
-    { name = "tempest-common", extras = ["storage-encryption"], marker = "extra == 'storage-encryption'", specifier = ">=0.10.0" },
-    { name = "tempest-common", extras = ["webpush"], marker = "extra == 'webpush'", specifier = ">=0.10.0" },
+    { name = "tempest-common", extras = ["sentry"], marker = "extra == 'sentry'", specifier = ">=0.11.0" },
+    { name = "tempest-common", extras = ["slides"], marker = "extra == 'slides'", specifier = ">=0.11.0" },
+    { name = "tempest-common", extras = ["slides-mermaid"], marker = "extra == 'slides-mermaid'", specifier = ">=0.11.0" },
+    { name = "tempest-common", extras = ["spreadsheet"], marker = "extra == 'spreadsheet'", specifier = ">=0.11.0" },
+    { name = "tempest-common", extras = ["storage-encryption"], marker = "extra == 'storage-encryption'", specifier = ">=0.11.0" },
+    { name = "tempest-common", extras = ["webpush"], marker = "extra == 'webpush'", specifier = ">=0.11.0" },
     { name = "tempest-faces", specifier = ">=0.1.0" },
     { name = "tempest-faces", extras = ["onnx"], marker = "extra == 'faces'", specifier = ">=0.1.0" },
     { name = "tempest-geo", specifier = ">=0.3.0" },
