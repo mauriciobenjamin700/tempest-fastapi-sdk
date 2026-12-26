@@ -65,12 +65,17 @@ MATRIX_PYTHONS := 3.12 3.13 3.14
 MATRIX_VENVS := $(HOME)/.cache/tempest-fastapi-sdk/venvs
 
 .PHONY: test-matrix
-test-matrix: ## Run the suite on every supported Python (3.12, 3.13, 3.14)
-	@for v in $(MATRIX_PYTHONS); do \
+test-matrix: ## Run the suite on every supported Python this tree has not passed on yet
+	@tree=$$(uv run python scripts/tested_tree.py current) || exit 1; \
+	for v in $(MATRIX_PYTHONS); do \
+		if uv run python scripts/tested_tree.py passed $$v; then \
+			echo "== Python $$v: this tree already passed"; continue; \
+		fi; \
 		echo "== Python $$v"; \
 		UV_PROJECT_ENVIRONMENT=$(MATRIX_VENVS)/$$v uv sync --locked --all-extras --python $$v --quiet || exit 1; \
 		$(TEST_TMP) OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 		UV_PROJECT_ENVIRONMENT=$(MATRIX_VENVS)/$$v uv run --no-sync python -m pytest -n logical --dist worksteal -p no:cacheprovider -q || exit 1; \
+		[ -z "$$tree" ] || uv run python scripts/tested_tree.py remember $$tree $$v; \
 	done
 
 test-model: ## Run opt-in model smoke tests (downloads tiny weights on first run)
@@ -247,13 +252,11 @@ release: ## Bump versions, run every gate, commit and tag. Usage: make release V
 # the whole recipe, `$(shell)` included, before it runs the bump.
 	@if [ "$(shell uv run python scripts/tested_tree.py passed && echo yes)" = yes ]; then \
 		echo "This tree already passed make check: running the short gate."; \
-		$(MAKE) lint fmt-check && $(MAKE) -j2 type test-guards; \
+		$(MAKE) lint fmt-check && \
+			$(MAKE) -j5 --output-sync=target type test-guards audit docs-build smoke; \
 	else \
-		$(MAKE) check; \
+		$(MAKE) check && $(MAKE) -j3 --output-sync=target audit docs-build smoke; \
 	fi
-	$(MAKE) audit
-	$(MAKE) docs-build
-	$(MAKE) smoke
 	git add pyproject.toml $(PACKAGE)/__init__.py uv.lock
 	@if [ -n "$(SUBJECT)" ]; then \
 		git commit -m "feat: v$(VERSION) — $(SUBJECT)"; \
@@ -284,6 +287,10 @@ release: ## Bump versions, run every gate, commit and tag. Usage: make release V
 publish: ## Check, build, upload to PyPI and create the GitHub Release. Usage: make publish VERSION=0.2.0 [DRY_RUN=1]
 	@test -n "$(VERSION)" || (echo 'Usage: make publish VERSION=0.2.0 [DRY_RUN=1]'; exit 1)
 	uv run --no-project python scripts/publish.py --version $(VERSION) $(if $(DRY_RUN),--dry-run)
+
+ship: ## Release, push, publish, deploy the docs and verify, in one go. Usage: make ship VERSION=0.2.0 SUBJECT="assunto"
+	@test -n "$(VERSION)" -a -n "$(SUBJECT)" || (echo 'Usage: make ship VERSION=0.2.0 SUBJECT="assunto"'; exit 1)
+	@uv run --no-project python scripts/ship.py --version "$(VERSION)" --subject "$(SUBJECT)"
 
 ## ---------- docs ----------
 

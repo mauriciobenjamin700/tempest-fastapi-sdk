@@ -113,6 +113,18 @@ def test_a_tested_tree_is_recognised(repository: Path) -> None:
     assert tested_tree.passed(repository)
 
 
+def test_one_version_does_not_stand_for_another_nor_for_the_gate(
+    repository: Path,
+) -> None:
+    started = tested_tree.current(repository)
+    assert started is not None
+    assert tested_tree.remember(repository, started, "3.13")
+
+    assert tested_tree.passed(repository, "3.13")
+    assert not tested_tree.passed(repository, "3.14")
+    assert not tested_tree.passed(repository)
+
+
 def test_a_dirty_tree_is_never_recorded_nor_accepted(repository: Path) -> None:
     started = tested_tree.current(repository)
     assert started is not None

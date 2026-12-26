@@ -5146,7 +5146,7 @@ There is no CI: `make check` locally is the gate, and `make test-matrix` runs th
 
 Releases are published to [PyPI](https://pypi.org/project/tempest-fastapi-sdk/) **from the maintainer's machine**. Nothing in this repository runs on GitHub Actions: there are no workflows, and `tests/test_release_flow_guard.py` fails if one comes back.
 
-The flow is four commands:
+`<secret command> | make ship VERSION=0.2.0 SUBJECT="assunto da release"` runs the whole flow: gate, tag, push, upload and docs site (at the same time), then an install of the published version in an empty venv. It stops at the first failure, and running it again continues from there. Step by step, it is four commands:
 
 ```bash
 make release VERSION=0.2.0 SUBJECT="assunto da release"   # gate, bump, commit, tag

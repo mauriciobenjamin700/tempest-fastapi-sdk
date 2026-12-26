@@ -65,6 +65,19 @@ Os guards não leem prosa. Dispare o agente `docs-prose-auditor`
 símbolo inexistente. Corrija **antes** da tag — depois dela, a correção custa
 uma release nova.
 
+## Atalho: passos 4 a 8 de uma vez
+
+Com CHANGELOG, docs e auditoria prontos e o gate verde. Não peça confirmação
+(regra em `CLAUDE.md`, seção Release), salvo em major ou quebra:
+
+```bash
+<comando do token> | make ship VERSION=X.Y.Z SUBJECT="<assunto>"
+```
+
+Para na primeira falha; rodar de novo continua, sem repetir a release se a tag
+já está no `HEAD`. Não precisa de `DRY_RUN` antes: o `make publish` faz as mesmas
+checagens antes do upload. Os passos abaixo explicam cada parte.
+
 ## 4. Bump + gate + tag, num comando
 
 ```bash
@@ -87,13 +100,13 @@ O push fica manual de propósito.
 Release que mexe em dependência ou em código sensível à versão do Python roda
 também `make test-matrix`.
 
-## 5. Push, com confirmação
+## 5. Push
 
 ```bash
 git push origin main && git push origin vX.Y.Z
 ```
 
-**Confirme com o usuário antes.** O push não publica nada sozinho — mas a tag
+Fora do `make ship`, só para retomar uma release parada. O push não publica nada sozinho — mas a tag
 no remoto é a promessa de uma versão, e o `make publish` exige que ela esteja
 lá.
 
@@ -114,7 +127,7 @@ CHANGELOG → `uv lock --check` → `make audit` → `uv build` em `dist/` limpo
 instalação base numa venv 3.12 limpa → `uv publish` → `gh release create`
 com a seção do CHANGELOG (API, não Actions). A primeira recusa para tudo.
 
-**Confirme com o usuário antes do run sem `DRY_RUN`** — versão publicada no
+Versão publicada no
 PyPI não volta. O `uv publish` usa `--check-url`, então rodar de novo depois
 de uma falha no meio só sobe o que faltou.
 
