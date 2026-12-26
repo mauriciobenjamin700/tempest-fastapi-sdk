@@ -89,7 +89,11 @@ Registrar o mesmo `name` de novo substitui a entrada anterior, então reconstrui
 
 As chaves de login por conta guardam apenas o SHA-256 do identificador (`login:<hash>`). Quando existe ao menos uma chave `IDENTIFIER` bloqueada, a tela chama `auth_backend.resolve_login_keys(session, keys)`. O `UserModelAuthBackend` lê apenas a coluna `email` em lotes de 500 e para assim que encontra todas. Uma chave sem conta faz a leitura passar por todos os e-mails, a cada abertura da tela, e a linha exibe `"identificador sem conta (<prefixo do hash>)"`.
 
-Com `blocks_audit_model=`, o painel grava uma linha `EVENT` (`ADMIN_BLOCK_RELEASED_EVENT`) **antes** de chamar `blocks.release(source, key)`, contendo o operador, a fonte e a chave bruta — nunca o e-mail resolvido. Se o commit da auditoria falhar, o desbloqueio não roda. O mesmo conteúdo vai sempre para `logger.info`.
+Com `blocks_audit_model=`, o painel grava uma linha `EVENT` (`ADMIN_BLOCK_RELEASED_EVENT`) **antes** de chamar `blocks.release(source, key)`, contendo o operador, a fonte e a chave bruta — nunca o e-mail resolvido. Se o commit da auditoria falhar, o desbloqueio não roda.
+
+Essa linha registra o pedido, não o resultado. Se o backend falhar ou a chave continuar bloqueada, uma segunda linha `ADMIN_BLOCK_RELEASE_FAILED_EVENT` é gravada em seguida, com o motivo em `context["reason"]`. Para saber o que foi de fato liberado, leia os dois eventos.
+
+Cada tentativa de desbloqueio também vai para o logger, com o id do operador, a fonte, a chave bruta e o resultado: `logger.info`, ou `logger.exception` quando o backend levanta.
 
 !!! note "Até 500 chaves por fonte"
     A tela lista no máximo 500 chaves bloqueadas de cada fonte, e só desbloqueia as que lista. Para outra chave, chame `reset(key)` no próprio `AttemptThrottle` ou store.
@@ -106,5 +110,5 @@ Com `blocks_audit_model=`, o painel grava uma linha `EVENT` (`ADMIN_BLOCK_RELEAS
 
 - `BlockRegistry` centraliza throttles e stores de rate limit sem importar FastAPI.
 - `make_admin_router(blocks=...)` monta `GET /admin/blocks` e `POST /admin/blocks/release`, com o acesso decidido pela `surface_policy` (`AdminSurfaceEnum.BLOCKS`); só com `access_policy` configurada, a tela é recusada.
-- `blocks_audit_model=` grava a entrada antes do desbloqueio, sempre com a chave bruta e nunca com o e-mail resolvido.
+- `blocks_audit_model=` grava o pedido antes do desbloqueio, e uma segunda linha se ele falhar, sempre com a chave bruta e nunca com o e-mail resolvido.
 - `RateLimitMiddleware(blocks=...)` exige `name=` e recusa `policy=`.

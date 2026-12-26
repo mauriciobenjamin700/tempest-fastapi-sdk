@@ -241,9 +241,10 @@ def install_block_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
 
         When ``blocks_audit_model`` is configured, commits the audit row
         **before** calling :meth:`BlockRegistry.release` so an unrecorded
-        unblock never executes. Always emits a structured ``logger.info``
-        carrying the operator id, source and raw key (never a resolved
-        e-mail).
+        unblock never executes; a release that then fails adds a second row.
+        Each attempt is logged with the operator id, source, raw key (never
+        a resolved e-mail) and outcome, through ``logger.exception`` when
+        the backend raises and ``logger.info`` otherwise.
 
         Args:
             request (Request): The inbound request.

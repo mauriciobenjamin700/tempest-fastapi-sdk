@@ -744,9 +744,9 @@ IP você liga quando sabe de onde vem o IP real.
 ### Ver e desbloquear tentativas pelo `BlockRegistry`
 
 Passe `blocks=registry` a `make_auth_router` (ou `make_auth_pages_router`) para
-registrar os throttles resolvidos com os prefixos `login:`, `login-ip:`, `mfa:`
-e `signup:` (e `signup-page:` / `activation-page:` nas páginas HTML). Em
-seguida passe o mesmo `registry` a `make_admin_router(blocks=registry)` para
+registrar os throttles resolvidos. No router JSON os prefixos são `login:`,
+`login-ip:`, `mfa:` e `signup:`; nas páginas HTML, `login:`, `login-ip:`,
+`mfa:`, `signup-page:` e `activation-page:`. Em seguida passe o mesmo `registry` a `make_admin_router(blocks=registry)` para
 expor a tela [Bloqueios](../admin/blocks.md).
 
 !!! warning "Contadores em memória com mais de um worker"

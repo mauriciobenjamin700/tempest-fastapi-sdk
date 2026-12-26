@@ -89,7 +89,11 @@ Registering the same `name` again replaces the previous entry, so rebuilding a m
 
 Per-account login keys store only the SHA-256 of the identifier (`login:<hash>`). When at least one `IDENTIFIER` key is blocked, the page calls `auth_backend.resolve_login_keys(session, keys)`. `UserModelAuthBackend` selects only the `email` column in batches of 500 and stops as soon as every key is matched. A key with no account makes it read every address, each time the page opens, and renders as `"identifier with no account (<hash prefix>)"`.
 
-With `blocks_audit_model=`, the panel commits an `EVENT` row (`ADMIN_BLOCK_RELEASED_EVENT`) **before** calling `blocks.release(source, key)`, recording the operator, the source and the raw key — never the resolved e-mail. If the audit commit fails, the release does not run. The same fields are always emitted via `logger.info`.
+With `blocks_audit_model=`, the panel commits an `EVENT` row (`ADMIN_BLOCK_RELEASED_EVENT`) **before** calling `blocks.release(source, key)`, recording the operator, the source and the raw key — never the resolved e-mail. If the audit commit fails, the release does not run.
+
+That row records the request, not the outcome. If the backend fails or the key is still blocked, a second `ADMIN_BLOCK_RELEASE_FAILED_EVENT` row follows, with the reason in `context["reason"]`. To know what was actually released, read both events.
+
+Each release attempt also goes to the logger, with the operator id, the source, the raw key and the outcome: `logger.info`, or `logger.exception` when the backend raises.
 
 !!! note "Up to 500 keys per source"
     The page lists at most 500 blocked keys from each source, and releases only the ones it lists. For any other key, call `reset(key)` on the `AttemptThrottle` or the store itself.
@@ -106,5 +110,5 @@ With `blocks_audit_model=`, the panel commits an `EVENT` row (`ADMIN_BLOCK_RELEA
 
 - `BlockRegistry` collects throttles and rate-limit stores without importing FastAPI.
 - `make_admin_router(blocks=...)` mounts `GET /admin/blocks` and `POST /admin/blocks/release`, with access decided by `surface_policy` (`AdminSurfaceEnum.BLOCKS`); with only `access_policy` configured, the page is refused.
-- `blocks_audit_model=` commits an audit entry before releasing, always storing the raw key and never the resolved e-mail.
+- `blocks_audit_model=` commits the request before releasing, and a second row if it fails, always storing the raw key and never the resolved e-mail.
 - `RateLimitMiddleware(blocks=...)` requires `name=` and refuses `policy=`.

@@ -415,7 +415,8 @@ def make_admin_router(
             :attr:`AdminSurfaceEnum.BLOCKS`.
         blocks_audit_model (type[BaseAuditLogModel] | None): Optional audit
             table receiving one ``EVENT`` row before each block release
-            (operator id, source and raw key — never a resolved e-mail).
+            (operator id, source and raw key — never a resolved e-mail),
+            and a second one when the release fails.
             Only consulted when ``blocks`` is set.
         mfa_throttle (AttemptThrottle | None): Failure budget for the
             ``POST {prefix}/mfa`` challenge, keyed on the principal, so a

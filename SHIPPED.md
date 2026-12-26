@@ -1961,8 +1961,8 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `policy=`). `GET {prefix}/blocks` e `POST {prefix}/blocks/release` com
   `AdminSurfaceEnum.BLOCKS`, CSRF, nonce, aviso de processo único,
   `resolve_login_keys` em lotes lendo só `email`, `blocks_audit_model=`
-  gravando `ADMIN_BLOCK_RELEASED_EVENT` antes do desbloqueio e `logger.info`
-  estruturado sempre com a chave bruta (nunca o e-mail resolvido). Textos em
+  gravando `ADMIN_BLOCK_RELEASED_EVENT` antes do desbloqueio (e
+  `ADMIN_BLOCK_RELEASE_FAILED_EVENT` se ele falhar) e log estruturado com a chave bruta (nunca o e-mail resolvido). Textos em
   `admin/_i18n_blocks.py` (`search.*` movido para `admin/_i18n_search.py`).
   Receita: `docs/recipes/admin/blocks.md`.
 - **Painel de tasks no admin (v0.268.0)** — issue #234.
