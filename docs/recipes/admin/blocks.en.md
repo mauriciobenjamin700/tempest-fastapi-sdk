@@ -31,16 +31,16 @@ class AuditLogModel(AuditRequestMixin, BaseAuditLogModel):
 
 def build_app(
     db: AsyncDatabaseManager,
-    login_throttle: AttemptThrottle,
+    reset_throttle: AttemptThrottle,
     secret_key: str,
 ) -> FastAPI:
     app: FastAPI = FastAPI()
     blocks: BlockRegistry = BlockRegistry()
     blocks.add_throttle(
         "reset-password",
-        login_throttle,
+        reset_throttle,
         label="Password reset",
-        kind=BlockKeyKindEnum.IDENTIFIER,
+        kind=BlockKeyKindEnum.CUSTOM,
         prefix="reset:",
     )
     app.add_middleware(
@@ -87,9 +87,12 @@ Registering the same `name` again replaces the previous entry, so rebuilding a m
 
 ## Readable accounts and auditing
 
-Per-account login keys store only the SHA-256 of the identifier (`login:<hash>`). When at least one `IDENTIFIER` key is blocked, the page calls `auth_backend.resolve_login_keys(session, keys)`. `UserModelAuthBackend` selects only the `email` column in batches of 500 and stops as soon as every key is matched; unknown keys render as `"identifier with no account (<hash prefix>)"`.
+Per-account login keys store only the SHA-256 of the identifier (`login:<hash>`). When at least one `IDENTIFIER` key is blocked, the page calls `auth_backend.resolve_login_keys(session, keys)`. `UserModelAuthBackend` selects only the `email` column in batches of 500 and stops as soon as every key is matched. A key with no account makes it read every address, each time the page opens, and renders as `"identifier with no account (<hash prefix>)"`.
 
 With `blocks_audit_model=`, the panel commits an `EVENT` row (`ADMIN_BLOCK_RELEASED_EVENT`) **before** calling `blocks.release(source, key)`, recording the operator, the source and the raw key — never the resolved e-mail. If the audit commit fails, the release does not run. The same fields are always emitted via `logger.info`.
+
+!!! note "Up to 500 keys per source"
+    The page lists at most 500 blocked keys from each source, and releases only the ones it lists. For any other key, call `reset(key)` on the `AttemptThrottle` or the store itself.
 
 ## Single-process warning
 
@@ -102,6 +105,6 @@ With `blocks_audit_model=`, the panel commits an `EVENT` row (`ADMIN_BLOCK_RELEA
 ## Recap
 
 - `BlockRegistry` collects throttles and rate-limit stores without importing FastAPI.
-- `make_admin_router(blocks=...)` mounts `GET /admin/blocks` and `POST /admin/blocks/release`, gated by `access_policy` / `surface_policy` via `AdminSurfaceEnum.BLOCKS`.
+- `make_admin_router(blocks=...)` mounts `GET /admin/blocks` and `POST /admin/blocks/release`, with access decided by `surface_policy` (`AdminSurfaceEnum.BLOCKS`); with only `access_policy` configured, the page is refused.
 - `blocks_audit_model=` commits an audit entry before releasing, always storing the raw key and never the resolved e-mail.
 - `RateLimitMiddleware(blocks=...)` requires `name=` and refuses `policy=`.

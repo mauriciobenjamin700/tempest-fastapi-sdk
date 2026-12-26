@@ -31,16 +31,16 @@ class AuditLogModel(AuditRequestMixin, BaseAuditLogModel):
 
 def build_app(
     db: AsyncDatabaseManager,
-    login_throttle: AttemptThrottle,
+    reset_throttle: AttemptThrottle,
     secret_key: str,
 ) -> FastAPI:
     app: FastAPI = FastAPI()
     blocks: BlockRegistry = BlockRegistry()
     blocks.add_throttle(
         "reset-password",
-        login_throttle,
+        reset_throttle,
         label="Reset de senha",
-        kind=BlockKeyKindEnum.IDENTIFIER,
+        kind=BlockKeyKindEnum.CUSTOM,
         prefix="reset:",
     )
     app.add_middleware(
@@ -87,9 +87,12 @@ Registrar o mesmo `name` de novo substitui a entrada anterior, então reconstrui
 
 ## Contas legíveis e auditoria
 
-As chaves de login por conta guardam apenas o SHA-256 do identificador (`login:<hash>`). Quando existe ao menos uma chave `IDENTIFIER` bloqueada, a tela chama `auth_backend.resolve_login_keys(session, keys)`. O `UserModelAuthBackend` lê apenas a coluna `email` em lotes de 500 e para assim que encontra todas; sem conta correspondente, a linha exibe `"identificador sem conta (<prefixo do hash>)"`.
+As chaves de login por conta guardam apenas o SHA-256 do identificador (`login:<hash>`). Quando existe ao menos uma chave `IDENTIFIER` bloqueada, a tela chama `auth_backend.resolve_login_keys(session, keys)`. O `UserModelAuthBackend` lê apenas a coluna `email` em lotes de 500 e para assim que encontra todas. Uma chave sem conta faz a leitura passar por todos os e-mails, a cada abertura da tela, e a linha exibe `"identificador sem conta (<prefixo do hash>)"`.
 
 Com `blocks_audit_model=`, o painel grava uma linha `EVENT` (`ADMIN_BLOCK_RELEASED_EVENT`) **antes** de chamar `blocks.release(source, key)`, contendo o operador, a fonte e a chave bruta — nunca o e-mail resolvido. Se o commit da auditoria falhar, o desbloqueio não roda. O mesmo conteúdo vai sempre para `logger.info`.
+
+!!! note "Até 500 chaves por fonte"
+    A tela lista no máximo 500 chaves bloqueadas de cada fonte, e só desbloqueia as que lista. Para outra chave, chame `reset(key)` no próprio `AttemptThrottle` ou store.
 
 ## Aviso de processo único
 
@@ -102,6 +105,6 @@ Com `blocks_audit_model=`, o painel grava uma linha `EVENT` (`ADMIN_BLOCK_RELEAS
 ## Recap
 
 - `BlockRegistry` centraliza throttles e stores de rate limit sem importar FastAPI.
-- `make_admin_router(blocks=...)` monta `GET /admin/blocks` e `POST /admin/blocks/release`, respeitando `access_policy` / `surface_policy` via `AdminSurfaceEnum.BLOCKS`.
+- `make_admin_router(blocks=...)` monta `GET /admin/blocks` e `POST /admin/blocks/release`, com o acesso decidido pela `surface_policy` (`AdminSurfaceEnum.BLOCKS`); só com `access_policy` configurada, a tela é recusada.
 - `blocks_audit_model=` grava a entrada antes do desbloqueio, sempre com a chave bruta e nunca com o e-mail resolvido.
 - `RateLimitMiddleware(blocks=...)` exige `name=` e recusa `policy=`.

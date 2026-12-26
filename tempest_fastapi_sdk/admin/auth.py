@@ -670,8 +670,10 @@ class UserModelAuthBackend(AdminAuthBackend[BaseUserModel]):
     ) -> dict[str, str]:
         """Match hashed login throttle keys against stored e-mail addresses.
 
-        Reads only the ``email`` column in batches of 500 and stops as soon
-        as every requested key has been matched or the table is exhausted.
+        Reads only the ``email`` column in batches of 500, each one starting
+        after the last address of the previous batch, and stops as soon as
+        every requested key has been matched. A key that belongs to no
+        account makes it read every address once.
 
         Args:
             session (AsyncSession): A live DB session.
@@ -686,25 +688,19 @@ class UserModelAuthBackend(AdminAuthBackend[BaseUserModel]):
         remaining = set(keys)
         resolved: dict[str, str] = {}
         batch_size = 500
-        offset = 0
+        email_column = self.user_model.email
+        stmt = select(email_column).order_by(email_column).limit(batch_size)
+        page = stmt
         while remaining:
-            stmt = (
-                select(self.user_model.email)
-                .order_by(self.user_model.id)
-                .offset(offset)
-                .limit(batch_size)
-            )
-            emails = (await session.execute(stmt)).scalars().all()
-            if not emails:
-                break
-            offset += len(emails)
+            emails = (await session.execute(page)).scalars().all()
             for email in emails:
                 key = login_throttle_key(self.user_model.normalize_email(email))
                 if key in remaining:
                     resolved[key] = email
                     remaining.discard(key)
-                    if not remaining:
-                        break
+            if len(emails) < batch_size:
+                break
+            page = stmt.where(email_column > emails[-1])
         return resolved
 
 

@@ -1947,7 +1947,7 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   já tinham — nenhum método novo nos clientes. SVG/HTML **nunca** renderizam:
   a rota `raw` reaproveita `object_download_response` (allowlist inline +
   `nosniff` + CSP `sandbox`).
-- **Área "Bloqueios" no admin e `BlockRegistry` (em `[Unreleased]`)** — issue
+- **Área "Bloqueios" no admin e `BlockRegistry` (v1.16.0)** — issue
   #1298. Piso de `tempest-common` em `>=0.11.0`, reexportando `BlockedKey`.
   Protocolo separado `BlockListingStore` (`blocked`, `reset`) em
   `tempest_fastapi_sdk.api.middlewares` implementado por `MemoryRateLimitStore`

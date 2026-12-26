@@ -7,15 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.0] — 2026-12-26
+
 ### Added
 
-- **Área "Bloqueios" no painel admin e `BlockRegistry`** (#1298):
-  - Piso de `tempest-common` elevado para `>=0.11.0`, reexportando `BlockedKey` em `tempest_fastapi_sdk.utils`.
-  - Protocolo separado `BlockListingStore` (`blocked(...)` e `reset(key)`) em `tempest_fastapi_sdk.api.middlewares`, sem alterar `RateLimitStore` nem `RedisLike`. `MemoryRateLimitStore` lê `_buckets` sem mutar nem mudar a ordem de despejo; `RedisRateLimitStore` usa `scan_iter` com `glob_escape` e Lua com `TIME` sem gravar (erros sobem mesmo com `fail_open=True`); `FailOpenRateLimitStore` delega e levanta `NotImplementedError` quando `inner` não lista.
-  - `BlockRegistry`, `BlockKeyKindEnum` e `BlockSourceReport` em `tempest_fastapi_sdk.utils.blocks` (sem import de FastAPI). `add_throttle` e `add_rate_limit` substituem ao repetir o `name`; `blocked()` isola erros por fonte; `release(name, key)` só aceita chave listada pela própria fonte e confirma que ela saiu.
-  - Parâmetro keyword-only `blocks: BlockRegistry | None = None` em `make_admin_router`, `make_auth_router`, `make_auth_pages_router` e `RateLimitMiddleware` (exige `name=` e recusa `policy=`), registrando os throttles resolvidos com os prefixos de cada porta.
-  - Rotas `GET {prefix}/blocks` e `POST {prefix}/blocks/release` (em `admin/_routes_blocks.py`), `AdminSurfaceEnum.BLOCKS`, aviso de processo único quando há fonte em memória, `resolve_login_keys` em `AdminAuthBackend`/`UserModelAuthBackend` (lendo só a coluna `email` em lotes e apenas quando há chave `IDENTIFIER` bloqueada), textos em `admin/_i18n_blocks.py` (com `search.*` movido para `admin/_i18n_search.py`), `blocks_audit_model=` gravando `ADMIN_BLOCK_RELEASED_EVENT` antes do desbloqueio e `logger.info` estruturado sempre com a chave bruta (nunca o e-mail resolvido).
-  - Testes: `tests/api/test_rate_limit_blocks.py`, `tests/utils/test_blocks.py`, `tests/admin/test_blocks_admin.py` e `tests/auth/test_auth_blocks_registration.py`. Receita: `docs/recipes/admin/blocks.md`.
+- **Área "Bloqueios" no painel admin** (#1298): `make_admin_router(blocks=BlockRegistry())` monta `GET {prefix}/blocks`, que lista as contas, os IPs e as chaves de rate limit bloqueados, com tentativas, limite e tempo restante, e `POST {prefix}/blocks/release`, que desbloqueia uma chave com CSRF e nonce de uso único. O acesso passa por `AdminSurfaceEnum.BLOCKS`. Com `blocks_audit_model=`, a linha de auditoria é gravada antes do desbloqueio, e sem ela o desbloqueio não roda. A tela avisa quando uma fonte conta em memória, porque com mais de um worker a lista vale só no processo que atendeu. É opcional: sem `blocks=`, nada muda. Testes: `tests/admin/test_blocks_admin.py`. Receita: `docs/recipes/admin/blocks.md`.
+- **`BlockRegistry`**, `BlockKeyKindEnum` e `BlockSourceReport` em `tempest_fastapi_sdk.utils`: juntam throttles e stores de rate limit num registro com `blocked()` e `release(name, key)`. `make_admin_router`, `make_auth_router` e `make_auth_pages_router` ganham `blocks=` e registram os throttles que usam, inclusive os que criam por padrão. `RateLimitMiddleware(blocks=)` registra o store sob o `name=`, e recusa `policy=`. Testes: `tests/utils/test_blocks.py` e `tests/auth/test_auth_blocks_registration.py`.
+- **`BlockListingStore`** em `tempest_fastapi_sdk.api.middlewares`: protocolo opcional com `blocked(...)` e `reset(key)`, que os três stores de rate limit do SDK implementam. O `RateLimitStore` não muda, então store próprio continua valendo. A listagem não registra tentativa, e erro do Redis sobe mesmo com `fail_open=True`. Testes: `tests/api/test_rate_limit_blocks.py`.
+- **`AdminAuthBackend.resolve_login_keys(session, keys)`**: troca o hash da chave de login pelo identificador legível. O `UserModelAuthBackend` compara com os e-mails das contas; o padrão devolve `{}`, e a tela mostra o começo do hash.
+- Do `tempest-common` 0.11.0: `AttemptThrottle.blocked(prefix=, max_keys=)` e `BlockedKey`.
+
+### Changed
+
+- O piso do `tempest-common` sobe para `>=0.11.0`.
 
 ## [1.15.0] — 2026-12-26
 

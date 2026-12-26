@@ -319,6 +319,42 @@ async def test_resolve_login_keys_selects_only_email_and_skips() -> None:
             event.remove(engine.sync_engine, "before_cursor_execute", _capture)
 
 
+async def test_resolve_login_keys_reads_past_the_first_batch() -> None:
+    """Every batch is read once, and an unknown key does not loop forever."""
+    async for world in _make_world():
+        async with world.db.get_session_context() as session:
+            session.add_all(
+                BlocksUser(email=f"user{index:04d}@example.com", hashed_password="x")
+                for index in range(1100)
+            )
+            await session.commit()
+        queries: list[str] = []
+
+        def _capture(*args: Any, bucket: list[str] = queries) -> None:
+            bucket.append(args[2])
+
+        engine = world.db.engine
+        assert engine is not None
+        first = login_throttle_key("admin@example.com")
+        last = login_throttle_key("user1099@example.com")
+        unknown = login_throttle_key("nobody@example.com")
+        event.listen(engine.sync_engine, "before_cursor_execute", _capture)
+        try:
+            async with world.db.get_session_context() as session:
+                resolved = await UserModelAuthBackend(BlocksUser).resolve_login_keys(
+                    session, {first, last, unknown}
+                )
+        finally:
+            event.remove(engine.sync_engine, "before_cursor_execute", _capture)
+
+        assert resolved == {
+            first: "admin@example.com",
+            last: "user1099@example.com",
+        }
+        selects = [q for q in queries if "FROM admin_blocks_users" in q]
+        assert len(selects) == 3
+
+
 async def test_surface_policy_gates_blocks_routes_and_nav() -> None:
     """``access_policy`` / ``surface_policy`` govern access and sidebar visibility."""
 
