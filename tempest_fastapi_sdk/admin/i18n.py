@@ -18,7 +18,15 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, Final, Literal
 
+from tempest_fastapi_sdk.admin._i18n_blocks import (
+    BLOCKS_MESSAGES_EN,
+    BLOCKS_MESSAGES_PT_BR,
+)
 from tempest_fastapi_sdk.admin._i18n_json import JSON_MESSAGES_EN, JSON_MESSAGES_PT_BR
+from tempest_fastapi_sdk.admin._i18n_search import (
+    SEARCH_MESSAGES_EN,
+    SEARCH_MESSAGES_PT_BR,
+)
 
 AdminLocale = Literal["en", "pt-BR"]
 """A language the admin catalog ships."""
@@ -31,7 +39,9 @@ DEFAULT_ADMIN_LOCALE: Final[AdminLocale] = "en"
 
 ADMIN_MESSAGES: Final[Mapping[str, Mapping[str, str]]] = {
     "en": {
+        **BLOCKS_MESSAGES_EN,
         **JSON_MESSAGES_EN,
+        **SEARCH_MESSAGES_EN,
         "action.rows_selected.one": "{count} row(s) selected.",
         "action.rows_selected.other": "{count} row(s) selected.",
         "autocomplete.empty": "No matches",
@@ -464,21 +474,11 @@ ADMIN_MESSAGES: Final[Mapping[str, Mapping[str, str]]] = {
             "Values from before the change of {at} are filled in: {fields}. "
             "Review them and save to restore; nothing changes until you save."
         ),
-        "search.empty": "Nothing matches “{query}”.",
-        "search.for": "Results for “{query}”",
-        "search.label": "Search every model",
-        "search.open_list": "Open list",
-        "search.placeholder": "Search everything…",
-        "search.prompt": "Type a term to search every model.",
-        "search.see_all": "See all",
-        "search.title": "Search",
-        "search.too_long": (
-            "The search term is too long: up to {max_length} characters and "
-            "{max_terms} words."
-        ),
     },
     "pt-BR": {
+        **BLOCKS_MESSAGES_PT_BR,
         **JSON_MESSAGES_PT_BR,
+        **SEARCH_MESSAGES_PT_BR,
         "action.rows_selected.one": "{count} linha selecionada.",
         "action.rows_selected.other": "{count} linhas selecionadas.",
         "autocomplete.empty": "Nenhum resultado",
@@ -929,18 +929,6 @@ ADMIN_MESSAGES: Final[Mapping[str, Mapping[str, str]]] = {
             "Os valores de antes da mudança de {at} estão preenchidos: "
             "{fields}. Revise e salve para restaurar; nada muda até você "
             "salvar."
-        ),
-        "search.empty": "Nada encontrado para “{query}”.",
-        "search.for": "Resultados para “{query}”",
-        "search.label": "Buscar em todos os models",
-        "search.open_list": "Abrir listagem",
-        "search.placeholder": "Buscar em tudo…",
-        "search.prompt": "Digite um termo para buscar em todos os models.",
-        "search.see_all": "Ver todos",
-        "search.title": "Busca",
-        "search.too_long": (
-            "O termo de busca é longo demais: até {max_length} caracteres e "
-            "{max_terms} palavras."
         ),
     },
 }

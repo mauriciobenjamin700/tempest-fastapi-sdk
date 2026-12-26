@@ -252,6 +252,7 @@ from tempest_fastapi_sdk.auth.webauthn import (
     WebAuthnChallengeStore as WebAuthnChallengeStore,
 )
 from tempest_fastapi_sdk.auth.webauthn import WebAuthnService as WebAuthnService
+from tempest_fastapi_sdk.utils.blocks import BlockRegistry as BlockRegistry
 
 __all__: list[str] = [
     "AUTH_DEFAULT_DISPLAY_NAME",
@@ -277,6 +278,7 @@ __all__: list[str] = [
     "AuthExceptions",
     "AuthFlowEnum",
     "AuthUserSchema",
+    "BlockRegistry",
     "CookieLogoutSchema",
     "EmailChangeConfirmSchema",
     "EmailChangeRequestSchema",

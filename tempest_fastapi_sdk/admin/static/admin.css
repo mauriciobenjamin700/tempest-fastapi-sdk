@@ -2206,7 +2206,11 @@ input[type="file"] {
 }
 
 .tempest-admin-flash--warning {
-  border-left-color: #d97706;
+  border-left-color: var(--tempest-warning);
+}
+
+.tempest-admin-flash--success {
+  border-left-color: var(--tempest-success);
 }
 
 /* Task panel — declared schedule and persisted runs. */
@@ -3097,6 +3101,150 @@ input[type="file"] {
 .tempest-admin-impersonate__note {
   color: var(--tempest-fg-soft);
   font-size: 0.875rem;
+}
+
+/* ---- Blocked keys (BlockRegistry) ---- */
+.tempest-admin-blocks__warning {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--tempest-radius);
+  border-left: 4px solid var(--tempest-warning);
+  background: var(--tempest-warning-soft);
+  color: var(--tempest-warning);
+}
+
+.tempest-admin-blocks__empty {
+  padding: 1rem;
+  border: 1px dashed var(--tempest-border);
+  border-radius: var(--tempest-radius);
+  color: var(--tempest-fg-soft);
+}
+
+.tempest-admin-blocks__table td.tempest-admin-blocks__key {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.tempest-admin-blocks__hint {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--tempest-fg-soft);
+  font-family: var(--tempest-mono);
+  font-size: 0.78rem;
+}
+
+.tempest-admin-blocks__table .tempest-admin-blocks__num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.tempest-admin-blocks__table .tempest-admin-blocks__action {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tempest-admin-blocks__form {
+  display: inline;
+  margin: 0;
+}
+
+.tempest-admin-blocks__heading {
+  margin: 1.75rem 0 0.75rem;
+  font-size: 1rem;
+}
+
+.tempest-admin-blocks__sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tempest-admin-blocks__source {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--tempest-border);
+  border-radius: var(--tempest-radius);
+  background: var(--tempest-surface);
+  font-size: 0.85rem;
+}
+
+.tempest-admin-blocks__badge {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--tempest-border-strong);
+  color: var(--tempest-fg-soft);
+  font-size: 0.75rem;
+}
+
+.tempest-admin-blocks__badge--local {
+  border-color: var(--tempest-warning);
+  background: var(--tempest-warning-soft);
+  color: var(--tempest-warning);
+}
+
+@media (max-width: 640px) {
+  .tempest-admin-blocks__table,
+  .tempest-admin-blocks__table tbody,
+  .tempest-admin-blocks__table tr,
+  .tempest-admin-blocks__table td {
+    display: block;
+    width: 100%;
+  }
+
+  .tempest-admin-blocks__table thead {
+    display: none;
+  }
+
+  .tempest-admin-blocks__table tr {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--tempest-border);
+  }
+
+  .tempest-admin-blocks__table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .tempest-admin-blocks__table td {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.35rem 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  .tempest-admin-blocks__table td::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--tempest-fg-soft);
+  }
+
+  .tempest-admin-blocks__table .tempest-admin-blocks__num,
+  .tempest-admin-blocks__table .tempest-admin-blocks__action {
+    text-align: left;
+  }
+
+  .tempest-admin-blocks__table .tempest-admin-blocks__action::before {
+    display: none;
+  }
+
+  .tempest-admin-blocks__table .tempest-admin-blocks__action {
+    padding-top: 0.6rem;
+  }
+
+  .tempest-admin-blocks__form,
+  .tempest-admin-blocks__form .tempest-admin-btn {
+    display: block;
+    width: 100%;
+  }
 }
 @media (max-width: 600px) {
   .tempest-admin-header {

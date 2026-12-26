@@ -86,6 +86,7 @@ from tempest_fastapi_sdk.exceptions.i18n import (
     default_message_catalog,
 )
 from tempest_fastapi_sdk.utils._signature import accepts_keyword
+from tempest_fastapi_sdk.utils.blocks import BlockKeyKindEnum, BlockRegistry
 from tempest_fastapi_sdk.utils.client_ip import get_client_ip
 from tempest_fastapi_sdk.utils.throttle import AttemptThrottle, InMemoryThrottleBackend
 from tempest_fastapi_sdk.utils.token_types import (
@@ -132,6 +133,49 @@ SIGNUP_THROTTLE_WINDOW_SECONDS: Final[int] = 3600
 """Length, in seconds, of the signup window."""
 
 
+def _register_page_blocks(
+    blocks: BlockRegistry,
+    *,
+    login_throttle: AttemptThrottle,
+    login_ip_throttle: AttemptThrottle | None,
+    mfa_throttle: AttemptThrottle,
+    signup_throttle: AttemptThrottle,
+    activation_throttle: AttemptThrottle,
+) -> None:
+    """Register the auth-pages throttles in ``blocks`` with their prefixes."""
+    blocks.add_throttle(
+        "auth-pages-login",
+        login_throttle,
+        kind=BlockKeyKindEnum.IDENTIFIER,
+        prefix="login:",
+    )
+    if login_ip_throttle is not None:
+        blocks.add_throttle(
+            "auth-pages-login-ip",
+            login_ip_throttle,
+            kind=BlockKeyKindEnum.IP,
+            prefix="login-ip:",
+        )
+    blocks.add_throttle(
+        "auth-pages-mfa",
+        mfa_throttle,
+        kind=BlockKeyKindEnum.ACCOUNT,
+        prefix="mfa:",
+    )
+    blocks.add_throttle(
+        "auth-pages-signup",
+        signup_throttle,
+        kind=BlockKeyKindEnum.IP,
+        prefix="signup-page:",
+    )
+    blocks.add_throttle(
+        "auth-pages-activation",
+        activation_throttle,
+        kind=BlockKeyKindEnum.IP,
+        prefix="activation-page:",
+    )
+
+
 def _retry_after(exc: AppException) -> str:
     """Read the cooldown a throttle exception carries, for ``Retry-After``.
 
@@ -161,6 +205,7 @@ def make_auth_pages_router(
     mfa_throttle: AttemptThrottle | None = None,
     activation_throttle: AttemptThrottle | None = None,
     trusted_ip_header: str | None = None,
+    blocks: BlockRegistry | None = None,
 ) -> APIRouter:
     """Build the server-side login, signup and activation pages.
 
@@ -222,6 +267,9 @@ def make_auth_pages_router(
             :data:`ACTIVATION_THROTTLE_MAX_ATTEMPTS` per window when ``None``.
         trusted_ip_header (str | None): Header carrying the client IP for
             the IP budgets, as in the JSON router.
+        blocks (BlockRegistry | None): Optional registry receiving the
+            resolved login, IP, MFA, signup and activation throttles active
+            on these pages, each with its key prefix.
 
     Returns:
         APIRouter: The pages router.
@@ -278,6 +326,15 @@ def make_auth_pages_router(
         max_attempts=ACTIVATION_THROTTLE_MAX_ATTEMPTS,
         window_seconds=ACTIVATION_THROTTLE_WINDOW_SECONDS,
     )
+    if blocks is not None:
+        _register_page_blocks(
+            blocks,
+            login_throttle=resolved_login_throttle,
+            login_ip_throttle=login_ip_throttle,
+            mfa_throttle=resolved_mfa_throttle,
+            signup_throttle=resolved_signup_throttle,
+            activation_throttle=resolved_activation_throttle,
+        )
     catalog = default_message_catalog()
     login_path = f"{prefix}/login"
     mfa_cookie_path = login_path

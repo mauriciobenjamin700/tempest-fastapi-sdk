@@ -30,6 +30,12 @@ from tempest_fastapi_sdk.admin.actions import (
 from tempest_fastapi_sdk.admin.auth import AdminAuthBackend as AdminAuthBackend
 from tempest_fastapi_sdk.admin.auth import AdminAuthError as AdminAuthError
 from tempest_fastapi_sdk.admin.auth import UserModelAuthBackend as UserModelAuthBackend
+from tempest_fastapi_sdk.admin.blocks import (
+    ADMIN_BLOCK_RELEASE_FAILED_EVENT as ADMIN_BLOCK_RELEASE_FAILED_EVENT,
+)
+from tempest_fastapi_sdk.admin.blocks import (
+    ADMIN_BLOCK_RELEASED_EVENT as ADMIN_BLOCK_RELEASED_EVENT,
+)
 from tempest_fastapi_sdk.admin.config import (
     AdminCountStrategy as AdminCountStrategy,
 )
@@ -270,6 +276,8 @@ from tempest_fastapi_sdk.admin.tasks import TaskTrigger as TaskTrigger
 from tempest_fastapi_sdk.admin.theme import AdminTheme as AdminTheme
 
 __all__: list[str] = [
+    "ADMIN_BLOCK_RELEASED_EVENT",
+    "ADMIN_BLOCK_RELEASE_FAILED_EVENT",
     "ADMIN_IMPERSONATION_EVENT",
     "ADMIN_IMPERSONATION_FAILED_EVENT",
     "ADMIN_IMPERSONATION_TTL",

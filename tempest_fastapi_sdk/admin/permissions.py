@@ -99,6 +99,7 @@ class AdminSurfaceEnum(BaseStrEnum):
     LOGS = "logs"
     STORAGE = "storage"
     METRICS = "metrics"
+    BLOCKS = "blocks"
 
 
 #: A policy deciding whether ``principal`` may perform ``action`` on the
@@ -110,8 +111,8 @@ AdminAccessPolicy = Callable[
 
 
 #: A policy deciding whether ``principal`` may open ``surface`` (the SQL
-#: console, the task panel, the logs page or the storage browser). Sync or
-#: ``async``; return truthy to allow.
+#: console, the task panel, the logs page, the storage browser, metrics
+#: areas or the blocks screen). Sync or ``async``; return truthy to allow.
 AdminSurfacePolicy = Callable[
     [Any, AdminSurfaceEnum],
     bool | Awaitable[bool],

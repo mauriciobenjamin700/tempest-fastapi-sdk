@@ -14,6 +14,7 @@ from tempest_fastapi_sdk.db.mixins import MFAMixin
 from tempest_fastapi_sdk.db.user_model import BaseUserModel
 from tempest_fastapi_sdk.utils.datetime import utcnow
 from tempest_fastapi_sdk.utils.password import PasswordUtils
+from tempest_fastapi_sdk.utils.throttle import login_throttle_key
 
 if TYPE_CHECKING:
     from sqlalchemy import CursorResult
@@ -286,6 +287,29 @@ class AdminAuthBackend(ABC, Generic[PrincipalT]):
             before.
         """
         return self.verify_mfa(principal, code)
+
+    async def resolve_login_keys(
+        self,
+        session: AsyncSession,
+        keys: set[str],
+    ) -> dict[str, str]:
+        """Resolve hashed login throttle keys back to readable identifiers.
+
+        The Blocks screen calls this only when at least one
+        ``IDENTIFIER`` key is currently blocked. The default returns ``{}``
+        so custom backends without a user table keep working and display the
+        key hash prefix instead.
+
+        Args:
+            session (AsyncSession): A live DB session.
+            keys (set[str]): Login throttle keys to resolve (e.g.
+                ``{"login:<sha256>"}``).
+
+        Returns:
+            dict[str, str]: Mapping from matched throttle key to readable
+            identifier.
+        """
+        return {}
 
 
 class UserModelAuthBackend(AdminAuthBackend[BaseUserModel]):
@@ -638,6 +662,50 @@ class UserModelAuthBackend(AdminAuthBackend[BaseUserModel]):
             ),
         )
         return int(result.rowcount or 0) == 1
+
+    async def resolve_login_keys(
+        self,
+        session: AsyncSession,
+        keys: set[str],
+    ) -> dict[str, str]:
+        """Match hashed login throttle keys against stored e-mail addresses.
+
+        Reads only the ``email`` column in batches of 500 and stops as soon
+        as every requested key has been matched or the table is exhausted.
+
+        Args:
+            session (AsyncSession): A live DB session.
+            keys (set[str]): Login throttle keys to resolve.
+
+        Returns:
+            dict[str, str]: Mapping from matched throttle key to its stored
+            e-mail address.
+        """
+        if not keys:
+            return {}
+        remaining = set(keys)
+        resolved: dict[str, str] = {}
+        batch_size = 500
+        offset = 0
+        while remaining:
+            stmt = (
+                select(self.user_model.email)
+                .order_by(self.user_model.id)
+                .offset(offset)
+                .limit(batch_size)
+            )
+            emails = (await session.execute(stmt)).scalars().all()
+            if not emails:
+                break
+            offset += len(emails)
+            for email in emails:
+                key = login_throttle_key(self.user_model.normalize_email(email))
+                if key in remaining:
+                    resolved[key] = email
+                    remaining.discard(key)
+                    if not remaining:
+                        break
+        return resolved
 
 
 __all__: list[str] = [
