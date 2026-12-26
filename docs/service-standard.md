@@ -100,7 +100,7 @@ exceções.
 
 | Regra | Como fica | Quem cobra hoje |
 | --- | --- | --- |
-| Uma classe de camada por arquivo, por contexto | `src/<camada>/<contexto>/<arquivo>.py`, só a classe + `logger` + `__all__` | `LAY001`, `LAY002` |
+| Uma classe de camada por arquivo, por contexto | `src/<camada>/<contexto>/<arquivo>.py`, só a classe + `logger` + `__all__` | `LAY001`, `LAY002`, `LAY005` |
 | Nome de arquivo sem o sufixo da camada | `services/orders/checkout.py` → `CheckoutService` (nunca `checkout_service.py`) | `LAY003` |
 | Até 1000 linhas por arquivo, código e teste, sem lista de exceção | service grande vira vários por responsabilidade; teste grande, um arquivo por tema | `SIZE001` |
 | Sem `def` aninhado nem `_x` de módulo, em `src` e `tests` | callback com estado vira objeto chamável | `STR001`, `STR002` |

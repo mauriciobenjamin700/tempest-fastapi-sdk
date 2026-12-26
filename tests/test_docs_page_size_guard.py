@@ -53,7 +53,6 @@ ALLOWED_LONG_PAGES: dict[str, tuple[int, str]] = {
     "recipes/fleet-traffic.md": (850, _NOT_SPLIT_YET),
     "recipes/geo.md": (1250, _NOT_SPLIT_YET),
     "recipes/jobs.md": (850, _NOT_SPLIT_YET),
-    "recipes/logging.md": (1250, _NOT_SPLIT_YET),
     "recipes/mercado-pago-webhooks.md": (1500, _NOT_SPLIT_YET),
     "recipes/mfa.md": (950, _NOT_SPLIT_YET),
     "recipes/oauth.md": (1000, _NOT_SPLIT_YET),

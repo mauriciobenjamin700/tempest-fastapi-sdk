@@ -472,7 +472,7 @@ hold a login: it would come out whole.
 
 ### Mask or `RedactionPolicy`?
 
-| | Mask | [`RedactionPolicy`](logging.md#personal-data-out-of-every-line-redacttrue) |
+| | Mask | [`RedactionPolicy`](logging/redaction.md#personal-data-out-of-every-line-redacttrue) |
 | --- | --- | --- |
 | Input | **one value** you know the kind of | free text, `dict`, log record, Sentry event |
 | Output | a recognizable piece | `[REDACTED]`, nothing of the original |

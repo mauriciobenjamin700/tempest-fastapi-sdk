@@ -36,6 +36,10 @@ That is :attr:`BaseJobModel.progress` and :attr:`BaseJobModel.stage`,
 written by :meth:`JobStore.report_progress` — and the way to write them
 without inventing a number is
 :class:`~tempest_fastapi_sdk.tasks.ProgressTracker`.
+
+How many unfinished jobs one owner may have is opt-in: a store built with
+``slots=`` reserves a slot on :meth:`JobStore.enqueue`, keeps it on the row
+(:class:`JobSlotMixin`) and gives it back when the job ends.
 """
 
 from __future__ import annotations
@@ -86,6 +90,15 @@ from tempest_fastapi_sdk.tasks._job_models import (
     ReclaimedJobs as ReclaimedJobs,
 )
 from tempest_fastapi_sdk.tasks._job_recovery import _JobRecoveryMixin
+from tempest_fastapi_sdk.tasks._job_slots import (
+    SLOT_COLUMN,
+    JobSlots,
+    keep_slot,
+    slot_of,
+)
+from tempest_fastapi_sdk.tasks._job_slots import (
+    JobSlotMixin as JobSlotMixin,
+)
 from tempest_fastapi_sdk.utils.datetime import utcnow
 
 if TYPE_CHECKING:
@@ -100,6 +113,7 @@ if TYPE_CHECKING:
 
     from tempest_fastapi_sdk.admin import AdminModel
     from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
+    from tempest_fastapi_sdk.tasks.slots import SlotLimiter
 
 logger = logging.getLogger("tempest_fastapi_sdk.tasks.jobs")
 
@@ -142,6 +156,16 @@ class JobStore(_JobRecoveryMixin[JobT]):
     across the long work in between — on SQLite that is exactly the
     read-then-write transaction no busy timeout can rescue.
 
+    With ``slots``, each job holds one slot of its owner from
+    :meth:`enqueue` until it ends, by whatever path: :meth:`succeed`,
+    :meth:`fail`, :meth:`cancel` or :meth:`reclaim_stale` giving up. The
+    slot goes back after the new status is committed. It is renewed by
+    :meth:`claim`, :meth:`report_progress`, :meth:`is_cancelled`,
+    :meth:`redispatch_queued` and the requeue of :meth:`reclaim_stale`. A
+    limiter that cannot answer makes :meth:`enqueue` raise, and is only
+    logged everywhere else: the TTL of the slot frees it. Every store that
+    closes jobs of the table needs the same limiter, the admin's included.
+
     Example:
         >>> store = JobStore(db, model=JobModel, stale_after=300.0)
         >>> job = await store.enqueue("extract", payload=pdf_bytes)
@@ -163,6 +187,7 @@ class JobStore(_JobRecoveryMixin[JobT]):
         *,
         model: type[JobT],
         stale_after: float | timedelta | None = None,
+        slots: SlotLimiter | None = None,
     ) -> None:
         """Initialize the store.
 
@@ -174,9 +199,17 @@ class JobStore(_JobRecoveryMixin[JobT]):
                 ``timedelta``) a job may stay ``RUNNING`` before
                 :meth:`reclaim_stale` readmits it. ``None`` — the
                 default — means :meth:`reclaim_stale` refuses to run.
+            slots (SlotLimiter | None): Limits the unfinished jobs of each
+                owner, usually an
+                :class:`~tempest_fastapi_sdk.tasks.OwnerSlotLimiter`. Needs
+                :class:`JobSlotMixin` on ``model`` and makes ``owner``
+                required on :meth:`enqueue`. ``None``, the default, counts
+                nothing.
 
         Raises:
             ValueError: If ``stale_after`` is not positive.
+            TypeError: If ``slots`` is given and ``model`` does not inherit
+                :class:`JobSlotMixin`.
         """
         if isinstance(stale_after, int | float):
             stale_after = timedelta(seconds=stale_after)
@@ -185,6 +218,7 @@ class JobStore(_JobRecoveryMixin[JobT]):
         self._db: AsyncDatabaseManager = db
         self._model: type[JobT] = model
         self.stale_after: timedelta | None = stale_after
+        self._slots: JobSlots = JobSlots(slots, model)
 
     async def _require(self, session: AsyncSession, job_id: UUID) -> JobT:
         """Load a job or raise.
@@ -215,6 +249,7 @@ class JobStore(_JobRecoveryMixin[JobT]):
         params: dict[str, Any] | None = None,
         payload: bytes | None = None,
         max_attempts: int = 3,
+        owner: str | None = None,
     ) -> JobT:
         """Record a unit of work as ``QUEUED``.
 
@@ -223,26 +258,47 @@ class JobStore(_JobRecoveryMixin[JobT]):
         before the worker can claim it. Write the row first, then send
         the task its id.
 
+        With a limiter, the slot is taken before the row is written and
+        given back if writing it fails.
+
         Args:
             kind (str): Which work this is.
             params (dict[str, Any] | None): Small JSON input.
             payload (bytes | None): Large binary input — the file a
                 broker should not be carrying.
             max_attempts (int): Claim budget. Defaults to ``3``.
+            owner (str | None): Who the job counts against: a user id, an
+                IP. Required by a store with ``slots``, refused by one
+                without.
 
         Returns:
             JobT: The persisted, queued job.
+
+        Raises:
+            JobOwnerLimitException: When the owner has no slot left. A
+                ``429`` in a route.
+            ValueError: When ``owner`` is missing on a store with ``slots``,
+                or given to one without.
+            Exception: Whatever the limiter raises when it cannot answer,
+                such as the connection error of the Redis client. No row is
+                written.
         """
-        async with self._db.get_session_context() as session:
-            job = self._model.new_job(
-                kind,
-                params=params,
-                payload=payload,
-                max_attempts=max_attempts,
-            )
-            session.add(job)
-            await session.flush()
-            return job
+        token = await self._slots.reserve(owner)
+        try:
+            async with self._db.get_session_context() as session:
+                job = self._model.new_job(
+                    kind,
+                    params=params,
+                    payload=payload,
+                    max_attempts=max_attempts,
+                )
+                keep_slot(job, token)
+                session.add(job)
+                await session.flush()
+        except BaseException:
+            await self._slots.release(token)
+            raise
+        return job
 
     async def get(self, job_id: UUID) -> JobT:
         """Return one job.
@@ -296,7 +352,13 @@ class JobStore(_JobRecoveryMixin[JobT]):
             )
             if result.rowcount == 0:
                 return None
-            return await self._require(session, job_id)
+            job = await self._require(session, job_id)
+        if await self._slots.renew(slot_of(job)):
+            logger.warning(
+                "job %s started after its slot ran out; raise ttl_seconds",
+                job_id,
+            )
+        return job
 
     async def report_progress(
         self,
@@ -321,6 +383,9 @@ class JobStore(_JobRecoveryMixin[JobT]):
 
         A job that is not ``RUNNING`` is not written either. Progress on a
         cancelled job would repaint a bar the user already stopped.
+
+        With a limiter, any call on a running job renews its slot, including
+        one that does not move the bar.
 
         Args:
             job_id (UUID): The job to advance.
@@ -349,7 +414,33 @@ class JobStore(_JobRecoveryMixin[JobT]):
                     .values(**values),
                 ),
             )
+            tokens = await self._running_slots(session, job_id)
+        await self._slots.renew(*tokens)
         return bool(result.rowcount)
+
+    async def _running_slots(
+        self,
+        session: AsyncSession,
+        job_id: UUID,
+    ) -> list[str | None]:
+        """Read the slot of a running job, or nothing without a limiter.
+
+        Args:
+            session (AsyncSession): The open session.
+            job_id (UUID): The job.
+
+        Returns:
+            list[str | None]: Its token, or an empty list.
+        """
+        if not self._slots.columns:
+            return []
+        result = await session.execute(
+            select(*self._slots.columns).where(
+                self._model.id == job_id,
+                self._model.status == JobStatusEnum.RUNNING.value,
+            ),
+        )
+        return list(result.scalars().all())
 
     async def _finish(
         self,
@@ -407,7 +498,9 @@ class JobStore(_JobRecoveryMixin[JobT]):
                 raise JobAlreadyFinishedError(
                     f"job {job_id} is already {job.status}",
                 )
-            return await self._require(session, job_id)
+            job = await self._require(session, job_id)
+        await self._slots.release(slot_of(job))
+        return job
 
     def _project_values(self, values: Mapping[str, Any]) -> dict[str, Any]:
         """Check ``values`` names only columns the project added.
@@ -420,7 +513,8 @@ class JobStore(_JobRecoveryMixin[JobT]):
 
         Raises:
             ValueError: When a name is not a column of the model, or is
-                one of :data:`STORE_OWNED_JOB_COLUMNS`.
+                one of :data:`STORE_OWNED_JOB_COLUMNS`, or the slot of a
+                store with a limiter.
         """
         columns = set(inspect(self._model).column_attrs.keys())
         unknown = sorted(name for name in values if name not in columns)
@@ -429,7 +523,10 @@ class JobStore(_JobRecoveryMixin[JobT]):
                 f"values names no column of {self._model.__name__}: "
                 f"{', '.join(unknown)}",
             )
-        owned = sorted(name for name in values if name in STORE_OWNED_JOB_COLUMNS)
+        reserved = STORE_OWNED_JOB_COLUMNS | (
+            {SLOT_COLUMN} if self._slots.columns else frozenset()
+        )
+        owned = sorted(name for name in values if name in reserved)
         if owned:
             raise ValueError(
                 f"values may not write columns JobStore controls: {', '.join(owned)}",
@@ -530,6 +627,10 @@ class JobStore(_JobRecoveryMixin[JobT]):
         ``None`` mean "there was nothing to stop", covering an unknown id,
         a job already done, already failed, or already cancelled.
 
+        With a limiter, the slot goes back here, not when the worker stops:
+        for those few seconds the owner may have one more job running than
+        the limit.
+
         Args:
             job_id (UUID): The job to cancel.
             reason (str | None): Stored in ``error`` for the screen. Not a
@@ -558,7 +659,9 @@ class JobStore(_JobRecoveryMixin[JobT]):
             )
             if result.rowcount == 0:
                 return None
-            return await self._require(session, job_id)
+            job = await self._require(session, job_id)
+        await self._slots.release(slot_of(job))
+        return job
 
     async def is_cancelled(self, job_id: UUID) -> bool:
         """Has this job been cancelled?
@@ -567,6 +670,10 @@ class JobStore(_JobRecoveryMixin[JobT]):
         is inside a transaction that started before the cancel was
         committed, so asking it would serve the pre-cancel snapshot — the
         exact opposite of what a checkpoint needs.
+
+        With a limiter, asking about a running job also renews its slot. The
+        worker asks at every checkpoint, so a job longer than the TTL keeps
+        its place. Call it from the worker, not from a screen.
 
         Args:
             job_id (UUID): The job to check.
@@ -577,14 +684,18 @@ class JobStore(_JobRecoveryMixin[JobT]):
             produce a result for, so stopping is the right move.
         """
         async with self._db.get_session_context() as session:
-            status = (
+            row = (
                 await session.execute(
-                    select(self._model.status).where(self._model.id == job_id),
+                    select(self._model.status, *self._slots.columns).where(
+                        self._model.id == job_id,
+                    ),
                 )
-            ).scalar_one_or_none()
-        if status is None:
+            ).one_or_none()
+        if row is None:
             return True
-        return bool(status == JobStatusEnum.CANCELLED.value)
+        if row[0] == JobStatusEnum.RUNNING.value:
+            await self._slots.renew(*row[1:])
+        return bool(row[0] == JobStatusEnum.CANCELLED.value)
 
     def cancellation_watch(self, job_id: UUID) -> Callable[[], Awaitable[bool]]:
         """Build the predicate :func:`run_cancellable` polls.
@@ -725,6 +836,7 @@ __all__: list[str] = [
     "BaseJobModel",
     "JobAlreadyFinishedError",
     "JobNotFoundError",
+    "JobSlotMixin",
     "JobStatusEnum",
     "JobStore",
     "ReclaimedJobs",

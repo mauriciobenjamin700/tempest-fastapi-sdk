@@ -23,7 +23,11 @@ from tempest_fastapi_sdk.db.upsert import dialect_insert
 from tempest_fastapi_sdk.db.user_id import UserId
 from tempest_fastapi_sdk.exceptions import IntegrationDisabledException
 from tempest_fastapi_sdk.exceptions.notifications import NotificationContentException
-from tempest_fastapi_sdk.notifications.channels import NotificationChannel
+from tempest_fastapi_sdk.notifications.channels import (
+    NotificationChannel,
+    PushNotificationChannel,
+    SSENotificationChannel,
+)
 from tempest_fastapi_sdk.notifications.delivery_log import NotificationDeliveryLog
 from tempest_fastapi_sdk.notifications.models import (
     CHANNEL_MAX_LENGTH,
@@ -140,8 +144,9 @@ class NotificationProcessor:
 
         Raises:
             ValueError: When two channels have the same name, a name does
-                not fit the delivery table, or ``delivery_timeout`` is not
-                positive.
+                not fit the delivery table, ``delivery_timeout`` is not
+                positive, or a channel of the SDK has an ``ack_signer`` and
+                there is no delivery log that tracks receipts.
         """
         if delivery_timeout <= 0:
             raise ValueError("delivery_timeout must be > 0")
@@ -162,6 +167,17 @@ class NotificationProcessor:
         self._preferences: NotificationPreferences | None = preferences
         self.delivery_log: NotificationDeliveryLog | None = delivery_log
         self.delivery_timeout: float = delivery_timeout
+        if any(
+            isinstance(channel, SSENotificationChannel | PushNotificationChannel)
+            and channel.ack_signer is not None
+            for channel in self.channels
+        ):
+            if delivery_log is None:
+                raise ValueError(
+                    "a channel with ack_signer needs a delivery_log: an "
+                    "acknowledgement marks the delivery recorded there"
+                )
+            delivery_log.require_receipts()
 
     async def _locale(self, user_id: UserId) -> str | None:
         """Read the recipient's language, falling back on failure.

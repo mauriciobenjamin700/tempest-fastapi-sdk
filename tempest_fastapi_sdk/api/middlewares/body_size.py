@@ -43,8 +43,10 @@ class BodySizeLimitMiddleware:
 
     A route that needs another ceiling gets it through ``overrides``: the
     upload endpoint accepts up to its own cap and is still refused above
-    it. ``exclude_paths`` is the stronger tool — an excluded path has **no**
-    ceiling here, so it fits only a route that enforces its own limit.
+    it. ``overrides`` match by prefix, so the routes beneath inherit the cap;
+    ``exact_overrides`` match one path only. ``exclude_paths`` is the
+    stronger tool — an excluded path has **no** ceiling here, so it fits only
+    a route that enforces its own limit.
 
     Attributes:
         app (ASGIApp): The wrapped ASGI app.
@@ -59,6 +61,7 @@ class BodySizeLimitMiddleware:
         max_bytes: int,
         exclude_paths: tuple[str, ...] = (),
         overrides: Mapping[str, int] | None = None,
+        exact_overrides: Mapping[str, int] | None = None,
         error_message: str = "Request body too large.",
         error_code: str = "REQUEST_BODY_TOO_LARGE",
     ) -> None:
@@ -79,6 +82,13 @@ class BodySizeLimitMiddleware:
                 ``max_bytes``; with ``max_bytes=0``, only the overrides
                 are enforced. Match is ``startswith``, like
                 ``exclude_paths``.
+            exact_overrides (Mapping[str, int] | None): Path to the cap, in
+                bytes, for that path alone. Read before ``overrides``, and
+                a trailing slash is ignored on both sides:
+                ``{"/api/profiles": N}`` covers ``/api/profiles`` and
+                ``/api/profiles/``, not ``/api/profiles/settings``. The
+                path is the one of the request, not the route template:
+                ``/orders/{id}/photo`` never matches.
             error_message (str): ``detail`` of the ``413`` envelope. Prose
                 for humans — clients branch on ``code``.
             error_code (str): ``code`` of the ``413`` envelope, the stable
@@ -94,12 +104,28 @@ class BodySizeLimitMiddleware:
                 reverse=True,
             )
         )
+        self._exact_overrides: dict[str, int] = {
+            self._without_trailing_slash(path): limit
+            for path, limit in (exact_overrides or {}).items()
+        }
         self._error_message: str = error_message
         self._error_code: str = error_code
 
     def _is_excluded(self, path: str) -> bool:
         """Return ``True`` when ``path`` matches one of the exclusions."""
         return any(path.startswith(prefix) for prefix in self.exclude_paths)
+
+    @staticmethod
+    def _without_trailing_slash(path: str) -> str:
+        """Return the form ``exact_overrides`` compares.
+
+        Args:
+            path (str): A request path or a declared one.
+
+        Returns:
+            str: ``path`` with no trailing slash; ``/`` stays ``/``.
+        """
+        return path.rstrip("/") or "/"
 
     def _limit_for(self, path: str) -> int:
         """Return the cap that applies to a path.
@@ -108,9 +134,13 @@ class BodySizeLimitMiddleware:
             path (str): The request path.
 
         Returns:
-            int: The cap of the longest matching override, or
-            ``max_bytes``. Zero or less means no cap.
+            int: The cap of the exact override, else of the longest
+            matching prefix, else ``max_bytes``. Zero or less means no cap.
         """
+        if self._exact_overrides:
+            exact = self._exact_overrides.get(self._without_trailing_slash(path))
+            if exact is not None:
+                return exact
         for prefix, limit in self._overrides:
             if path.startswith(prefix):
                 return limit

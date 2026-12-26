@@ -380,7 +380,8 @@ def lint_layers_cmd(
     the root of a layer instead of in a context package; LAY003, a layer
     module whose name repeats the layer (``checkout_service.py``); LAY004, a
     router or controller importing ``repositories``, or a service importing
-    ``controllers`` / ``api``; REPO002, a repository importing another
+    ``controllers`` / ``api``; LAY005, a constant or type alias bound in a
+    layer module; REPO002, a repository importing another
     repository; REPO003, the result of ``get`` / ``get_by_id`` tested against
     ``None``; REPO004, pagination written by hand. DI001, a service or
     controller ``__init__`` taking ``AsyncSession``; DI002, a service

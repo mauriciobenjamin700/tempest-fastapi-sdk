@@ -61,6 +61,7 @@ APPS_ROUTES: dict[str, RouteDoc] = {
     "notifications.get_unread_count": RouteDoc(),
     "notifications.mark_read": RouteDoc(),
     "notifications.mark_all_read": RouteDoc(),
+    "notifications.acknowledge": RouteDoc(),
     "coupons.quote": RouteDoc(),
     "legal.accept": RouteDoc(),
     "legal.get_document": RouteDoc(),

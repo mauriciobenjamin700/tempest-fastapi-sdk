@@ -149,6 +149,7 @@ domínio.
 | Código | Acusa |
 | --- | --- |
 | `LAY003` | módulo de uma das quatro camadas com o sufixo dela no nome (`_controller`, `_service`, `_repository`, `_model`) |
+| `LAY005` | constante ou alias de tipo num arquivo de camada (o lugar é `core/constants/` ou `core/types/`) |
 | `SIZE001` | módulo do código ou da suíte com mais de 1000 linhas, acusado na linha 1001 |
 
 ## 2. Import pelo pacote da camada; `__init__` relativo

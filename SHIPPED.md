@@ -158,6 +158,19 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   Database errors reach the log without the notification's text. Not built: an e-mail template (plain text only)
   and a preferences table (the project answers `NotificationPreferences`).
   Recipe: `docs/recipes/notifications.md`.
+- **Notification receipts** — `NotificationAckSigner` (#1292). The SSE and
+  push channels put a signed `data.ack_url` in the payload and the client
+  calls it on arrival; `make_notifications_router(ack_signer=, delivery_log=)`
+  answers it without login and `NotificationDeliveryLog.mark_received` keeps
+  the first time in `received_at`. The MAC covers notification, channel and
+  expiry as raw text and is checked before anything is parsed or read, so a
+  malformed URL is a `403`. Opt-in: the column comes from
+  `NotificationReceiptMixin` (or `track_receipts=True`) and a table without
+  it is refused at start-up. A `404` may mean the record is not written yet;
+  the recipe's client tries again. Limits: devices share the URL, so
+  `received_at` means at least one of them; a signal and a push sent outside
+  the center carry no URL; only `delivered` rows are marked. Not built: a
+  received/delivered total. Tests: `tests/notifications/test_ack.py`.
 - **Offline-first push with an owner** — `tempest_fastapi_sdk.sync` (#1228).
   `OwnedSyncService` upserts by the client's `id` in one statement with the
   owner in the `WHERE` of `DO UPDATE`; no row back means another account,
@@ -769,9 +782,23 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   base). Cinco classes são subclasse fina, só para `lifespan_dependency`. Ficam
   no SDK: `tasks/jobs.py`, `tasks/dead_letter.py`, `alerts/dead_letter.py` (o
   padrão de redação registra os erros do FastAPI e do SQLAlchemy) e as settings.
-  Vieram junto `auto_connect`/`reset()` (#1210) e `OwnerSlotLimiter` (#1218;
-  falta a liberação automática no `JobStore`). Mudou comportamento numa minor:
+  Vieram junto `auto_connect`/`reset()` (#1210) e `OwnerSlotLimiter` (#1218).
+  Desde a versão seguinte, `JobStore(slots=...)` + `JobSlotMixin` (coluna
+  `slot_token`, opcional) reservam a vaga no `enqueue(owner=...)`, renovam e a
+  devolvem no fim do job; dono sem vaga recebe `JobOwnerLimitException` (429).
+  A 1.14.0 mudou comportamento numa minor:
   `docs/migration/1-14.md`. Guard: `tests/test_workers_reexport_guard.py`.
+- **Lote da v1.15.0** — `exact_overrides` no `BodySizeLimitMiddleware` (#1284);
+  `StorageSettings.storage_public_bucket_url()` / `build_stored_path_layout()`
+  (#1294); `LAY005` no `lint-layers`, com `IMP002`/`TST004` comparando origem
+  (#1295, #1296); traceback do 500 redigido como o log (#1290). Do
+  `tempest-common` 0.10.0: `count(amount=)`, `find_kind`,
+  `find_missing(skip_unmatched=)`, `ambiguous_phone=`, `?ticket=`/`?key=`
+  escondidos no log e exemplo de paginação dentro do teto (#1285–#1287, #1291,
+  #1293).
+  `faces` vira reexport do `tempest-faces` (#1241). WhatsApp em grupo, no status
+  e com prévia de link, pelo `tempest-integrations` 0.4.0 (#816). `null` num
+  `enum` do OpenAPI deixa o campo anulável no código gerado.
 - **Modelops (v0.173.0)** — `tempest_fastapi_sdk.modelops`, two extras
   (`[modelops]` psutil+nvidia-ml-py, `[modelops-onnx]` onnx+onnxruntime); the
   module imports with neither. **Bench:** `benchmark` (any callable) + `benchmark_onnx`/
@@ -1063,7 +1090,8 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   Formato fixado por `httpx.MockTransport`, não por chamada a provedor real.
   Teste: `tests/genai/test_document_part.py`. Receita: seção "PDF" de
   `docs/recipes/genai-hosted.md`.
-- **Reconhecimento facial (v0.223.0, extra `[faces]`)** —
+- **Reconhecimento facial (v0.223.0, extra `[faces]`; desde a v1.15.0 é
+  reexport do `tempest-faces`, #1241)** —
   `tempest_fastapi_sdk.faces`: `FaceRecognizer` (`detect` sem biometria /
   `recognize` / `embed_face` que recusa entrada ruim), `compare_faces`,
   `FaceDetector` (SCRFD decodificado à mão + NMS), `align_face` +
@@ -3112,7 +3140,7 @@ Primeira integração gerada: `integrations/messaging/zap_ws`, de
 emiti-lo.
 
 Namespace novo `integrations/messaging/`, primeiro provedor `zap` — o
-gateway de WhatsApp da casa. 28 schemas, 27 operações, gerado de
+gateway de WhatsApp da casa. 40 schemas, 34 operações, gerado de
 `vendor/zap-openapi.yaml` por `scripts/regen_zap.py` e commitado, com
 drift test em `tests/integrations/messaging/zap/`.
 

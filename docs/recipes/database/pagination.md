@@ -159,7 +159,8 @@ Pedaço por pedaço:
   `DEFAULT_MAX_PAGE_SIZE` (**100**); declarar na subclasse reescreve o `le=`
   do campo, então a recusa é o `less_than_equal` do próprio pydantic e o
   OpenAPI publica `maximum: 50` no parâmetro — com `Depends()` e com
-  `Annotated[..., Query()]`. `None` remove o teto.
+  `Annotated[..., Query()]`. `None` remove o teto. O exemplo que passa do teto
+  sai do documento.
 
 !!! warning "O teto de 100 é novo na 0.298.0"
     Até a 0.297.x `page_size` só tinha `ge=1`. Cliente que pedia

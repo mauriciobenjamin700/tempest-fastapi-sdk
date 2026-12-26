@@ -366,6 +366,10 @@ No Facebook é o
 [Sharing Debugger](https://developers.facebook.com/tools/debug/), com
 "Scrape Again".
 
+Para o seu serviço mandar esse link pelo WhatsApp, numa conversa, num grupo ou no
+status, use o cliente da `zap-api`: veja
+[publicar um link com prévia](zap.md#publicar-um-link-com-previa-conversa-grupo-e-status).
+
 ## Fonte no Docker
 
 Uma imagem `python:3.12-slim` não tem fonte TrueType nenhuma. Sem fonte, o

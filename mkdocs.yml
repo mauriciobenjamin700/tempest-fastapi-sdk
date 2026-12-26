@@ -244,7 +244,10 @@ plugins:
               - Lifespan dependencies: recipes/lifespan-dependencies.md
               - "LinkedIn (OAuth and Posts API)": recipes/linkedin.md
               - Live location: recipes/live-location.md
-              - Logging: recipes/logging.md
+              - Logging:
+                  - "Index": recipes/logging.md
+                  - "Read and clear logs over HTTP": recipes/logging/http.md
+                  - "Redacting personal data in logs": recipes/logging/redaction.md
               - Management commands (tempest <cmd>): recipes/management-commands.md
               - "MCP (Model Context Protocol)": recipes/mcp.md
               - Mercado Pago (Pix, cards, boleto): recipes/mercado-pago.md
@@ -625,6 +628,7 @@ plugins:
               - tempest_geo
               - tempest_hostbridge
               - tempest_integrations
+              - tempest_faces
               - tempest_modelops
               - tempest_rooms
               - tempest_workers
@@ -865,7 +869,10 @@ nav:
       - "Latência por rota no Redis (multi-worker)": recipes/latency-store.md
       - "LinkedIn (OAuth e Posts API)": recipes/linkedin.md
       - Localização ao vivo: recipes/live-location.md
-      - Logging: recipes/logging.md
+      - Logging:
+          - "Índice": recipes/logging.md
+          - "Ler e limpar logs por HTTP": recipes/logging/http.md
+          - "Redação de dado pessoal nos logs": recipes/logging/redaction.md
       - Login e cadastro server-side: recipes/auth-pages.md
       - "Login social (OAuth2/OIDC)": recipes/oauth.md
       - "Lugares e POIs (Overpass e Google Places)": recipes/places.md

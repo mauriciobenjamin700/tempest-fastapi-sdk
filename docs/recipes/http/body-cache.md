@@ -67,6 +67,30 @@ traceback (sem handlers) ou `Unhandled exception during POST /echo` (com
 handlers); agora só o `413`. Um `ClientDisconnect` que não veio do `413`
 continua aparecendo como antes.
 
+### O teto de uma rota só (`exact_overrides`)
+
+`overrides` casa por prefixo, e a rota irmã herda o teto: com
+`"/api/profiles"` em 200 MiB, `/api/profiles/settings` também aceita 200 MiB.
+Para o upload que mora na raiz do recurso, declare o path exato *(v1.15.0+)*:
+
+```python
+from fastapi import FastAPI
+from tempest_fastapi_sdk.api import BodySizeLimitMiddleware
+
+app: FastAPI = FastAPI()
+
+app.add_middleware(
+    BodySizeLimitMiddleware,
+    max_bytes=2 * 1024 * 1024,
+    exact_overrides={"/api/profiles": 200 * 1024 * 1024},
+)
+```
+
+- vale para `/api/profiles` e `/api/profiles/`, e só para eles;
+- é conferido antes do `overrides`;
+- compara o path do request, não o template da rota: `/orders/{id}/photo` não
+  casa com nada.
+
 !!! info "`exclude_paths` casa por prefixo"
     O match é `startswith`, então quanto mais específico o prefixo, melhor —
     `("/api/files",)` libera tudo abaixo de `/api/files`. Use pra rota que

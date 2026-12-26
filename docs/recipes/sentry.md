@@ -48,7 +48,7 @@ filtrada só na 2.56.0.
 
 `make_sentry_before_send()` monta um `before_send` que passa **toda string**
 do evento por uma `RedactionPolicy` — a mesma da
-[redação de log](logging.md#dado-pessoal-fora-de-toda-linha-redacttrue) —,
+[redação de log](logging/redaction.md#dado-pessoal-fora-de-toda-linha-redacttrue) —,
 em qualquer profundidade:
 
 ```python

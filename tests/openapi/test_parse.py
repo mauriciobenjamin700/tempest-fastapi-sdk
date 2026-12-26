@@ -389,6 +389,45 @@ class TestEnums:
         )
         assert _schema(spec, "Level").kind == "int_enum"
 
+    def test_null_among_the_values_makes_the_field_nullable(self) -> None:
+        """``null`` is not a member: ``NONE = None`` would be ``"None"``."""
+        values = {"type": "string", "nullable": True, "enum": ["a", "b", None]}
+        spec = parse_spec(
+            _spec(
+                M={
+                    "type": "object",
+                    "required": ["state"],
+                    "properties": {"state": values},
+                }
+            ),
+            client_name="t",
+        )
+        assert _schema(spec, "MState").enum_members == (("A", "a"), ("B", "b"))
+        assert _schema(spec, "M").fields[0].annotation == "MState | None"
+
+    def test_null_in_an_enum_component_reaches_the_reference(self) -> None:
+        """A ``$ref`` to the component admits ``null`` without ``nullable``."""
+        document = _spec(
+            M={
+                "type": "object",
+                "required": ["s"],
+                "properties": {"s": {"$ref": "#/components/schemas/Status"}},
+            },
+            Status={"type": "string", "enum": ["a", None]},
+        )
+        spec = parse_spec(document, client_name="t")
+        assert _schema(spec, "Status").enum_members == (("A", "a"),)
+        assert _schema(spec, "M").fields[0].annotation == "Status | None"
+
+    def test_an_enum_of_null_alone_is_none(self) -> None:
+        """There is no class to build without a value."""
+        only = {"type": "string", "enum": [None]}
+        spec = parse_spec(
+            _spec(M={"type": "object", "required": ["s"], "properties": {"s": only}}),
+            client_name="t",
+        )
+        assert _schema(spec, "M").fields[0].annotation == "None"
+
     def test_enum_reached_only_through_a_ref_is_still_an_enum(self) -> None:
         """A ``$ref`` to an enum component must not build an empty model.
 

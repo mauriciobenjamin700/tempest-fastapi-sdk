@@ -18,6 +18,7 @@ Central de notificações: caixa de entrada, canais (SSE, push, e-mail) e regist
 ::: tempest_fastapi_sdk.notifications.dispatch.InProcessNotificationDispatcher
 ::: tempest_fastapi_sdk.notifications.dispatch.NotificationDispatcher
 ::: tempest_fastapi_sdk.notifications.dispatch.NotificationPublisher
+::: tempest_fastapi_sdk.notifications.ack.NotificationAckSigner
 ::: tempest_fastapi_sdk.notifications.channels.SSE_EVENT_NAME
 ::: tempest_fastapi_sdk.notifications.channels.EmailNotificationChannel
 ::: tempest_fastapi_sdk.notifications.channels.NotificationChannel
@@ -29,10 +30,12 @@ Central de notificações: caixa de entrada, canais (SSE, push, e-mail) e regist
 ::: tempest_fastapi_sdk.notifications.delivery_log.NotificationDeliveryLog
 ::: tempest_fastapi_sdk.notifications.models.BaseNotificationDeliveryModel
 ::: tempest_fastapi_sdk.notifications.models.BaseNotificationModel
+::: tempest_fastapi_sdk.notifications.models.NotificationReceiptMixin
 ::: tempest_fastapi_sdk.notifications.models.make_notification_delivery_model
 ::: tempest_fastapi_sdk.notifications.models.make_notification_model
 ::: tempest_fastapi_sdk.notifications.schemas.DeliveryFailureSchema
 ::: tempest_fastapi_sdk.notifications.schemas.DeliveryOutcomeEnum
+::: tempest_fastapi_sdk.notifications.schemas.DeliveryReceiptResponseSchema
 ::: tempest_fastapi_sdk.notifications.schemas.DeliveryResponseSchema
 ::: tempest_fastapi_sdk.notifications.schemas.DeliveryResult
 ::: tempest_fastapi_sdk.notifications.schemas.DeliverySkipReasonEnum

@@ -30,6 +30,8 @@ Desde a 1.12.0 traz também o [`tempestweb`](https://mauriciobenjamin700.github.
 
 Desde a 1.14.0 traz também o [`tempest-workers`](https://mauriciobenjamin700.github.io/tempest-workers/) (só `pydantic` e `tempest-common`), onde moram as filas e as tarefas. `tempest_fastapi_sdk.queue` e `tempest_fastapi_sdk.tasks` reexportam os mesmos objetos e mantêm `lifespan_dependency`, o `JobStore` e as telas do admin. Os extras `[queue*]` e `[tasks*]` instalam os extras de mesmo nome dele. A troca mudou comportamento: leia a [Migração 1.14](migration/1-14.md).
 
+Desde a 1.15.0 traz também o [`tempest-faces`](https://mauriciobenjamin700.github.io/tempest-faces/) (só `pydantic` e `tempest-common`), onde moram a detecção e o reconhecimento facial. `tempest_fastapi_sdk.faces` reexporta os mesmos objetos, e o extra `[faces]` instala o que roda o modelo (`tempest-faces[onnx]`). Os pesos padrão são para uso interno e não comercial.
+
 !!! tip "Use o `uv`"
     `uv add tempest-fastapi-sdk` é mais rápido e já escreve no `pyproject.toml` para você.
 
@@ -60,7 +62,7 @@ Os helpers mais ricos puxam dependências de terceiros que só são necessárias
 | `[spreadsheet]` | `tempest-common[spreadsheet]` (`openpyxl`) | planilhas `.xlsx`: leitura tipada, escrita e import em massa |
 | `[websocket]` | `websockets`, `tempest-integrations[zap-ws]` | Driver de protocolo do `make_websocket_router` e do `ZapStream` — sem ele o handshake devolve 404 |
 | `[email]` | `aiosmtplib`, `jinja2`, `email-validator` | `EmailUtils` (com `render_template` + templates Jinja2) |
-| `[faces]` | `onnxruntime`, `pillow`, `numpy` | reconhecimento facial em ONNX Runtime, sem opencv e sem torch: `FaceRecognizer` (detectar/embutir/comparar), `compare_faces`. Modelos de 16 MB baixados por `ensure_models()`. **Nenhuma biblioteca de sistema** |
+| `[faces]` | `tempest-faces[onnx]` | reconhecimento facial em ONNX Runtime, sem opencv e sem torch: `FaceRecognizer` (detectar/embutir/comparar), `compare_faces`. Modelos de 16 MB baixados por `ensure_models()`. **Nenhuma biblioteca de sistema**. Os pesos padrão (InsightFace) são para uso interno e não comercial |
 | `[fastmcp]` | `fastmcp` | MCP nas duas direções: `mount_mcp` (servidor `FastMCP` em `/mcp` atrás do `current_user`), `add_agent_tools`, `add_fastapi_routes`, `MCPToolset` (ferramentas de outro servidor MCP num `Agent`, stdio e HTTP). Soma 47 pacotes à instalação base (fastmcp 4.1.8), entre eles o `httpx2` — e por isso fica **fora do `[all]`** |
 | `[firebase]` | `firebase-admin` | verificação de ID token do Firebase: `FirebaseAuth` (init idempotente, `get_identity` / `get_uid` / `get_optional_identity`), `FirebaseIdentity`, `FirebaseUserResolver`, `FirebaseSettings`. Pesado — 33 pacotes, 52 MB medidos com `firebase-admin` 7.5.0 — e por isso **fora do `[all]`** |
 | `[genai]` | `transformers`, `torch`, `accelerate`, `safetensors`, `huggingface-hub` | GenAI local (pesado): `TextGenerator`, `Embedder`, `MusicGenerator`, `BarkSpeech`, `AIChatPipeline`, `make_genai_router` via HuggingFace/torch |

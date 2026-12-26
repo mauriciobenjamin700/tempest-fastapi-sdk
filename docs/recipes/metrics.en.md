@@ -475,6 +475,10 @@ signup.finished 1 0.5
 
 - **`count`** adds one to the day. Without `day` it is today in the zone of `tz`
   (UTC by default).
+- **`count(name, amount=7)`** adds 7 in one call *(v1.15.0+)*. It is how an
+  average is kept: when the session buys, add how many searches it made, count
+  the purchase under another name, and divide the two sums of the day. Below 1
+  it raises `ValueError`.
 - **`unique`** counts different people. Ana came on both days and counts once: the
   `total` is 2, not 3.
 - **`journey`** records that a session reached a step, and `conversion` is the

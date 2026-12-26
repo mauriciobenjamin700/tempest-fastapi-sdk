@@ -12,6 +12,7 @@ from tempest_fastapi_sdk.cli._layer_lint_rules import (
     CHECKING_CONTEXTS,
     CONFIG_NAMES,
     NONDETERMINISTIC_CALLS,
+    NONDETERMINISTIC_MODULES,
     NONDETERMINISTIC_OBJECTS,
     PARAMETRIZE_CONTAINERS,
     PATCH_SUBSTITUTES,
@@ -131,11 +132,58 @@ def _reaches_the_id(node: ast.Call, parents: dict[ast.AST, ast.AST]) -> bool:
     )
 
 
-def _nondeterministic_call(call: ast.Call) -> str | None:
+def _import_origins(module: ast.Module) -> dict[str, str]:
+    """Map each imported name of a module to the dotted path it stands for.
+
+    Args:
+        module (ast.Module): The parsed test module.
+
+    Returns:
+        dict[str, str]: ``{"np": "numpy", "time": "datetime.time"}``.
+    """
+    origins: dict[str, str] = {}
+    for node in ast.walk(module):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                first = alias.name.split(".")[0]
+                origins[alias.asname or first] = alias.name if alias.asname else first
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            for alias in node.names:
+                origins[alias.asname or alias.name] = f"{node.module}.{alias.name}"
+    return origins
+
+
+def _random_callee(call: ast.Call, origins: dict[str, str]) -> str | None:
+    """Return the :data:`NONDETERMINISTIC_CALLS` function a call reaches.
+
+    Args:
+        call (ast.Call): Any call.
+        origins (dict[str, str]): What :func:`_import_origins` returned.
+
+    Returns:
+        str | None: The function name at its origin; ``None`` when the
+        callee does not come from a :data:`NONDETERMINISTIC_MODULES` module.
+    """
+    attributes: list[str] = []
+    node = call.func
+    while isinstance(node, ast.Attribute):
+        attributes.append(node.attr)
+        node = node.value
+    if not isinstance(node, ast.Name) or node.id not in origins:
+        return None
+    dotted = ".".join([origins[node.id], *reversed(attributes)])
+    module, _, name = dotted.rpartition(".")
+    if name in NONDETERMINISTIC_CALLS and module in NONDETERMINISTIC_MODULES:
+        return name
+    return None
+
+
+def _nondeterministic_call(call: ast.Call, origins: dict[str, str]) -> str | None:
     """Return the first random value that reaches a ``parametrize`` id.
 
     Args:
         call (ast.Call): The ``parametrize(...)`` call.
+        origins (dict[str, str]): What :func:`_import_origins` returned.
 
     Returns:
         str | None: The callee name, or ``None`` when every id is the
@@ -165,8 +213,8 @@ def _nondeterministic_call(call: ast.Call) -> str | None:
                 isinstance(ancestor, ast.keyword) and ancestor.arg == "id"
                 for ancestor in _ancestors(node, parents)
             )
-            if name in NONDETERMINISTIC_CALLS:
-                return name
+            if (drawn := _random_callee(node, origins)) is not None:
+                return drawn
             if name in NONDETERMINISTIC_OBJECTS and (
                 in_id or _reaches_the_id(node, parents)
             ):
@@ -298,6 +346,7 @@ def _check_tests(modules: list[_ParsedModule]) -> list[LayerFinding]:
                         ),
                     )
                 )
+        origins = _import_origins(parsed.tree)
         for call in (
             node for node in ast.walk(parsed.tree) if isinstance(node, ast.Call)
         ):
@@ -318,7 +367,7 @@ def _check_tests(modules: list[_ParsedModule]) -> list[LayerFinding]:
                 )
             elif (
                 callee == "parametrize"
-                and (random_call := _nondeterministic_call(call)) is not None
+                and (random_call := _nondeterministic_call(call, origins)) is not None
             ):
                 findings.append(
                     LayerFinding(

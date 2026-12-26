@@ -5,7 +5,7 @@ specification leaves out. The clients live in ``tempest-integrations``.
 
 Available:
 
-- **`zap`** — the in-house WhatsApp gateway over HTTP. 28 schemas, 27
+- **`zap`** — the in-house WhatsApp gateway over HTTP. 40 schemas, 34
   operations, a typed client over
   :class:`~tempest_fastapi_sdk.utils.HTTPClient`.
 - **`zap_ws`** — the same gateway's WebSocket, generated from its AsyncAPI

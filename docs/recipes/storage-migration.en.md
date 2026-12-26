@@ -40,6 +40,32 @@ layout: StoredPathLayout = StoredPathLayout(
 `public_base_url` the kind is public; without it, it is private and only opens
 with a signed link.
 
+Without a CDN, the public URL is the storage's own. List the bucket in
+`STORAGE_PUBLIC_BUCKETS` and let the settings build the layout *(v1.15.0+)*:
+
+```python
+from tempest_fastapi_sdk.settings import StorageSettings
+from tempest_fastapi_sdk.storage import StoredPathKind, StoredPathLayout
+
+settings: StorageSettings = StorageSettings(
+    STORAGE_PUBLIC_ENDPOINT="https://storage.example.com",
+    STORAGE_PUBLIC_BUCKETS=["images"],
+)
+layout: StoredPathLayout = settings.build_stored_path_layout(
+    {"images": StoredPathKind(path_prefix="/images/", bucket="images")}
+)
+print(layout.public_url("/images/ana.png"))
+```
+
+```text
+https://storage.example.com/images/ana.png
+```
+
+The address is the one of the presigned URLs. To get it alone, call
+`settings.storage_public_bucket_url("images")`. With `STORAGE_BACKEND=local` the
+answer is `None` and the kind stays private. A `public_base_url` you declared is
+never replaced.
+
 Now the path answers by itself:
 
 ```python
@@ -77,6 +103,9 @@ https://cdn.example.com/images/ana.png
 - `link()` is for a private kind; `public_url()`, for a public one. Asking for
   the public URL of a private kind raises `ValueError`.
 - `find_missing()` lists each bucket **once**, however many paths there are.
+- A column that also holds outside values, such as the photo of a login
+  provider: `find_kind(path)` returns `None` instead of raising, and
+  `find_missing(paths, skip_unmatched=True)` leaves that value out.
 - An unsafe key, such as `/documents/../x`, raises `ValueError`.
 
 !!! warning "`ensure_buckets()` does not open the bucket"

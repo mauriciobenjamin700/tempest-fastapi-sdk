@@ -150,6 +150,7 @@ domain.
 | Code | Reports |
 | --- | --- |
 | `LAY003` | a module of one of the four layers carrying that layer's suffix in its name (`_controller`, `_service`, `_repository`, `_model`) |
+| `LAY005` | a constant or a type alias in a layer module (it belongs in `core/constants/` or `core/types/`) |
 | `SIZE001` | a source or test module over 1000 lines, reported at line 1001 |
 
 ## 2. Import through the layer package; relative `__init__`

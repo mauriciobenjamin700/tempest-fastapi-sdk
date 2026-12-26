@@ -126,6 +126,9 @@ from tempest_fastapi_sdk.exceptions.invitations import (
 from tempest_fastapi_sdk.exceptions.invitations import (
     InvitationNotFoundException as InvitationNotFoundException,
 )
+from tempest_fastapi_sdk.exceptions.jobs import (
+    JobOwnerLimitException as JobOwnerLimitException,
+)
 from tempest_fastapi_sdk.exceptions.jwt import (
     ExpiredTokenException as ExpiredTokenException,
 )
@@ -163,7 +166,13 @@ from tempest_fastapi_sdk.exceptions.not_found import (
     NotFoundException as NotFoundException,
 )
 from tempest_fastapi_sdk.exceptions.notifications import (
+    NotificationAckInvalidException as NotificationAckInvalidException,
+)
+from tempest_fastapi_sdk.exceptions.notifications import (
     NotificationContentException as NotificationContentException,
+)
+from tempest_fastapi_sdk.exceptions.notifications import (
+    NotificationDeliveryNotFoundException as NotificationDeliveryNotFoundException,
 )
 from tempest_fastapi_sdk.exceptions.notifications import (
     NotificationNotFoundException as NotificationNotFoundException,
@@ -399,6 +408,7 @@ __all__: list[str] = [
     "InvitationCancelledException",
     "InvitationExpiredException",
     "InvitationNotFoundException",
+    "JobOwnerLimitException",
     "KeycloakAttributesIgnoredException",
     "KeycloakAuthException",
     "KeycloakConflictException",
@@ -418,7 +428,9 @@ __all__: list[str] = [
     "ManualPayoutReceiptMissingException",
     "MessageCatalog",
     "NotFoundException",
+    "NotificationAckInvalidException",
     "NotificationContentException",
+    "NotificationDeliveryNotFoundException",
     "NotificationNotFoundException",
     "OAuthAccountInactiveException",
     "OAuthAccountNotLinkedException",

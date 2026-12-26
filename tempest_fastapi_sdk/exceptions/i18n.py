@@ -121,6 +121,8 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
             "Esta referência de estorno já foi usada com outro valor"
         ),
         "NOTIFICATION_NOT_FOUND": "Notificação não encontrada",
+        "NOTIFICATION_ACK_INVALID": "O link de confirmação é inválido ou expirou",
+        "NOTIFICATION_DELIVERY_NOT_FOUND": "Entrega da notificação não encontrada",
         "NOTIFICATION_CONTENT_INVALID": "A notificação não tem texto para entregar",
         "COUPON_REJECTED": "Este cupom não pode ser usado nesta compra",
         "COUPON_REFERENCE_CONFLICT": "Esta compra já tem um cupom aplicado",
@@ -128,6 +130,9 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "INVITATION_ALREADY_ACCEPTED": "Este convite já foi aceito",
         "INVITATION_CANCELLED": "Este convite foi cancelado",
         "INVITATION_EXPIRED": "Este convite expirou",
+        "JOB_OWNER_LIMIT_REACHED": (
+            "Você já tem o máximo de tarefas em andamento; espere uma terminar"
+        ),
         "LEGAL_DOCUMENT_NOT_FOUND": "Documento legal não encontrado",
         "LEGAL_VERSION_OUTDATED": "Leia a versão mais nova deste documento",
         "WALLET_INSUFFICIENT_BALANCE": "Saldo insuficiente na carteira",
@@ -365,6 +370,8 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
             "The refund reference was already used for another amount"
         ),
         "NOTIFICATION_NOT_FOUND": "Notification not found",
+        "NOTIFICATION_ACK_INVALID": "The acknowledgement link is invalid or expired",
+        "NOTIFICATION_DELIVERY_NOT_FOUND": "Notification delivery not found",
         "NOTIFICATION_CONTENT_INVALID": "The notification has no deliverable text",
         "COUPON_REJECTED": "This coupon cannot be used on this purchase",
         "COUPON_REFERENCE_CONFLICT": "This purchase already has a coupon applied",
@@ -372,6 +379,9 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "INVITATION_ALREADY_ACCEPTED": "This invitation was already accepted",
         "INVITATION_CANCELLED": "This invitation was cancelled",
         "INVITATION_EXPIRED": "This invitation has expired",
+        "JOB_OWNER_LIMIT_REACHED": (
+            "You already have as many tasks in progress as allowed; wait for one to end"
+        ),
         "LEGAL_DOCUMENT_NOT_FOUND": "Legal document not found",
         "LEGAL_VERSION_OUTDATED": "A newer version of this document must be read first",
         "WALLET_INSUFFICIENT_BALANCE": "Insufficient wallet balance",

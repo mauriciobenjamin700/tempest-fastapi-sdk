@@ -12,6 +12,7 @@ from __future__ import annotations
 import http
 import inspect
 import logging
+import traceback
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Final
 
@@ -26,6 +27,7 @@ from starlette.responses import Response
 from tempest_fastapi_sdk.api.redaction import (
     ExceptionRedactor,
 )
+from tempest_fastapi_sdk.core.redaction import RedactionFilter, RedactionPolicy
 from tempest_fastapi_sdk.core.url_redaction import redact_request_url
 from tempest_fastapi_sdk.exceptions.base import AppException
 from tempest_fastapi_sdk.exceptions.i18n import (
@@ -310,6 +312,54 @@ def _logged(
         BaseException: ``exc`` or the redactor's stand-in for it.
     """
     return exc if redact_exception is None else redact_exception(exc)
+
+
+def _log_policies(log: logging.Logger) -> list[RedactionPolicy]:
+    """Return the redaction policies of the handlers a logger reaches.
+
+    Args:
+        log (logging.Logger): The logger the 5xx record goes to.
+
+    Returns:
+        list[RedactionPolicy]: Each policy once, in handler order; the
+        default policy alone when no handler has a ``RedactionFilter``.
+    """
+    policies: list[RedactionPolicy] = []
+    current: logging.Logger | None = log
+    while current is not None:
+        for handler in current.handlers:
+            for item in handler.filters:
+                if isinstance(item, RedactionFilter) and item.policy not in policies:
+                    policies.append(item.policy)
+        current = current.parent if current.propagate else None
+    return policies or [RedactionPolicy()]
+
+
+def _traceback_for_response(
+    exc: BaseException,
+    redact_exception: ExceptionRedactor | None,
+    log: logging.Logger,
+) -> list[str]:
+    """Render the traceback a 500 body carries, redacted as the log is.
+
+    Args:
+        exc (BaseException): The exception the handler caught.
+        redact_exception (ExceptionRedactor | None): The configured
+            redactor. ``None`` renders ``exc`` as raised, with no text
+            policy either.
+        log (logging.Logger): The logger whose handlers give the text
+            policies.
+
+    Returns:
+        list[str]: The lines ``traceback.format_exception`` gives.
+    """
+    shown = _logged(exc, redact_exception)
+    lines = traceback.format_exception(type(shown), shown, shown.__traceback__)
+    if redact_exception is None:
+        return lines
+    for policy in _log_policies(log):
+        lines = [policy.redact_text(line) for line in lines]
+    return lines
 
 
 __all__: list[str] = [

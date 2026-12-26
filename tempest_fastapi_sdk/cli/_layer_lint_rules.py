@@ -215,6 +215,17 @@ with ``pytest -n 2``: ``random.randint()``, ``time.time()``,
 """
 
 
+NONDETERMINISTIC_MODULES: frozenset[str] = frozenset(
+    {"numpy.random", "os", "random", "secrets", "time"}
+)
+"""Modules a :data:`NONDETERMINISTIC_CALLS` name must come from (``TST004``).
+
+``datetime.time(hour=1)`` is a fixed value under the name of
+``time.time()``, so the callee is resolved through the imports of the test
+module before it is reported.
+"""
+
+
 NONDETERMINISTIC_OBJECTS: frozenset[str] = frozenset(
     {"now", "today", "utcnow", "uuid1", "uuid4"}
 )
@@ -377,6 +388,20 @@ STR_ENUM_BASE: str = "BaseStrEnum"
 """The SDK base class whose subclasses ``ENUM001`` reads."""
 
 
+LAYER_MODULE_NAMES: frozenset[str] = frozenset({"logger", "__all__"})
+"""Names a layer module may bind besides its class (``LAY005``)."""
+
+
+LAYER_MODULE_FACTORIES: frozenset[str] = frozenset(
+    {"ParamSpec", "Table", "TypeVar", "TypeVarTuple"}
+)
+"""Calls whose result ``LAY005`` leaves in a layer module.
+
+A ``TypeVar`` belongs to the generic class beside it, and an association
+``Table`` is part of the mapping. Neither is a constant.
+"""
+
+
 LAYER_FILE_SUFFIXES: dict[str, str] = {
     "controllers": "_controller",
     "services": "_service",
@@ -445,6 +470,7 @@ RULES: dict[str, LayerRule] = {
         LayerRule("LAY002", "warning", "layer module outside a context package"),
         LayerRule("LAY003", "warning", "layer module named after its layer"),
         LayerRule("LAY004", "warning", "import that skips a layer"),
+        LayerRule("LAY005", "warning", "module constant in a layer module"),
         LayerRule("REPO002", "warning", "repository importing another repository"),
         LayerRule("REPO003", "warning", "None test on a lookup that raises"),
         LayerRule("REPO004", "warning", "pagination written by hand"),

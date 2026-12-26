@@ -5,8 +5,9 @@ from __future__ import annotations
 import base64
 import binascii
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar, Literal
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from pydantic import Field, SecretStr, field_validator
 
@@ -29,6 +30,8 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.storage import (
         AsyncS3Client,
         LocalObjectStorageClient,
+        StoredPathKind,
+        StoredPathLayout,
     )
 
 
@@ -529,6 +532,78 @@ class StorageSettings(BaseAppSettings):
                 bucket_credentials=self.STORAGE_BUCKET_CREDENTIALS,
             )
         return AsyncS3Client(**self.storage_kwargs())
+
+    def storage_public_bucket_url(self, bucket: str) -> str | None:
+        """Return the URL at which a public bucket is read without a signature.
+
+        The host and the scheme are the ones :class:`AsyncS3Client` signs
+        URLs for: ``STORAGE_PUBLIC_ENDPOINT`` when set, else
+        ``STORAGE_ENDPOINT``, with ``STORAGE_PUBLIC_SECURE``, the scheme
+        written in the endpoint and ``STORAGE_SECURE`` read in that order.
+        The bucket goes in the path (``https://host/<bucket>``), which is the
+        form a self-hosted store answers. It is only an address: allowing
+        anonymous reads is the bucket policy's job.
+
+        Args:
+            bucket (str): The bucket name.
+
+        Returns:
+            str | None: The URL, with no trailing slash, ready for
+            ``StoredPathKind.public_base_url``. ``None`` with
+            ``STORAGE_BACKEND=local``, which only serves signed links.
+
+        Raises:
+            ValueError: When ``bucket`` is empty.
+        """
+        if not bucket.strip():
+            raise ValueError("bucket must not be empty")
+        if self.STORAGE_BACKEND == "local":
+            return None
+        public = self.STORAGE_PUBLIC_ENDPOINT
+        endpoint = (public or self.STORAGE_ENDPOINT).strip()
+        scheme, separator, rest = endpoint.partition("://")
+        host = (rest if separator else endpoint).split("/", 1)[0]
+        secure = scheme.lower() == "https" if separator else self.STORAGE_SECURE
+        if public and self.STORAGE_PUBLIC_SECURE is not None:
+            secure = self.STORAGE_PUBLIC_SECURE
+        return f"{'https' if secure else 'http'}://{host}/{quote(bucket, safe='')}"
+
+    def build_stored_path_layout(
+        self, kinds: Mapping[str, StoredPathKind]
+    ) -> StoredPathLayout:
+        """Build the :class:`StoredPathLayout` over the configured client.
+
+        A kind whose bucket is in ``STORAGE_PUBLIC_BUCKETS`` and that
+        declares no ``public_base_url`` gets the one of
+        :meth:`storage_public_bucket_url`. One that declares its own (a CDN)
+        keeps it, and with ``STORAGE_BACKEND=local`` every undeclared kind
+        stays private, so ``link`` answers for it.
+
+        Args:
+            kinds (Mapping[str, StoredPathKind]): The kinds, by name.
+
+        Returns:
+            StoredPathLayout: The layout over :meth:`build_storage_client`.
+
+        Raises:
+            ImportError: For ``s3`` without the ``[s3]`` extra.
+            ValueError: When two kinds conflict, as ``StoredPathLayout``
+                raises.
+        """
+        from tempest_fastapi_sdk.storage import StoredPathLayout
+
+        return StoredPathLayout(
+            self.build_storage_client(),
+            {
+                name: replace(
+                    kind, public_base_url=self.storage_public_bucket_url(kind.bucket)
+                )
+                if kind.public_base_url is None
+                and kind.bucket in self.STORAGE_PUBLIC_BUCKETS
+                else kind
+                for name, kind in kinds.items()
+            },
+        )
 
     def storage_kwargs(self) -> StorageKwargs:
         """Map these settings onto :class:`AsyncS3Client` kwargs.

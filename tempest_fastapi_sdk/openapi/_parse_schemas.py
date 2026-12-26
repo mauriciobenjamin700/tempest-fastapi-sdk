@@ -40,7 +40,8 @@ class _SchemaParser(_ParserState):
         """Report whether a schema admits ``null``.
 
         OpenAPI 3.0 spells this ``nullable: true``; 3.1 uses a type list
-        containing ``"null"``. Both are accepted.
+        containing ``"null"``; and an ``enum`` in either may list ``null``
+        among its values. All are accepted.
 
         Args:
             schema (Mapping[str, Any]): The schema fragment.
@@ -49,6 +50,9 @@ class _SchemaParser(_ParserState):
             bool: ``True`` when ``null`` is a valid value.
         """
         if schema.get("nullable") is True:
+            return True
+        enum_values = schema.get("enum")
+        if isinstance(enum_values, list) and None in enum_values:
             return True
         raw_type = schema.get("type")
         return isinstance(raw_type, list) and "null" in raw_type
@@ -136,7 +140,7 @@ class _SchemaParser(_ParserState):
 
         nullable = self._nullable(schema)
         base = self._render_concrete(schema, hint=hint)
-        return f"{base} | None" if nullable and base != "Any" else base
+        return f"{base} | None" if nullable and base not in ("Any", "None") else base
 
     def _render_concrete(self, schema: Mapping[str, Any], *, hint: str) -> str:
         """Render a schema that is neither a ``$ref`` nor a combinator.
@@ -567,7 +571,24 @@ class _SchemaParser(_ParserState):
         *,
         hint: str,
     ) -> str:
-        """Render an inline ``enum`` as a generated enum class."""
+        """Render an inline ``enum`` as a generated enum class.
+
+        A ``null`` among the values makes the schema nullable instead of
+        becoming a member: in a ``StrEnum``, ``NONE = None`` is the string
+        ``"None"``, which matches no value the API sends.
+
+        Args:
+            values (list[Any]): The enum values, in specification order.
+            base_type (str | None): The schema's non-null ``type``.
+            hint (str): Name for the generated class.
+
+        Returns:
+            str: The generated class name, the base type when the enum does
+            not become a class, or ``"None"`` when ``null`` is the only value.
+        """
+        values = [value for value in values if value is not None]
+        if not values:
+            return "None"
         if base_type == "integer":
             kind = "int_enum"
         elif base_type in (None, "string"):
@@ -616,6 +637,8 @@ class _SchemaParser(_ParserState):
                 self._base_type(schema),
                 hint=wire_name,
             )
+            if self._nullable(schema) and rendered not in ("Any", "None"):
+                rendered = f"{rendered} | None"
             self.wire_to_class[wire_name] = rendered
             return rendered
 

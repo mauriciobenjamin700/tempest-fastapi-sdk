@@ -516,7 +516,7 @@ aqui pra plugar cada capacidade conforme precisar.
 | **[Camada UI (páginas e componentes) »](ui.md)** | a camada `src/ui/` (páginas, layout, componentes, estilos), `Page` + `shell()` herdado, `Card` / `Alert` / `DataTable` (com `TableColumn` para link/form na célula) / `Pagination` / `EmptyState` / `NavBar`, `Shell` (inclusive `width="full"`) / `Grid`, scaffold via `tempest new --extras "ssr"` |
 | **[Campos validados (tipos prontos) »](fields.md)** | tipos Pydantic Annotated — `PositiveIntField` / `CentsField` / `PriceField` / `SlugField` / `HexColorField` / `OptionalTextField` / `CollapsedStrField` / `CPFField` / `UFField` |
 | **[Carteira e saque Pix »](wallet.md)** | `WalletLedger` (crédito, débito e estorno num `UPDATE` só, retenção dentro do débito, na transação do chamador), `WalletService` (saque Pix), `WalletBalanceMixin`, `BaseWalletEntryModel`, `claim_once`, `split_net` / `openpix_fee_cents` em basis points, `OpenPixPayoutProvider`, `make_wallet_router` |
-| **[Central de notificações »](notifications.md)** | `UserNotifier`, `NotificationProcessor`, canais SSE / push / e-mail, textos por idioma, opt-out, `make_notifications_router` e `NotificationDeliveryLog` (por que não chegou) |
+| **[Central de notificações »](notifications.md)** | `UserNotifier`, `NotificationProcessor`, canais SSE / push / e-mail, textos por idioma, opt-out, `make_notifications_router`, `NotificationDeliveryLog` (por que não chegou) e `NotificationAckSigner` (o cliente confirma que recebeu) |
 | **[Chat (conversas + mensagens) »](chat.md)** | `ChatService`, `make_chat_router`, tabelas base + fan-out em tempo real via `SSEBroker` |
 | **[CLI »](cli.md)** | `tempest new` / `db` (+ `seed`) / `user` / `secrets rotate` / `lint` / `fix` / `format` / `type` / `test` / `check` |
 | **[Cliente de integração (OpenAPI) »](openapi-client.md)** | `tempest openapi-client` — schemas Pydantic + client tipado a partir da spec de um terceiro |
@@ -635,7 +635,7 @@ aqui pra plugar cada capacidade conforme precisar.
 | **[Web Push »](webpush.md)** | `WebPushDispatcher`, schemas VAPID, broadcast com poda |
 | **[WebAuthn / passkeys »](webauthn.md)** | `WebAuthnService`, `make_web_authn_credential_model`, registro + login sem senha, store de desafios em memória/Redis |
 | **[WebSocket router »](websocket.md)** | `WebSocketHub`, `make_websocket_router`, `broadcast` / `send_to`, heartbeat, auth via bearer |
-| **[WhatsApp (zap-api) »](zap.md)** | `ZapClient` sobre o gateway da casa — 27 operações geradas, envio assíncrono (`202` + linha enfileirada), `idempotency_key` por mensagem, sessão e QR de pareamento |
+| **[WhatsApp (zap-api) »](zap.md)** | `ZapClient` sobre o gateway da casa — 34 operações geradas, envio assíncrono (`202` + linha enfileirada), `idempotency_key` por mensagem, sessão e QR de pareamento |
 
 ## Exemplos completos
 

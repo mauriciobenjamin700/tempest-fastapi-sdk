@@ -253,6 +253,42 @@ class TestOverrides:
         assert (await _post(app, "/uploads/raw", 5_000)).status_code == 200
 
 
+class TestExactOverrides:
+    """#1284: an upload route must not hand its cap to its siblings."""
+
+    @staticmethod
+    def _app(**options: object) -> FastAPI:
+        """Build the counting app with the given middleware options."""
+        app = _capped_app({})
+        app.user_middleware.clear()
+        app.add_middleware(BodySizeLimitMiddleware, max_bytes=100, **options)
+        return app
+
+    @pytest.mark.parametrize("declared", ["/api/profiles", "/api/profiles/"])
+    async def test_only_the_declared_path_gets_the_cap(self, declared: str) -> None:
+        app = self._app(exact_overrides={declared: 500})
+        for path in ("/api/profiles", "/api/profiles/"):
+            assert (await _post(app, path, 500)).status_code == 200
+            assert (await _post(app, path, 501)).status_code == 413
+        for path in ("/api/profiles/settings", "/api/profilesX", "/api"):
+            assert (await _post(app, path, 101)).status_code == 413
+
+    async def test_it_is_read_before_the_prefix(self) -> None:
+        app = self._app(
+            exact_overrides={"/api/profiles": 500}, overrides={"/api/profiles": 200}
+        )
+        refused = await _post(app, "/api/profiles/", 501, chunked=True)
+        assert refused.json()["details"] == {"max_bytes": 500}
+        assert (await _post(app, "/api/profiles/settings", 200)).status_code == 200
+        assert (await _post(app, "/api/profiles/settings", 201)).status_code == 413
+
+    async def test_zero_lifts_the_cap_and_the_root_can_be_named(self) -> None:
+        app = self._app(exact_overrides={"/raw": 0, "/": 10})
+        assert (await _post(app, "/raw", 5_000)).status_code == 200
+        assert (await _post(app, "/", 11)).status_code == 413
+        assert (await _post(app, "/other", 100)).status_code == 200
+
+
 class TestRefusalText:
     async def test_message_and_code_are_public_arguments(self) -> None:
         app = FastAPI()

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import traceback
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -19,6 +18,7 @@ from tempest_fastapi_sdk.api._handler_support import (
     _FlagGatedHandler,
     _logged,
     _notify_after_response,
+    _traceback_for_response,
 )
 from tempest_fastapi_sdk.api._handler_support import (
     VALIDATION_ERROR_CODE as VALIDATION_ERROR_CODE,
@@ -327,9 +327,11 @@ def make_unhandled_exception_handler(
        ``code="INTERNAL_SERVER_ERROR"`` and ``status_code=500``.
     3. When ``include_traceback=True`` (development only) appends
        the formatted traceback under ``details.traceback`` so the
-       failure is visible in the browser too. Leave it off in
-       production — the body would leak module paths, secrets in
-       ``repr`` output and SQL fragments.
+       failure is visible in the browser too. It goes through
+       ``redact_exception`` and the text policy of the log, so a value
+       hidden in the log is not in the body either. Leave it off in
+       production all the same — the body still shows module paths and
+       source lines.
 
     Args:
         log_traceback (bool): Whether to attach the full traceback to
@@ -412,8 +414,8 @@ def make_unhandled_exception_handler(
             "details": ({"request_id": request_id} if request_id else {}),
         }
         if include_traceback:
-            body["details"]["traceback"] = traceback.format_exception(
-                type(exc), exc, exc.__traceback__
+            body["details"]["traceback"] = _traceback_for_response(
+                exc, redact_exception, log
             )
         content: object = body
         if envelope_builder is not None:

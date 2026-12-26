@@ -28,6 +28,7 @@ A hierarquia `AppException`, as exceções por domínio e os handlers que as vir
 ::: tempest_fastapi_sdk.exceptions.validation.InvalidFilterValueException
 ::: tempest_fastapi_sdk.exceptions.value_errors.ValidationValueError
 ::: tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException
+::: tempest_fastapi_sdk.exceptions.jobs.JobOwnerLimitException
 ::: tempest_fastapi_sdk.exceptions.integration.IntegrationDisabledException
 ::: tempest_fastapi_sdk.exceptions.integration.EmailDeliveryException
 ::: tempest_fastapi_sdk.exceptions.integration.ZapSendFailedException

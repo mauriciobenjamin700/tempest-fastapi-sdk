@@ -183,6 +183,7 @@ class TestPortedConstants:
             "audio",
             "document",
             "reaction",
+            "status",
         ]
 
     def test_jid_server_values(self) -> None:

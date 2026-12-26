@@ -43,7 +43,9 @@ class DeliveryOutcomeEnum(StrEnum):
 
     Attributes:
         DELIVERED: The channel accepted the message. On SSE that means it
-            was published, whether or not a tab was open.
+            was published, whether or not a tab was open. Whether the
+            client got it is ``received_at``, on a table that tracks
+            receipts.
         FAILED: The channel refused it or broke.
         PRUNED: The provider disowned the device, which was deleted.
         SKIPPED: Nothing was sent; ``error_code`` says why.
@@ -367,6 +369,20 @@ class DeliveryResponseSchema(BaseSchema):
     created_at: datetime = Field(title="At", description="When it happened.")
 
 
+class DeliveryReceiptResponseSchema(DeliveryResponseSchema):
+    """One line of the log of a table that tracks receipts.
+
+    Attributes:
+        received_at (datetime | None): When the client confirmed it.
+    """
+
+    received_at: datetime | None = Field(
+        default=None,
+        title="Received at",
+        description="When the client confirmed it; null until then.",
+    )
+
+
 class DeliveryTotalSchema(BaseSchema):
     """How many attempts of one flow ended one way on one channel.
 
@@ -408,6 +424,7 @@ class DeliveryFailureSchema(BaseSchema):
 __all__: list[str] = [
     "DeliveryFailureSchema",
     "DeliveryOutcomeEnum",
+    "DeliveryReceiptResponseSchema",
     "DeliveryResponseSchema",
     "DeliveryResult",
     "DeliverySkipReasonEnum",
