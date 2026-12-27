@@ -7,6 +7,7 @@ import json
 import logging
 from collections.abc import AsyncIterator
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import UUID, uuid4
@@ -640,3 +641,118 @@ async def test_the_signature_stays_out_of_the_access_log(
     )
     assert "sig=[REDACTED]" in dump
     assert signature not in dump
+
+
+class TestDeliveryLogProvider:
+    """The ack route resolves ``delivery_log`` through FastAPI's DI graph."""
+
+    async def test_override_swaps_the_database_the_ack_route_writes_to(
+        self, db: AsyncDatabaseManager, tmp_path: Path
+    ) -> None:
+        """``app.dependency_overrides[provider]`` redirects writes."""
+        other_db = AsyncDatabaseManager(f"sqlite+aiosqlite:///{tmp_path / 'other.db'}")
+        await other_db.connect()
+        await other_db.create_tables()
+        try:
+            notification_id = await _deliver(other_db, "sse", DELIVERED)
+            signer = NotificationAckSigner(SECRET)
+            url = signer.url(notification_id, "sse")
+
+            def get_log() -> NotificationDeliveryLog:
+                return NotificationDeliveryLog(db, AckDelivery)
+
+            async def session() -> AsyncIterator[AsyncSession]:
+                _refuse("the acknowledgement opened a request session")
+                yield AsyncSession()
+
+            app = FastAPI()
+            register_exception_handlers(app)
+            app.include_router(
+                make_notifications_router(
+                    inbox_factory=lambda s: NotificationInbox(
+                        BaseRepository(s, model=Notice)
+                    ),
+                    session_factory=session,
+                    current_user_id=lambda: None,
+                    ack_signer=signer,
+                    delivery_log=get_log,
+                )
+            )
+            app.dependency_overrides[get_log] = lambda: NotificationDeliveryLog(
+                other_db, AckDelivery
+            )
+
+            async with _client(app) as client:
+                response = await client.post(url)
+
+            assert response.status_code == 204
+            rows = await _received(other_db)
+            assert len(rows) == 1
+            assert rows[0][2] is not None
+            assert await _received(db) == []
+        finally:
+            await other_db.drop_tables()
+            await other_db.disconnect()
+
+    async def test_async_provider_is_supported(self, db: AsyncDatabaseManager) -> None:
+        """An async dependency provider works without wrapping."""
+        notification_id = await _deliver(db, "sse", DELIVERED)
+        signer = NotificationAckSigner(SECRET)
+        url = signer.url(notification_id, "sse")
+
+        async def get_log() -> NotificationDeliveryLog:
+            return NotificationDeliveryLog(db, AckDelivery)
+
+        async def session() -> AsyncIterator[AsyncSession]:
+            _refuse("the acknowledgement opened a request session")
+            yield AsyncSession()
+
+        app = FastAPI()
+        register_exception_handlers(app)
+        app.include_router(
+            make_notifications_router(
+                inbox_factory=lambda s: NotificationInbox(
+                    BaseRepository(s, model=Notice)
+                ),
+                session_factory=session,
+                current_user_id=lambda: None,
+                ack_signer=signer,
+                delivery_log=get_log,
+            )
+        )
+
+        async with _client(app) as client:
+            response = await client.post(url)
+
+        assert response.status_code == 204
+        assert (await _received(db))[0][2] is not None
+
+    async def test_provider_returning_untracked_table_raises_on_first_hit(
+        self, db: AsyncDatabaseManager
+    ) -> None:
+        """Validation runs on resolution when a callable provider is given."""
+        signer = NotificationAckSigner(SECRET)
+
+        def get_log() -> NotificationDeliveryLog:
+            return NotificationDeliveryLog(db, Delivery)
+
+        async def session() -> AsyncIterator[AsyncSession]:
+            _refuse("the acknowledgement opened a request session")
+            yield AsyncSession()
+
+        app = FastAPI()
+        app.include_router(
+            make_notifications_router(
+                inbox_factory=lambda s: NotificationInbox(
+                    BaseRepository(s, model=Notice)
+                ),
+                session_factory=session,
+                current_user_id=lambda: None,
+                ack_signer=signer,
+                delivery_log=get_log,
+            )
+        )
+
+        with pytest.raises(ValueError, match=r"Delivery.*NotificationReceiptMixin"):
+            async with _client(app) as client:
+                await client.post(signer.url(UUID(int=1), "sse"))

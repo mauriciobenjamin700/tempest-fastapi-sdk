@@ -8,7 +8,7 @@ something else, and who may send one by hand is the application's rule.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any
 from uuid import UUID
 
@@ -35,10 +35,45 @@ from tempest_fastapi_sdk.notifications.schemas import (
 from tempest_fastapi_sdk.schemas.pagination import DEFAULT_MAX_PAGE_SIZE
 
 
+def _delivery_log_provider(
+    delivery_log: NotificationDeliveryLog
+    | Callable[..., NotificationDeliveryLog | Awaitable[NotificationDeliveryLog]],
+) -> Callable[..., Any]:
+    """Return a FastAPI dependency resolving the acknowledgement delivery log.
+
+    A concrete instance is wrapped in a zero-argument coroutine so ``Depends``
+    can inject it uniformly. A callable provider is returned unchanged so
+    FastAPI resolves its sub-dependencies and honours
+    ``app.dependency_overrides[provider]``.
+
+    Args:
+        delivery_log: Concrete ``NotificationDeliveryLog`` or dependency
+            provider returning one.
+
+    Returns:
+        Callable[..., Any]: Dependency callable for ``Depends(...)``.
+
+    Raises:
+        TypeError: When ``delivery_log`` is neither an instance nor callable.
+    """
+    if isinstance(delivery_log, NotificationDeliveryLog):
+        fixed: NotificationDeliveryLog = delivery_log
+
+        async def _fixed() -> NotificationDeliveryLog:
+            return fixed
+
+        return _fixed
+    if callable(delivery_log):
+        return delivery_log
+    raise TypeError(
+        "delivery_log must be a NotificationDeliveryLog or a callable provider"
+    )
+
+
 def _install_acknowledge(
     router: APIRouter,
     signer: NotificationAckSigner,
-    delivery_log: NotificationDeliveryLog,
+    delivery_log_provider: Callable[..., Any],
     route_docs: RouteDocs,
 ) -> None:
     """Add the acknowledgement route, which takes no session and no user.
@@ -50,7 +85,8 @@ def _install_acknowledge(
     Args:
         router (APIRouter): Where the route goes.
         signer (NotificationAckSigner): Checks the URL.
-        delivery_log (NotificationDeliveryLog): Keeps the receipt.
+        delivery_log_provider (Callable[..., Any]): Dependency yielding the
+            ``NotificationDeliveryLog`` that keeps the receipt.
         route_docs (RouteDocs): The OpenAPI texts.
     """
     register_credential_query_keys("sig")
@@ -70,6 +106,7 @@ def _install_acknowledge(
         channel: str,
         exp: str = Query(default="", description="Expiry, in Unix seconds."),
         sig: str = Query(default="", description="Signature of the URL."),
+        delivery_log: NotificationDeliveryLog = Depends(delivery_log_provider),
     ) -> None:
         """Confirm that the client received a notification.
 
@@ -82,6 +119,8 @@ def _install_acknowledge(
             channel (str): The channel it arrived on.
             exp (str): When the URL stops working.
             sig (str): The URL's signature.
+            delivery_log (NotificationDeliveryLog): Log resolved through
+                FastAPI dependency injection.
 
         Raises:
             NotificationAckInvalidException: When the URL was altered,
@@ -89,7 +128,9 @@ def _install_acknowledge(
             NotificationDeliveryNotFoundException: When no delivery is
                 recorded. The record is written after the channel finishes,
                 so a fast client may try again.
+            ValueError: When the resolved log's table has no ``received_at``.
         """
+        delivery_log.require_receipts()
         if not signer.verify(notification_id, channel, exp, sig):
             raise NotificationAckInvalidException()
         if not await delivery_log.mark_received(UUID(notification_id), channel):
@@ -105,7 +146,11 @@ def make_notifications_router(
     tags: list[str] | None = None,
     docs_locale: str | None = None,
     ack_signer: NotificationAckSigner | None = None,
-    delivery_log: NotificationDeliveryLog | None = None,
+    delivery_log: (
+        NotificationDeliveryLog
+        | Callable[..., NotificationDeliveryLog | Awaitable[NotificationDeliveryLog]]
+        | None
+    ) = None,
 ) -> APIRouter:
     """Build the inbox router. Every route is scoped to the caller.
 
@@ -144,9 +189,13 @@ def make_notifications_router(
             whose default is ``"en-US"``.
         ack_signer (NotificationAckSigner | None): Checks the
             acknowledgement URLs. The same configuration the channels have.
-        delivery_log (NotificationDeliveryLog | None): Where the receipt is
-            kept, over a table with
+        delivery_log (NotificationDeliveryLog | Callable[..., ...] | None):
+            Where the receipt is kept, over a table with
             :class:`~tempest_fastapi_sdk.notifications.NotificationReceiptMixin`.
+            Pass either a ready instance (validated at router build time) or a
+            sync/async FastAPI dependency provider so tests can swap it via
+            ``app.dependency_overrides[provider]`` (validated on first
+            resolution).
 
     Returns:
         APIRouter: Ready to mount with ``app.include_router``.
@@ -262,8 +311,11 @@ def make_notifications_router(
         return await inbox.mark_read(user_id, notification_id)
 
     if ack_signer is not None and delivery_log is not None:
-        delivery_log.require_receipts()
-        _install_acknowledge(router, ack_signer, delivery_log, route_docs)
+        if isinstance(delivery_log, NotificationDeliveryLog):
+            delivery_log.require_receipts()
+        _install_acknowledge(
+            router, ack_signer, _delivery_log_provider(delivery_log), route_docs
+        )
 
     return router
 

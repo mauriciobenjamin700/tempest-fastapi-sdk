@@ -20,6 +20,7 @@ Dublês dos terceiros com que um serviço conversa.
 ::: tempest_fastapi_sdk.testing.fakes.genai.FakeModerationBackend
 ::: tempest_fastapi_sdk.testing.fakes.push.FakePushDispatcher
 ::: tempest_fastapi_sdk.testing.fakes.push.SentPush
+::: tempest_fastapi_sdk.testing.fakes.product_metrics.FakeProductMetricsRedis
 ::: tempest_fastapi_sdk.testing.fakes.email.FakeEmailUtils
 ::: tempest_fastapi_sdk.testing.fakes.email.SentEmail
 ::: tempest_fastapi_sdk.testing.fakes.geo.FakeGeocodingBackend

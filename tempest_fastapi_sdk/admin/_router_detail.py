@@ -397,6 +397,7 @@ class AdminRouterContext(AdminRouterFormsContext[PrincipalT]):
             blocks.append(
                 {
                     "label": inline.get_label(),
+                    "admin": child_admin,
                     "editable": False,
                     "columns": display,
                     "rows": rows,

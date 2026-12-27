@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`FakeProductMetricsRedis`** em `tempest_fastapi_sdk.testing.fakes` (#1305): dublê em memória para o `ProductMetrics` que executa os cinco scripts Lua reais de `tempest_common.metrics.product` sem exigir `fakeredis[lua]` nem `lupa`. Guarda HyperLogLog como `set[str]` (contagem exata) e expõe `count`, `members(..., kind=)` e `expires_at` para inspeção sem montar chaves na mão. Testes: `tests/testing/test_fake_product_metrics_redis.py`. Receita: `docs/recipes/metrics.md`.
+- **`make_notifications_router(delivery_log=...)` aceita provider de dependência** (#1306): além de uma instância pronta de `NotificationDeliveryLog`, aceita um callable (síncrono ou assíncrono) resolvido via `Depends`, permitindo trocá-lo nos testes com `app.dependency_overrides[provider]`. A instância continua validada na criação do router; o provider é validado na primeira resolução. Testes: `tests/notifications/test_ack.py`. Receita: `docs/recipes/notifications.md`.
+- **Aprovação por revision de migração destrutiva e guarda no `tempest db upgrade`** (#1309): uma revision com `destructive: str = "<motivo>"` não vazio no nível do módulo é considerada revisada e passa pelo `safe_upgrade()` / `sync_schema()` / `tempest db upgrade` sem `force=True` (o motivo vai para o log `INFO`). `DestructiveMigrationError` passa a nomear a revision e indicar como aprová-la. `tempest db upgrade` agora chama `safe_upgrade()` e ganha `--force`. Testes: `tests/db/test_safe_upgrade.py`. Receita: `docs/recipes/deploy-safety.md`.
+- **Rótulos das fontes de bloqueio e das colunas/escolhas do `AdminModel`** (#1307): fontes registradas pelo SDK ganham rótulos padrão por `locale` (`pt-BR` e `en`) na área Bloqueios; `BlockRegistry(labels=...)`, `BlockRegistry.set_label(name, label)` e `RateLimitMiddleware(blocks_label=...)` permitem sobrescrevê-los. `AdminModel(labels={...})` e `label_for(field, locale=)` passam a valer em cabeçalho de lista, filtros, formulários, detalhe, inlines (com rótulo do model filho), histórico, importação, edição em massa e mensagens de erro — com tradução padrão em `pt-BR` para `created_at`, `updated_at`, `is_active` e `id`. Células de enum e `choices` passam a mostrar o rótulo configurado em `AdminModel(choices=...)` via `choice_label()`. Testes: `tests/admin/test_labels_and_choices.py`. Receita: `docs/recipes/admin/blocks.md`.
+- **IPs banidos pelo honeypot na área Bloqueios do admin** (#1308): protocolo opcional `BanListingStore` (`banned(max_keys=)` e `unban(ip)`) e `BannedIP` em `tempest_fastapi_sdk.api.middlewares`, implementados por `MemoryBanStore` e `RedisBanStore` (ordem dos mais novos primeiro, motivo redigido e escapado, erro de Redis sobe para a fonte). `BlockRegistry.add_ban_list(name, store, label=...)` e `HoneypotBanMiddleware(blocks=, blocks_name=, blocks_label=)` registram o store; a coluna de tentativas exibe `—`. Testes: `tests/admin/test_blocks_honeypot_and_labels.py`. Receita: `docs/recipes/admin/blocks.md`.
+
+### Fixed
+
+- **`pending_destructive_ops()` agora faz parse do AST e detecta aliases, SQL bruto e espaçamento** (#1310): substitui a busca por substring em `tempest_fastapi_sdk/db/_destructive_ops.py`. Passa a pegar qualquer alias de `batch_alter_table`, espaço antes de `(`, `drop_table`/`drop_column`/`drop_constraint` importados direto (com ou sem alias) e DDL destrutivo (`DROP TABLE`, `DROP COLUMN`, `DROP CONSTRAINT`, `TRUNCATE`) em `execute("...")` ou `execute(sa.text("..."))`, reportando o número da linha. `drop_index`, comentários e `downgrade()` continuam ignorados. Testes: `tests/db/test_safe_upgrade.py`.
+
 ## [1.16.1] — 2026-12-26
 
 ### Changed

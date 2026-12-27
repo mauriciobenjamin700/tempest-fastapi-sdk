@@ -166,7 +166,8 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   expiry as raw text and is checked before anything is parsed or read, so a
   malformed URL is a `403`. Opt-in: the column comes from
   `NotificationReceiptMixin` (or `track_receipts=True`) and a table without
-  it is refused at start-up. A `404` may mean the record is not written yet;
+  it is refused at start-up (or on first resolution when `delivery_log` is a
+  FastAPI dependency provider, #1306, so `app.dependency_overrides` can swap it). A `404` may mean the record is not written yet;
   the recipe's client tries again. Limits: devices share the URL, so
   `received_at` means at least one of them; a signal and a push sent outside
   the center carry no URL; only `delivered` rows are marked. Not built: a
@@ -7178,6 +7179,45 @@ cards do admin recebem a série como ela vem: `MetricSeries(series.points)` e
 em `tests/metrics/test_product.py`. Um intervalo que começa antes da retenção lê
 `0` nos dias apagados; só o intervalo mais longo que ela é recusado. Receita:
 `docs/recipes/metrics.md`.
+
+## Dublê de Redis para `ProductMetrics` (#1305)
+
+`tempest_fastapi_sdk.testing.fakes.FakeProductMetricsRedis` implementa os cinco
+scripts Lua de `tempest_common.metrics.product` em memória, cumprindo o protocolo
+`LatencyRedisClient` sem exigir `fakeredis[lua]` nem `lupa`. Únicos e etapas de
+funil usam `set[str]` (contagem exata), e os leitores `count`, `members(..., kind=)`
+e `expires_at` inspecionam o estado gravado sem montar chaves Redis. Testes:
+`tests/testing/test_fake_product_metrics_redis.py`. Receita:
+`docs/recipes/metrics.md`.
+
+## Aprovação por revision e scanner AST de migrações destrutivas (#1309, #1310)
+
+`tempest_fastapi_sdk/db/_destructive_ops.py` analisa o AST de `upgrade()` e
+detecta `drop_table`/`drop_column`/`drop_constraint` em qualquer receptor,
+espaçamento ou import com alias, além de DDL (`DROP TABLE`, `DROP COLUMN`,
+`DROP CONSTRAINT`, `TRUNCATE`) em literais passados a `execute()`/`sa.text()`,
+com número da linha. Uma revision revisada declara
+`destructive: str = "<motivo>"` no topo do módulo para liberar só ela (registrado
+em `INFO`). `DestructiveMigrationError` nomeia a revision e ensina como aprovar.
+`tempest db upgrade` passa por `safe_upgrade()` e aceita `--force`. Testes:
+`tests/db/test_safe_upgrade.py`. Receita: `docs/recipes/deploy-safety.md`.
+
+## Rótulos de fontes/colunas e IPs banidos pelo honeypot no admin (#1307, #1308)
+
+Fontes registradas pelo SDK na área Bloqueios ganham rótulo padrão por `locale`
+(`pt-BR` e `en`), com override por `BlockRegistry(labels=...)`, `set_label()`,
+`RateLimitMiddleware(blocks_label=...)` e `HoneypotBanMiddleware(blocks_label=...)`.
+`AdminModel(labels=...)` + `label_for()` valem em lista, filtro, formulário,
+detalhe, inlines (model filho), histórico, importação, edição em massa e erros de
+formulário, com defaults `pt-BR` para `created_at`, `updated_at`, `is_active` e
+`id`; `choice_label()` aplica os rótulos de `choices` em células de enum.
+`BanListingStore`/`BannedIP` (opcional) são implementados por `MemoryBanStore` e
+`RedisBanStore` (mais novos primeiro, motivo redigido e escapado);
+`BlockRegistry.add_ban_list()` e `HoneypotBanMiddleware(blocks=...)` levam os
+bans para a tela Bloqueios com desbloqueio. Testes:
+`tests/admin/test_labels_and_choices.py` e
+`tests/admin/test_blocks_honeypot_and_labels.py`. Receita:
+`docs/recipes/admin/blocks.md`.
 
 ## Exceção no log sem o valor recusado, no `except` da aplicação (#1207)
 

@@ -37,6 +37,7 @@ from tempest_fastapi_sdk.integrations.places.gmaps_scraper import GmapsScraperCl
 from tempest_fastapi_sdk.integrations.scraping.apify import ApifyClient
 from tempest_fastapi_sdk.integrations.social.linkedin import LinkedInClient
 from tempest_fastapi_sdk.integrations.subscriptions.revenuecat import RevenueCatClient
+from tempest_fastapi_sdk.metrics.redis_latency import LatencyRedisClient
 from tempest_fastapi_sdk.privacy import SubjectStorageClient
 from tempest_fastapi_sdk.push.dispatcher import PushDispatcher
 from tempest_fastapi_sdk.testing import fakes
@@ -52,6 +53,7 @@ from tempest_fastapi_sdk.testing.fakes import (
     FakePayoutProvider,
     FakePixProvider,
     FakePlacesBackend,
+    FakeProductMetricsRedis,
     FakePushDispatcher,
     FakeRevenueCatClient,
     FakeRoutingBackend,
@@ -82,6 +84,7 @@ SEAMS: list[tuple[type[Any], type[Any]]] = [
     (FakeGmapsScraperClient, GmapsScraperClient),
     (FakeApifyClient, ApifyClient),
     (FakeLinkedInClient, LinkedInClient),
+    (FakeProductMetricsRedis, LatencyRedisClient),
 ]
 """Every fake, beside the seam it stands in for."""
 

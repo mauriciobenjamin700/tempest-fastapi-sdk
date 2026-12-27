@@ -538,8 +538,23 @@ def make_admin_router(
     templates = Jinja2Templates(directory=str(_TEMPLATES_DIR))
     stylesheet_version = _stylesheet_version()
     templates.env.filters["pluralize"] = _pluralize
+
+    def _field_label(field: str, admin: Any = None) -> str:
+        """Resolve a column label through ``admin`` when supplied."""
+        if admin is not None and hasattr(admin, "label_for"):
+            return str(admin.label_for(field, locale=site.locale))
+        return humanize_field(field)
+
+    def _choice_label(admin: Any, field: str, value: object) -> str | None:
+        """Look up a display label from ``admin.choices`` when present."""
+        if admin is not None and hasattr(admin, "choice_label"):
+            result: str | None = admin.choice_label(field, value)
+            return result
+        return None
+
     templates.env.filters["cell"] = partial(cell_view, locale=site.locale)
-    templates.env.filters["field_label"] = humanize_field
+    templates.env.filters["field_label"] = _field_label
+    templates.env.globals["choice_label"] = _choice_label
     templates.env.filters["number"] = format_number
     templates.env.filters["short_identity"] = short_identity
     templates.env.globals["t"] = partial(admin_text, site.locale)

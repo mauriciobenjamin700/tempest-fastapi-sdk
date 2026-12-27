@@ -53,6 +53,7 @@ class _ExplodingHelper:
 
     revision = _boom
     upgrade = _boom
+    safe_upgrade = _boom
     downgrade = _boom
     current = _boom
     stamp = _boom

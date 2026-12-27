@@ -354,7 +354,8 @@ def _build_editable_inline(
     """
     names = [n for n in inline_editable_names(child_admin) if n != inline.fk_field]
     headers = [
-        form_field.label for form_field in build_form_fields(child_admin, only=names)
+        form_field.label
+        for form_field in build_form_fields(child_admin, only=names, locale=locale)
     ]
     submitted_map = {key: (values, errs) for key, values, errs in submitted_rows or []}
     rows: list[EditableInlineRow] = []
@@ -363,7 +364,7 @@ def _build_editable_inline(
         if key in submitted_map:
             values, errs = submitted_map[key]
             fields = build_form_fields(
-                child_admin, submitted=values, errors=errs, only=names
+                child_admin, submitted=values, errors=errs, only=names, locale=locale
             )
         else:
             fields = build_form_fields(
@@ -376,7 +377,7 @@ def _build_editable_inline(
     for key, (values, errs) in submitted_map.items():
         if key.startswith("new") and can_create:
             fields = build_form_fields(
-                child_admin, submitted=values, errors=errs, only=names
+                child_admin, submitted=values, errors=errs, only=names, locale=locale
             )
             rows.append(
                 {"key": key, "fields": _prefix_row_fields(key, fields), "is_new": True}
@@ -386,7 +387,10 @@ def _build_editable_inline(
     if can_create:
         blank_key = f"new{new_count}"
         blank_fields = build_form_fields(
-            child_admin, submitted=checked_by_default(child_admin), only=names
+            child_admin,
+            submitted=checked_by_default(child_admin),
+            only=names,
+            locale=locale,
         )
         new_row = {
             "key": blank_key,

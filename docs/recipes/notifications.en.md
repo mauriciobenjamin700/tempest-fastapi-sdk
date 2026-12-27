@@ -505,9 +505,9 @@ signer: NotificationAckSigner = NotificationAckSigner(
 )
 ```
 
-Pass `ack_signer=signer` to `SSENotificationChannel` and `PushNotificationChannel`,
-and `ack_signer=signer, delivery_log=log` (the log over that model) to
-`make_notifications_router`. On the client, one `ack.js` for both sides:
+Pass `ack_signer=signer` to the SSE and push channels and `ack_signer=signer, delivery_log=get_delivery_log` to
+`make_notifications_router` (instance or provider — in tests, use `app.dependency_overrides[get_delivery_log]`).
+On the client, one `ack.js` for both sides:
 
 ```javascript
 async function acknowledge(url) {

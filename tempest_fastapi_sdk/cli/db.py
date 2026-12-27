@@ -194,8 +194,16 @@ def _alembic_errors() -> Iterator[None]:
     """
     from alembic.util.exc import CommandError
 
+    from tempest_fastapi_sdk.db.migrations import DestructiveMigrationError
+
     try:
         yield
+    except DestructiveMigrationError as exc:
+        if os.environ.get("TEMPEST_DEBUG"):
+            raise
+        typer.echo(f"error: {exc}", err=True)
+        typer.echo("       (TEMPEST_DEBUG=1 for the full traceback)", err=True)
+        raise typer.Exit(1) from exc
     except CommandError as exc:
         if os.environ.get("TEMPEST_DEBUG"):
             raise
@@ -388,11 +396,16 @@ def db_upgrade(
         "--database-url",
         help="Override DATABASE_URL for this run.",
     ),
+    force: bool = typer.Option(
+        False,
+        "--force",
+        help="Apply destructive migrations without per-revision approval.",
+    ),
 ) -> None:
     """Apply migrations up to ``target`` (``head`` by default)."""
     helper = _helper(ini, _resolve_database_url(database_url))
     with _alembic_errors():
-        helper.upgrade(target)  # type: ignore[attr-defined]
+        helper.safe_upgrade(target, force=force)  # type: ignore[attr-defined]
     typer.echo(f"Upgraded to {target}.")
 
 

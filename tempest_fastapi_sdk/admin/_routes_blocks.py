@@ -9,6 +9,7 @@ from fastapi import Depends, Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import inspect as sa_inspect
 
+from tempest_fastapi_sdk.admin._i18n_blocks import default_block_source_label
 from tempest_fastapi_sdk.admin._router_base import logger
 from tempest_fastapi_sdk.admin._router_detail import AdminRouterContext
 from tempest_fastapi_sdk.admin.auth import PrincipalT
@@ -170,16 +171,19 @@ def install_block_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         source_errors: list[dict[str, str]] = []
         sources_summary: list[dict[str, Any]] = []
         for report in reports:
+            source_label = default_block_source_label(
+                ctx.site.locale, report.name, report.label
+            )
             sources_summary.append(
                 {
                     "name": report.name,
-                    "label": report.label,
+                    "label": source_label,
                     "kind": report.kind.value,
                     "process_local": report.process_local,
                 }
             )
             if report.error is not None:
-                source_errors.append({"label": report.label, "error": report.error})
+                source_errors.append({"label": source_label, "error": report.error})
             for item in report.keys:
                 if report.kind is BlockKeyKindEnum.IDENTIFIER:
                     email = resolved_emails.get(item.key)
@@ -190,18 +194,22 @@ def install_block_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
                         short_hash = item.key.removeprefix("login:")[:12]
                         display_key = _t("blocks.unknown_identifier", prefix=short_hash)
                         key_hint = None
+                elif report.is_ban:
+                    display_key = item.key
+                    key_hint = report.reason_for(item.key)
                 else:
                     display_key = item.key
                     key_hint = None
                 rows.append(
                     {
                         "source_name": report.name,
-                        "source_label": report.label,
+                        "source_label": source_label,
                         "key": item.key,
                         "display_key": display_key,
                         "key_hint": key_hint,
                         "attempts": item.attempts,
                         "limit": item.limit,
+                        "is_ban": report.is_ban,
                         "retry_after_seconds": item.retry_after_seconds,
                         "submission_nonce": nonces.issue(),
                     }

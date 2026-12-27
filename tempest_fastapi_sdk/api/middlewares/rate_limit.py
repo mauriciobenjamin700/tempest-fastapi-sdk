@@ -735,6 +735,7 @@ class RateLimitMiddleware:
         only_methods: tuple[str, ...] = (),
         name: str | None = None,
         blocks: BlockRegistry | None = None,
+        blocks_label: str | None = None,
         retry_after_header: bool = True,
         limit_headers: bool = True,
         error_message: str = "Too many requests",
@@ -798,6 +799,7 @@ class RateLimitMiddleware:
             blocks (BlockRegistry | None): Optional registry receiving this
                 limiter's store under ``name`` with prefix ``"<name>:"``.
                 Requires ``name`` and is incompatible with ``policy``.
+            blocks_label (str | None): Optional display label for ``blocks``.
             retry_after_header (bool): Whether to add a
                 ``Retry-After`` header on 429 responses.
             limit_headers (bool): Whether to advertise the limit with
@@ -877,6 +879,7 @@ class RateLimitMiddleware:
                 self._store,
                 max_requests=self.max_requests,
                 window_seconds=self.window_seconds,
+                label=blocks_label,
                 kind=(
                     BlockKeyKindEnum.IP if key_func is None else BlockKeyKindEnum.CUSTOM
                 ),

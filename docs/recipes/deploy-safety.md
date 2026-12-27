@@ -11,13 +11,16 @@ morre. Esta receita cobre as duas defesas que o SDK traz.
 ## Migrações seguras: `safe_upgrade`
 
 `AlembicHelper.safe_upgrade()` roda o upgrade **só se** nenhuma migration
-pendente for destrutiva. Ele varre o `def upgrade()` de cada revision
-pendente atrás de chamadas que apagam dados — `op.drop_table`,
-`op.drop_column`, `op.drop_constraint` (e variantes `batch_op`) — e, se
-achar alguma, levanta `DestructiveMigrationError` **sem tocar no banco**.
-O `sync_schema()` usa o mesmo guard, exceto num banco vazio (sem stamp e sem
-tabela da aplicação), onde não há dado a perder e a árvore inteira roda — ver
-[Migrações](migrations.md#os-tres-estados-que-ele-distingue).
+pendente for destrutiva. Ele analisa o AST do `def upgrade()` de cada revision
+pendente atrás de chamadas que apagam dados (`drop_table`, `drop_column`,
+`drop_constraint` — em qualquer alias, com espaço antes de `(`, ou importadas
+direto) e DDL destrutivo em `execute(...)` (`DROP TABLE`, `DROP COLUMN`,
+`DROP CONSTRAINT`, `TRUNCATE`, literal ou `sa.text(...)`). Se achar alguma sem
+aprovação, levanta `DestructiveMigrationError` **sem tocar no banco**, citando
+a revision e o número da linha. O CLI `tempest db upgrade` usa o mesmo guard
+e aceita `--force`. O `sync_schema()` também o usa, exceto num banco vazio (sem
+stamp e sem tabela da aplicação), onde não há dado a perder e a árvore inteira
+roda — ver [Migrações](migrations.md#os-tres-estados-que-ele-distingue).
 
 ```python
 from tempest_fastapi_sdk.db import AlembicHelper, DestructiveMigrationError
@@ -41,8 +44,22 @@ dá falso-positivo no rebuild de tabela que o SQLite faz em batch mode. Um
 
 ### Liberando um DROP intencional
 
-Quando o DROP é proposital (você já fez backup, já validou), passe
-`force=True` — as operações destrutivas são logadas e o upgrade roda:
+Quando o DROP é proposital e revisado, prefira **aprovar só aquela revision**
+declarando o motivo no topo do arquivo da migration:
+
+```python
+destructive: str = (
+    "linhas copiadas para new_events na a1b2c3d4e5f6; nada lê legacy_events"
+)
+```
+
+O `pending_destructive_ops()` e o `safe_upgrade()` (e o `tempest db upgrade`)
+liberam apenas a revision que carrega um texto não vazio em `destructive`,
+mantendo o guard ativo para todas as próximas. O motivo vai para revisão de
+código e sai em log `INFO` quando a revision é aplicada.
+
+Para liberar **qualquer** operação destrutiva pendente numa única execução
+(depois de backup e validação), passe `force=True` ou `--force` no CLI:
 
 ```python
 from tempest_fastapi_sdk.db import AlembicHelper

@@ -7,11 +7,12 @@ blocked keys through :class:`BlockRegistry` or the admin Blocks screen.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import cast
 
 from tempest_fastapi_sdk.core.enums import BaseStrEnum
+from tempest_fastapi_sdk.core.url_redaction import redact_request_url
 from tempest_fastapi_sdk.utils.throttle import AttemptThrottle, BlockedKey
 
 
@@ -37,6 +38,10 @@ class BlockSourceReport:
         keys (tuple[BlockedKey, ...]): Blocked keys returned by the source.
         error (str | None): Failure description when listing failed or the
             backend does not support enumeration; ``None`` on success.
+        is_ban (bool): ``True`` for ban-list sources (e.g. honeypot) where
+            attempt counts and limits do not apply.
+        reasons (tuple[tuple[str, str], ...]): Optional ``(key, reason)``
+            pairs carried by ban-list sources, already redacted.
     """
 
     name: str
@@ -45,6 +50,22 @@ class BlockSourceReport:
     process_local: bool
     keys: tuple[BlockedKey, ...] = ()
     error: str | None = None
+    is_ban: bool = False
+    reasons: tuple[tuple[str, str], ...] = ()
+
+    def reason_for(self, key: str) -> str | None:
+        """Return the stored reason for ``key``, when present.
+
+        Args:
+            key (str): Blocked key or IP address.
+
+        Returns:
+            str | None: Redacted reason text, or ``None``.
+        """
+        for entry_key, reason in self.reasons:
+            if entry_key == key:
+                return reason
+        return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,19 +78,64 @@ class _BlockSource:
     process_local: bool
     list_blocked: Callable[[int], Awaitable[list[BlockedKey]]]
     reset_key: Callable[[str], Awaitable[None]]
+    is_ban: bool = False
+    list_with_reasons: (
+        Callable[[int], Awaitable[tuple[list[BlockedKey], tuple[tuple[str, str], ...]]]]
+        | None
+    ) = None
 
 
 class BlockRegistry:
-    """Registry collecting throttle and rate-limit block sources.
+    """Registry collecting throttle, rate-limit, and ban-list block sources.
 
     Routers and middlewares register their resolved counters under a stable
     ``name``; registering the same ``name`` again replaces the previous entry
     so rebuilding an application stack stays idempotent.
     """
 
-    def __init__(self) -> None:
-        """Initialize an empty registry."""
+    def __init__(self, *, labels: Mapping[str, str] | None = None) -> None:
+        """Initialize a registry with optional label overrides.
+
+        Args:
+            labels (Mapping[str, str] | None): Optional mapping from source
+                ``name`` to display label. Overrides apply to sources
+                registered before or after construction.
+        """
         self._sources: dict[str, _BlockSource] = {}
+        self._labels: dict[str, str] = dict(labels) if labels else {}
+
+    def set_label(self, name: str, label: str) -> None:
+        """Override the display label for a source ``name``.
+
+        Applies both to an already-registered source and to any future
+        registration using the same ``name``.
+
+        Args:
+            name (str): Source identifier.
+            label (str): Human-readable label shown in reports and the admin.
+
+        Raises:
+            ValueError: When ``name`` is empty.
+        """
+        if not name:
+            raise ValueError("block source name must not be empty")
+        self._labels[name] = label
+        existing = self._sources.get(name)
+        if existing is not None:
+            self._sources[name] = _BlockSource(
+                name=existing.name,
+                label=label,
+                kind=existing.kind,
+                process_local=existing.process_local,
+                list_blocked=existing.list_blocked,
+                reset_key=existing.reset_key,
+                is_ban=existing.is_ban,
+                list_with_reasons=existing.list_with_reasons,
+            )
+
+    def _resolve_label(self, name: str, explicit: str | None) -> str:
+        """Pick the label from overrides, explicit argument, or ``name``."""
+        return self._labels.get(name) or explicit or name
 
     def add_throttle(
         self,
@@ -107,7 +173,7 @@ class BlockRegistry:
 
         self._sources[name] = _BlockSource(
             name=name,
-            label=label or name,
+            label=self._resolve_label(name, label),
             kind=kind,
             process_local=throttle.process_local,
             list_blocked=_list,
@@ -174,11 +240,87 @@ class BlockRegistry:
 
         self._sources[name] = _BlockSource(
             name=name,
-            label=label or name,
+            label=self._resolve_label(name, label),
             kind=kind,
             process_local=bool(getattr(store, "process_local", False)),
             list_blocked=_list,
             reset_key=_reset,
+        )
+
+    def add_ban_list(
+        self,
+        name: str,
+        store: object,
+        *,
+        label: str | None = None,
+    ) -> None:
+        """Register an IP ban store (e.g. from ``HoneypotBanMiddleware``).
+
+        A custom ``BanStore`` without ``banned``/``unban`` is still accepted
+        at registration time; :meth:`blocked` reports ``NotImplementedError``
+        for that source without hiding the others.
+
+        Args:
+            name (str): Source identifier; replaces any existing entry with
+                the same name.
+            store (object): Ban store optionally implementing ``banned`` and
+                ``unban`` (e.g. ``MemoryBanStore`` or ``RedisBanStore``).
+            label (str | None): Display label; defaults to ``name``.
+
+        Raises:
+            ValueError: When ``name`` is empty.
+        """
+        if not name:
+            raise ValueError("block source name must not be empty")
+
+        async def _list_with_reasons(
+            max_keys: int,
+        ) -> tuple[list[BlockedKey], tuple[tuple[str, str], ...]]:
+            banned_fn = getattr(store, "banned", None)
+            if banned_fn is None:
+                raise NotImplementedError(
+                    f"{type(store).__name__} cannot list banned IPs"
+                )
+            typed_banned = cast("Callable[..., Awaitable[list[object]]]", banned_fn)
+            entries = await typed_banned(max_keys=max_keys)
+            keys: list[BlockedKey] = []
+            reasons: list[tuple[str, str]] = []
+            for entry in entries:
+                ip = str(getattr(entry, "ip", ""))
+                ttl = int(getattr(entry, "retry_after_seconds", 0))
+                raw_reason = str(getattr(entry, "reason", ""))
+                keys.append(
+                    BlockedKey(
+                        key=ip,
+                        attempts=0,
+                        limit=0,
+                        retry_after_seconds=ttl,
+                    )
+                )
+                if raw_reason:
+                    reasons.append((ip, redact_request_url(raw_reason)))
+            return keys, tuple(reasons)
+
+        async def _list(max_keys: int) -> list[BlockedKey]:
+            keys, _ = await _list_with_reasons(max_keys)
+            return keys
+
+        async def _reset(key: str) -> None:
+            unban_fn = getattr(store, "unban", None)
+            if unban_fn is None:
+                raise NotImplementedError(f"{type(store).__name__} cannot unban IPs")
+            typed_unban = cast("Callable[[str], Awaitable[object]]", unban_fn)
+            await typed_unban(key)
+
+        self._sources[name] = _BlockSource(
+            name=name,
+            label=self._resolve_label(name, label),
+            kind=BlockKeyKindEnum.IP,
+            process_local=bool(getattr(store, "process_local", False)),
+            list_blocked=_list,
+            reset_key=_reset,
+            is_ban=True,
+            list_with_reasons=_list_with_reasons,
         )
 
     async def blocked(self, *, max_keys: int = 500) -> list[BlockSourceReport]:
@@ -198,7 +340,11 @@ class BlockRegistry:
         reports: list[BlockSourceReport] = []
         for source in self._sources.values():
             try:
-                keys = await source.list_blocked(max_keys)
+                if source.list_with_reasons is not None:
+                    keys, reasons = await source.list_with_reasons(max_keys)
+                else:
+                    keys = await source.list_blocked(max_keys)
+                    reasons = ()
             except Exception as exc:
                 reports.append(
                     BlockSourceReport(
@@ -208,6 +354,7 @@ class BlockRegistry:
                         process_local=source.process_local,
                         keys=(),
                         error=f"{type(exc).__name__}: {exc}",
+                        is_ban=source.is_ban,
                     )
                 )
             else:
@@ -218,6 +365,8 @@ class BlockRegistry:
                         kind=source.kind,
                         process_local=source.process_local,
                         keys=tuple(keys),
+                        is_ban=source.is_ban,
+                        reasons=reasons,
                     )
                 )
         return reports

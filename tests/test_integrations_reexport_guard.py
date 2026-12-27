@@ -61,6 +61,7 @@ EDGE_MODULES: dict[str, str] = {
     f"{FAKES}.genai": "fakes of tempest-agents",
     f"{FAKES}.geo": "fakes of tempest-geo",
     f"{FAKES}.mercado_pago.server": "FastAPI app that serves the fake",
+    f"{FAKES}.product_metrics": "fake of Redis for ProductMetrics",
     f"{FAKES}.push": "fake of the SDK's push dispatcher",
     f"{FAKES}.search": "fake of the web search backend",
     f"{FAKES}.storage": "fake of the SDK's object storage",

@@ -513,7 +513,7 @@ class AdminRouterScopeContext(AdminRouterContextBase[PrincipalT]):
         specs: list[FilterSpec] = []
         for field in admin.list_filter:
             kind = _filter_kind(admin, field)
-            label = field.replace("_", " ").strip().title()
+            label = admin.label_for(field, locale=self.site.locale)
             if kind == "date":
                 value_from = request.query_params.get(f"filter_{field}_from", "")
                 value_to = request.query_params.get(f"filter_{field}_to", "")
