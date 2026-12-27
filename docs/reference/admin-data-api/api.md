@@ -66,6 +66,8 @@ A integração com o FastAPI: app factory, middlewares, routers prontos, depend�
 ::: tempest_fastapi_sdk.api.middlewares.honeypot.DEFAULT_HONEYPOT_PATTERNS
 ::: tempest_fastapi_sdk.api.middlewares.honeypot.DEFAULT_HONEYPOT_QUERY_PATTERNS
 ::: tempest_fastapi_sdk.api.middlewares.honeypot.BanStore
+::: tempest_fastapi_sdk.api.middlewares.honeypot.BanListingStore
+::: tempest_fastapi_sdk.api.middlewares.honeypot.BannedIP
 ::: tempest_fastapi_sdk.api.middlewares.honeypot.MemoryBanStore
 ::: tempest_fastapi_sdk.api.middlewares.honeypot.RedisBanStore
 ::: tempest_fastapi_sdk.api.middlewares.graceful.GracefulShutdownMiddleware

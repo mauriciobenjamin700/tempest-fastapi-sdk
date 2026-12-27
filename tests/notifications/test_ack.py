@@ -7,6 +7,7 @@ import json
 import logging
 from collections.abc import AsyncIterator
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import UUID, uuid4
@@ -646,10 +647,10 @@ class TestDeliveryLogProvider:
     """The ack route resolves ``delivery_log`` through FastAPI's DI graph."""
 
     async def test_override_swaps_the_database_the_ack_route_writes_to(
-        self, db: AsyncDatabaseManager
+        self, db: AsyncDatabaseManager, tmp_path: Path
     ) -> None:
         """``app.dependency_overrides[provider]`` redirects writes."""
-        other_db = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+        other_db = AsyncDatabaseManager(f"sqlite+aiosqlite:///{tmp_path / 'other.db'}")
         await other_db.connect()
         await other_db.create_tables()
         try:
