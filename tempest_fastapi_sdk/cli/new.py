@@ -321,9 +321,9 @@ def _target_path(template: Path, root: Path, target: Path) -> Path:
     """Translate a template path into its on-disk destination.
 
     The ``.tmpl`` suffix is stripped and the special ``gitignore`` /
-    ``dockerignore`` / ``env.example`` filenames are renamed to their
-    dotted form (templates can't be named ``.gitignore.tmpl`` without
-    confusing IDEs).
+    ``dockerignore`` / ``env.example`` / ``ai-memory.toml`` filenames are
+    renamed to their dotted form (templates can't be named
+    ``.gitignore.tmpl`` without confusing IDEs).
 
     Args:
         template (Path): The source template path.
@@ -342,6 +342,8 @@ def _target_path(template: Path, root: Path, target: Path) -> Path:
         parts[-1] = ".env.example"
     if parts[-1] == "dockerignore":
         parts[-1] = ".dockerignore"
+    if parts[-1] == "ai-memory.toml":
+        parts[-1] = ".ai-memory.toml"
     return target.joinpath(*parts)
 
 

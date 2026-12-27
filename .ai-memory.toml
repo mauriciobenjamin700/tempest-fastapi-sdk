@@ -1,0 +1,15 @@
+workspace = "default"
+project = "mauriciobenjamin700-tempest-fastapi-sdk"
+
+[capture]
+ignore_paths = [
+  ".venv/**",
+  ".mypy_cache/**",
+  ".pytest_cache/**",
+  ".ruff_cache/**",
+  ".cache/**",
+  "site/**",
+  "dist/**",
+  "bench-results/**",
+  "logs/**",
+]

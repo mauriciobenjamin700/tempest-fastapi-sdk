@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.2] — 2026-12-27
+
+### Added
+
+- **`tempest new` gera `.ai-memory.toml` e seção de memória no `CLAUDE.md`**: novo template `tempest_fastapi_sdk/cli/_templates/ai-memory.toml.tmpl` (copiado como `.ai-memory.toml` com o `project` preenchido e `ignore_paths` padrão) e instruções de uso do `ai-memory` no `CLAUDE.md` do serviço gerado. O próprio repositório passa a trazer `.ai-memory.toml` na raiz para travar o escopo em hooks e clientes MCP estáticos, com referência em `CLAUDE.md` e `.claude/agents/root-cause-planner.md`. Testes: `tests/cli/test_project_claude_md.py`.
+
 ## [1.17.1] — 2026-12-27
 
 ### Changed
