@@ -107,7 +107,7 @@ def _wrong(secret: str) -> str:
         str: A code outside the current window.
     """
     totp = pyotp.TOTP(secret)
-    valid = {totp.at(utcnow(), offset) for offset in (-1, 0, 1)}
+    valid = {totp.at(utcnow(), counter_offset=offset) for offset in (-1, 0, 1)}
     return next(f"{n:06d}" for n in range(1_000_000) if f"{n:06d}" not in valid)
 
 

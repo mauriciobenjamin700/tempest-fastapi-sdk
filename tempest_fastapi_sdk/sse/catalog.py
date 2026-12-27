@@ -231,7 +231,7 @@ class SSEEventCatalog(Generic[EventT]):
                 f"{_pascal(name)}SSEEventSchema",
                 __base__=BaseSchema,
                 __doc__=f"The `{name}` event and its payload.",
-                event=(Literal[name], Field(description="Event name")),
+                event=(cast("Any", Literal[name]), Field(description="Event name")),
                 data=(schema, Field(description="Event payload")),
             )
             for name, schema in self.schemas.items()

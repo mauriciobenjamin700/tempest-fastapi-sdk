@@ -40,7 +40,7 @@ class _RepositoryPagination(_RepositoryReads[ModelType, ResponseT, PrimaryKeyT])
     """Page through rows by offset, by keyset cursor, or by change watermark."""
 
     @staticmethod
-    def _count_query(query: Select[Any]) -> Select[tuple[int]]:
+    def _count_query(query: Select[Any]) -> Select[Any]:
         """Build the ``COUNT(*)`` statement that totals ``query``'s rows.
 
         The ``ORDER BY`` is dropped before ``query`` becomes the counted
@@ -64,7 +64,7 @@ class _RepositoryPagination(_RepositoryReads[ModelType, ResponseT, PrimaryKeyT])
             query (Select[Any]): The filtered statement to count.
 
         Returns:
-            Select[tuple[int]]: ``SELECT count(*) FROM (<query>)``.
+            Select[Any]: ``SELECT count(*) FROM (<query>)``.
         """
         if (
             query._limit_clause is None
@@ -150,7 +150,7 @@ class _RepositoryPagination(_RepositoryReads[ModelType, ResponseT, PrimaryKeyT])
             query = query.order_by(column if ascending else column.desc())
 
         total_result = await self.session.execute(count_query)
-        total = total_result.scalar() or 0
+        total = int(total_result.scalar() or 0)
 
         offset = (page - 1) * page_size
         query = query.offset(offset).limit(page_size)

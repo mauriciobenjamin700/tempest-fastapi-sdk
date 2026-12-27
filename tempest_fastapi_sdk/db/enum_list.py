@@ -281,9 +281,9 @@ class TrackedEnumList[EnumT: enum.Enum](MutableList[EnumT]):
         Returns:
             Self: This list.
         """
-        result = super().__imul__(count)
+        super().__imul__(count)
         self.changed()
-        return result
+        return self
 
     def append(self, x: EnumT) -> None:
         """Add one member at the end.

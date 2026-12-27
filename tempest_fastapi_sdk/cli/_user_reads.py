@@ -384,7 +384,9 @@ def _coerce_column_value(column: Column[Any], raw: str) -> Any:
             except KeyError as exc:
                 accepted = ", ".join(str(member.value) for member in python_type)
                 raise ValueError(f"expected one of {accepted}, got {raw!r}") from exc
-    if python_type in (dict, list):
+    from sqlalchemy import JSON
+
+    if isinstance(column.type, JSON) or python_type in (dict, list):
         return json.loads(raw)
     return raw
 

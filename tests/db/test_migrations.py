@@ -32,9 +32,11 @@ class TestStripAsyncDriver:
         )
 
     def test_sqlite_aiosqlite_becomes_sqlite(self) -> None:
-        assert (
-            _strip_async_driver("sqlite+aiosqlite:///:memory:") == "sqlite:///:memory:"
-        )
+        from sqlalchemy.engine import make_url
+
+        stripped = _strip_async_driver("sqlite+aiosqlite:///:memory:")
+        assert make_url(stripped).drivername == "sqlite"
+        assert make_url(stripped).database == ":memory:"
 
     def test_sync_url_is_unchanged(self) -> None:
         assert _strip_async_driver("postgresql://u:p@h/d") == "postgresql://u:p@h/d"

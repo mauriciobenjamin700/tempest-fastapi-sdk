@@ -806,7 +806,6 @@ def make_job_admin_model(
         ``TYPE_CHECKING`` and inside the function, so ``tasks`` still
         imports without it.
     """
-    from sqlalchemy import desc
 
     from tempest_fastapi_sdk.admin import AdminModel
 
@@ -822,7 +821,7 @@ def make_job_admin_model(
         ],
         list_filter=[model.kind, model.status],
         search_fields=[model.kind, model.stage, model.error],
-        ordering=desc(model.created_at),
+        ordering=model.created_at.desc(),
         can_create=False,
         can_edit=False,
         can_delete=can_delete,

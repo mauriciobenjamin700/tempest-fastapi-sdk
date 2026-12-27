@@ -160,7 +160,7 @@ class LegalService(Generic[LegalAcceptanceModelT]):
             .where(model.user_id == user_id, model.kind.in_(self.documents.kinds))
             .order_by(model.version)
         )
-        latest = {kind: (version, at) for kind, version, at in rows.tuples()}
+        latest = {kind: (version, at) for kind, version, at in rows}
         items: list[LegalStatusItemSchema] = []
         for kind in self.documents.kinds:
             current = (await self.documents.current(kind)).version

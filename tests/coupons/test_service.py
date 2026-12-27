@@ -470,7 +470,7 @@ class TestTables:
         await add_coupon(db, code="USD5", currency="usd")
         async with db.get_session_context() as session:
             rows = await session.execute(select(Coupon.code, Coupon.currency))
-            assert dict(rows.tuples().all()) == {"TEN": "BRL", "USD5": "USD"}
+            assert dict(rows.all()) == {"TEN": "BRL", "USD5": "USD"}
 
 
 async def test_the_repositories_share_a_session(db: AsyncDatabaseManager) -> None:

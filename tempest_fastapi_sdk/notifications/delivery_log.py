@@ -22,7 +22,7 @@ import logging
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 from enum import Enum
-from typing import Any, Final
+from typing import Any, Final, cast
 from uuid import UUID
 
 from pydantic import JsonValue
@@ -522,7 +522,9 @@ class NotificationDeliveryLog:
         """
         count = func.count().label("count")
         keys = (self.model.channel, self.model.kind, self.model.outcome)
-        query = self._between(select(*keys, count), since, until, channel)
+        query = self._between(
+            cast("Select[Any]", select(*keys, count)), since, until, channel
+        )
         async with self.db.get_session_context() as session:
             rows = await session.execute(
                 query.group_by(*keys).order_by(count.desc(), *keys)
@@ -557,8 +559,11 @@ class NotificationDeliveryLog:
             self.model.status_code,
         )
         query = self._between(
-            select(*keys, count).where(
-                self.model.outcome != DeliveryOutcomeEnum.DELIVERED.value
+            cast(
+                "Select[Any]",
+                select(*keys, count).where(
+                    self.model.outcome != DeliveryOutcomeEnum.DELIVERED.value
+                ),
             ),
             since,
             until,

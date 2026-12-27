@@ -352,12 +352,13 @@ class TestResultSerializer:
         """
         import pickle
 
+        import fakeredis as fakeredis_root
         import fakeredis.aioredis as fakeredis
         import taskiq_redis.redis_backend as redis_backend
         from taskiq import AsyncTaskiqTask
         from taskiq.exceptions import ResultGetError
 
-        server = fakeredis.FakeServer()
+        server = fakeredis_root.FakeServer()
 
         class _Redis(fakeredis.FakeRedis):
             def __init__(self, *args: object, **kwargs: object) -> None:
@@ -383,11 +384,12 @@ class TestResultSerializer:
     async def test_json_results_round_trip(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        import fakeredis as fakeredis_root
         import fakeredis.aioredis as fakeredis
         import taskiq_redis.redis_backend as redis_backend
         from taskiq import AsyncTaskiqTask, TaskiqResult
 
-        server = fakeredis.FakeServer()
+        server = fakeredis_root.FakeServer()
 
         class _Redis(fakeredis.FakeRedis):
             def __init__(self, *args: object, **kwargs: object) -> None:

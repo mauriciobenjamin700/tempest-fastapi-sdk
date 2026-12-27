@@ -606,7 +606,7 @@ def _pragma_capability(expression: Any) -> SqlCapabilityEnum:
         SqlCapabilityEnum: ``READ`` or ``ADMIN``.
     """
     target = expression.args.get("this")
-    bare = type(target).__name__ == "Var"
+    bare = type(target).__name__ in {"Var", "Identifier"}
     named = target if bare else getattr(target, "this", None)
     name = str(getattr(named, "name", "") or "").lower()
     if name in _INTROSPECTION_PRAGMAS:

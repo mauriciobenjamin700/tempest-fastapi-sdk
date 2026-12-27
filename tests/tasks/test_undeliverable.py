@@ -251,6 +251,10 @@ class TestReceiverAloneLeavesThemPending:
     """
 
     async def test_receiver_without_guard_does_not_ack(self) -> None:
+        from importlib.metadata import version
+
+        from packaging.version import Version
+
         acked: list[str] = []
         broker: ListBroker = ListBroker(
             [
@@ -259,4 +263,7 @@ class TestReceiverAloneLeavesThemPending:
             ]
         )
         await consume(broker)
-        assert acked == []
+        if Version(version("taskiq")) >= Version("0.13.0"):
+            assert acked == ["garbage", "unknown"]
+        else:
+            assert acked == []

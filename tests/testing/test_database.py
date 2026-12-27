@@ -102,6 +102,8 @@ def test_consumer_suite_collects_no_phantom_test(tmp_path: Path) -> None:
             "error",
             "-p",
             "no:cacheprovider",
+            "-o",
+            "asyncio_default_fixture_loop_scope=function",
             "-v",
             str(tmp_path / "test_consumer.py"),
         ],

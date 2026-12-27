@@ -394,9 +394,7 @@ class TestListing:
             await _spoil(db, how)
 
         async with db.get_session_context() as session:
-            rows = (
-                await session.execute(select(Invitation, Invitation.status))
-            ).tuples()
+            rows = await session.execute(select(Invitation, Invitation.status))
             assert sorted((row.status.value, status) for row, status in rows) == [
                 ("accepted", "accepted"),
                 ("cancelled", "cancelled"),
@@ -417,7 +415,7 @@ class TestListing:
             counted = await session.execute(
                 select(Invitation.status, func.count()).group_by(Invitation.status)
             )
-            assert {str(status): count for status, count in counted.tuples()} == {
+            assert {str(status): count for status, count in counted} == {
                 "pending": 1,
                 "accepted": 1,
                 "cancelled": 2,

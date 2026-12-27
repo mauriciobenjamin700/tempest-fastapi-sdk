@@ -139,7 +139,7 @@ def steady_fakeredis_clock(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     offset = time.time() - time.monotonic()
     monkeypatch.setattr(
-        "fakeredis._basefakesocket.time",
+        "fakeredis._socket._base.time",
         SimpleNamespace(time=lambda: time.monotonic() + offset),
     )
 

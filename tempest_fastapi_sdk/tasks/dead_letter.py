@@ -437,7 +437,6 @@ def make_dead_letter_admin_model(
     Returns:
         AdminModel[Any]: A preconfigured admin registration (no create/edit).
     """
-    from sqlalchemy import desc
 
     from tempest_fastapi_sdk.admin import AdminModel
 
@@ -456,7 +455,7 @@ def make_dead_letter_admin_model(
         ],
         list_filter=[model.task_name, model.error_type],
         search_fields=[model.task_name, model.task_id, model.error],
-        ordering=desc(model.created_at),
+        ordering=model.created_at.desc(),
         can_create=False,
         can_edit=False,
         can_delete=True,

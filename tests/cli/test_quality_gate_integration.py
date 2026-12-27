@@ -89,6 +89,7 @@ def test_check_help_reaches_the_shared_implementation(
     """
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
     monkeypatch.setattr(rich_utils, "FORCE_TERMINAL", True)
+    monkeypatch.setattr(rich_utils, "COLOR_SYSTEM", "standard")
     result = runner.invoke(app, ["check", "--help"])
     assert result.exit_code == 0
     assert "\x1b[" in result.stdout, "expected coloured output under GITHUB_ACTIONS"

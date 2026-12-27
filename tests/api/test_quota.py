@@ -13,6 +13,7 @@ from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any
 
+import fakeredis
 import pytest
 from fakeredis import aioredis as fake_aioredis
 from fastapi import FastAPI
@@ -116,7 +117,7 @@ def _pin_fakeredis_clock(monkeypatch: pytest.MonkeyPatch, clock: _Clock) -> None
     """
     pinned = SimpleNamespace(time=clock)
     monkeypatch.setattr("fakeredis.commands_mixins.server_mixin.time", pinned)
-    monkeypatch.setattr("fakeredis._basefakesocket.time", pinned)
+    monkeypatch.setattr("fakeredis._socket._base.time", pinned)
 
 
 def _memory_store(clock: _Clock, monkeypatch: pytest.MonkeyPatch) -> QuotaStore:
@@ -471,7 +472,7 @@ async def test_quota_clients_with_skewed_clocks_share_one_bucket(
     server, the clients' clocks never enter the decision.
     """
     _pin_fakeredis_clock(monkeypatch, clock)
-    server = fake_aioredis.FakeServer()
+    server = fakeredis.FakeServer()
     draining = RedisQuotaStore(fake_aioredis.FakeRedis(server=server))
     probing = RedisQuotaStore(fake_aioredis.FakeRedis(server=server))
     rules = [RateLimitRule(max_requests=1, window_seconds=3600.0, burst=3)]
@@ -500,7 +501,7 @@ async def test_rate_limit_clients_with_skewed_clocks_share_one_window(
     was allowed either way.
     """
     _pin_fakeredis_clock(monkeypatch, clock)
-    server = fake_aioredis.FakeServer()
+    server = fakeredis.FakeServer()
     draining = RedisRateLimitStore(fake_aioredis.FakeRedis(server=server))
     probing = RedisRateLimitStore(fake_aioredis.FakeRedis(server=server))
     _skew_client_clock(monkeypatch, drain)

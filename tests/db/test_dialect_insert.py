@@ -212,7 +212,13 @@ class TestDialectInsert:
         ).returning(ErrorCount)
         sql = str(stmt.compile(dialect=postgresql.dialect()))
         assert "ON CONFLICT (fingerprint) DO UPDATE SET" in sql
-        assert "occurrences = (error_count_913.occurrences + %(occurrences_1)s)" in sql
+        import re
+
+        assert re.search(
+            r"occurrences = \(error_count_913\.occurrences \+ "
+            r"%\(occurrences_1\)s(?:::INTEGER)?\)",
+            sql,
+        )
         assert "CASE WHEN (error_count_913.occurrences >=" in sql
         assert "ELSE excluded.level END" in sql
         assert "RETURNING error_count_913.fingerprint" in sql
