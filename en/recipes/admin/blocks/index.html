@@ -1575,6 +1575,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Automatic registrations">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ips-banned-by-the-honeypot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IPs banned by the honeypot
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -13896,9 +13913,23 @@
 <td><code>&lt;name&gt;:</code></td>
 <td><code>IP</code> (or <code>CUSTOM</code> with <code>key_func=</code>)</td>
 </tr>
+<tr>
+<td><code>HoneypotBanMiddleware</code></td>
+<td><code>honeypot</code> (<code>blocks_name=</code>)</td>
+<td>— (ban list)</td>
+<td><code>IP</code></td>
+</tr>
 </tbody>
 </table>
 <p>Registering the same <code>name</code> again replaces the previous entry, so rebuilding a middleware stack never duplicates sources.</p>
+<p>Built-in SDK sources receive default labels matching the <code>AdminSite</code> locale (for example, <code>auth-login</code> → <code>"App login (by account)"</code> in <code>en</code>, <code>"Login do app (por conta)"</code> in <code>pt-BR</code>). To override any source label, use <code>BlockRegistry(labels={...})</code>, <code>blocks.set_label(name, label)</code>, <code>RateLimitMiddleware(blocks_label=...)</code>, or <code>HoneypotBanMiddleware(blocks_label=...)</code>.</p>
+<h3 id="ips-banned-by-the-honeypot">IPs banned by the honeypot<a class="headerlink" href="#ips-banned-by-the-honeypot" title="Permanent link">&para;</a></h3>
+<p>Pass <code>blocks=blocks</code> to <code>HoneypotBanMiddleware</code> to list and unblock banned IPs on the same screen. The store implements the optional <code>BanListingStore</code> protocol (<code>banned(max_keys=)</code> and <code>unban(ip)</code>) — both <code>MemoryBanStore</code> and <code>RedisBanStore</code> implement it; custom stores without those methods keep working in the middleware and report an error on the listing screen.</p>
+<p>The table displays the IP, the reason (the probed path, credential-redacted and HTML-escaped), and the remaining time; the <strong>Attempts / limit</strong> column shows <code>—</code>. Newest bans appear first when the 500-key cap truncates the list.</p>
+<div class="admonition warning">
+<p class="admonition-title">A banned operator cannot open the admin</p>
+<p>If the admin panel sits behind the same <code>HoneypotBanMiddleware</code>, a banned IP receives <code>403</code> on <code>/admin/blocks</code> as well. Remove the key directly in Redis (or sign in from another IP) to lift it.</p>
+</div>
 <h2 id="readable-accounts-and-auditing">Readable accounts and auditing<a class="headerlink" href="#readable-accounts-and-auditing" title="Permanent link">&para;</a></h2>
 <p>Per-account login keys store only the SHA-256 of the identifier (<code>login:&lt;hash&gt;</code>). When at least one <code>IDENTIFIER</code> key is blocked, the page calls <code>auth_backend.resolve_login_keys(session, keys)</code>. <code>UserModelAuthBackend</code> selects only the <code>email</code> column in batches of 500 and stops as soon as every key is matched. A key with no account makes it read every address, each time the page opens, and renders as <code>"identifier with no account (&lt;hash prefix&gt;)"</code>.</p>
 <p>With <code>blocks_audit_model=</code>, the panel commits an <code>EVENT</code> row (<code>ADMIN_BLOCK_RELEASED_EVENT</code>) <strong>before</strong> calling <code>blocks.release(source, key)</code>, recording the operator, the source and the raw key — never the resolved e-mail. If the audit commit fails, the release does not run.</p>

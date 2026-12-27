@@ -6,7 +6,7 @@
 pip install tempest-fastapi-sdk
 ```
 
-Requires **Python 3.12+** (3.12, 3.13 and 3.14) and **FastAPI 0.166.0+**, the release that added lifespan dependencies ([recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/lifespan-dependencies.md)).
+Requires **Python 3.12+** (3.12, 3.13 and 3.14) and **FastAPI 0.168.5+**, which includes lifespan dependencies (0.166.0, [recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/lifespan-dependencies.md)) and the routing optimizations for apps with many routers (0.168.5).
 
 Since 1.3.1 the base package brings [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/) (only `pydantic`, `httpx` and `typing-extensions`), where `BaseSchema`, the enum bases, the request id, the `HTTPClient` with its retry and SSRF guard, `ModelLifecycle` and `tempest_fastapi_sdk.text` come from. The imports stay the same: `tempest_fastapi_sdk.schemas.base.BaseSchema` is the same object as `tempest_common.schemas.BaseSchema`.
 

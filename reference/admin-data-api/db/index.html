@@ -38319,12 +38319,15 @@ constructor.</p>
 
         <p>Scan migrations pending up to <code>revision</code> for destructive ops.</p>
 <p>Walks the revisions between the database's current revision and
-<code>revision</code> and inspects each migration module's source for
-data-destroying Alembic calls (<code>op.drop_table</code> /
-<code>op.drop_column</code> / <code>op.drop_constraint</code> and their
-<code>batch_op</code> variants). Source scanning is dialect-agnostic, so
-it never trips on SQLite's batch table-rebuild SQL the way
+<code>revision</code> and parses each migration module's <code>upgrade()</code> AST for
+data-destroying calls (<code>drop_table</code>, <code>drop_column</code>,
+<code>drop_constraint</code> on any receiver or import alias) and raw SQL DDL
+in <code>execute()</code> string literals. Source scanning is dialect-agnostic,
+so it never trips on SQLite's batch table-rebuild SQL the way
 offline-SQL scanning would.</p>
+<p>A revision carrying a non-empty module-level
+<code>destructive: str = "&lt;reason&gt;"</code> literal is treated as reviewed and
+omitted from the returned list.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -38373,7 +38376,7 @@ offline-SQL scanning would.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>list[tuple[str, str]]: <code>(revision_id, operation)</code> pairs for</p>
+                <p>list[tuple[str, str]]: <code>(revision_id, operation)</code> pairs (with</p>
               </div>
             </td>
           </tr>
@@ -38383,7 +38386,7 @@ offline-SQL scanning would.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>every destructive call found. Empty when the pending range is</p>
+                <p>line numbers) for every unapproved destructive call found. Empty</p>
               </div>
             </td>
           </tr>
@@ -38393,7 +38396,7 @@ offline-SQL scanning would.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>clean.</p>
+                <p>when the pending range is clean or every drop is approved.</p>
               </div>
             </td>
           </tr>
@@ -38496,9 +38499,10 @@ offline-SQL scanning would.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Upgrade, but refuse destructive migrations unless forced.</p>
+        <p>Upgrade, but refuse destructive migrations unless approved or forced.</p>
 <p>Runs :meth:<code>pending_destructive_ops</code> first. If any pending
-migration would drop a table, column or constraint, raises
+migration would drop a table, column or constraint without a
+module-level <code>destructive: str = "&lt;reason&gt;"</code> marker, raises
 :class:<code>DestructiveMigrationError</code> and does <strong>not</strong> touch the
 database — unless <code>force=True</code>, which logs the offences and
 proceeds. Use this in automated deploy pipelines so an
@@ -38541,8 +38545,8 @@ accidental <code>DROP COLUMN</code> can't silently delete production data.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When <code>True</code>, run even if destructive ops are
-present (after logging them). Defaults to <code>False</code>.</p>
+                <p>When <code>True</code>, run even if unapproved destructive
+ops are present (after logging them). Defaults to <code>False</code>.</p>
               </div>
             </td>
             <td>
@@ -38568,8 +38572,8 @@ present (after logging them). Defaults to <code>False</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When destructive ops are pending
-and <code>force</code> is <code>False</code>.</p>
+                <p>When unapproved destructive ops are
+pending and <code>force</code> is <code>False</code>.</p>
               </div>
             </td>
           </tr>
@@ -48031,9 +48035,11 @@ audited business write into a database error.</p>
 
         <p>Raised when a pending migration would drop a table/column/constraint.</p>
 <p>:meth:<code>AlembicHelper.safe_upgrade</code> raises this instead of running the
-migration, unless the caller passes <code>force=True</code>. Carries the list
-of offending <code>(revision, operation)</code> pairs so the caller can log
-exactly what was blocked.</p>
+migration, unless each offending revision declares a non-empty
+<code>destructive: str = "&lt;reason&gt;"</code> marker at module scope or the caller
+passes <code>force=True</code>. Carries the list of offending
+<code>(revision, operation)</code> pairs so the caller can log exactly what was
+blocked.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>

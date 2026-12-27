@@ -104,8 +104,9 @@ Resolução do `DATABASE_URL` na seguinte ordem:
 tempest db init                                  # cria alembic.ini + alembic/env.py
 tempest db revision -m "init users table"        # autogenerate por padrão
 tempest db revision -m "manual change" --manual  # cria arquivo vazio pra editar
-tempest db upgrade                               # alembic upgrade head
+tempest db upgrade                               # safe_upgrade head (barra DROP sem aprovação)
 tempest db upgrade <rev>                         # upgrade até rev específico
+tempest db upgrade --force                       # aplica mesmo com DROP sem aprovação
 tempest db downgrade                             # rollback de 1 step
 tempest db downgrade <rev>                       # rollback até rev específico
 tempest db current                               # imprime revision aplicado

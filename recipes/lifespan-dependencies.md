@@ -14,7 +14,8 @@ uma propriedade, `lifespan_dependency`, e usa o `max_concurrency` (FastAPI
 cara.
 
 !!! info "Instalação"
-    Pacote base, que exige `fastapi>=0.166.0` desde esta versão do SDK. O
+    Pacote base, que exige `fastapi>=0.168.5` (lifespan dependencies vieram na
+    0.166.0; otimizações de roteamento na 0.168.5). O
     exemplo usa o extra `[tasks]` para a fila e `[sqlite]` para o banco:
     `uv add "tempest-fastapi-sdk[tasks,sqlite]"`.
 

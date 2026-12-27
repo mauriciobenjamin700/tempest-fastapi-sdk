@@ -6079,6 +6079,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#testing-without-redis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testing without Redis
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -14456,6 +14467,46 @@ period filter and the other cards are in
   margin of error is on the
   <a href="https://mauriciobenjamin700.github.io/tempest-common/en/product-metrics/"><code>tempest-common</code> page</a>,
   where the code lives. <code>count</code> is exact.</li>
+</ul>
+<h3 id="testing-without-redis">Testing without Redis<a class="headerlink" href="#testing-without-redis" title="Permanent link">&para;</a></h3>
+<p>In unit tests, <code>FakeProductMetricsRedis</code> stands in for the Redis client without
+requiring <code>fakeredis[lua]</code> or <code>lupa</code>. It runs the five Lua scripts from
+<code>ProductMetrics</code> in memory, stores unique visitors and funnel steps in a
+<code>set[str]</code> (exact counts rather than approximations), and exposes readers so
+tests can inspect written state without building keys by hand:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">date</span>
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>
+</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProductMetrics</span>
+</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.testing.fakes</span><span class="w"> </span><span class="kn">import</span> <span class="n">FakeProductMetricsRedis</span>
+</span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>
+</span><span id="__span-17-7"><a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a>
+</span><span id="__span-17-8"><a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-17-9"><a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a><span class="w">    </span><span class="sd">"""Record and inspect metrics without running Redis."""</span>
+</span><span id="__span-17-10"><a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>    <span class="n">redis</span><span class="p">:</span> <span class="n">FakeProductMetricsRedis</span> <span class="o">=</span> <span class="n">FakeProductMetricsRedis</span><span class="p">()</span>
+</span><span id="__span-17-11"><a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a>    <span class="n">metrics</span><span class="p">:</span> <span class="n">ProductMetrics</span> <span class="o">=</span> <span class="n">ProductMetrics</span><span class="p">(</span><span class="n">redis</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">"app:metrics"</span><span class="p">)</span>
+</span><span id="__span-17-12"><a id="__codelineno-17-12" name="__codelineno-17-12" href="#__codelineno-17-12"></a>    <span class="n">today</span><span class="p">:</span> <span class="n">date</span> <span class="o">=</span> <span class="n">metrics</span><span class="o">.</span><span class="n">today</span><span class="p">()</span>
+</span><span id="__span-17-13"><a id="__codelineno-17-13" name="__codelineno-17-13" href="#__codelineno-17-13"></a>
+</span><span id="__span-17-14"><a id="__codelineno-17-14" name="__codelineno-17-14" href="#__codelineno-17-14"></a>    <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"signup"</span><span class="p">,</span> <span class="n">amount</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+</span><span id="__span-17-15"><a id="__codelineno-17-15" name="__codelineno-17-15" href="#__codelineno-17-15"></a>    <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="s2">"visitor"</span><span class="p">,</span> <span class="s2">"hash-a"</span><span class="p">)</span>
+</span><span id="__span-17-16"><a id="__codelineno-17-16" name="__codelineno-17-16" href="#__codelineno-17-16"></a>    <span class="k">await</span> <span class="n">metrics</span><span class="o">.</span><span class="n">journey</span><span class="p">(</span><span class="s2">"onboarding"</span><span class="p">,</span> <span class="s2">"sess-1"</span><span class="p">)</span>
+</span><span id="__span-17-17"><a id="__codelineno-17-17" name="__codelineno-17-17" href="#__codelineno-17-17"></a>
+</span><span id="__span-17-18"><a id="__codelineno-17-18" name="__codelineno-17-18" href="#__codelineno-17-18"></a>    <span class="k">assert</span> <span class="n">redis</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"app:metrics"</span><span class="p">,</span> <span class="s2">"signup"</span><span class="p">,</span> <span class="n">today</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span>
+</span><span id="__span-17-19"><a id="__codelineno-17-19" name="__codelineno-17-19" href="#__codelineno-17-19"></a>    <span class="k">assert</span> <span class="n">redis</span><span class="o">.</span><span class="n">members</span><span class="p">(</span><span class="s2">"app:metrics"</span><span class="p">,</span> <span class="s2">"visitor"</span><span class="p">,</span> <span class="n">today</span><span class="p">)</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"hash-a"</span><span class="p">}</span>
+</span><span id="__span-17-20"><a id="__codelineno-17-20" name="__codelineno-17-20" href="#__codelineno-17-20"></a>    <span class="k">assert</span> <span class="n">redis</span><span class="o">.</span><span class="n">members</span><span class="p">(</span><span class="s2">"app:metrics"</span><span class="p">,</span> <span class="s2">"onboarding"</span><span class="p">,</span> <span class="n">today</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"step"</span><span class="p">)</span> <span class="o">==</span> <span class="p">{</span>
+</span><span id="__span-17-21"><a id="__codelineno-17-21" name="__codelineno-17-21" href="#__codelineno-17-21"></a>        <span class="s2">"sess-1"</span>
+</span><span id="__span-17-22"><a id="__codelineno-17-22" name="__codelineno-17-22" href="#__codelineno-17-22"></a>    <span class="p">}</span>
+</span><span id="__span-17-23"><a id="__codelineno-17-23" name="__codelineno-17-23" href="#__codelineno-17-23"></a>    <span class="k">assert</span> <span class="n">redis</span><span class="o">.</span><span class="n">expires_at</span><span class="p">(</span><span class="s2">"app:metrics"</span><span class="p">,</span> <span class="s2">"count"</span><span class="p">,</span> <span class="s2">"signup"</span><span class="p">,</span> <span class="n">today</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span id="__span-17-24"><a id="__codelineno-17-24" name="__codelineno-17-24" href="#__codelineno-17-24"></a>
+</span><span id="__span-17-25"><a id="__codelineno-17-25" name="__codelineno-17-25" href="#__codelineno-17-25"></a>
+</span><span id="__span-17-26"><a id="__codelineno-17-26" name="__codelineno-17-26" href="#__codelineno-17-26"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</span></code></pre></div>
+<ul>
+<li><code>count(prefix, name, day)</code> returns the day's total (or <code>0</code>).</li>
+<li><code>members(prefix, name, day, *, kind="unique")</code> returns a copy of the member
+  <code>set</code> (<code>kind="step"</code> for <code>journey</code> steps).</li>
+<li><code>expires_at(prefix, kind, name, day)</code> returns the Unix timestamp sent to
+  <code>EXPIREAT</code> (or <code>None</code> if nothing was written for that day).</li>
 </ul>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>

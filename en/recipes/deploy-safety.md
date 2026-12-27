@@ -7,13 +7,16 @@ This recipe covers the two defenses the SDK ships.
 ## Safe migrations: `safe_upgrade`
 
 `AlembicHelper.safe_upgrade()` runs the upgrade **only if** no pending
-migration is destructive. It scans each pending revision's `def upgrade()`
-for data-deleting calls — `op.drop_table`, `op.drop_column`,
-`op.drop_constraint` (and `batch_op` variants) — and, if it finds one,
-raises `DestructiveMigrationError` **without touching the database**.
-`sync_schema()` uses the same guard, except on an empty database (no stamp and
-no application table), where there is no data to lose and the whole tree runs —
-see [Migrations](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/migrations.md#the-three-states-it-tells-apart).
+migration is destructive. It parses each pending revision's `def upgrade()` AST
+for data-deleting calls (`drop_table`, `drop_column`, `drop_constraint` — on any
+alias, with whitespace before `(`, or imported directly) and destructive DDL in
+`execute(...)` (`DROP TABLE`, `DROP COLUMN`, `DROP CONSTRAINT`, `TRUNCATE`, as a
+string literal or `sa.text(...)`). If it finds an unapproved one, it raises
+`DestructiveMigrationError` **without touching the database**, naming the
+revision and line number. `tempest db upgrade` enforces the same guard and
+accepts `--force`. `sync_schema()` uses it too, except on an empty database (no
+stamp and no application table), where there is no data to lose and the whole
+tree runs — see [Migrations](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/migrations.md#the-three-states-it-tells-apart).
 
 ```python
 from tempest_fastapi_sdk.db import AlembicHelper, DestructiveMigrationError
@@ -37,8 +40,22 @@ never false-positives on the table rebuild SQLite does in batch mode. A
 
 ### Allowing an intentional DROP
 
-When the DROP is intentional (you took a backup, you reviewed it), pass
-`force=True` — the destructive operations are logged and the upgrade runs:
+When a DROP is intentional and reviewed, prefer **approving only that revision**
+by declaring the reason at module level inside the migration file:
+
+```python
+destructive: str = (
+    "rows copied to new_events by a1b2c3d4e5f6; nothing reads legacy_events"
+)
+```
+
+`pending_destructive_ops()`, `safe_upgrade()`, and `tempest db upgrade` allow
+only the revision carrying a non-empty string in `destructive`, keeping the
+guard on for every future revision. The reason goes through code review and is
+logged at `INFO` when applied.
+
+To bypass the guard for **every** pending destructive operation in a single run
+(after a backup and review), pass `force=True` or `--force` on the CLI:
 
 ```python
 from tempest_fastapi_sdk.db import AlembicHelper

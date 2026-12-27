@@ -592,6 +592,49 @@ period filter and the other cards are in
   [`tempest-common` page](https://mauriciobenjamin700.github.io/tempest-common/en/product-metrics/),
   where the code lives. `count` is exact.
 
+### Testing without Redis
+
+In unit tests, `FakeProductMetricsRedis` stands in for the Redis client without
+requiring `fakeredis[lua]` or `lupa`. It runs the five Lua scripts from
+`ProductMetrics` in memory, stores unique visitors and funnel steps in a
+`set[str]` (exact counts rather than approximations), and exposes readers so
+tests can inspect written state without building keys by hand:
+
+```python
+import asyncio
+from datetime import date
+
+from tempest_fastapi_sdk.metrics import ProductMetrics
+from tempest_fastapi_sdk.testing.fakes import FakeProductMetricsRedis
+
+
+async def main() -> None:
+    """Record and inspect metrics without running Redis."""
+    redis: FakeProductMetricsRedis = FakeProductMetricsRedis()
+    metrics: ProductMetrics = ProductMetrics(redis, prefix="app:metrics")
+    today: date = metrics.today()
+
+    await metrics.count("signup", amount=2)
+    await metrics.unique("visitor", "hash-a")
+    await metrics.journey("onboarding", "sess-1")
+
+    assert redis.count("app:metrics", "signup", today) == 2
+    assert redis.members("app:metrics", "visitor", today) == {"hash-a"}
+    assert redis.members("app:metrics", "onboarding", today, kind="step") == {
+        "sess-1"
+    }
+    assert redis.expires_at("app:metrics", "count", "signup", today) is not None
+
+
+asyncio.run(main())
+```
+
+- `count(prefix, name, day)` returns the day's total (or `0`).
+- `members(prefix, name, day, *, kind="unique")` returns a copy of the member
+  `set` (`kind="step"` for `journey` steps).
+- `expires_at(prefix, kind, name, day)` returns the Unix timestamp sent to
+  `EXPIREAT` (or `None` if nothing was written for that day).
+
 ## Recap
 
 - **Path #1 (`[prometheus]`)** — `PrometheusMiddleware` + `make_prometheus_router` expose RED/USE series (`http_requests_total`, `http_request_duration_seconds`, `http_requests_in_progress`) on a scrape-ready `GET /metrics`. This is what you turn on in production — with `dependencies=[make_token_dependency(token)]`, because without it the endpoint is public.

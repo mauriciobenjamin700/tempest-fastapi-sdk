@@ -7426,6 +7426,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="O que é registrado sozinho">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ips-banidos-pelo-honeypot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IPs banidos pelo honeypot
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -13894,9 +13911,23 @@
 <td><code>&lt;name&gt;:</code></td>
 <td><code>IP</code> (ou <code>CUSTOM</code> com <code>key_func=</code>)</td>
 </tr>
+<tr>
+<td><code>HoneypotBanMiddleware</code></td>
+<td><code>honeypot</code> (<code>blocks_name=</code>)</td>
+<td>— (lista de bans)</td>
+<td><code>IP</code></td>
+</tr>
 </tbody>
 </table>
 <p>Registrar o mesmo <code>name</code> de novo substitui a entrada anterior, então reconstruir a pilha de middlewares não duplica fontes.</p>
+<p>As fontes padrão do SDK já saem com rótulo traduzido conforme o <code>locale</code> do <code>AdminSite</code> (por exemplo, <code>auth-login</code> → <code>"Login do app (por conta)"</code> em <code>pt-BR</code>). Para renomear qualquer fonte, use <code>BlockRegistry(labels={...})</code>, <code>blocks.set_label(name, label)</code>, <code>RateLimitMiddleware(blocks_label=...)</code> ou <code>HoneypotBanMiddleware(blocks_label=...)</code>.</p>
+<h3 id="ips-banidos-pelo-honeypot">IPs banidos pelo honeypot<a class="headerlink" href="#ips-banidos-pelo-honeypot" title="Permanent link">&para;</a></h3>
+<p>Passe <code>blocks=blocks</code> ao <code>HoneypotBanMiddleware</code> para listar e desbloquear os IPs banidos na mesma tela. O store precisa implementar o protocolo opcional <code>BanListingStore</code> (<code>banned(max_keys=)</code> e <code>unban(ip)</code>) — <code>MemoryBanStore</code> e <code>RedisBanStore</code> já implementam; stores próprios sem esses métodos continuam funcionando no middleware e aparecem com erro na listagem.</p>
+<p>A tabela mostra o IP, o motivo (caminho sondado, com credenciais de URL redigidas e escapado como HTML) e o tempo restante; a coluna <strong>Tentativas / limite</strong> exibe <code>—</code>. Os bans mais novos aparecem primeiro quando o limite de 500 chaves corta a lista.</p>
+<div class="admonition warning">
+<p class="admonition-title">Operador banido não abre o painel</p>
+<p>Se o painel estiver atrás do mesmo <code>HoneypotBanMiddleware</code>, um IP banido recebe <code>403</code> também em <code>/admin/blocks</code>. Para desbloquear a si mesmo, apague a chave direto no Redis (ou acesse de outro IP).</p>
+</div>
 <h2 id="contas-legiveis-e-auditoria">Contas legíveis e auditoria<a class="headerlink" href="#contas-legiveis-e-auditoria" title="Permanent link">&para;</a></h2>
 <p>As chaves de login por conta guardam apenas o SHA-256 do identificador (<code>login:&lt;hash&gt;</code>). Quando existe ao menos uma chave <code>IDENTIFIER</code> bloqueada, a tela chama <code>auth_backend.resolve_login_keys(session, keys)</code>. O <code>UserModelAuthBackend</code> lê apenas a coluna <code>email</code> em lotes de 500 e para assim que encontra todas. Uma chave sem conta faz a leitura passar por todos os e-mails, a cada abertura da tela, e a linha exibe <code>"identificador sem conta (&lt;prefixo do hash&gt;)"</code>.</p>
 <p>Com <code>blocks_audit_model=</code>, o painel grava uma linha <code>EVENT</code> (<code>ADMIN_BLOCK_RELEASED_EVENT</code>) <strong>antes</strong> de chamar <code>blocks.release(source, key)</code>, contendo o operador, a fonte e a chave bruta — nunca o e-mail resolvido. Se o commit da auditoria falhar, o desbloqueio não roda.</p>

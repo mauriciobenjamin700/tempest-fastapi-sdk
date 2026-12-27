@@ -13885,8 +13885,8 @@ property, <code>lifespan_dependency</code>, and uses <code>max_concurrency</code
 0.163.0) to cap how many requests enter an expensive route at once.</p>
 <div class="admonition info">
 <p class="admonition-title">Installation</p>
-<p>Base package, which requires <code>fastapi&gt;=0.166.0</code> from this SDK version
-on. The example uses the <code>[tasks]</code> extra for the queue and <code>[sqlite]</code>
+<p>Base package, which requires <code>fastapi&gt;=0.168.5</code> (lifespan dependencies
+arrived in 0.166.0; routing optimizations in 0.168.5). The example uses the <code>[tasks]</code> extra for the queue and <code>[sqlite]</code>
 for the database: <code>uv add "tempest-fastapi-sdk[tasks,sqlite]"</code>.</p>
 </div>
 <h2 id="the-whole-app">The whole app<a class="headerlink" href="#the-whole-app" title="Permanent link">&para;</a></h2>

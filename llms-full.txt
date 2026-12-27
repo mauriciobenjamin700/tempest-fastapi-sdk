@@ -154,7 +154,7 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/installatio
 pip install tempest-fastapi-sdk
 ```
 
-Requires **Python 3.12+** (3.12, 3.13 and 3.14) and **FastAPI 0.166.0+**, the release that added lifespan dependencies ([recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/lifespan-dependencies.md)).
+Requires **Python 3.12+** (3.12, 3.13 and 3.14) and **FastAPI 0.168.5+**, which includes lifespan dependencies (0.166.0, [recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/lifespan-dependencies.md)) and the routing optimizations for apps with many routers (0.168.5).
 
 Since 1.3.1 the base package brings [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/) (only `pydantic`, `httpx` and `typing-extensions`), where `BaseSchema`, the enum bases, the request id, the `HTTPClient` with its retry and SSRF guard, `ModelLifecycle` and `tempest_fastapi_sdk.text` come from. The imports stay the same: `tempest_fastapi_sdk.schemas.base.BaseSchema` is the same object as `tempest_common.schemas.BaseSchema`.
 
@@ -6149,8 +6149,20 @@ Each factory accepts `blocks: BlockRegistry | None = None` and registers its **r
 | `make_auth_router` | `auth-login`, `auth-login-ip`, `auth-mfa`, `auth-signup` | `login:`, `login-ip:`, `mfa:`, `signup:` | `IDENTIFIER`, `IP`, `ACCOUNT`, `IP` |
 | `make_auth_pages_router` | `auth-pages-login`, `auth-pages-login-ip`, `auth-pages-mfa`, `auth-pages-signup`, `auth-pages-activation` | `login:`, `login-ip:`, `mfa:`, `signup-page:`, `activation-page:` | `IDENTIFIER`, `IP`, `ACCOUNT`, `IP`, `IP` |
 | `RateLimitMiddleware` | `<name>` | `<name>:` | `IP` (or `CUSTOM` with `key_func=`) |
+| `HoneypotBanMiddleware` | `honeypot` (`blocks_name=`) | — (ban list) | `IP` |
 
 Registering the same `name` again replaces the previous entry, so rebuilding a middleware stack never duplicates sources.
+
+Built-in SDK sources receive default labels matching the `AdminSite` locale (for example, `auth-login` → `"App login (by account)"` in `en`, `"Login do app (por conta)"` in `pt-BR`). To override any source label, use `BlockRegistry(labels={...})`, `blocks.set_label(name, label)`, `RateLimitMiddleware(blocks_label=...)`, or `HoneypotBanMiddleware(blocks_label=...)`.
+
+### IPs banned by the honeypot
+
+Pass `blocks=blocks` to `HoneypotBanMiddleware` to list and unblock banned IPs on the same screen. The store implements the optional `BanListingStore` protocol (`banned(max_keys=)` and `unban(ip)`) — both `MemoryBanStore` and `RedisBanStore` implement it; custom stores without those methods keep working in the middleware and report an error on the listing screen.
+
+The table displays the IP, the reason (the probed path, credential-redacted and HTML-escaped), and the remaining time; the **Attempts / limit** column shows `—`. Newest bans appear first when the 500-key cap truncates the list.
+
+!!! warning "A banned operator cannot open the admin"
+    If the admin panel sits behind the same `HoneypotBanMiddleware`, a banned IP receives `403` on `/admin/blocks` as well. Remove the key directly in Redis (or sign in from another IP) to lift it.
 
 ## Readable accounts and auditing
 
@@ -26622,8 +26634,9 @@ Alembic wrapper backed by ``AlembicHelper`` — your project's ``alembic.ini`` +
 tempest db init                                  # create alembic.ini + alembic/env.py
 tempest db revision -m "init users table"        # autogenerate by default
 tempest db revision -m "manual change" --manual  # empty file you'll edit
-tempest db upgrade                               # alembic upgrade head
+tempest db upgrade                               # safe_upgrade head (blocks unapproved DROPs)
 tempest db upgrade <rev>                         # upgrade to a specific revision
+tempest db upgrade --force                       # apply even with unapproved DROPs
 tempest db downgrade                             # roll back one step
 tempest db downgrade <rev>                       # roll back to a specific revision
 tempest db current                               # print the applied revision
@@ -57375,8 +57388,8 @@ property, `lifespan_dependency`, and uses `max_concurrency` (FastAPI
 0.163.0) to cap how many requests enter an expensive route at once.
 
 !!! info "Installation"
-    Base package, which requires `fastapi>=0.166.0` from this SDK version
-    on. The example uses the `[tasks]` extra for the queue and `[sqlite]`
+    Base package, which requires `fastapi>=0.168.5` (lifespan dependencies
+    arrived in 0.166.0; routing optimizations in 0.168.5). The example uses the `[tasks]` extra for the queue and `[sqlite]`
     for the database: `uv add "tempest-fastapi-sdk[tasks,sqlite]"`.
 
 ## The whole app
@@ -64214,6 +64227,49 @@ period filter and the other cards are in
   [`tempest-common` page](https://mauriciobenjamin700.github.io/tempest-common/en/product-metrics/),
   where the code lives. `count` is exact.
 
+### Testing without Redis
+
+In unit tests, `FakeProductMetricsRedis` stands in for the Redis client without
+requiring `fakeredis[lua]` or `lupa`. It runs the five Lua scripts from
+`ProductMetrics` in memory, stores unique visitors and funnel steps in a
+`set[str]` (exact counts rather than approximations), and exposes readers so
+tests can inspect written state without building keys by hand:
+
+```python
+import asyncio
+from datetime import date
+
+from tempest_fastapi_sdk.metrics import ProductMetrics
+from tempest_fastapi_sdk.testing.fakes import FakeProductMetricsRedis
+
+
+async def main() -> None:
+    """Record and inspect metrics without running Redis."""
+    redis: FakeProductMetricsRedis = FakeProductMetricsRedis()
+    metrics: ProductMetrics = ProductMetrics(redis, prefix="app:metrics")
+    today: date = metrics.today()
+
+    await metrics.count("signup", amount=2)
+    await metrics.unique("visitor", "hash-a")
+    await metrics.journey("onboarding", "sess-1")
+
+    assert redis.count("app:metrics", "signup", today) == 2
+    assert redis.members("app:metrics", "visitor", today) == {"hash-a"}
+    assert redis.members("app:metrics", "onboarding", today, kind="step") == {
+        "sess-1"
+    }
+    assert redis.expires_at("app:metrics", "count", "signup", today) is not None
+
+
+asyncio.run(main())
+```
+
+- `count(prefix, name, day)` returns the day's total (or `0`).
+- `members(prefix, name, day, *, kind="unique")` returns a copy of the member
+  `set` (`kind="step"` for `journey` steps).
+- `expires_at(prefix, kind, name, day)` returns the Unix timestamp sent to
+  `EXPIREAT` (or `None` if nothing was written for that day).
+
 ## Recap
 
 - **Path #1 (`[prometheus]`)** — `PrometheusMiddleware` + `make_prometheus_router` expose RED/USE series (`http_requests_total`, `http_request_duration_seconds`, `http_requests_in_progress`) on a scrape-ready `GET /metrics`. This is what you turn on in production — with `dependencies=[make_token_dependency(token)]`, because without it the endpoint is public.
@@ -69870,9 +69926,9 @@ signer: NotificationAckSigner = NotificationAckSigner(
 )
 ```
 
-Pass `ack_signer=signer` to `SSENotificationChannel` and `PushNotificationChannel`,
-and `ack_signer=signer, delivery_log=log` (the log over that model) to
-`make_notifications_router`. On the client, one `ack.js` for both sides:
+Pass `ack_signer=signer` to the SSE and push channels and `ack_signer=signer, delivery_log=get_delivery_log` to
+`make_notifications_router` (instance or provider — in tests, use `app.dependency_overrides[get_delivery_log]`).
+On the client, one `ack.js` for both sides:
 
 ```javascript
 async function acknowledge(url) {
@@ -83892,13 +83948,16 @@ This recipe covers the two defenses the SDK ships.
 ## Safe migrations: `safe_upgrade`
 
 `AlembicHelper.safe_upgrade()` runs the upgrade **only if** no pending
-migration is destructive. It scans each pending revision's `def upgrade()`
-for data-deleting calls — `op.drop_table`, `op.drop_column`,
-`op.drop_constraint` (and `batch_op` variants) — and, if it finds one,
-raises `DestructiveMigrationError` **without touching the database**.
-`sync_schema()` uses the same guard, except on an empty database (no stamp and
-no application table), where there is no data to lose and the whole tree runs —
-see [Migrations](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/migrations.md#the-three-states-it-tells-apart).
+migration is destructive. It parses each pending revision's `def upgrade()` AST
+for data-deleting calls (`drop_table`, `drop_column`, `drop_constraint` — on any
+alias, with whitespace before `(`, or imported directly) and destructive DDL in
+`execute(...)` (`DROP TABLE`, `DROP COLUMN`, `DROP CONSTRAINT`, `TRUNCATE`, as a
+string literal or `sa.text(...)`). If it finds an unapproved one, it raises
+`DestructiveMigrationError` **without touching the database**, naming the
+revision and line number. `tempest db upgrade` enforces the same guard and
+accepts `--force`. `sync_schema()` uses it too, except on an empty database (no
+stamp and no application table), where there is no data to lose and the whole
+tree runs — see [Migrations](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/migrations.md#the-three-states-it-tells-apart).
 
 ```python
 from tempest_fastapi_sdk.db import AlembicHelper, DestructiveMigrationError
@@ -83922,8 +83981,22 @@ never false-positives on the table rebuild SQLite does in batch mode. A
 
 ### Allowing an intentional DROP
 
-When the DROP is intentional (you took a backup, you reviewed it), pass
-`force=True` — the destructive operations are logged and the upgrade runs:
+When a DROP is intentional and reviewed, prefer **approving only that revision**
+by declaring the reason at module level inside the migration file:
+
+```python
+destructive: str = (
+    "rows copied to new_events by a1b2c3d4e5f6; nothing reads legacy_events"
+)
+```
+
+`pending_destructive_ops()`, `safe_upgrade()`, and `tempest db upgrade` allow
+only the revision carrying a non-empty string in `destructive`, keeping the
+guard on for every future revision. The reason goes through code review and is
+logged at `INFO` when applied.
+
+To bypass the guard for **every** pending destructive operation in a single run
+(after a backup and review), pass `force=True` or `--force` on the CLI:
 
 ```python
 from tempest_fastapi_sdk.db import AlembicHelper
@@ -119023,6 +119096,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.17.0] — 2026-12-27
+
+### Added
+
+- **`FakeProductMetricsRedis`** em `tempest_fastapi_sdk.testing.fakes` (#1305): dublê em memória para o `ProductMetrics` que executa os cinco scripts Lua reais de `tempest_common.metrics.product` sem exigir `fakeredis[lua]` nem `lupa`. Guarda HyperLogLog como `set[str]` (contagem exata) e expõe `count`, `members(..., kind=)` e `expires_at` para inspeção sem montar chaves na mão. Testes: `tests/testing/test_fake_product_metrics_redis.py`. Receita: `docs/recipes/metrics.md`.
+- **`make_notifications_router(delivery_log=...)` aceita provider de dependência** (#1306): além de uma instância pronta de `NotificationDeliveryLog`, aceita um callable (síncrono ou assíncrono) resolvido via `Depends`, permitindo trocá-lo nos testes com `app.dependency_overrides[provider]`. A instância continua validada na criação do router; o provider é validado na primeira resolução. Testes: `tests/notifications/test_ack.py`. Receita: `docs/recipes/notifications.md`.
+- **Aprovação por revision de migração destrutiva e guarda no `tempest db upgrade`** (#1309): uma revision com `destructive: str = "<motivo>"` não vazio no nível do módulo é considerada revisada e passa pelo `safe_upgrade()` / `sync_schema()` / `tempest db upgrade` sem `force=True` (o motivo vai para o log `INFO`). `DestructiveMigrationError` passa a nomear a revision e indicar como aprová-la. `tempest db upgrade` agora chama `safe_upgrade()` e ganha `--force`. Testes: `tests/db/test_safe_upgrade.py`. Receita: `docs/recipes/deploy-safety.md`.
+- **Rótulos das fontes de bloqueio e das colunas/escolhas do `AdminModel`** (#1307): fontes registradas pelo SDK ganham rótulos padrão por `locale` (`pt-BR` e `en`) na área Bloqueios; `BlockRegistry(labels=...)`, `BlockRegistry.set_label(name, label)` e `RateLimitMiddleware(blocks_label=...)` permitem sobrescrevê-los. `AdminModel(labels={...})` e `label_for(field, locale=)` passam a valer em cabeçalho de lista, filtros, formulários, detalhe, inlines (com rótulo do model filho), histórico, importação, edição em massa e mensagens de erro — com tradução padrão em `pt-BR` para `created_at`, `updated_at`, `is_active` e `id`. Células de enum e `choices` passam a mostrar o rótulo configurado em `AdminModel(choices=...)` via `choice_label()`. Testes: `tests/admin/test_labels_and_choices.py`. Receita: `docs/recipes/admin/blocks.md`.
+- **IPs banidos pelo honeypot na área Bloqueios do admin** (#1308): protocolo opcional `BanListingStore` (`banned(max_keys=)` e `unban(ip)`) e `BannedIP` em `tempest_fastapi_sdk.api.middlewares`, implementados por `MemoryBanStore` e `RedisBanStore` (ordem dos mais novos primeiro, motivo redigido e escapado, erro de Redis sobe para a fonte). `BlockRegistry.add_ban_list(name, store, label=...)` e `HoneypotBanMiddleware(blocks=, blocks_name=, blocks_label=)` registram o store; a coluna de tentativas exibe `—`. Testes: `tests/admin/test_blocks_honeypot_and_labels.py`. Receita: `docs/recipes/admin/blocks.md`.
+
+### Changed
+
+- **O piso do `fastapi` sobe para `>=0.168.5`**, adotando as otimizações de roteamento da 0.168.5 (handlers de rotas incluídas sob demanda, skip de routers/rotas por prefixo e regex, invalidação mais rápida do cache). Sem mudança de API para o consumidor. Em benchmark local (`uv run --no-project --with fastapi==<ver> --with httpx`, mediana de 5 rodadas, 600 rotas mínimas em 30 routers × 4 sub-routers via `httpx.ASGITransport`), de `0.166.0` para `0.169.0`: primeira requisição de `202.72 ms` para `1.33 ms`, 600 requisições warm de `558.64 ms` para `246.37 ms` e 600 requisições 404 de `1486.26 ms` para `268.05 ms`.
+- **Dependências atualizadas no `uv.lock`**, incluindo `fastapi` `0.169.0`, `starlette` `1.11.2`, `pydantic` `2.14.4`, `pydantic-settings` `2.16.4`, `sqlalchemy` `2.1.10`, `alembic` `1.20.1`, `uvicorn` `0.58.0`, `ort-vision-sdk` `0.13.0`, `faststream` `0.7.9`, `taskiq` `0.13.0`, `opentelemetry-*` `1.46.2`/`0.67b2`, `sqlglot` `30.41.0`, `redis` `8.2.1`, `asyncpg` `0.32.0`, `cryptography` `51.0.1`, `bcrypt` `5.1.0`, `fido2` `2.3.0`, `pyotp` `2.12.5`, `firebase-admin` `7.8.0`, `sentry-sdk` `3.1.0`, `prometheus-client` `0.27.0`, `typer` `0.30.1`, `click` `8.5.1`, `websockets` `17.4`, `python-multipart` `0.0.37`, `email-validator` `2.4.0`, `pyyaml` `6.0.5`, `pgvector` `0.5.1`, `anyio` `4.16.0`, `aiosmtplib` `5.1.5`, `fakeredis` `2.42.0`, `pytest` `9.2.0`, `pytest-asyncio` `1.5.0`, `pytest-xdist` `3.9.0`, `mypy` `2.5.0` e `ruff` `0.17.8`. O `httpx` permanece em `0.28.1` por causa do pin `httpx[http2]==0.28.1` do `firebase-admin 7.8.0`. Os pacotes `tempest-*` já estavam nas versões mais recentes do PyPI.
+
+### Fixed
+
+- **`pending_destructive_ops()` agora faz parse do AST e detecta aliases, SQL bruto e espaçamento** (#1310): substitui a busca por substring em `tempest_fastapi_sdk/db/_destructive_ops.py`. Passa a pegar qualquer alias de `batch_alter_table`, espaço antes de `(`, `drop_table`/`drop_column`/`drop_constraint` importados direto (com ou sem alias) e DDL destrutivo (`DROP TABLE`, `DROP COLUMN`, `DROP CONSTRAINT`, `TRUNCATE`) em `execute("...")` ou `execute(sa.text("..."))`, reportando o número da linha. `drop_index`, comentários e `downgrade()` continuam ignorados. Testes: `tests/db/test_safe_upgrade.py`.
+- **Compatibilidade com SQLAlchemy 2.1, sqlglot 30.41 e Pydantic 2.14**: `_pragma_capability` (`admin/sql_shell.py`) aceita `Identifier` além de `Var` para `PRAGMA journal_mode` e `PRAGMA integrity_check` no sqlglot 30.41; `_coerce_column_value` (`cli/_user_reads.py`) verifica `isinstance(column.type, JSON)` porque `JSON().python_type` virou `object` no SQLAlchemy 2.1; `legal/service.py` remove `.tuples()` (depreciado no SQLAlchemy 2.1.0, mantendo o desempacotamento direto no 2.0 e 2.1); e ajustes de tipagem em `db/enum_list.py`, `db/_repository_pagination.py`, `notifications/delivery_log.py`, `sse/catalog.py`, `tasks/jobs.py` e `tasks/dead_letter.py` para `mypy 2.5.0` com SQLAlchemy 2.1.10 e Pydantic 2.14.4.
 
 ## [1.16.1] — 2026-12-26
 
