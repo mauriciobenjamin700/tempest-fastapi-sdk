@@ -119,3 +119,21 @@ def test_readme_points_at_it(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.stdout + result.stderr
     readme = (tmp_path / "svc" / "README.md").read_text(encoding="utf-8")
     assert "CLAUDE.md" in readme
+
+
+def test_scaffolds_ai_memory_marker_and_guidance(tmp_path: Path) -> None:
+    """``tempest new`` writes ``.ai-memory.toml`` with project scope and docs.
+
+    Cenário: um novo serviço é criado via ``tempest new``.
+    Esperado: ``.ai-memory.toml`` existe sem placeholders com o nome do
+    projeto, e ``CLAUDE.md`` aponta para ele e para o fluxo de memória.
+    """
+    result = runner.invoke(cli_app, ["new", "svc", "--path", str(tmp_path)])
+    assert result.exit_code == 0, result.stdout + result.stderr
+    marker = (tmp_path / "svc" / ".ai-memory.toml").read_text(encoding="utf-8")
+    assert 'workspace = "default"' in marker
+    assert 'project = "svc"' in marker
+    assert "__PROJECT_NAME__" not in marker
+    claude_doc = (tmp_path / "svc" / "CLAUDE.md").read_text(encoding="utf-8")
+    assert ".ai-memory.toml" in claude_doc
+    assert "ai-memory" in claude_doc
