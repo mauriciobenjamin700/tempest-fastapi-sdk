@@ -7202,6 +7202,23 @@ em `INFO`). `DestructiveMigrationError` nomeia a revision e ensina como aprovar.
 `tempest db upgrade` passa por `safe_upgrade()` e aceita `--force`. Testes:
 `tests/db/test_safe_upgrade.py`. Receita: `docs/recipes/deploy-safety.md`.
 
+## Rótulos de fontes/colunas e IPs banidos pelo honeypot no admin (#1307, #1308)
+
+Fontes registradas pelo SDK na área Bloqueios ganham rótulo padrão por `locale`
+(`pt-BR` e `en`), com override por `BlockRegistry(labels=...)`, `set_label()`,
+`RateLimitMiddleware(blocks_label=...)` e `HoneypotBanMiddleware(blocks_label=...)`.
+`AdminModel(labels=...)` + `label_for()` valem em lista, filtro, formulário,
+detalhe, inlines (model filho), histórico, importação, edição em massa e erros de
+formulário, com defaults `pt-BR` para `created_at`, `updated_at`, `is_active` e
+`id`; `choice_label()` aplica os rótulos de `choices` em células de enum.
+`BanListingStore`/`BannedIP` (opcional) são implementados por `MemoryBanStore` e
+`RedisBanStore` (mais novos primeiro, motivo redigido e escapado);
+`BlockRegistry.add_ban_list()` e `HoneypotBanMiddleware(blocks=...)` levam os
+bans para a tela Bloqueios com desbloqueio. Testes:
+`tests/admin/test_labels_and_choices.py` e
+`tests/admin/test_blocks_honeypot_and_labels.py`. Receita:
+`docs/recipes/admin/blocks.md`.
+
 ## Exceção no log sem o valor recusado, no `except` da aplicação (#1207)
 
 `api/redaction.py` reexporta do `tempest-common` o `describe_exception` (texto),

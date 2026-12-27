@@ -42,9 +42,6 @@ from tempest_fastapi_sdk.admin._router_records import (
     _uploaded_keys,
 )
 from tempest_fastapi_sdk.admin.auth import PrincipalT
-from tempest_fastapi_sdk.admin.display import (
-    humanize_field,
-)
 from tempest_fastapi_sdk.admin.forms import (
     apply_password_fields,
     duplicate_values,
@@ -776,7 +773,9 @@ def install_restore_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
                     at=at.strftime("%Y-%m-%d %H:%M")
                     if isinstance(at, datetime)
                     else str(at),
-                    fields=", ".join(humanize_field(name) for name in values),
+                    fields=", ".join(
+                        admin.label_for(name, locale=ctx.site.locale) for name in values
+                    ),
                 ),
                 "form_fields": form_fields,
                 "action_url": f"{prefix}/m/{slug}/{identity}/edit",

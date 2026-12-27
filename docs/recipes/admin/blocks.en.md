@@ -82,8 +82,20 @@ Each factory accepts `blocks: BlockRegistry | None = None` and registers its **r
 | `make_auth_router` | `auth-login`, `auth-login-ip`, `auth-mfa`, `auth-signup` | `login:`, `login-ip:`, `mfa:`, `signup:` | `IDENTIFIER`, `IP`, `ACCOUNT`, `IP` |
 | `make_auth_pages_router` | `auth-pages-login`, `auth-pages-login-ip`, `auth-pages-mfa`, `auth-pages-signup`, `auth-pages-activation` | `login:`, `login-ip:`, `mfa:`, `signup-page:`, `activation-page:` | `IDENTIFIER`, `IP`, `ACCOUNT`, `IP`, `IP` |
 | `RateLimitMiddleware` | `<name>` | `<name>:` | `IP` (or `CUSTOM` with `key_func=`) |
+| `HoneypotBanMiddleware` | `honeypot` (`blocks_name=`) | — (ban list) | `IP` |
 
 Registering the same `name` again replaces the previous entry, so rebuilding a middleware stack never duplicates sources.
+
+Built-in SDK sources receive default labels matching the `AdminSite` locale (for example, `auth-login` → `"App login (by account)"` in `en`, `"Login do app (por conta)"` in `pt-BR`). To override any source label, use `BlockRegistry(labels={...})`, `blocks.set_label(name, label)`, `RateLimitMiddleware(blocks_label=...)`, or `HoneypotBanMiddleware(blocks_label=...)`.
+
+### IPs banned by the honeypot
+
+Pass `blocks=blocks` to `HoneypotBanMiddleware` to list and unblock banned IPs on the same screen. The store implements the optional `BanListingStore` protocol (`banned(max_keys=)` and `unban(ip)`) — both `MemoryBanStore` and `RedisBanStore` implement it; custom stores without those methods keep working in the middleware and report an error on the listing screen.
+
+The table displays the IP, the reason (the probed path, credential-redacted and HTML-escaped), and the remaining time; the **Attempts / limit** column shows `—`. Newest bans appear first when the 500-key cap truncates the list.
+
+!!! warning "A banned operator cannot open the admin"
+    If the admin panel sits behind the same `HoneypotBanMiddleware`, a banned IP receives `403` on `/admin/blocks` as well. Remove the key directly in Redis (or sign in from another IP) to lift it.
 
 ## Readable accounts and auditing
 

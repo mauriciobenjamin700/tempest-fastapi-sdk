@@ -26,10 +26,12 @@ import json
 import logging
 import re
 import time
-from collections.abc import Awaitable
-from typing import Protocol, runtime_checkable
+from collections.abc import AsyncIterator, Awaitable
+from dataclasses import dataclass
+from typing import Any, Protocol, cast, runtime_checkable
 
 from starlette.types import ASGIApp, Receive, Scope, Send
+from tempest_common.security.throttle import glob_escape
 
 from tempest_fastapi_sdk.api.middlewares._exempt import PathExemption
 from tempest_fastapi_sdk.api.middlewares._shared_ip import (
@@ -37,6 +39,7 @@ from tempest_fastapi_sdk.api.middlewares._shared_ip import (
     is_shared_ip,
     loggable_target,
 )
+from tempest_fastapi_sdk.utils.blocks import BlockRegistry
 from tempest_fastapi_sdk.utils.client_ip import get_client_ip_from_scope
 
 logger = logging.getLogger(__name__)
@@ -208,6 +211,49 @@ class BanStore(Protocol):
         ...
 
 
+@dataclass(frozen=True, slots=True)
+class BannedIP:
+    """One active IP ban returned by :class:`BanListingStore`.
+
+    Attributes:
+        ip (str): The banned client IP.
+        reason (str): Redacted request target that triggered the ban.
+        retry_after_seconds (int): Remaining seconds before the ban expires.
+    """
+
+    ip: str
+    reason: str
+    retry_after_seconds: int
+
+
+@runtime_checkable
+class BanListingStore(Protocol):
+    """Optional extension of :class:`BanStore` for listing and unbanning.
+
+    Kept separate from :class:`BanStore` so custom stores that implement only
+    ``is_banned`` and ``ban`` remain valid.
+    """
+
+    async def banned(self, *, max_keys: int = 500) -> list[BannedIP]:
+        """Return active bans, newest first, capped at ``max_keys``.
+
+        Args:
+            max_keys (int): Maximum number of entries to return.
+
+        Returns:
+            list[BannedIP]: Active bans ordered from newest to oldest.
+        """
+        ...
+
+    async def unban(self, ip: str) -> None:
+        """Remove an active ban for ``ip``.
+
+        Args:
+            ip (str): The client IP to release.
+        """
+        ...
+
+
 class MemoryBanStore:
     """In-process :class:`BanStore`, useful for a single worker and tests.
 
@@ -217,9 +263,12 @@ class MemoryBanStore:
     set of distinct offenders rather than growing with every hit.
     """
 
+    process_local: bool = True
+
     def __init__(self) -> None:
         """Initialize an empty ban table."""
         self._bans: dict[str, float] = {}
+        self._details: dict[str, tuple[str, float]] = {}
 
     async def is_banned(self, ip: str) -> bool:
         """Report whether ``ip`` has an unexpired ban.
@@ -235,6 +284,7 @@ class MemoryBanStore:
             return False
         if expiry <= time.time():
             del self._bans[ip]
+            self._details.pop(ip, None)
             return False
         return True
 
@@ -244,12 +294,53 @@ class MemoryBanStore:
         Args:
             ip (str): The resolved client IP.
             ttl_seconds (int): How long the ban stays in force.
-            reason (str): The request target that triggered it. Unused
-                here — an in-process store has no operator to review — and
-                accepted so this class satisfies :class:`BanStore`.
+            reason (str): The request target that triggered it.
         """
-        del reason
-        self._bans[ip] = time.time() + ttl_seconds
+        now = time.time()
+        self._bans[ip] = now + ttl_seconds
+        self._details[ip] = (reason, now)
+
+    async def banned(self, *, max_keys: int = 500) -> list[BannedIP]:
+        """List active bans ordered newest first, capped at ``max_keys``.
+
+        Args:
+            max_keys (int): Maximum entries to return.
+
+        Returns:
+            list[BannedIP]: Active bans with redacted reasons.
+        """
+        now = time.time()
+        active: list[tuple[float, BannedIP]] = []
+        expired: list[str] = []
+        for ip, expiry in self._bans.items():
+            if expiry <= now:
+                expired.append(ip)
+                continue
+            reason, created_at = self._details.get(ip, ("", expiry))
+            active.append(
+                (
+                    created_at,
+                    BannedIP(
+                        ip=ip,
+                        reason=loggable_target(reason) if reason else "",
+                        retry_after_seconds=max(1, int(expiry - now)),
+                    ),
+                )
+            )
+        for ip in expired:
+            del self._bans[ip]
+            self._details.pop(ip, None)
+        active.sort(key=lambda pair: pair[0], reverse=True)
+        return [entry for _, entry in active[:max_keys]]
+
+    async def unban(self, ip: str) -> None:
+        """Remove an active ban for ``ip``.
+
+        Args:
+            ip (str): The client IP to release.
+        """
+        self._bans.pop(ip, None)
+        self._details.pop(ip, None)
 
 
 class _RedisLike(Protocol):
@@ -298,6 +389,8 @@ class RedisBanStore:
     ``[cache]`` extra.
     """
 
+    process_local: bool = False
+
     def __init__(self, client: _RedisLike, *, prefix: str = "honeypot:ban:") -> None:
         """Initialize.
 
@@ -342,6 +435,75 @@ class RedisBanStore:
             reason (str): The request target that triggered it.
         """
         await self.client.set(self._key(ip), reason, ex=ttl_seconds)
+
+    async def banned(self, *, max_keys: int = 500) -> list[BannedIP]:
+        """List active bans ordered by longest remaining TTL first.
+
+        Redis errors propagate so the admin Blocks screen reports a source
+        error instead of pretending no IPs are banned.
+
+        Args:
+            max_keys (int): Maximum entries to return after sorting.
+
+        Returns:
+            list[BannedIP]: Active bans with redacted reasons.
+
+        Raises:
+            NotImplementedError: When the client lacks ``scan_iter`` or
+                ``ttl``.
+        """
+        scan_iter = getattr(self.client, "scan_iter", None)
+        ttl_fn = getattr(self.client, "ttl", None)
+        if scan_iter is None or ttl_fn is None:
+            raise NotImplementedError(
+                f"{type(self.client).__name__} cannot enumerate ban keys"
+            )
+        pattern = f"{glob_escape(self.prefix)}*"
+        iterator = cast("AsyncIterator[Any]", scan_iter(match=pattern))
+        entries: list[BannedIP] = []
+        async for raw_key in iterator:
+            key = (
+                raw_key.decode("utf-8", errors="replace")
+                if isinstance(raw_key, bytes)
+                else str(raw_key)
+            )
+            ttl = int(await ttl_fn(key))
+            if ttl <= 0:
+                continue
+            raw_reason = await self.client.get(key)
+            if raw_reason is None:
+                continue
+            reason = (
+                raw_reason.decode("utf-8", errors="replace")
+                if isinstance(raw_reason, bytes)
+                else str(raw_reason)
+            )
+            ip = key.removeprefix(self.prefix)
+            entries.append(
+                BannedIP(
+                    ip=ip,
+                    reason=loggable_target(reason) if reason else "",
+                    retry_after_seconds=ttl,
+                )
+            )
+        entries.sort(key=lambda item: item.retry_after_seconds, reverse=True)
+        return entries[:max_keys]
+
+    async def unban(self, ip: str) -> None:
+        """Delete ``ip``'s ban key from Redis.
+
+        Args:
+            ip (str): The client IP to release.
+
+        Raises:
+            NotImplementedError: When the client lacks ``delete``.
+        """
+        delete_fn = getattr(self.client, "delete", None)
+        if delete_fn is None:
+            raise NotImplementedError(
+                f"{type(self.client).__name__} cannot delete ban keys"
+            )
+        await delete_fn(self._key(ip))
 
 
 class HoneypotBanMiddleware:
@@ -422,6 +584,9 @@ class HoneypotBanMiddleware:
         status_code: int = 403,
         ban_browser_requests: bool = False,
         ban_private_ips: bool = False,
+        blocks: BlockRegistry | None = None,
+        blocks_name: str = "honeypot",
+        blocks_label: str | None = None,
     ) -> None:
         """Initialize.
 
@@ -472,6 +637,13 @@ class HoneypotBanMiddleware:
                 not forward the visitor's address that IP is everyone's.
                 Until 1.9.0 the ban was always written. Turn it on for a
                 service its clients reach directly over a private network.
+            blocks (BlockRegistry | None): Optional registry where this
+                middleware registers its ban store for inspection and
+                unblocking in the admin Blocks screen.
+            blocks_name (str): Source name used in ``blocks``. Defaults to
+                ``"honeypot"``.
+            blocks_label (str | None): Optional label override shown in
+                ``blocks`` and the admin Blocks screen.
         """
         self.app: ASGIApp = app
         self.store: BanStore = store
@@ -485,6 +657,8 @@ class HoneypotBanMiddleware:
         self._status_code: int = status_code
         self._ban_browser_requests: bool = ban_browser_requests
         self._ban_private_ips: bool = ban_private_ips
+        if blocks is not None:
+            blocks.add_ban_list(blocks_name, self.store, label=blocks_label)
 
     def matches(self, target: str) -> bool:
         """Report whether a raw request target carries a scanner signature.
@@ -707,7 +881,9 @@ def _has_header(scope: Scope, name: bytes) -> bool:
 __all__: list[str] = [
     "DEFAULT_HONEYPOT_PATTERNS",
     "DEFAULT_HONEYPOT_QUERY_PATTERNS",
+    "BanListingStore",
     "BanStore",
+    "BannedIP",
     "HoneypotBanMiddleware",
     "MemoryBanStore",
     "RedisBanStore",

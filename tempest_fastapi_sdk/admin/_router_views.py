@@ -8,9 +8,12 @@ empty cell.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal, NotRequired, TypedDict
+from typing import TYPE_CHECKING, Any, Literal, NotRequired, TypedDict
 
 from tempest_fastapi_sdk.admin.forms import FormField
+
+if TYPE_CHECKING:
+    from tempest_fastapi_sdk.admin.config import AdminModel
 
 
 class InlineCellRow(TypedDict):
@@ -25,6 +28,7 @@ class ReadOnlyInlineBlock(TypedDict):
     """A read-only inline: the child rows listed under the parent."""
 
     label: str
+    admin: AdminModel[Any] | None
     editable: Literal[False]
     columns: list[str]
     rows: list[InlineCellRow]

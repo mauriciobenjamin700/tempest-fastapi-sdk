@@ -37,9 +37,6 @@ from tempest_fastapi_sdk.admin._router_views import (
 )
 from tempest_fastapi_sdk.admin.auth import PrincipalT
 from tempest_fastapi_sdk.admin.config import AdminModel
-from tempest_fastapi_sdk.admin.display import (
-    humanize_field,
-)
 from tempest_fastapi_sdk.admin.forms import (
     FormField,
     fk_fields,
@@ -381,7 +378,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
             fields.append(
                 FormField(
                     name=name,
-                    label=humanize_field(name),
+                    label=admin.label_for(name, locale=self.site.locale),
                     widget="multiselect",
                     value=[value for value in selected if value in offered],
                     options=options,
@@ -682,7 +679,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
             }
             chips.append(
                 {
-                    "field": humanize_field(field),
+                    "field": admin.label_for(field, locale=self.site.locale),
                     "value": label,
                     "clear_url": "?" + urlencode(remaining),
                 }

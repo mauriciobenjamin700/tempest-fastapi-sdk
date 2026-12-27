@@ -92,10 +92,10 @@
               {% if column in sort_state %}
               {% set state = sort_state[column] %}
               <a class="tempest-sort {% if state.active %}tempest-sort--active{% endif %}" href="{{ state.url }}">
-                <span>{{ column | field_label }}</span>
+                <span>{{ column | field_label(admin) }}</span>
                 {% if state.active %}<span class="tempest-sort__arrow" aria-hidden="true">{% if state.ascending %}↑{% else %}↓{% endif %}</span>{% endif %}
               </a>
-              {% else %}{{ column | field_label }}{% endif %}
+              {% else %}{{ column | field_label(admin) }}{% endif %}
             </th>
             {% endfor %}
             {% for related in related_columns %}<th class="tempest-admin-list__count">{{ related.label }}</th>{% endfor %}
@@ -107,7 +107,7 @@
           <tr>
             {% if bulk_actions %}<td class="tempest-admin-list__check"><input type="checkbox" name="ids" value="{{ row.pk }}" data-row-check aria-label="{{ t('list.select_row') }}"></td>{% endif %}
             {% set detail_url = url_for('admin_detail', slug=admin.get_slug(), identity=row.identity) %}
-            {% for column in columns %}<td>{% if loop.first %}<a class="tempest-admin-list__primary" href="{{ detail_url }}">{{ cell(row.values[column]) }}</a>{% else %}{{ cell(row.values[column]) }}{% endif %}</td>{% endfor %}
+            {% for column in columns %}<td>{% if loop.first %}<a class="tempest-admin-list__primary" href="{{ detail_url }}">{{ cell(row.values[column], label=choice_label(admin, column, row.values[column])) }}</a>{% else %}{{ cell(row.values[column], label=choice_label(admin, column, row.values[column])) }}{% endif %}</td>{% endfor %}
             {% for related in row.related %}<td class="tempest-admin-list__count">{% if related.url %}<a href="{{ related.url }}">{{ related.count | number }}</a>{% else %}{{ related.count | number }}{% endif %}</td>{% endfor %}
             <td class="tempest-admin-list__rowaction">
               <a href="{{ detail_url }}">{{ t("common.view") }}</a>

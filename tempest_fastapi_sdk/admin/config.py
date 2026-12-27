@@ -32,6 +32,7 @@ from tempest_fastapi_sdk.admin.actions import (
     AnyActionHandler,
     resolve_admin_action,
 )
+from tempest_fastapi_sdk.admin.display import default_field_label, humanize_field
 from tempest_fastapi_sdk.admin.impersonation import (
     AdminImpersonateAccount,
     AdminImpersonateHandler,
@@ -436,6 +437,7 @@ class AdminModel(_AdminModelChecks[ModelT]):
         exclude_fields: Sequence[FieldRef] = (),
         create_handler: AdminCreateHandler | None = None,
         choices: Mapping[FieldRef, ChoiceSource] | None = None,
+        labels: Mapping[FieldRef, str] | None = None,
         upload_accept: Mapping[FieldRef, Sequence[str]] | None = None,
         validate_edit: EditValidator | None = None,
         readonly_fields_for: ReadonlyFieldsFor | None = None,
@@ -531,6 +533,9 @@ class AdminModel(_AdminModelChecks[ModelT]):
         self.choices: dict[str, list[tuple[str, str]]] = _normalize_choices(
             self.model, choices or {}
         )
+        self.labels: dict[str, str] = {
+            _field_key(ref): str(text) for ref, text in (labels or {}).items()
+        }
         self.inlines: list[Inline] = list(inlines)
         self.lenses: list[Lens] = list(lenses)
         self.password_fields: list[str] = _normalize_fields(password_fields)
@@ -683,6 +688,63 @@ class AdminModel(_AdminModelChecks[ModelT]):
         if self.verbose_name_plural:
             return self.verbose_name_plural
         return _pluralize_name(self.get_verbose_name())
+
+    def label_for(self, field: FieldRef, *, locale: str | None = None) -> str:
+        """Return the display label for ``field`` on this model.
+
+        Checks :attr:`labels` first, then localized defaults for common
+        columns (``created_at``, ``updated_at``, ``is_active``, ``id``), and
+        finally :func:`humanize_field`.
+
+        Args:
+            field (FieldRef): Column name or ORM attribute.
+            locale (str | None): Active admin locale, when known.
+
+        Returns:
+            str: Operator-facing field label.
+        """
+        name = _field_key(field)
+        explicit = self.labels.get(name)
+        if explicit is not None:
+            return explicit
+        return default_field_label(name, locale)
+
+    def choice_label(self, field: FieldRef, value: object) -> str | None:
+        """Return the configured ``choices`` label for ``value``, if any.
+
+        Args:
+            field (FieldRef): Column name or ORM attribute.
+            value (object): Cell value (``Enum``, list of ``Enum``, or scalar).
+
+        Returns:
+            str | None: Display text from :attr:`choices`, or ``None`` when
+            the field has no matching choice label.
+        """
+        name = _field_key(field)
+        options = self.choices.get(name)
+        if not options:
+            return None
+        lookup = dict(options)
+        if isinstance(value, Enum):
+            return lookup.get(str(value.value))
+        if isinstance(value, list):
+            if not value:
+                return None
+            parts: list[str] = []
+            matched = False
+            for item in value:
+                raw = str(item.value) if isinstance(item, Enum) else str(item)
+                if raw in lookup:
+                    parts.append(lookup[raw])
+                    matched = True
+                elif isinstance(item, Enum):
+                    parts.append(humanize_field(str(item.name)))
+                else:
+                    parts.append(raw)
+            return ", ".join(parts) if matched else None
+        if value is None:
+            return None
+        return lookup.get(str(value))
 
     def get_slug(self) -> str:
         """Return the URL slug under which the model is exposed.

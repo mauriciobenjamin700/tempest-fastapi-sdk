@@ -59,6 +59,12 @@ from tempest_fastapi_sdk.api.middlewares.honeypot import (
     DEFAULT_HONEYPOT_QUERY_PATTERNS as DEFAULT_HONEYPOT_QUERY_PATTERNS,
 )
 from tempest_fastapi_sdk.api.middlewares.honeypot import (
+    BanListingStore as BanListingStore,
+)
+from tempest_fastapi_sdk.api.middlewares.honeypot import (
+    BannedIP as BannedIP,
+)
+from tempest_fastapi_sdk.api.middlewares.honeypot import (
     BanStore as BanStore,
 )
 from tempest_fastapi_sdk.api.middlewares.honeypot import (
@@ -219,7 +225,9 @@ __all__: list[str] = [
     "PRINCIPAL_ATTRIBUTE_KEY",
     "UNMATCHED_ROUTE_LABEL",
     "AccessLogMiddleware",
+    "BanListingStore",
     "BanStore",
+    "BannedIP",
     "BlockListingStore",
     "BodySizeLimitMiddleware",
     "CSRFMiddleware",

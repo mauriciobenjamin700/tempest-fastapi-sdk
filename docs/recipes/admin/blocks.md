@@ -82,8 +82,20 @@ Cada factory aceita `blocks: BlockRegistry | None = None` e registra os throttle
 | `make_auth_router` | `auth-login`, `auth-login-ip`, `auth-mfa`, `auth-signup` | `login:`, `login-ip:`, `mfa:`, `signup:` | `IDENTIFIER`, `IP`, `ACCOUNT`, `IP` |
 | `make_auth_pages_router` | `auth-pages-login`, `auth-pages-login-ip`, `auth-pages-mfa`, `auth-pages-signup`, `auth-pages-activation` | `login:`, `login-ip:`, `mfa:`, `signup-page:`, `activation-page:` | `IDENTIFIER`, `IP`, `ACCOUNT`, `IP`, `IP` |
 | `RateLimitMiddleware` | `<name>` | `<name>:` | `IP` (ou `CUSTOM` com `key_func=`) |
+| `HoneypotBanMiddleware` | `honeypot` (`blocks_name=`) | — (lista de bans) | `IP` |
 
 Registrar o mesmo `name` de novo substitui a entrada anterior, então reconstruir a pilha de middlewares não duplica fontes.
+
+As fontes padrão do SDK já saem com rótulo traduzido conforme o `locale` do `AdminSite` (por exemplo, `auth-login` → `"Login do app (por conta)"` em `pt-BR`). Para renomear qualquer fonte, use `BlockRegistry(labels={...})`, `blocks.set_label(name, label)`, `RateLimitMiddleware(blocks_label=...)` ou `HoneypotBanMiddleware(blocks_label=...)`.
+
+### IPs banidos pelo honeypot
+
+Passe `blocks=blocks` ao `HoneypotBanMiddleware` para listar e desbloquear os IPs banidos na mesma tela. O store precisa implementar o protocolo opcional `BanListingStore` (`banned(max_keys=)` e `unban(ip)`) — `MemoryBanStore` e `RedisBanStore` já implementam; stores próprios sem esses métodos continuam funcionando no middleware e aparecem com erro na listagem.
+
+A tabela mostra o IP, o motivo (caminho sondado, com credenciais de URL redigidas e escapado como HTML) e o tempo restante; a coluna **Tentativas / limite** exibe `—`. Os bans mais novos aparecem primeiro quando o limite de 500 chaves corta a lista.
+
+!!! warning "Operador banido não abre o painel"
+    Se o painel estiver atrás do mesmo `HoneypotBanMiddleware`, um IP banido recebe `403` também em `/admin/blocks`. Para desbloquear a si mesmo, apague a chave direto no Redis (ou acesse de outro IP).
 
 ## Contas legíveis e auditoria
 

@@ -45,7 +45,7 @@
             <small class="tempest-admin-blocks__hint"><code>{{ row.key_hint }}</code></small>
             {% endif %}
           </td>
-          <td data-label="{{ t('blocks.col.attempts') }}" class="tempest-admin-blocks__num">{{ row.attempts }}/{{ row.limit }}</td>
+          <td data-label="{{ t('blocks.col.attempts') }}" class="tempest-admin-blocks__num">{% if row.is_ban %}{{ t("blocks.not_applicable") }}{% else %}{{ row.attempts }}/{{ row.limit }}{% endif %}</td>
           <td data-label="{{ t('blocks.col.expires') }}" class="tempest-admin-blocks__num">{{ t("blocks.expires_seconds", seconds=row.retry_after_seconds) }}</td>
           <td data-label="{{ t('blocks.col.action') }}" class="tempest-admin-blocks__action">
             <form method="post" action="{{ release_url }}" class="tempest-admin-blocks__form">

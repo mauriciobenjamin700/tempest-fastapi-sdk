@@ -28,6 +28,7 @@ BLOCKS_MESSAGES_EN: Final[Mapping[str, str]] = {
     ),
     "blocks.flash.released": "Unblocked {key} on {source}.",
     "blocks.heading": "Blocked keys",
+    "blocks.not_applicable": "—",
     "blocks.process_local_warning": (
         "At least one source keeps counters in memory inside this process. "
         "With more than one worker, this list and each unblock apply only "
@@ -64,6 +65,7 @@ BLOCKS_MESSAGES_PT_BR: Final[Mapping[str, str]] = {
     ),
     "blocks.flash.released": "Bloqueio {key} removido em {source}.",
     "blocks.heading": "Bloqueios ativos",
+    "blocks.not_applicable": "—",
     "blocks.process_local_warning": (
         "Pelo menos uma fonte guarda os contadores em memória neste processo. "
         "Com mais de um worker, esta lista e cada desbloqueio valem apenas "
@@ -80,7 +82,65 @@ BLOCKS_MESSAGES_PT_BR: Final[Mapping[str, str]] = {
 }
 """The Brazilian Portuguese texts."""
 
+DEFAULT_BLOCK_SOURCE_LABELS: Final[Mapping[str, Mapping[str, str]]] = {
+    "en": {
+        "admin-login": "Admin login (by account)",
+        "admin-login-ip": "Admin login (by IP)",
+        "admin-mfa": "Admin verification code",
+        "auth-login": "App login (by account)",
+        "auth-login-ip": "App login (by IP)",
+        "auth-mfa": "App verification code",
+        "auth-pages-activation": "Account activation (by IP)",
+        "auth-pages-login": "Page login (by account)",
+        "auth-pages-login-ip": "Page login (by IP)",
+        "auth-pages-mfa": "Page verification code",
+        "auth-pages-signup": "Page sign-up (by IP)",
+        "auth-signup": "Sign-up (by IP)",
+        "honeypot": "Honeypot (banned IPs)",
+    },
+    "pt-BR": {
+        "admin-login": "Login do painel (por conta)",
+        "admin-login-ip": "Login do painel (por IP)",
+        "admin-mfa": "Código de verificação do painel",
+        "auth-login": "Login do app (por conta)",
+        "auth-login-ip": "Login do app (por IP)",
+        "auth-mfa": "Código de verificação do app",
+        "auth-pages-activation": "Ativação de conta (por IP)",
+        "auth-pages-login": "Login das páginas (por conta)",
+        "auth-pages-login-ip": "Login das páginas (por IP)",
+        "auth-pages-mfa": "Código de verificação das páginas",
+        "auth-pages-signup": "Cadastro das páginas (por IP)",
+        "auth-signup": "Cadastro (por IP)",
+        "honeypot": "Honeypot (IPs banidos)",
+    },
+}
+"""Default display labels for SDK-registered block sources, per locale."""
+
+
+def default_block_source_label(locale: str, name: str, label: str) -> str:
+    """Resolve the display label for a block source in ``locale``.
+
+    Explicit labels (differing from ``name``) always win. Otherwise falls
+    back to :data:`DEFAULT_BLOCK_SOURCE_LABELS` for the site locale, and
+    finally to ``label``.
+
+    Args:
+        locale (str): Active admin locale (e.g. ``"pt-BR"`` or ``"en"``).
+        name (str): Registered source identifier.
+        label (str): Label stored on the :class:`BlockSourceReport`.
+
+    Returns:
+        str: Operator-facing label for the source.
+    """
+    if label != name:
+        return label
+    table = DEFAULT_BLOCK_SOURCE_LABELS.get(locale) or DEFAULT_BLOCK_SOURCE_LABELS["en"]
+    return table.get(name, label)
+
+
 __all__: list[str] = [
     "BLOCKS_MESSAGES_EN",
     "BLOCKS_MESSAGES_PT_BR",
+    "DEFAULT_BLOCK_SOURCE_LABELS",
+    "default_block_source_label",
 ]

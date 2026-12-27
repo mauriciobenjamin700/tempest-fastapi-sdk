@@ -22,13 +22,13 @@
   </header>
   <dl class="tempest-admin-detail__fields">
     {% for column, value in fields %}
-    <dt>{{ column | field_label }}</dt>
+    <dt>{{ column | field_label(admin) }}</dt>
     <dd>
-      {% if value is not none and column in json_columns %}<pre class="tempest-admin-detail__json">{{ value }}</pre>{% if column in invalid_columns %}<small class="tempest-admin-form__field-error">{{ invalid_columns[column] }}</small>{% endif %}{% elif column in upload_urls %}<a href="{{ upload_urls[column] }}" download>{{ t("common.download") }}</a> <code class="tempest-admin-form__hint">{{ value }}</code>{% else %}{{ cell(value, full=true) }}{% endif %}
+      {% if value is not none and column in json_columns %}<pre class="tempest-admin-detail__json">{{ value }}</pre>{% if column in invalid_columns %}<small class="tempest-admin-form__field-error">{{ invalid_columns[column] }}</small>{% endif %}{% elif column in upload_urls %}<a href="{{ upload_urls[column] }}" download>{{ t("common.download") }}</a> <code class="tempest-admin-form__hint">{{ value }}</code>{% else %}{{ cell(value, full=true, label=choice_label(admin, column, value)) }}{% endif %}
     </dd>
     {% endfor %}
     {% for link in links %}
-    <dt>{{ link.name | field_label }}</dt>
+    <dt>{{ link.name | field_label(admin) }}</dt>
     <dd>
       {% if link["items"] %}<ul class="tempest-admin-detail__links">{% for item in link["items"] %}<li>{% if item.url %}<a href="{{ item.url }}">{{ item.label }}</a>{% else %}{{ item.label }}{% endif %}</li>{% endfor %}</ul>{% else %}<em>—</em>{% endif %}
     </dd>
@@ -97,13 +97,13 @@
     <div class="tempest-admin-inline__scroll">
       <table class="tempest-admin-inline__table">
         <thead>
-          <tr>{% for col in inline.columns %}<th>{{ col | field_label }}</th>{% endfor %}<th></th></tr>
+          <tr>{% for col in inline.columns %}<th>{{ col | field_label(inline.admin) }}</th>{% endfor %}<th></th></tr>
         </thead>
         <tbody>
           {% for row in inline.rows %}
           <tr>
             {% for col, value in row.cells %}
-            <td>{{ cell(value) }}</td>
+            <td>{{ cell(value, label=choice_label(inline.admin, col, value)) }}</td>
             {% endfor %}
             <td>{% if row.url %}<a href="{{ row.url }}">{{ t("common.view") }}</a>{% endif %}</td>
           </tr>
@@ -153,7 +153,7 @@
         <tbody>
           {% for change in entry.changes %}
           <tr>
-            <td>{{ change.field | field_label }}</td>
+            <td>{{ change.field | field_label(admin) }}</td>
             <td>{% if change.before is none %}<em>—</em>{% else %}{{ change.before }}{% endif %}</td>
             <td>{% if change.after is none %}<em>—</em>{% else %}{{ change.after }}{% endif %}</td>
           </tr>

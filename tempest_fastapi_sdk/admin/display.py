@@ -18,7 +18,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from enum import Enum
-from typing import Literal
+from typing import Final, Literal
 from uuid import UUID
 
 from tempest_fastapi_sdk.admin.i18n import DEFAULT_ADMIN_LOCALE, admin_text
@@ -67,6 +67,34 @@ class CellView:
     title: str | None = None
     state: str | None = None
     suffix: str | None = None
+
+
+COMMON_FIELD_LABELS: Final[dict[str, dict[str, str]]] = {
+    "pt-BR": {
+        "created_at": "Criado em",
+        "id": "ID",
+        "is_active": "Ativo",
+        "updated_at": "Atualizado em",
+    },
+}
+"""Default display labels for common timestamp/flag columns per locale."""
+
+
+def default_field_label(name: str, locale: str | None = None) -> str:
+    """Return the localized default label for a column name.
+
+    Args:
+        name (str): Column or field identifier.
+        locale (str | None): Active admin locale, when known.
+
+    Returns:
+        str: Default localized label, or :func:`humanize_field` output.
+    """
+    if locale is not None:
+        table = COMMON_FIELD_LABELS.get(locale)
+        if table is not None and name in table:
+            return table[name]
+    return humanize_field(name)
 
 
 def humanize_field(name: str) -> str:

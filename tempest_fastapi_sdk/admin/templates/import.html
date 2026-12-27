@@ -18,7 +18,7 @@
     <div class="tempest-admin-table-wrap">
       <table class="tempest-admin-list__table tempest-admin-import__preview">
         <caption>{{ tn("import.preview.sample", preview.sample | length) }}</caption>
-        <thead><tr>{% for column in columns %}<th scope="col">{{ column | field_label }}</th>{% endfor %}</tr></thead>
+        <thead><tr>{% for column in columns %}<th scope="col">{{ column | field_label(admin) }}</th>{% endfor %}</tr></thead>
         <tbody>
           {% for row in preview.sample %}
           <tr>{% for column in columns %}<td>{{ row[column] }}</td>{% endfor %}</tr>
@@ -38,7 +38,7 @@
             <td>{{ err.row }}</td>
             <td>
               {% for field, message in err.errors.items() %}
-              <div>{% if field %}<strong>{{ field | field_label }}:</strong> {% endif %}{{ message }}</div>
+              <div>{% if field %}<strong>{{ field | field_label(admin) }}:</strong> {% endif %}{{ message }}</div>
               {% endfor %}
             </td>
           </tr>

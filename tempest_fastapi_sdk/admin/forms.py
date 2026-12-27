@@ -388,7 +388,7 @@ def build_form_fields(
         if column is None:
             continue
         py = _python_type(column)
-        label = humanize_field(name)
+        label = admin.label_for(name, locale=locale)
         widget, step, options = _widget_for(column, py)
         is_autocomplete = name in admin.autocomplete_fields
         if is_autocomplete:
@@ -406,7 +406,9 @@ def build_form_fields(
         is_password = name in admin.password_fields
         if is_password:
             widget = "password"
-            label = _password_label(name)
+            label = (
+                admin.labels[name] if name in admin.labels else _password_label(name)
+            )
         required = not _is_optional(column)
         if is_password:
             required = instance is None and not column.nullable
@@ -642,7 +644,7 @@ def parse_submission(
             continue
         allowed = admin.choices.get(name)
         if allowed is not None and str(raw) not in {value for value, _ in allowed}:
-            label = humanize_field(name)
+            label = admin.label_for(name, locale=locale)
             errors[name] = admin_text(locale, "form.error.choice", label=label)
             continue
         if widget == "json":
@@ -650,7 +652,9 @@ def parse_submission(
                 parsed = _json.loads(str(raw))
             except (ValueError, TypeError):
                 errors[name] = admin_text(
-                    locale, "form.error.json", label=humanize_field(name)
+                    locale,
+                    "form.error.json",
+                    label=admin.label_for(name, locale=locale),
                 )
                 continue
             if isinstance(column.type, EnumList):
@@ -665,7 +669,9 @@ def parse_submission(
             coerced = _coerce_scalar(py, str(raw))
         except (ValueError, TypeError, KeyError):
             errors[name] = admin_text(
-                locale, "form.error.invalid", label=humanize_field(name)
+                locale,
+                "form.error.invalid",
+                label=admin.label_for(name, locale=locale),
             )
             continue
         if (

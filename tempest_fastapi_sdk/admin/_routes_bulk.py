@@ -38,9 +38,6 @@ from tempest_fastapi_sdk.admin.actions import (
 )
 from tempest_fastapi_sdk.admin.auth import PrincipalT
 from tempest_fastapi_sdk.admin.config import AdminModel
-from tempest_fastapi_sdk.admin.display import (
-    humanize_field,
-)
 from tempest_fastapi_sdk.admin.forms import (
     FormField,
     parse_schema_submission,
@@ -148,7 +145,8 @@ def install_bulk_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
                     widget="select",
                     required=True,
                     options=[
-                        (name, humanize_field(name)) for name in admin.bulk_edit_fields
+                        (name, admin.label_for(name, locale=site.locale))
+                        for name in admin.bulk_edit_fields
                     ],
                 )
             ]
@@ -302,7 +300,7 @@ def install_bulk_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
             if audit_model is not None
             else {}
         )
-        label = humanize_field(chosen)
+        label = admin.label_for(chosen, locale=site.locale)
         try:
             async with transaction(db_session):
                 stmt = (
