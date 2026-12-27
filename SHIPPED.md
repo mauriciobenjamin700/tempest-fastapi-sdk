@@ -166,7 +166,8 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   expiry as raw text and is checked before anything is parsed or read, so a
   malformed URL is a `403`. Opt-in: the column comes from
   `NotificationReceiptMixin` (or `track_receipts=True`) and a table without
-  it is refused at start-up. A `404` may mean the record is not written yet;
+  it is refused at start-up (or on first resolution when `delivery_log` is a
+  FastAPI dependency provider, #1306, so `app.dependency_overrides` can swap it). A `404` may mean the record is not written yet;
   the recipe's client tries again. Limits: devices share the URL, so
   `received_at` means at least one of them; a signal and a push sent outside
   the center carry no URL; only `delivered` rows are marked. Not built: a
