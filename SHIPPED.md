@@ -7179,6 +7179,16 @@ em `tests/metrics/test_product.py`. Um intervalo que começa antes da retenção
 `0` nos dias apagados; só o intervalo mais longo que ela é recusado. Receita:
 `docs/recipes/metrics.md`.
 
+## Dublê de Redis para `ProductMetrics` (#1305)
+
+`tempest_fastapi_sdk.testing.fakes.FakeProductMetricsRedis` implementa os cinco
+scripts Lua de `tempest_common.metrics.product` em memória, cumprindo o protocolo
+`LatencyRedisClient` sem exigir `fakeredis[lua]` nem `lupa`. Únicos e etapas de
+funil usam `set[str]` (contagem exata), e os leitores `count`, `members(..., kind=)`
+e `expires_at` inspecionam o estado gravado sem montar chaves Redis. Testes:
+`tests/testing/test_fake_product_metrics_redis.py`. Receita:
+`docs/recipes/metrics.md`.
+
 ## Exceção no log sem o valor recusado, no `except` da aplicação (#1207)
 
 `api/redaction.py` reexporta do `tempest-common` o `describe_exception` (texto),

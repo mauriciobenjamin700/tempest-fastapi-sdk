@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`FakeProductMetricsRedis`** em `tempest_fastapi_sdk.testing.fakes` (#1305): dublê em memória para o `ProductMetrics` que executa os cinco scripts Lua reais de `tempest_common.metrics.product` sem exigir `fakeredis[lua]` nem `lupa`. Guarda HyperLogLog como `set[str]` (contagem exata) e expõe `count`, `members(..., kind=)` e `expires_at` para inspeção sem montar chaves na mão. Testes: `tests/testing/test_fake_product_metrics_redis.py`. Receita: `docs/recipes/metrics.md`.
+
 ## [1.16.1] — 2026-12-26
 
 ### Changed

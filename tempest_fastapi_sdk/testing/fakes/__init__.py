@@ -97,6 +97,15 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.testing.fakes.payment import (
         FakePixProvider as FakePixProvider,
     )
+    from tempest_fastapi_sdk.testing.fakes.product_metrics import (
+        FakeProductMetricsRedis as FakeProductMetricsRedis,
+    )
+    from tempest_fastapi_sdk.testing.fakes.product_metrics import (
+        ProductMetricKind as ProductMetricKind,
+    )
+    from tempest_fastapi_sdk.testing.fakes.product_metrics import (
+        ProductMetricSetKind as ProductMetricSetKind,
+    )
     from tempest_fastapi_sdk.testing.fakes.push import (
         FakePushDispatcher as FakePushDispatcher,
     )
@@ -148,6 +157,7 @@ _EXPORTS: dict[str, str] = {
     "FakePayoutProvider": "payment",
     "FakePixProvider": "payment",
     "FakePlacesBackend": "geo",
+    "FakeProductMetricsRedis": "product_metrics",
     "FakePushDispatcher": "push",
     "FakeRevenueCatClient": "subscriptions",
     "FakeRoutingBackend": "geo",
@@ -158,6 +168,8 @@ _EXPORTS: dict[str, str] = {
     "FakeZapClient": "zap",
     "KeycloakActionsEmail": "keycloak",
     "MercadoPagoDelivery": "mercado_pago",
+    "ProductMetricKind": "product_metrics",
+    "ProductMetricSetKind": "product_metrics",
     "PublishedLinkedInPost": "linkedin",
     "SentEmail": "email",
     "SentPush": "push",
