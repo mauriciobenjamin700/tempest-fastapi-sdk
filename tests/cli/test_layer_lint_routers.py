@@ -258,6 +258,61 @@ class TestDomainRouterIsTempest:
         )
         assert router_codes(tmp_path, DOMAIN_ROUTER_RULES) == []
 
+    def test_a_pure_nested_aggregator_is_exempt(self, tmp_path: Path) -> None:
+        """Cenário: ``build_admin_router`` só chama ``include_router`` em ``APIRouter``.
+
+        Esperado: nenhum ``RTR005``; manter o agregador como ``APIRouter``
+        preserva o cache de match da FastAPI 0.168.5+.
+        """
+        write_source(
+            tmp_path,
+            "src/api/routers/admin/router.py",
+            """
+            from fastapi import APIRouter
+
+            from .orders import router as orders_router
+
+
+            def build_admin_router() -> APIRouter:
+                admin: APIRouter = APIRouter(prefix="/admin", tags=["admin"])
+                admin.include_router(orders_router)
+                return admin
+            """,
+        )
+        assert router_codes(tmp_path, DOMAIN_ROUTER_RULES) == []
+
+    def test_a_router_mixing_include_and_route_is_reported(
+        self, tmp_path: Path
+    ) -> None:
+        """Cenário: ``APIRouter`` que inclui sub-router mas também registra rota.
+
+        Esperado: ``RTR005``, porque ``@raises`` na rota própria exige
+        ``TempestAPIRouter``.
+        """
+        write_source(
+            tmp_path,
+            "src/api/routers/admin/router.py",
+            """
+            from fastapi import APIRouter
+
+            from .orders import router as orders_router
+
+
+            def build_admin_router() -> APIRouter:
+                admin: APIRouter = APIRouter(prefix="/admin")
+                admin.include_router(orders_router)
+
+                @admin.get("/ping")
+                async def ping() -> dict[str, bool]:
+                    return {"ok": True}
+
+                return admin
+            """,
+        )
+        assert router_codes(tmp_path, DOMAIN_ROUTER_RULES) == [
+            ("router.py", 7, "RTR005", "admin"),
+        ]
+
 
 class TestRouteTextLivesInApiDocs:
     def test_the_summary_constants_agents_wrote(self, tmp_path: Path) -> None:

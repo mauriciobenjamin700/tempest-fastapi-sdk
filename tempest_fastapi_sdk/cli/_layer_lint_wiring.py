@@ -20,6 +20,7 @@ from tempest_fastapi_sdk.cli._layer_lint_rules import (
     LAYER_MODULE_NAMES,
     REPOSITORIES_DIR,
     REPOSITORY_SUFFIX,
+    ROUTE_DECORATORS,
     ROUTE_DOC_KEYWORDS,
     ROUTER_CLASS,
     SELF_ASSEMBLY_METHOD,
@@ -539,6 +540,76 @@ def _check_api_prefix(
     return findings
 
 
+_ROUTE_REGISTRATION_METHODS: frozenset[str] = ROUTE_DECORATORS | frozenset(
+    {"websocket", "add_api_route", "add_route", "add_api_websocket_route"}
+)
+"""Method calls on a router that register an endpoint of its own."""
+
+
+def _scope_node(tree: ast.Module, function: str | None) -> ast.AST:
+    """Return the AST node for the enclosing function or the module.
+
+    Args:
+        tree (ast.Module): The parsed router module.
+        function (str | None): Enclosing function name, or ``None`` at
+            module level.
+
+    Returns:
+        ast.AST: The function node when found, otherwise ``tree``.
+    """
+    if function is None:
+        return tree
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name == function
+        ):
+            return node
+    return tree
+
+
+def _is_pure_aggregator(
+    tree: ast.Module, function: str | None, name: str | None
+) -> bool:
+    """Return whether ``name`` only calls ``include_router`` in its scope.
+
+    Pure aggregators stay plain ``fastapi.APIRouter`` so FastAPI 0.168.5+
+    keeps ``_IncludedRouter``'s match reuse (``type(...) is APIRouter``).
+    Walks the whole scope node rather than ``_calls_with_function``, which
+    attributes a nested route's ``@router.get(...)`` decorator to the inner
+    handler instead of the enclosing builder function.
+
+    Args:
+        tree (ast.Module): The parsed router module.
+        function (str | None): Enclosing function name, or ``None`` at
+            module level.
+        name (str | None): The variable the router is assigned to.
+
+    Returns:
+        bool: ``True`` when ``name`` receives at least one
+        ``include_router(...)`` call and no route registration call.
+    """
+    if name is None:
+        return False
+    scope = _scope_node(tree, function)
+    included = False
+    for node in ast.walk(scope):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if (
+            not isinstance(func, ast.Attribute)
+            or not isinstance(func.value, ast.Name)
+            or func.value.id != name
+        ):
+            continue
+        if func.attr == "include_router":
+            included = True
+        elif func.attr in _ROUTE_REGISTRATION_METHODS:
+            return False
+    return included
+
+
 def _check_plain_routers(modules: list[_ParsedModule]) -> list[LayerFinding]:
     """Apply ``RTR005`` to the ``routers/`` modules.
 
@@ -555,6 +626,8 @@ def _check_plain_routers(modules: list[_ParsedModule]) -> list[LayerFinding]:
             if _call_name(call) != ROUTER_CLASS or function == API_ROUTER_BUILDER:
                 continue
             name = names.get(call)
+            if _is_pure_aggregator(parsed.tree, function, name):
+                continue
             findings.append(
                 LayerFinding(
                     path=parsed.path,

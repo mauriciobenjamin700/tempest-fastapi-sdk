@@ -135,18 +135,18 @@ Right — `router.py` builds it, the `__init__.py` re-exports it, and
 `src/api/routers/admin/router.py`:
 
 ```python
-from tempest_fastapi_sdk import TempestAPIRouter
+from fastapi import APIRouter
 
 from .orders import router as orders_router
 
 
-def build_admin_router() -> TempestAPIRouter:
+def build_admin_router() -> APIRouter:
     """Assemble the admin routers under ``/admin``.
 
     Returns:
-        TempestAPIRouter: ``/admin`` with every admin router included.
+        APIRouter: ``/admin`` with every admin router included.
     """
-    admin: TempestAPIRouter = TempestAPIRouter(prefix="/admin", tags=["admin"])
+    admin: APIRouter = APIRouter(prefix="/admin", tags=["admin"])
     admin.include_router(orders_router)
     return admin
 ```
@@ -542,7 +542,11 @@ builder from `src/scripts/__init__.py` and the provider from
 
 One router per module, declaring only its own prefix, built with
 `TempestAPIRouter` from `tempest_fastapi_sdk` — never `fastapi.APIRouter`
-(`tempest check` reports one as `RTR005`).
+for a router that registers endpoints (`tempest check` reports one as
+`RTR005`). Pure aggregators (routers that only call `include_router(...)`
+and register no routes of their own, like `build_api_router()` and
+`build_admin_router()`) stay plain `fastapi.APIRouter` so FastAPI 0.168.5+
+keeps reusing the matched route across `matches()` and `handle()`.
 
 The text Swagger shows lives in `src/api/docs/product.py`, one
 `EndpointDoc` (from `tempest_fastapi_sdk.api`) per handler, re-exported
@@ -722,7 +726,7 @@ fails the gate. The suite runs the same checks too, in
 | `SIZE001` | warning | a module over 1000 lines (source and tests) |
 | `RTR003` | warning | more than one router (`APIRouter`, `TempestAPIRouter`) in a routers module |
 | `RTR004` | warning | a `/api` prefix outside `build_api_router` |
-| `RTR005` | warning | a `fastapi.APIRouter` in a routers module outside `build_api_router` |
+| `RTR005` | warning | a `fastapi.APIRouter` in a routers module outside `build_api_router` and pure aggregators |
 | `RTR006` | warning | `summary=` / `description=` in a route decorator |
 | `SEC001` | warning | a raw `HTTPException(...)` outside an exception handler |
 | `SEC002` | warning | the text of a database error in the response (`detail=str(exc)`) |

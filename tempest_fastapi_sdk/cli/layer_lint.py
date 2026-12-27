@@ -168,12 +168,14 @@ The rules:
   ``build_api_router`` function (``routers/api.py``). The ``/api`` prefix
   is set once; a domain router declares only its own prefix.
 * ``RTR005`` (warning) — a module in ``routers/`` that builds a plain
-  ``fastapi.APIRouter`` outside ``build_api_router``. ``@raises`` is only
-  read by ``TempestAPIRouter``: on a plain ``APIRouter`` the tag is inert
-  and the route's error responses are missing from the OpenAPI document.
-  The aggregator in ``build_api_router`` is exempt, since the class of the
-  router a handler is *included* into does not change its responses —
-  only the router it is registered on does.
+  ``fastapi.APIRouter`` outside ``build_api_router`` and pure aggregators
+  (routers that only call ``include_router(...)`` and register no routes
+  of their own). ``@raises`` is only read by ``TempestAPIRouter``: on a
+  plain ``APIRouter`` the tag is inert and the route's error responses are
+  missing from the OpenAPI document. Pure aggregators stay plain
+  ``APIRouter`` so the class does not change error responses and keeps
+  FastAPI 0.168.5+'s ``_IncludedRouter`` match reuse
+  (``type(self.original_router) is APIRouter``).
 * ``RTR006`` (warning) — a route decorator in ``routers/`` passing
   ``summary=`` or ``description=``. The OpenAPI text of a route lives in
   an ``EndpointDoc`` constant (``tempest_fastapi_sdk.api.EndpointDoc``) of

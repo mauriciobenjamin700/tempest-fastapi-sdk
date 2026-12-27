@@ -413,6 +413,20 @@ class TempestAPIRouter(APIRouter):
 
     An explicit ``responses=`` on the route decorator wins per status
     code, so a hand-written entry can always override the generated one.
+
+    Use ``TempestAPIRouter`` on leaf routers that register endpoints, and
+    keep pure aggregators (routers that only call ``include_router``) as
+    plain ``fastapi.APIRouter``. Since FastAPI 0.168.5,
+    ``_IncludedRouter.matches()`` reuses a match between ``matches()`` and
+    ``handle()`` only when ``type(self.original_router) is APIRouter``
+    (``fastapi/routing.py:2015`` on 0.169.0). In a local benchmark with
+    600 routes (median of 5 runs, ``httpx.ASGITransport``, FastAPI
+    0.169.0), making the ``/api`` aggregator a ``TempestAPIRouter`` cost
+    +12.5% on the last route (``133.37`` vs ``150.00 ms`` for 600
+    requests) and +9.2% spread across routes (``157.41`` vs
+    ``171.94 ms``); keeping the aggregator a plain ``APIRouter`` with
+    ``TempestAPIRouter`` leaves stayed within +0.4% (``133.90 ms``) and
+    +1.9% (``160.42 ms``).
     """
 
     def add_api_route(

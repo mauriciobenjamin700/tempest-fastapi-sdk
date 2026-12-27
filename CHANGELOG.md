@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`RTR005` isenta agregadores puros** (#1313): qualquer `fastapi.APIRouter` que só chama `include_router(...)` e não registra rotas próprias (como `build_admin_router()`, além de `build_api_router()`) deixa de receber `RTR005`. Na FastAPI 0.168.5+, `_IncludedRouter.matches()` reaproveita o match entre `matches()` e `handle()` apenas quando `type(self.original_router) is APIRouter` (`fastapi/routing.py:2015` na 0.169.0). Em benchmark local (600 rotas, 30 routers × 20 rotas sob `/api`, mediana de 5 rodadas com `httpx.ASGITransport`), usar `TempestAPIRouter` no agregador custou `+12.5%` na última rota (`133.37` vs `150.00 ms` para 600 reqs) e `+9.2%` espalhado (`157.41` vs `171.94 ms`); manter o agregador como `APIRouter` puro com `TempestAPIRouter` nas folhas ficou em `+0.4%` (`133.90 ms`) e `+1.9%` (`160.42 ms`). A docstring de `TempestAPIRouter`, `api.py.tmpl` e `CLAUDE.md.tmpl` foram atualizados. Testes: `tests/cli/test_layer_lint_routers.py`.
+
 ## [1.17.0] — 2026-12-27
 
 ### Added
