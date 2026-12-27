@@ -485,7 +485,11 @@ RULES: dict[str, LayerRule] = {
         LayerRule("SIZE001", "warning", f"module longer than {MAX_MODULE_LINES} lines"),
         LayerRule("RTR003", "warning", "more than one APIRouter in a module"),
         LayerRule("RTR004", "warning", "/api prefix outside build_api_router"),
-        LayerRule("RTR005", "warning", "fastapi.APIRouter in a routers module"),
+        LayerRule(
+            "RTR005",
+            "warning",
+            "fastapi.APIRouter outside build_api_router and pure aggregators",
+        ),
         LayerRule("RTR006", "warning", "summary=/description= in a route decorator"),
         LayerRule("SEC001", "warning", "raw HTTPException"),
         LayerRule("SEC002", "warning", "database error text in a response"),

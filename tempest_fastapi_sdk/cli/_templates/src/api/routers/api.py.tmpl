@@ -8,7 +8,10 @@ below; ``tempest check`` reports a ``/api`` prefix anywhere else
 This aggregator stays a plain ``fastapi.APIRouter``: the error
 ``responses=`` a ``@raises`` produces are built by the router the handler
 is registered on, and ``include_router`` carries them up unchanged, so a
-``TempestAPIRouter`` here would add nothing.
+``TempestAPIRouter`` here would add nothing — and on FastAPI 0.168.5+ a
+subclass loses ``_IncludedRouter``'s match reuse (``type(...) is
+APIRouter``), adding an extra ``matches()`` pass across every included
+router below it.
 """
 
 from __future__ import annotations
