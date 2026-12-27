@@ -19678,6 +19678,19 @@ constructor). <code>app.include_router(router)</code> preserves the result:
 FastAPI copies each route's <code>responses</code> onto the parent.</p>
 <p>An explicit <code>responses=</code> on the route decorator wins per status
 code, so a hand-written entry can always override the generated one.</p>
+<p>Use <code>TempestAPIRouter</code> on leaf routers that register endpoints, and
+keep pure aggregators (routers that only call <code>include_router</code>) as
+plain <code>fastapi.APIRouter</code>. Since FastAPI 0.168.5,
+<code>_IncludedRouter.matches()</code> reuses a match between <code>matches()</code> and
+<code>handle()</code> only when <code>type(self.original_router) is APIRouter</code>
+(<code>fastapi/routing.py:2015</code> on 0.169.0). In a local benchmark with
+600 routes (median of 5 runs, <code>httpx.ASGITransport</code>, FastAPI
+0.169.0), making the <code>/api</code> aggregator a <code>TempestAPIRouter</code> cost
++12.5% on the last route (<code>133.37</code> vs <code>150.00 ms</code> for 600
+requests) and +9.2% spread across routes (<code>157.41</code> vs
+<code>171.94 ms</code>); keeping the aggregator a plain <code>APIRouter</code> with
+<code>TempestAPIRouter</code> leaves stayed within +0.4% (<code>133.90 ms</code>) and
++1.9% (<code>160.42 ms</code>).</p>
 
 
 
