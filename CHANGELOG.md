@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`FakeProductMetricsRedis`** em `tempest_fastapi_sdk.testing.fakes` (#1305): dublê em memória para o `ProductMetrics` que executa os cinco scripts Lua reais de `tempest_common.metrics.product` sem exigir `fakeredis[lua]` nem `lupa`. Guarda HyperLogLog como `set[str]` (contagem exata) e expõe `count`, `members(..., kind=)` e `expires_at` para inspeção sem montar chaves na mão. Testes: `tests/testing/test_fake_product_metrics_redis.py`. Receita: `docs/recipes/metrics.md`.
 - **`make_notifications_router(delivery_log=...)` aceita provider de dependência** (#1306): além de uma instância pronta de `NotificationDeliveryLog`, aceita um callable (síncrono ou assíncrono) resolvido via `Depends`, permitindo trocá-lo nos testes com `app.dependency_overrides[provider]`. A instância continua validada na criação do router; o provider é validado na primeira resolução. Testes: `tests/notifications/test_ack.py`. Receita: `docs/recipes/notifications.md`.
+- **Aprovação por revision de migração destrutiva e guarda no `tempest db upgrade`** (#1309): uma revision com `destructive: str = "<motivo>"` não vazio no nível do módulo é considerada revisada e passa pelo `safe_upgrade()` / `sync_schema()` / `tempest db upgrade` sem `force=True` (o motivo vai para o log `INFO`). `DestructiveMigrationError` passa a nomear a revision e indicar como aprová-la. `tempest db upgrade` agora chama `safe_upgrade()` e ganha `--force`. Testes: `tests/db/test_safe_upgrade.py`. Receita: `docs/recipes/deploy-safety.md`.
+
+### Fixed
+
+- **`pending_destructive_ops()` agora faz parse do AST e detecta aliases, SQL bruto e espaçamento** (#1310): substitui a busca por substring em `tempest_fastapi_sdk/db/_destructive_ops.py`. Passa a pegar qualquer alias de `batch_alter_table`, espaço antes de `(`, `drop_table`/`drop_column`/`drop_constraint` importados direto (com ou sem alias) e DDL destrutivo (`DROP TABLE`, `DROP COLUMN`, `DROP CONSTRAINT`, `TRUNCATE`) em `execute("...")` ou `execute(sa.text("..."))`, reportando o número da linha. `drop_index`, comentários e `downgrade()` continuam ignorados. Testes: `tests/db/test_safe_upgrade.py`.
 
 ## [1.16.1] — 2026-12-26
 

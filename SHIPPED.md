@@ -7190,6 +7190,18 @@ e `expires_at` inspecionam o estado gravado sem montar chaves Redis. Testes:
 `tests/testing/test_fake_product_metrics_redis.py`. Receita:
 `docs/recipes/metrics.md`.
 
+## Aprovação por revision e scanner AST de migrações destrutivas (#1309, #1310)
+
+`tempest_fastapi_sdk/db/_destructive_ops.py` analisa o AST de `upgrade()` e
+detecta `drop_table`/`drop_column`/`drop_constraint` em qualquer receptor,
+espaçamento ou import com alias, além de DDL (`DROP TABLE`, `DROP COLUMN`,
+`DROP CONSTRAINT`, `TRUNCATE`) em literais passados a `execute()`/`sa.text()`,
+com número da linha. Uma revision revisada declara
+`destructive: str = "<motivo>"` no topo do módulo para liberar só ela (registrado
+em `INFO`). `DestructiveMigrationError` nomeia a revision e ensina como aprovar.
+`tempest db upgrade` passa por `safe_upgrade()` e aceita `--force`. Testes:
+`tests/db/test_safe_upgrade.py`. Receita: `docs/recipes/deploy-safety.md`.
+
 ## Exceção no log sem o valor recusado, no `except` da aplicação (#1207)
 
 `api/redaction.py` reexporta do `tempest-common` o `describe_exception` (texto),

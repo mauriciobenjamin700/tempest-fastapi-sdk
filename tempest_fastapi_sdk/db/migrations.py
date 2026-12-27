@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 from collections.abc import Callable
 from importlib import resources
@@ -15,6 +16,10 @@ from alembic.script import ScriptDirectory
 from sqlalchemy.engine import Connection
 
 from tempest_fastapi_sdk.core.enums import BaseStrEnum
+from tempest_fastapi_sdk.db._destructive_ops import (
+    read_destructive_approval,
+    scan_destructive_ops,
+)
 from tempest_fastapi_sdk.db._migrations_commands import (
     AUTOGENERATE_MARKERS as AUTOGENERATE_MARKERS,
 )
@@ -56,24 +61,18 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
 
 
-# Alembic operation calls that destroy data. Matched against the source
-# of each pending migration's ``upgrade()`` so :meth:`AlembicHelper.safe_upgrade`
-# can refuse them without ``force=True``.
-_DESTRUCTIVE_OPS: tuple[str, ...] = (
-    "op.drop_table(",
-    "op.drop_column(",
-    "batch_op.drop_column(",
-    "op.drop_constraint(",
-)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class DestructiveMigrationError(RuntimeError):
     """Raised when a pending migration would drop a table/column/constraint.
 
     :meth:`AlembicHelper.safe_upgrade` raises this instead of running the
-    migration, unless the caller passes ``force=True``. Carries the list
-    of offending ``(revision, operation)`` pairs so the caller can log
-    exactly what was blocked.
+    migration, unless each offending revision declares a non-empty
+    ``destructive: str = "<reason>"`` marker at module scope or the caller
+    passes ``force=True``. Carries the list of offending
+    ``(revision, operation)`` pairs so the caller can log exactly what was
+    blocked.
 
     Attributes:
         offences (list[tuple[str, str]]): ``(revision_id, operation)``
@@ -88,9 +87,12 @@ class DestructiveMigrationError(RuntimeError):
                 ``(revision_id, operation)`` pairs.
         """
         self.offences: list[tuple[str, str]] = offences
+        revs = ", ".join(dict.fromkeys(rev for rev, _ in offences))
         detail = ", ".join(f"{rev}: {op}" for rev, op in offences)
         super().__init__(
-            f"refusing to run destructive migration(s) without force=True: {detail}"
+            f"refusing to run destructive migration(s) ({revs}) without approval "
+            f"or force=True: {detail}. If intentional, add "
+            'destructive: str = "<reason>" to the revision module, or pass force=True.'
         )
 
 
@@ -431,37 +433,57 @@ class AlembicHelper(_AlembicCommands):
         ]
         ini_path.write_text("\n".join(ini_lines), encoding="utf-8")
 
-    def pending_destructive_ops(self, revision: str = "head") -> list[tuple[str, str]]:
-        """Scan migrations pending up to ``revision`` for destructive ops.
-
-        Walks the revisions between the database's current revision and
-        ``revision`` and inspects each migration module's source for
-        data-destroying Alembic calls (``op.drop_table`` /
-        ``op.drop_column`` / ``op.drop_constraint`` and their
-        ``batch_op`` variants). Source scanning is dialect-agnostic, so
-        it never trips on SQLite's batch table-rebuild SQL the way
-        offline-SQL scanning would.
-
-        Args:
-            revision (str): The target revision (default ``"head"``).
-
-        Returns:
-            list[tuple[str, str]]: ``(revision_id, operation)`` pairs for
-            every destructive call found. Empty when the pending range is
-            clean.
-        """
+    def _scan_pending_revisions(
+        self, revision: str = "head"
+    ) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+        """Return unapproved destructive offences and approved revisions."""
         script = ScriptDirectory.from_config(self.config)
         current = self.current()
         offences: list[tuple[str, str]] = []
+        approvals: list[tuple[str, str]] = []
         for revobj in script.iterate_revisions(revision, current):
             try:
                 source = Path(revobj.path).read_text(encoding="utf-8")
             except OSError:  # pragma: no cover - unreadable revision file
                 continue
-            upgrade_src = _upgrade_section(source)
-            for op in _DESTRUCTIVE_OPS:
-                if op in upgrade_src:
-                    offences.append((revobj.revision, op.rstrip("(")))
+            try:
+                found = scan_destructive_ops(source)
+                reason = read_destructive_approval(source)
+            except SyntaxError:
+                continue
+            if not found:
+                continue
+            if reason is not None:
+                approvals.append((revobj.revision, reason))
+                continue
+            for label in found:
+                offences.append((revobj.revision, label))
+        return offences, approvals
+
+    def pending_destructive_ops(self, revision: str = "head") -> list[tuple[str, str]]:
+        """Scan migrations pending up to ``revision`` for destructive ops.
+
+        Walks the revisions between the database's current revision and
+        ``revision`` and parses each migration module's ``upgrade()`` AST for
+        data-destroying calls (``drop_table``, ``drop_column``,
+        ``drop_constraint`` on any receiver or import alias) and raw SQL DDL
+        in ``execute()`` string literals. Source scanning is dialect-agnostic,
+        so it never trips on SQLite's batch table-rebuild SQL the way
+        offline-SQL scanning would.
+
+        A revision carrying a non-empty module-level
+        ``destructive: str = "<reason>"`` literal is treated as reviewed and
+        omitted from the returned list.
+
+        Args:
+            revision (str): The target revision (default ``"head"``).
+
+        Returns:
+            list[tuple[str, str]]: ``(revision_id, operation)`` pairs (with
+            line numbers) for every unapproved destructive call found. Empty
+            when the pending range is clean or every drop is approved.
+        """
+        offences, _ = self._scan_pending_revisions(revision)
         return offences
 
     async def pending_destructive_ops_async(
@@ -479,10 +501,11 @@ class AlembicHelper(_AlembicCommands):
         return await asyncio.to_thread(self.pending_destructive_ops, revision)
 
     def safe_upgrade(self, revision: str = "head", *, force: bool = False) -> None:
-        """Upgrade, but refuse destructive migrations unless forced.
+        """Upgrade, but refuse destructive migrations unless approved or forced.
 
         Runs :meth:`pending_destructive_ops` first. If any pending
-        migration would drop a table, column or constraint, raises
+        migration would drop a table, column or constraint without a
+        module-level ``destructive: str = "<reason>"`` marker, raises
         :class:`DestructiveMigrationError` and does **not** touch the
         database — unless ``force=True``, which logs the offences and
         proceeds. Use this in automated deploy pipelines so an
@@ -490,19 +513,26 @@ class AlembicHelper(_AlembicCommands):
 
         Args:
             revision (str): The target revision (default ``"head"``).
-            force (bool): When ``True``, run even if destructive ops are
-                present (after logging them). Defaults to ``False``.
+            force (bool): When ``True``, run even if unapproved destructive
+                ops are present (after logging them). Defaults to ``False``.
 
         Raises:
-            DestructiveMigrationError: When destructive ops are pending
-                and ``force`` is ``False``.
+            DestructiveMigrationError: When unapproved destructive ops are
+                pending and ``force`` is ``False``.
             RuntimeError: When called from a running event loop; await
                 :meth:`safe_upgrade_async` there instead.
         """
         _refuse_running_loop("safe_upgrade")
-        offences = self.pending_destructive_ops(revision)
-        if offences and not force:
-            raise DestructiveMigrationError(offences)
+        offences, approvals = self._scan_pending_revisions(revision)
+        for rev, reason in approvals:
+            logger.info("allowing reviewed destructive revision %s: %s", rev, reason)
+        if offences:
+            if not force:
+                raise DestructiveMigrationError(offences)
+            logger.warning(
+                "forcing destructive migration(s): %s",
+                ", ".join(f"{rev}: {op}" for rev, op in offences),
+            )
         self.upgrade(revision)
 
     async def safe_upgrade_async(

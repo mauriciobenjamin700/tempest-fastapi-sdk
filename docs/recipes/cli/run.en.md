@@ -107,8 +107,9 @@ Alembic wrapper backed by ``AlembicHelper`` — your project's ``alembic.ini`` +
 tempest db init                                  # create alembic.ini + alembic/env.py
 tempest db revision -m "init users table"        # autogenerate by default
 tempest db revision -m "manual change" --manual  # empty file you'll edit
-tempest db upgrade                               # alembic upgrade head
+tempest db upgrade                               # safe_upgrade head (blocks unapproved DROPs)
 tempest db upgrade <rev>                         # upgrade to a specific revision
+tempest db upgrade --force                       # apply even with unapproved DROPs
 tempest db downgrade                             # roll back one step
 tempest db downgrade <rev>                       # roll back to a specific revision
 tempest db current                               # print the applied revision
