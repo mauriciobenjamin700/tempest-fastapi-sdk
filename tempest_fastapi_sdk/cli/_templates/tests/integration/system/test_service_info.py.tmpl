@@ -8,7 +8,6 @@ from src.core import Settings, get_settings
 
 def test_root_endpoint_returns_service_name() -> None:
     """Cenário: o app recém-criado recebe ``GET /api/``.
-
     Esperado: a resposta é ``200`` com o nome do projeto.
     """
     app = create_app()
@@ -20,7 +19,6 @@ def test_root_endpoint_returns_service_name() -> None:
 
 def test_settings_are_replaceable_through_dependency_overrides() -> None:
     """Cenário: o ``get_settings`` é sobrescrito com outro ``TITLE``.
-
     Esperado: o endpoint responde o título novo sem tocar router,
     controller ou ambiente — a fábrica lê as settings por ``Depends``.
     """
@@ -34,7 +32,6 @@ def test_settings_are_replaceable_through_dependency_overrides() -> None:
 
 def test_liveness_endpoint_is_up() -> None:
     """Cenário: o app recém-criado recebe ``GET /health/liveness``.
-
     Esperado: o health router do SDK responde ``200`` com ``ok``.
     """
     app = create_app()

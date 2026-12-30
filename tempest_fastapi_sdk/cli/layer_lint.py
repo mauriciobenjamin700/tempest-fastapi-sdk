@@ -58,9 +58,15 @@ The rules:
   repository maps to — has one shape.
 * ``LAY001`` (warning) — a module of a layer directory
   (:data:`LAYER_DIRS`: ``controllers/``, ``services/``,
-  ``repositories/``, ``models/``) that defines a second class, of any
-  name, or a module-level function. ``services/`` is left to ``SVC002``,
-  which already reports the same thing there as an error.
+  ``repositories/``, ``models/``) that defines a second class, a class
+  whose name does not end with the layer suffix
+  (:data:`LAYER_CLASS_SUFFIXES`, private classes included), a
+  module-level function, or an unexpected top-level statement (anything
+  other than the module docstring, imports, ``if TYPE_CHECKING:``, the
+  layer class, ``logger``, ``__all__`` and the assignments covered by
+  ``LAY005``). In ``services/``, extra public classes and functions are
+  left to ``SVC002``, while non-``*Service`` classes (including private
+  ones) and unexpected top-level statements are reported here.
 * ``LAY002`` (warning) — a module directly under a layer directory
   instead of under a context subpackage: ``services/order.py`` belongs in
   ``services/<context>/order.py``. Any context name is accepted;
@@ -87,11 +93,14 @@ The rules:
   (:data:`LAYER_MODULE_FACTORIES`) pass.
 * ``REPO002`` (warning) — a module in ``repositories/`` imports a
   ``*Repository`` name from another repository module (an absolute import
-  whose path has a ``repositories`` segment, or a relative import). A
+  whose path has a ``repositories`` segment, or a relative import), uses a
+  plain ``import <...>.repositories...``, or imports a module from a
+  ``repositories`` package (``from app.db.repositories import orders``).
+  Imports of models or schemas from a repository module stay clean. A
   repository that needs another table's rows joins in its own query; the
   orchestration between two repositories belongs to a service. A name the
-  module only uses as a base class (a project base repository) is left
-  alone.
+  module only uses as a base class (a project base repository) is
+  intentionally allowed so shared bases keep working.
 * ``REPO003`` (warning) — the result of ``await <repository>.get(...)`` or
   ``get_by_id(...)`` tested against ``None`` (or for truth). Both raise when
   there is no row, so the branch is dead, and a test whose mock returns
@@ -185,9 +194,10 @@ The rules:
 
 * ``TST001`` (warning) — a test (``test*`` at module level, or a
   ``test*`` method of a ``Test*`` class, in a ``test_*.py`` /
-  ``*_test.py`` file of ``tests/``) whose docstring does not carry both
-  ``Cenário:`` and ``Esperado:``: what situation it builds and what it
-  proves.
+  ``*_test.py`` file of ``tests/``) whose docstring does not start its
+  first paragraph (after ``inspect.cleandoc``) with ``Cenário:`` and hold
+  exactly one ``Cenário:`` line and one ``Esperado:`` line, with no blank
+  line between them. Optional prose goes in later paragraphs.
 * ``TST002`` (warning) — a test that checks nothing: no ``assert``, no
   ``with pytest.raises`` / ``warns`` / ``deprecated_call`` and no call to
   an ``assert*`` function or method (``mock.assert_awaited_once()``).
@@ -327,6 +337,9 @@ from tempest_fastapi_sdk.cli._layer_lint_rules import (
 from tempest_fastapi_sdk.cli._layer_lint_rules import EXCEPTIONS_NAME as EXCEPTIONS_NAME
 from tempest_fastapi_sdk.cli._layer_lint_rules import EXCEPTIONS_PATH as EXCEPTIONS_PATH
 from tempest_fastapi_sdk.cli._layer_lint_rules import EXPORT_LIST as EXPORT_LIST
+from tempest_fastapi_sdk.cli._layer_lint_rules import (
+    LAYER_CLASS_SUFFIXES as LAYER_CLASS_SUFFIXES,
+)
 from tempest_fastapi_sdk.cli._layer_lint_rules import LAYER_DIRS as LAYER_DIRS
 from tempest_fastapi_sdk.cli._layer_lint_rules import (
     LAYER_FILE_SUFFIXES as LAYER_FILE_SUFFIXES,
@@ -685,6 +698,7 @@ __all__: list[str] = [
     "ENUM_NAME_SUFFIX",
     "EXCEPTIONS_NAME",
     "EXCEPTIONS_PATH",
+    "LAYER_CLASS_SUFFIXES",
     "LAYER_DIRS",
     "LAYER_MODULE_FACTORIES",
     "LAYER_MODULE_NAMES",

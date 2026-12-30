@@ -402,6 +402,20 @@ A ``TypeVar`` belongs to the generic class beside it, and an association
 """
 
 
+LAYER_CLASS_SUFFIXES: dict[str, str] = {
+    "controllers": "Controller",
+    "services": "Service",
+    "repositories": "Repository",
+    "models": "Model",
+}
+"""The class-name suffix every class in a layer directory ends in (``LAY001``).
+
+A module in ``controllers/`` holds a ``*Controller``, in ``services/`` a
+``*Service``, in ``repositories/`` a ``*Repository`` and in ``models/`` a
+``*Model``.
+"""
+
+
 LAYER_FILE_SUFFIXES: dict[str, str] = {
     "controllers": "_controller",
     "services": "_service",
@@ -466,7 +480,11 @@ RULES: dict[str, LayerRule] = {
         LayerRule("MIG001", "error", "Alembic tree with more than one head"),
         LayerRule("MIG002", "error", "Alembic revision that cannot be reached"),
         LayerRule("MIG003", "error", "create_all or drop_all inside a migration"),
-        LayerRule("LAY001", "warning", "second class or a function in a layer module"),
+        LayerRule(
+            "LAY001",
+            "warning",
+            "extra class, non-layer class, function or statement in a layer module",
+        ),
         LayerRule("LAY002", "warning", "layer module outside a context package"),
         LayerRule("LAY003", "warning", "layer module named after its layer"),
         LayerRule("LAY004", "warning", "import that skips a layer"),
@@ -494,7 +512,11 @@ RULES: dict[str, LayerRule] = {
         LayerRule("SEC001", "warning", "raw HTTPException"),
         LayerRule("SEC002", "warning", "database error text in a response"),
         LayerRule("SEC003", "warning", "caught exception text in a response"),
-        LayerRule("TST001", "warning", "test docstring without Cenário/Esperado"),
+        LayerRule(
+            "TST001",
+            "warning",
+            "test docstring first paragraph not a single Cenário/Esperado pair",
+        ),
         LayerRule("TST002", "warning", "test that checks nothing"),
         LayerRule("TST003", "warning", "pytest.raises(Exception)"),
         LayerRule("TST004", "warning", "non-deterministic parametrize value"),

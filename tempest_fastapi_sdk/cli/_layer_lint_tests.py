@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import inspect
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -300,6 +301,43 @@ def _check_config_mocks(modules: list[_ParsedModule]) -> list[LayerFinding]:
     ]
 
 
+def _check_tst001_docstring(docstring: str) -> str | None:
+    """Validate that a test docstring opens with a ``Cenário:``/``Esperado:`` pair.
+
+    After ``inspect.cleandoc``, the first paragraph must start with
+    ``Cenário:`` and hold one ``Cenário:`` line and one ``Esperado:`` line,
+    with no blank line between them. Optional prose goes in later
+    paragraphs.
+
+    Args:
+        docstring (str): The test docstring.
+
+    Returns:
+        str | None: Error detail for ``TST001``, or ``None`` when valid.
+    """
+    cleaned = inspect.cleandoc(docstring)
+    if not cleaned:
+        return (
+            f"lacks {', '.join(TEST_DOCSTRING_MARKERS)}; start the first "
+            f"paragraph with `Cenário:` and `Esperado:` on consecutive lines"
+        )
+    first_paragraph = cleaned.split("\n\n", 1)[0]
+    lines = [line.strip() for line in first_paragraph.splitlines() if line.strip()]
+    cenario_count = sum(1 for line in lines if line.startswith("Cenário:"))
+    esperado_count = sum(1 for line in lines if line.startswith("Esperado:"))
+    if not lines[0].startswith("Cenário:"):
+        return (
+            "must start its first paragraph with `Cenário:` followed by "
+            "`Esperado:` with no blank line between them"
+        )
+    if cenario_count != 1 or esperado_count != 1:
+        return (
+            "must hold exactly one `Cenário:` line and one `Esperado:` line "
+            "in the first paragraph, with no blank line between them"
+        )
+    return None
+
+
 def _check_tests(modules: list[_ParsedModule]) -> list[LayerFinding]:
     """Apply ``TST001`` to ``TST004`` to the project's test files.
 
@@ -315,21 +353,15 @@ def _check_tests(modules: list[_ParsedModule]) -> list[LayerFinding]:
             continue
         for function, name in _test_functions(parsed.tree):
             docstring = ast.get_docstring(function) or ""
-            missing = [
-                marker for marker in TEST_DOCSTRING_MARKERS if marker not in docstring
-            ]
-            if missing:
+            problem = _check_tst001_docstring(docstring)
+            if problem is not None:
                 findings.append(
                     LayerFinding(
                         path=parsed.path,
                         line=function.lineno,
                         code="TST001",
                         subject=name,
-                        message=(
-                            f"`{name}` docstring lacks {', '.join(missing)}; say "
-                            f"the situation the test builds (Cenário:) and what "
-                            f"it proves (Esperado:)."
-                        ),
+                        message=f"`{name}` docstring {problem}.",
                     )
                 )
             if not _checks_something(function):

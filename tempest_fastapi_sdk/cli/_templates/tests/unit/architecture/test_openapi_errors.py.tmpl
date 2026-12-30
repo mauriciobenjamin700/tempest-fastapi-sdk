@@ -21,7 +21,6 @@ SOURCE_ROOT: Path = Path(__file__).resolve().parents[3] / "src"
 
 def test_every_route_declares_the_errors_it_raises() -> None:
     """Cenário: a análise estática de ``openapi-errors`` sobre ``src``.
-
     Esperado: nenhuma rota com exceção alcançável e não declarada, nem
     declarada e inalcançável.
     """

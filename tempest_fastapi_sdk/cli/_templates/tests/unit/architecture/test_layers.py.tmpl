@@ -21,7 +21,6 @@ PROJECT_ROOT: Path = Path(__file__).resolve().parents[3]
 
 def test_the_layer_rules_report_nothing() -> None:
     """Cenário: as regras de camada sobre o projeto inteiro (``src`` e ``tests``).
-
     Esperado: nenhum achado, nem erro nem aviso; a mensagem lista cada um
     como ``path:line: CODE mensagem``.
     """

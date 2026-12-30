@@ -70,7 +70,10 @@ class TestContextPackage:
         self, tmp_path: Path, layer: str
     ) -> None:
         _write(tmp_path, f"src/{layer}/order.py", "class Order: ...\n")
-        assert _codes(tmp_path) == [("order.py", 1, "LAY002", None)]
+        assert _codes(tmp_path) == [
+            ("order.py", 1, "LAY001", "Order"),
+            ("order.py", 1, "LAY002", None),
+        ]
 
     def test_a_module_in_a_context_package_is_clean(self, tmp_path: Path) -> None:
         _write(tmp_path, "src/db/models/__init__.py")
@@ -93,7 +96,10 @@ class TestHiddenParentDirectory:
         """
         root = tmp_path / ".claude" / "worktrees" / "task"
         _write(root, "src/services/order.py", "class Order: ...\n")
-        assert _codes(root) == [("order.py", 1, "LAY002", None)]
+        assert _codes(root) == [
+            ("order.py", 1, "LAY001", "Order"),
+            ("order.py", 1, "LAY002", None),
+        ]
 
     def test_a_hidden_directory_inside_a_layer_is_still_skipped(
         self, tmp_path: Path
@@ -160,6 +166,66 @@ class TestOneClassPerModule:
             "SVC002",
         ]
 
+    def test_a_non_layer_only_class_is_reported(self, tmp_path: Path) -> None:
+        """Cenário: um módulo de ``controllers/<ctx>/`` só tem um ``NamedTuple``.
+        Esperado: ``LAY001`` aponta ``Result``, pois não termina em ``Controller``.
+        """
+        _write(
+            tmp_path,
+            "src/controllers/orders/result.py",
+            """
+            from typing import NamedTuple
+
+
+            class Result(NamedTuple):
+                total: int
+            """,
+        )
+        assert _codes(tmp_path) == [("result.py", 4, "LAY001", "Result")]
+
+    def test_a_private_non_layer_class_next_to_a_service_is_reported(
+        self, tmp_path: Path
+    ) -> None:
+        """Cenário: ``class _Hidden`` ao lado do ``OrderService`` em ``services/``.
+        Esperado: ``LAY001`` aponta ``_Hidden`` mesmo sendo privada.
+        """
+        _write(
+            tmp_path,
+            "src/services/orders/order.py",
+            """
+            class _Hidden:
+                pass
+
+
+            class OrderService:
+                pass
+            """,
+        )
+        assert _codes(tmp_path) == [("order.py", 1, "LAY001", "_Hidden")]
+
+    def test_a_top_level_if_in_a_layer_module_is_reported(self, tmp_path: Path) -> None:
+        """Cenário: ``if FLAG:`` e ``if TYPE_CHECKING:`` no topo de módulos de camada.
+        Esperado: ``if FLAG:`` sai como ``LAY001`` e ``if TYPE_CHECKING:`` fica limpo.
+        """
+        _write(
+            tmp_path,
+            "src/services/orders/order.py",
+            """
+            from typing import TYPE_CHECKING
+
+            if TYPE_CHECKING:
+                from src.schemas import OrderResponseSchema
+
+            if True:
+                pass
+
+
+            class OrderService:
+                pass
+            """,
+        )
+        assert _codes(tmp_path) == [("order.py", 6, "LAY001", "If")]
+
 
 class TestRepositoryImportsRepository:
     def test_absolute_and_relative_imports_are_reported(self, tmp_path: Path) -> None:
@@ -202,3 +268,27 @@ class TestRepositoryImportsRepository:
             "from .orders.order import OrderRepository as OrderRepository\n",
         )
         assert _codes(tmp_path) == []
+
+    def test_plain_and_module_imports_of_repositories_are_reported(
+        self, tmp_path: Path
+    ) -> None:
+        """Cenário: import puro e import de módulo de ``repositories/``.
+        Esperado: ambos geram ``REPO002``; models e schemas ficam limpos.
+        """
+        _write(
+            tmp_path,
+            "src/db/repositories/invoices/invoice.py",
+            """
+            import app.db.repositories.orders
+            from app.db.repositories import orders
+            from .orders import OrderModel, OrderSchema
+
+
+            class InvoiceRepository:
+                pass
+            """,
+        )
+        assert _codes(tmp_path) == [
+            ("invoice.py", 1, "REPO002", "app.db.repositories.orders"),
+            ("invoice.py", 2, "REPO002", "orders"),
+        ]
