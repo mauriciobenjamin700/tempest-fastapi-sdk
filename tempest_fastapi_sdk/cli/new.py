@@ -344,6 +344,8 @@ def _target_path(template: Path, root: Path, target: Path) -> Path:
         parts[-1] = ".dockerignore"
     if parts[-1] == "ai-memory.toml":
         parts[-1] = ".ai-memory.toml"
+    if parts[0] == "vscode":
+        parts[0] = ".vscode"
     return target.joinpath(*parts)
 
 

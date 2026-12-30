@@ -665,7 +665,6 @@ from src.api.app import create_app
 
 def test_a_duplicate_name_is_refused() -> None:
     """Cenário: dois produtos criados com o mesmo nome.
-
     Esperado: o segundo responde ``409`` com ``PRODUCT_NAME_TAKEN``.
     """
     with TestClient(create_app()) as client:
@@ -707,12 +706,12 @@ fails the gate. The suite runs the same checks too, in
 | `MIG001` | error | an Alembic tree with more than one head |
 | `MIG002` | error | a revision `upgrade` cannot reach (missing parent, repeated id, circle) |
 | `MIG003` | error | `create_all` / `drop_all` inside a migration |
-| `LAY001` | warning | a second class or a module-level function in `controllers/`, `repositories/` or `models/` |
+| `LAY001` | warning | extra class, non-layer class, function or unexpected statement in a layer module |
 | `LAY002` | warning | a module at the root of a layer, outside a context package |
 | `LAY003` | warning | a layer module named after its layer (`checkout_service.py`) |
 | `LAY004` | warning | a router or controller importing `repositories`, or a service importing `controllers` / `api` |
 | `LAY005` | warning | a constant or a type alias bound in a layer module |
-| `REPO002` | warning | a repository importing another repository |
+| `REPO002` | warning | a repository importing another repository (or module from `repositories/`) |
 | `REPO003` | warning | the result of `get` / `get_by_id`, which raise on a miss, tested against `None` |
 | `REPO004` | warning | `.offset(...)` or a computed `pages` instead of `BaseRepository.paginate` |
 | `DI001` | warning | `AsyncSession` in a service or controller `__init__` |
@@ -731,7 +730,7 @@ fails the gate. The suite runs the same checks too, in
 | `SEC001` | warning | a raw `HTTPException(...)` outside an exception handler |
 | `SEC002` | warning | the text of a database error in the response (`detail=str(exc)`) |
 | `SEC003` | warning | the text of any other caught exception in the response |
-| `TST001` | warning | a test docstring without `Cenário:` and `Esperado:` |
+| `TST001` | warning | a test docstring whose first paragraph is not a single `Cenário:`/`Esperado:` pair |
 | `TST002` | warning | a test that checks nothing |
 | `TST003` | warning | `pytest.raises(Exception)` |
 | `TST004` | warning | a `parametrize` id holding a value drawn at import |
@@ -865,6 +864,21 @@ the `include_router(prefix=...)` calls in your code, not the router
 
 The full walkthrough — activation by email, MFA, OAuth, cookie delivery —
 is the [auth flow recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/).
+Before writing or reviewing any login, password reset, SMTP, OAuth or
+legacy user-table migration code, read the
+[auth anti-patterns and migration checklist](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/anti-patterns/):
+
+- Use `NormalizedEmail` (`tempest_fastapi_sdk.schemas`) on input schemas —
+  `EmailStr` alone preserves uppercase letters in the local part.
+- Use `PasswordStr` (`tempest_fastapi_sdk.schemas`) on password fields —
+  `BaseSchema` enables `str_strip_whitespace=True` and strips silently.
+- Never put passwords, tokens, codes or mutating-route `email` values in
+  URL path parameters (`check_sensitive_path_params`).
+- Never use personal Gmail SMTP (`smtp.gmail.com`) in production
+  (`check_email_provider`); validate `.env.example` syntax and drift with
+  `check_env_example`.
+- `make_health_router()` mounts `/health/liveness` and `/health/readiness`
+  by default; pass `include_root=True` only when you also want `GET /health`.
 
 ## Guards: authentication in the route, invariants with `@requires`
 
@@ -1142,12 +1156,18 @@ than forking the concept — and open an issue upstream for the missing
 
 ## Code conventions
 
+- **Use Pyrefly as the primary type checker.** Run `uv run pyrefly check`
+  (or `uv run pyrefly check <file>`) after Python changes. This project
+  ships a native `[tool.pyrefly]` section in `pyproject.toml` so it does
+  not fall back to legacy `[tool.mypy]` migration. Do not add bulk
+  suppressions; fix the root cause or document specific exceptions.
 - **Double quotes** for every string.
 - **Full type annotations** on every function, method, parameter and
   module-level variable — including `-> None`.
 - **Google-style docstrings in English** on every module, class, function
   and method: description, `Args`, `Returns`, `Raises`. Test docstrings
-  carry `Cenário:` and `Esperado:`.
+  open with `Cenário:` and `Esperado:` on consecutive lines in the first
+  paragraph.
 - **No explanatory inline comments.** The *why* belongs in the docstring.
   Only machine-directed markers (`# noqa`, `# type: ignore`) stay inline.
 - **No function defined inside another**, and no module-level `_helper`.
@@ -1198,6 +1218,7 @@ tempest openapi-errors --check  # routes whose responses= drifted from what they
 tempest lint                # ruff check
 tempest fmt                 # ruff format
 tempest type                # mypy
+uv run pyrefly check        # pyrefly (primary native type checker)
 tempest test                # pytest, in parallel (--serial to turn it off)
 
 tempest db revision -m "add products"   # autogenerate a migration

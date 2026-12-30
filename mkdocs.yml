@@ -139,6 +139,7 @@ plugins:
               - Audit trail: recipes/audit-trail.md
               - Auth flow (signup/reset):
                   - "Index": recipes/auth-flow.md
+                  - "Anti-patterns and migration checklist": recipes/auth-flow/anti-patterns.md
                   - "Backend only: from signup to a protected route": recipes/auth-flow/backend-only.md
                   - "Change and recover an email": recipes/auth-flow/email-change.md
                   - "Email disabled and SMTP down": recipes/auth-flow/email-failures.md
@@ -732,6 +733,7 @@ nav:
       - "Auth Firebase (ID token)": recipes/firebase-auth.md
       - Auth flow (signup/reset):
           - "Índice": recipes/auth-flow.md
+          - "Anti-padrões e checklist de migração": recipes/auth-flow/anti-patterns.md
           - "Chave de assinatura no banco: `JWT_SECRET_SOURCE`": recipes/auth-flow/signing-key.md
           - "Cinco modos de operação e SMTP local": recipes/auth-flow/modes.md
           - "Códigos de erro do seu produto": recipes/auth-flow/errors.md
