@@ -35,8 +35,9 @@ humana quanto como contexto direto para agentes de IA. **Voltar ao
    (caracteres acentuados custam 2 bytes; emojis custam 4).
 2. **Prefira link de uso único** (como `UserAuthService` já faz) em vez de
    enviar senha ou código temporário por e-mail. Se um fluxo legado exigir
-   código digitável, exclua caracteres visualmente ambíguos (`I`, `l`, `1`,
-   `O`, `0`) e renderize o valor em fonte monoespaçada com `letter-spacing`.
+   código digitável, use `generate_password(..., exclude_ambiguous=True)`
+   (`tempest_fastapi_sdk.utils`) para omitir `I`, `l`, `1`, `O`, `0` e
+   renderize o valor em fonte monoespaçada com `letter-spacing`.
 
 ## Migração de bancos legados com e-mails em mixed case
 

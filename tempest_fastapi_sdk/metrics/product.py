@@ -16,6 +16,9 @@ from tempest_common.metrics.product import DailyCount as DailyCount
 from tempest_common.metrics.product import DailySeries as DailySeries
 from tempest_common.metrics.product import FunnelStep as FunnelStep
 from tempest_common.metrics.product import ProductMetrics as ProductMetrics
+from tempest_common.metrics.product import (
+    ProductMetricsBatch as ProductMetricsBatch,
+)
 
 __all__: list[str] = [
     "DEFAULT_PRODUCT_RETENTION_DAYS",
@@ -24,4 +27,5 @@ __all__: list[str] = [
     "DailySeries",
     "FunnelStep",
     "ProductMetrics",
+    "ProductMetricsBatch",
 ]

@@ -196,3 +196,26 @@ class TestScriptGuards:
 
         with pytest.raises(ValueError, match="invalid numkeys"):
             await redis.eval(_COUNT_LUA, 3, key)
+
+    async def test_batch_matches_redis(
+        self, backend: FakeProductMetricsRedis | FakeAsyncRedis
+    ) -> None:
+        """Cenário: ``async with metrics.batch()`` gravando count, unique e journey.
+        Esperado: o fake e o ``fakeredis`` produzem os mesmos valores.
+        """
+        now = utcnow()
+        metrics = ProductMetrics(
+            backend, prefix="app:metrics", retention_days=30, clock=lambda: now
+        )
+        day = metrics.today()
+
+        async with metrics.batch(strict=True) as batch:
+            batch.count("visits", day, amount=4)
+            batch.unique("visitor", "hash-a", day)
+            batch.journey("signup.started", "sess-1", day)
+
+        assert (await metrics.counts("visits", day, day)).total == 4
+        assert (await metrics.uniques("visitor", day, day)).total == 1
+        assert await metrics.funnel(["signup.started"], day, day) == [
+            FunnelStep("signup.started", 1, 1.0)
+        ]

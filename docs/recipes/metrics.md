@@ -593,10 +593,10 @@ de período e os outros cards estão em
 ### Testando sem Redis
 
 Nos testes de unidade, `FakeProductMetricsRedis` substitui o cliente Redis sem
-precisar de `fakeredis[lua]` nem de `lupa`. Ele executa os cinco scripts Lua do
-`ProductMetrics` em memória, guarda visitantes únicos e etapas de funil em
-`set[str]` (contagem exata, não aproximada) e expõe leitores para conferir o
-que foi gravado sem montar a chave à mão:
+precisar de `fakeredis[lua]` nem de `lupa`. Ele executa os seis scripts Lua do
+`ProductMetrics` (incluindo o de `batch()`) em memória, guarda visitantes únicos
+e etapas de funil em `set[str]` (contagem exata, não aproximada) e expõe
+leitores para conferir o que foi gravado sem montar a chave à mão:
 
 ```python
 import asyncio
@@ -632,6 +632,41 @@ asyncio.run(main())
   membros (`kind="step"` para etapas de `journey`).
 - `expires_at(prefix, kind, name, day)` devolve o timestamp Unix enviado ao
   `EXPIREAT` (ou `None` se nada foi gravado para aquele dia).
+
+### Backfills estritos e escrita em lote
+
+No caminho de requisição, uma falha de Redis é apenas logada em
+`tempest.metrics` para não derrubar a chamada. Em um backfill que apaga a chave
+legada depois de copiar, passe `strict=True` (no construtor ou na chamada) para
+a falha propagar. Para gravar várias métricas num único round trip atômico, use
+`async with metrics.batch()`:
+
+```python
+import asyncio
+from datetime import date
+
+from tempest_fastapi_sdk.metrics import ProductMetrics
+from tempest_fastapi_sdk.testing.fakes import FakeProductMetricsRedis
+
+
+async def backfill_day(metrics: ProductMetrics, day: date, total: int) -> None:
+    """Copia contadores legados garantindo que a escrita no Redis passou."""
+    async with metrics.batch(strict=True) as batch:
+        batch.count("visits", day, amount=total)
+        batch.unique("visitor", "hash-legacy-1", day)
+
+
+async def main() -> None:
+    """Executa um backfill estrito em lote."""
+    redis: FakeProductMetricsRedis = FakeProductMetricsRedis()
+    metrics: ProductMetrics = ProductMetrics(redis, prefix="app:metrics", strict=True)
+    today: date = metrics.today()
+    await backfill_day(metrics, today, 42)
+    print(redis.count("app:metrics", "visits", today))  # 42
+
+
+asyncio.run(main())
+```
 
 ## Recap
 

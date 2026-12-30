@@ -599,10 +599,11 @@ period filter and the other cards are in
 ### Testing without Redis
 
 In unit tests, `FakeProductMetricsRedis` stands in for the Redis client without
-requiring `fakeredis[lua]` or `lupa`. It runs the five Lua scripts from
-`ProductMetrics` in memory, stores unique visitors and funnel steps in a
-`set[str]` (exact counts rather than approximations), and exposes readers so
-tests can inspect written state without building keys by hand:
+requiring `fakeredis[lua]` or `lupa`. It runs the six Lua scripts from
+`ProductMetrics` (including `batch()`) in memory, stores unique visitors and
+funnel steps in a `set[str]` (exact counts rather than approximations), and
+exposes readers so tests can inspect written state without building keys by
+hand:
 
 ```python
 import asyncio
@@ -638,6 +639,41 @@ asyncio.run(main())
   `set` (`kind="step"` for `journey` steps).
 - `expires_at(prefix, kind, name, day)` returns the Unix timestamp sent to
   `EXPIREAT` (or `None` if nothing was written for that day).
+
+### Strict backfills and batched writes
+
+On a request path, a Redis failure is logged on `tempest.metrics` and dropped so
+metrics never fail the request. In a backfill that deletes a legacy key after
+copying it, pass `strict=True` (on the constructor or per call) so write
+failures propagate. To send several writes in one atomic round trip, use
+`async with metrics.batch()`:
+
+```python
+import asyncio
+from datetime import date
+
+from tempest_fastapi_sdk.metrics import ProductMetrics
+from tempest_fastapi_sdk.testing.fakes import FakeProductMetricsRedis
+
+
+async def backfill_day(metrics: ProductMetrics, day: date, total: int) -> None:
+    """Copy legacy counters while guaranteeing the Redis write landed."""
+    async with metrics.batch(strict=True) as batch:
+        batch.count("visits", day, amount=total)
+        batch.unique("visitor", "hash-legacy-1", day)
+
+
+async def main() -> None:
+    """Run a strict batched backfill."""
+    redis: FakeProductMetricsRedis = FakeProductMetricsRedis()
+    metrics: ProductMetrics = ProductMetrics(redis, prefix="app:metrics", strict=True)
+    today: date = metrics.today()
+    await backfill_day(metrics, today, 42)
+    print(redis.count("app:metrics", "visits", today))  # 42
+
+
+asyncio.run(main())
+```
 
 ## Recap
 
