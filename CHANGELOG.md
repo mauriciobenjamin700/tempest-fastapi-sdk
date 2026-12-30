@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Pyrefly e `.vscode/settings.json` nos templates do `tempest new`** (#1312): adiciona `pyrefly` às dependências `dev`, seção `[tool.pyrefly]` nativa no `pyproject.toml.tmpl`, `.vscode/settings.json` apontando para `.venv` e instruções para agentes no `CLAUDE.md.tmpl`.
 - **Guia bilíngue de anti-padrões de autenticação e checklist de migração** (#1320): nova página em `docs/recipes/auth-flow/anti-patterns.md` (`.en.md`) com tabela de erros comuns × sintomas × símbolos do SDK, guia de migração de e-mails mixed-case em bases legadas e checklist de PR.
 
+### Changed
+
+- **Sobe o piso de `tempest-common` para `>=0.12.0`** (#1316, #1321): traz `ProductMetrics(..., strict=True)` / `ProductMetrics.batch()` (`ProductMetricsBatch`, re-exportado em `tempest_fastapi_sdk.metrics`) e `generate_password(..., exclude_ambiguous=True)`. `FakeProductMetricsRedis` passa a suportar o sexto script Lua (`_BATCH_LUA`). Testes: `tests/testing/test_fake_product_metrics_redis.py`. Receitas: `docs/recipes/metrics.md` e `docs/recipes/auth-flow/anti-patterns.md`.
+
 ### Fixed
 
 - **`lint-layers`: endurece `LAY001`, `REPO002` e `TST001`** (#1317, #1318, #1319): `LAY001` passa a acusar classe sem o sufixo da camada (inclusive única classe e classes privadas, também em `services/`) e statements top-level inesperados (mantendo `if TYPE_CHECKING:`); `REPO002` passa a acusar `import ...repositories...` e `from ...repositories import <modulo>` (mantendo isenção explícita para classe base e imports de models/schemas); `TST001` passa a exigir que o primeiro parágrafo da docstring (após `inspect.cleandoc`) comece com `Cenário:` e traga exatamente uma linha `Cenário:` e uma `Esperado:`, sem linha em branco entre elas. Templates de teste do `tempest new` atualizados para o novo formato. Testes: `tests/cli/test_layer_lint_layout.py` e `tests/cli/test_layer_lint_tests.py`.

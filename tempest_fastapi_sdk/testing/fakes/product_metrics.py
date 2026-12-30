@@ -1,6 +1,6 @@
 """In-memory Redis fake for :class:`~tempest_fastapi_sdk.metrics.ProductMetrics`.
 
-Implements the five Lua scripts ``ProductMetrics`` executes through
+Implements the six Lua scripts ``ProductMetrics`` executes through
 ``client.eval(script, numkeys, *keys_and_args)``, matching the exact script
 constants from :mod:`tempest_common.metrics.product` so any drift fails
 immediately instead of silently diverging.
@@ -17,6 +17,7 @@ from datetime import date
 from typing import Any, Literal
 
 from tempest_common.metrics.product import (
+    _BATCH_LUA,
     _COUNT_LUA,
     _READ_COUNTS_LUA,
     _READ_UNIQUES_LUA,
@@ -178,6 +179,22 @@ class FakeProductMetricsRedis:
                 self._prune(key)
                 union.update(self._sets.get(key, ()))
             return len(union)
+
+        if script == _BATCH_LUA:
+            if len(args) != len(keys) * 3:
+                raise ValueError("_BATCH_LUA expects 3 arguments per key")
+            for idx, key in enumerate(keys):
+                base = idx * 3
+                kind = _text(args[base])
+                expires_at = int(args[base + 1])
+                raw_value = args[base + 2]
+                self._prune(key)
+                if kind == "count":
+                    self._counts[key] = self._counts.get(key, 0) + int(raw_value)
+                else:
+                    self._sets.setdefault(key, set()).add(_text(raw_value))
+                self._set_expiry(key, expires_at)
+            return len(keys)
 
         raise ValueError(f"unsupported ProductMetrics Lua script: {script!r}")
 

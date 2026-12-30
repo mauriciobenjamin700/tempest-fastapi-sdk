@@ -47,6 +47,7 @@ Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, 
 ::: tempest_fastapi_sdk.metrics.latency.DEFAULT_LATENCY_BUCKETS_MS
 ::: tempest_fastapi_sdk.metrics.latency.INF_BUCKET_LABEL
 ::: tempest_fastapi_sdk.metrics.product.ProductMetrics
+::: tempest_fastapi_sdk.metrics.product.ProductMetricsBatch
 ::: tempest_fastapi_sdk.metrics.product.DailySeries
 ::: tempest_fastapi_sdk.metrics.product.DailyCount
 ::: tempest_fastapi_sdk.metrics.product.FunnelStep

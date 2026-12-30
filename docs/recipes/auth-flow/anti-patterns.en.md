@@ -34,8 +34,9 @@ agents. **Back to the [auth flow index](../auth-flow.md).**
    characters take 2 bytes; emojis take 4).
 2. **Prefer single-use links** (as `UserAuthService` already does) over
    emailing temporary passwords or codes. If a legacy flow must display a
-   typed code, avoid visually ambiguous characters (`I`, `l`, `1`, `O`,
-   `0`) and render it in a monospace font with `letter-spacing`.
+   typed code, use `generate_password(..., exclude_ambiguous=True)`
+   (`tempest_fastapi_sdk.utils`) to omit `I`, `l`, `1`, `O`, `0` and
+   render it in a monospace font with `letter-spacing`.
 
 ## Migrating legacy databases with mixed-case emails
 

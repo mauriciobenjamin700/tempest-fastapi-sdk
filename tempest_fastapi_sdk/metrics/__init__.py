@@ -108,6 +108,9 @@ from tempest_fastapi_sdk.metrics.product import (
 from tempest_fastapi_sdk.metrics.product import (
     ProductMetrics as ProductMetrics,
 )
+from tempest_fastapi_sdk.metrics.product import (
+    ProductMetricsBatch as ProductMetricsBatch,
+)
 from tempest_fastapi_sdk.metrics.prometheus import (
     EXEMPLAR_MAX_CHARS as EXEMPLAR_MAX_CHARS,
 )
@@ -304,6 +307,7 @@ __all__: list[str] = [
     "PerformanceMetrics",
     "ProcessResourceProbe",
     "ProductMetrics",
+    "ProductMetricsBatch",
     "PrometheusSink",
     "RecordingSink",
     "RedisInfoClient",
