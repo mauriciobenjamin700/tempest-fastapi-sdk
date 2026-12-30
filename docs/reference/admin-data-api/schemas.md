@@ -34,3 +34,5 @@ Os schemas Pydantic base: `BaseSchema`, paginação, envelope de resposta e filt
 ::: tempest_fastapi_sdk.schemas.pagination.CompactPaginationSchema
 ::: tempest_fastapi_sdk.schemas.pagination.decode_cursor
 ::: tempest_fastapi_sdk.schemas.pagination.encode_cursor
+::: tempest_fastapi_sdk.schemas.fields.NormalizedEmail
+::: tempest_fastapi_sdk.schemas.fields.PasswordStr

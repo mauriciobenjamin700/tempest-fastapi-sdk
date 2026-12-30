@@ -18,6 +18,12 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.schemas.errors import (
         ErrorResponseSchema as ErrorResponseSchema,
     )
+    from tempest_fastapi_sdk.schemas.fields import (
+        NormalizedEmail as NormalizedEmail,
+    )
+    from tempest_fastapi_sdk.schemas.fields import (
+        PasswordStr as PasswordStr,
+    )
     from tempest_fastapi_sdk.schemas.link_headers import (
         build_pagination_link_header as build_pagination_link_header,
     )
@@ -98,6 +104,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "ErrorResponseSchema": "tempest_fastapi_sdk.schemas.errors",
     "LogEntrySchema": "tempest_fastapi_sdk.schemas.logs",
     "LogFilesClearedSchema": "tempest_fastapi_sdk.schemas.logs",
+    "NormalizedEmail": "tempest_fastapi_sdk.schemas.fields",
+    "PasswordStr": "tempest_fastapi_sdk.schemas.fields",
     "PrimaryKeySchemaMixin": "tempest_fastapi_sdk.schemas.response",
     "SyncFilterSchema": "tempest_fastapi_sdk.schemas.pagination",
     "SyncPaginationSchema": "tempest_fastapi_sdk.schemas.pagination",
@@ -155,6 +163,8 @@ __all__: list[str] = [
     "ErrorResponseSchema",
     "LogEntrySchema",
     "LogFilesClearedSchema",
+    "NormalizedEmail",
+    "PasswordStr",
     "PrimaryKeySchemaMixin",
     "SyncFilterSchema",
     "SyncPaginationSchema",

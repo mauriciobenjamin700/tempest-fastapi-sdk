@@ -199,3 +199,28 @@ def test_non_positive_timeout_is_refused(timeout: float) -> None:
     """A zero or negative timeout would fail every check, so it is refused."""
     with pytest.raises(ValueError, match="timeout must be positive"):
         make_health_router(timeout=timeout)
+
+
+@pytest.mark.asyncio
+async def test_root_route_is_absent_by_default() -> None:
+    """Cenário: ``make_health_router()`` montado sem ``include_root``.
+    Esperado: ``GET /health`` responde ``404``; apenas liveness e readiness existem.
+    """
+    app = FastAPI()
+    app.include_router(make_health_router(version="1.2.3"))
+    async with _client(app) as client:
+        root = await client.get("/health")
+    assert root.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_root_route_returns_summary_when_enabled() -> None:
+    """Cenário: ``make_health_router(version="1.2.3", include_root=True)``.
+    Esperado: ``GET /health`` responde ``200`` com ``status`` e ``version``.
+    """
+    app = FastAPI()
+    app.include_router(make_health_router(version="1.2.3", include_root=True))
+    async with _client(app) as client:
+        root = await client.get("/health")
+    assert root.status_code == 200
+    assert root.json() == {"status": "ok", "version": "1.2.3"}

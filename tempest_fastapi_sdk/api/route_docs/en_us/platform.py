@@ -63,6 +63,13 @@ PLATFORM_ROUTES: dict[str, RouteDoc] = {
             "by. An inverted box answers **422**."
         ),
     ),
+    "health.root": RouteDoc(
+        summary="Health summary",
+        description=(
+            'Return ``{"status": "ok"}`` (plus ``version`` when set) '
+            "without running external dependency checks."
+        ),
+    ),
     "health.liveness": RouteDoc(
         summary=("Liveness probe"),
     ),
