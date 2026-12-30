@@ -35,4 +35,6 @@ Os schemas Pydantic base: `BaseSchema`, paginação, envelope de resposta e filt
 - [`tempest_fastapi_sdk.schemas.pagination.CompactPaginationSchema`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/schemas/#tempest_fastapi_sdk.schemas.pagination.CompactPaginationSchema)
 - [`tempest_fastapi_sdk.schemas.pagination.decode_cursor`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/schemas/#tempest_fastapi_sdk.schemas.pagination.decode_cursor)
 - [`tempest_fastapi_sdk.schemas.pagination.encode_cursor`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/schemas/#tempest_fastapi_sdk.schemas.pagination.encode_cursor)
+- [`tempest_fastapi_sdk.schemas.fields.NormalizedEmail`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/schemas/#tempest_fastapi_sdk.schemas.fields.NormalizedEmail)
+- [`tempest_fastapi_sdk.schemas.fields.PasswordStr`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/schemas/#tempest_fastapi_sdk.schemas.fields.PasswordStr)
 

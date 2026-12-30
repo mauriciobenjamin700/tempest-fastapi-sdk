@@ -1837,6 +1837,8 @@
       
         
       
+        
+      
     
     
     
@@ -1899,6 +1901,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/auth-flow/anti-patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anti-padrões e checklist de migração
   
 
     
@@ -38185,13 +38215,15 @@ preview deploys). An empty string disables it.</p>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">expose_checks</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">timeout</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mf">3.0</span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">docs_locale</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.APIRouter">APIRouter</span></span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">include_root</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.APIRouter">APIRouter</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>Build the canonical <code>/health</code> router.</p>
-<p>Two endpoints are mounted:</p>
+<p>By default, <strong>only two endpoints are mounted</strong> (no root
+<code>GET &lt;prefix&gt;</code> route unless <code>include_root=True</code>):</p>
 <ul>
 <li><code>GET &lt;prefix&gt;/liveness</code> — always returns <code>{"status": "ok"}</code>
   so orchestrators can confirm the process is up. Should not
@@ -38204,6 +38236,10 @@ preview deploys). An empty string disables it.</p>
   raises or times out. One hung dependency fails only its own
   check, and the response still arrives after about <code>timeout</code>.</li>
 </ul>
+<p>When <code>include_root=True</code>, a lightweight summary route
+<code>GET &lt;prefix&gt;</code> is also mounted, returning <code>{"status": "ok"}</code>
+(plus <code>"version": version</code> when provided) without running
+external checks.</p>
 <p>A failing check is logged with its name and the exception type
 only. The exception message is never logged, because driver
 messages often carry the connection DSN with its credentials.</p>
@@ -38287,7 +38323,7 @@ under <code>/api</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>OpenAPI tag applied to both endpoints.</p>
+                <p>OpenAPI tag applied to the mounted endpoints.</p>
               </div>
             </td>
             <td>
@@ -38304,7 +38340,8 @@ under <code>/api</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>When provided, attached to the
-readiness payload as <code>version</code>.</p>
+readiness payload (and the optional root summary) as
+<code>version</code>.</p>
               </div>
             </td>
             <td>
@@ -38370,6 +38407,26 @@ whose default is <code>"en-US"</code>.</p>
             </td>
             <td>
                   <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>include_root</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Mount a summary <code>GET &lt;prefix&gt;</code> endpoint
+returning <code>{"status": "ok"}</code> (and <code>version</code> when given)
+without running external checks. Defaults to <code>False</code> so
+existing services keep only <code>/liveness</code> and
+<code>/readiness</code> unless they opt in.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
             </td>
           </tr>
       </tbody>

@@ -2247,6 +2247,8 @@
       
         
       
+        
+      
     
     
     
@@ -2312,6 +2314,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/anti-patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anti-patterns and migration checklist
   
 
     
@@ -6084,6 +6114,17 @@
     <span class="md-ellipsis">
       
         Testing without Redis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#strict-backfills-and-batched-writes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Strict backfills and batched writes
       
     </span>
   </a>
@@ -14470,10 +14511,11 @@ period filter and the other cards are in
 </ul>
 <h3 id="testing-without-redis">Testing without Redis<a class="headerlink" href="#testing-without-redis" title="Permanent link">&para;</a></h3>
 <p>In unit tests, <code>FakeProductMetricsRedis</code> stands in for the Redis client without
-requiring <code>fakeredis[lua]</code> or <code>lupa</code>. It runs the five Lua scripts from
-<code>ProductMetrics</code> in memory, stores unique visitors and funnel steps in a
-<code>set[str]</code> (exact counts rather than approximations), and exposes readers so
-tests can inspect written state without building keys by hand:</p>
+requiring <code>fakeredis[lua]</code> or <code>lupa</code>. It runs the six Lua scripts from
+<code>ProductMetrics</code> (including <code>batch()</code>) in memory, stores unique visitors and
+funnel steps in a <code>set[str]</code> (exact counts rather than approximations), and
+exposes readers so tests can inspect written state without building keys by
+hand:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">date</span>
 </span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>
@@ -14508,6 +14550,37 @@ tests can inspect written state without building keys by hand:</p>
 <li><code>expires_at(prefix, kind, name, day)</code> returns the Unix timestamp sent to
   <code>EXPIREAT</code> (or <code>None</code> if nothing was written for that day).</li>
 </ul>
+<h3 id="strict-backfills-and-batched-writes">Strict backfills and batched writes<a class="headerlink" href="#strict-backfills-and-batched-writes" title="Permanent link">&para;</a></h3>
+<p>On a request path, a Redis failure is logged on <code>tempest.metrics</code> and dropped so
+metrics never fail the request. In a backfill that deletes a legacy key after
+copying it, pass <code>strict=True</code> (on the constructor or per call) so write
+failures propagate. To send several writes in one atomic round trip, use
+<code>async with metrics.batch()</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">date</span>
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProductMetrics</span>
+</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.testing.fakes</span><span class="w"> </span><span class="kn">import</span> <span class="n">FakeProductMetricsRedis</span>
+</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>
+</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>
+</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">backfill_day</span><span class="p">(</span><span class="n">metrics</span><span class="p">:</span> <span class="n">ProductMetrics</span><span class="p">,</span> <span class="n">day</span><span class="p">:</span> <span class="n">date</span><span class="p">,</span> <span class="n">total</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a><span class="w">    </span><span class="sd">"""Copy legacy counters while guaranteeing the Redis write landed."""</span>
+</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>    <span class="k">async</span> <span class="k">with</span> <span class="n">metrics</span><span class="o">.</span><span class="n">batch</span><span class="p">(</span><span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">batch</span><span class="p">:</span>
+</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a>        <span class="n">batch</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"visits"</span><span class="p">,</span> <span class="n">day</span><span class="p">,</span> <span class="n">amount</span><span class="o">=</span><span class="n">total</span><span class="p">)</span>
+</span><span id="__span-18-12"><a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a>        <span class="n">batch</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="s2">"visitor"</span><span class="p">,</span> <span class="s2">"hash-legacy-1"</span><span class="p">,</span> <span class="n">day</span><span class="p">)</span>
+</span><span id="__span-18-13"><a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a>
+</span><span id="__span-18-14"><a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a>
+</span><span id="__span-18-15"><a id="__codelineno-18-15" name="__codelineno-18-15" href="#__codelineno-18-15"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-18-16"><a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a><span class="w">    </span><span class="sd">"""Run a strict batched backfill."""</span>
+</span><span id="__span-18-17"><a id="__codelineno-18-17" name="__codelineno-18-17" href="#__codelineno-18-17"></a>    <span class="n">redis</span><span class="p">:</span> <span class="n">FakeProductMetricsRedis</span> <span class="o">=</span> <span class="n">FakeProductMetricsRedis</span><span class="p">()</span>
+</span><span id="__span-18-18"><a id="__codelineno-18-18" name="__codelineno-18-18" href="#__codelineno-18-18"></a>    <span class="n">metrics</span><span class="p">:</span> <span class="n">ProductMetrics</span> <span class="o">=</span> <span class="n">ProductMetrics</span><span class="p">(</span><span class="n">redis</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">"app:metrics"</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-18-19"><a id="__codelineno-18-19" name="__codelineno-18-19" href="#__codelineno-18-19"></a>    <span class="n">today</span><span class="p">:</span> <span class="n">date</span> <span class="o">=</span> <span class="n">metrics</span><span class="o">.</span><span class="n">today</span><span class="p">()</span>
+</span><span id="__span-18-20"><a id="__codelineno-18-20" name="__codelineno-18-20" href="#__codelineno-18-20"></a>    <span class="k">await</span> <span class="n">backfill_day</span><span class="p">(</span><span class="n">metrics</span><span class="p">,</span> <span class="n">today</span><span class="p">,</span> <span class="mi">42</span><span class="p">)</span>
+</span><span id="__span-18-21"><a id="__codelineno-18-21" name="__codelineno-18-21" href="#__codelineno-18-21"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">redis</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"app:metrics"</span><span class="p">,</span> <span class="s2">"visits"</span><span class="p">,</span> <span class="n">today</span><span class="p">))</span>  <span class="c1"># 42</span>
+</span><span id="__span-18-22"><a id="__codelineno-18-22" name="__codelineno-18-22" href="#__codelineno-18-22"></a>
+</span><span id="__span-18-23"><a id="__codelineno-18-23" name="__codelineno-18-23" href="#__codelineno-18-23"></a>
+</span><span id="__span-18-24"><a id="__codelineno-18-24" name="__codelineno-18-24" href="#__codelineno-18-24"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</span></code></pre></div>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Path <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1">#1</a> (<code>[prometheus]</code>)</strong> — <code>PrometheusMiddleware</code> + <code>make_prometheus_router</code> expose RED/USE series (<code>http_requests_total</code>, <code>http_request_duration_seconds</code>, <code>http_requests_in_progress</code>) on a scrape-ready <code>GET /metrics</code>. This is what you turn on in production — with <code>dependencies=[make_token_dependency(token)]</code>, because without it the endpoint is public.</li>

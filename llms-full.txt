@@ -17154,6 +17154,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [Email disabled and SMTP down](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/email-failures.md) | Use to know what each route answers with `EMAIL_ENABLED=false` or with SMTP failing, and when to send emails in the background. |
 | [Token delivery: bearer, cookie or both](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/token-delivery.md) | Use to decide whether the JWT pair goes in the body, in a cookie or both. |
 | [Get the `current_user` from the request](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/current-user.md) | Use to inject the authenticated user into your routes, with optional auth (`soft=True`) and guards inside the service. |
+| [Anti-patterns and migration checklist](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/anti-patterns.md) | Use before writing or reviewing login, reset, SMTP, OAuth or legacy user table migrations. |
 
 ## Security
 
@@ -17186,6 +17187,110 @@ Use this table to open only the subpage for the task at hand; they are listed in
 - **[S3 Storage »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md)** — attach avatar / profile picture during signup.
 - **[Logging »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging.md)** — `request_id` propagates automatically across every log line emitted during the flow.
 - **[Metrics »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metrics.md)** — `PrometheusMiddleware` counts `/auth/*` separately with no extra config.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/anti-patterns.md
+
+# Authentication anti-patterns and migration checklist
+
+Use this guide when implementing, reviewing or migrating login, password
+reset, transactional email or OAuth flows — for both human reviewers and AI
+agents. **Back to the [auth flow index](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow.md).**
+
+## Common mistakes and the ready-made SDK tool
+
+| Common mistake (human / AI) | Real production symptom | Ready-made SDK tool |
+| --- | --- | --- |
+| Calling `commit()` on a new password or token **before** sending the email | When SMTP fails, the user is locked out and the previous link is already dead | `UserAuthService` with `_issue_token_after_mail` (`auth/_service_mail.py` + `auth/_service_recovery.py`): mails first and persists the token only after delivery succeeds |
+| Using synchronous `smtplib` inside `async def` routes | Blocks the entire event loop while the SMTP server responds | `EmailUtils` (`[email]`): async delivery backed by `aiosmtplib` |
+| Assuming `EmailStr` lowercases the whole email | `EmailStr` lowercases **only the domain**; `"Joao@Gmail.COM"` becomes `"Joao@gmail.com"` and breaks case-sensitive login/reset | `NormalizedEmail` (`tempest_fastapi_sdk.schemas`): runs `.strip().lower()` before `EmailStr` validation |
+| Letting `BaseSchema(str_strip_whitespace=True)` strip passwords | JSON strips silently while path/query/form inputs keep spaces, causing intermittent login failures | `PasswordStr` (`tempest_fastapi_sdk.schemas`): `Annotated[str, StringConstraints(strip_whitespace=False)]` |
+| Putting passwords, tokens or emails in path parameters (`/recover-password/{email}`, `/user/{password}`) | Leaks into Nginx/proxy access logs and browser history; breaks on `/`, `%`, `?` or `#` | `check_sensitive_path_params(app.routes)` (`tempest_fastapi_sdk.checks`): flags sensitive parameters and `email` on mutating routes |
+| Hand-rolling OAuth / Google Sign-In and returning `{"error": ...}` with HTTP `200` | Clients treat failures as success and unverified-email matching allows account takeover | `login_with_oauth` / `authenticate_oauth` (`auth/_service_oauth.py`): keys on `(provider, subject)` and requires `email_verified is True` |
+| Comparing naive `datetime.now()` against UTC `exp` or using `passlib`/`crypt` | Tokens expire hours off (`UTC-3` vs `UTC`) and `passlib` breaks on modern Python/bcrypt | `JWTUtils`, `PasswordUtils` and `utcnow()` (`tempest_fastapi_sdk.utils`) |
+| Using a personal `SMTP_HOST=smtp.gmail.com` in production | Daily quotas, sudden lockouts and spam-folder delivery with no deploy warning | `check_email_provider` (`tempest_fastapi_sdk.checks`, ID `email.W001`): warns outside debug mode |
+| Migrating a legacy service without checking `.env.example` or renamed env vars | `extra="ignore"` swallows typos silently and deploys fall back to defaults | `check_env_example(path, Settings)` (`tempest_fastapi_sdk.checks`) and `REMOVED_ENV_VARS` (`core/deprecation.py`) |
+
+!!! warning "Never reimplement password reset, SMTP or OAuth from scratch"
+    When the service enables `[auth]` / `[email]`, compose
+    `UserAuthService` and `make_auth_router` instead of hand-writing
+    `/recover-password`, `/google-auth` or synchronous `smtplib` calls.
+
+## Passwords and temporary codes
+
+1. **Never silently `.strip()` passwords** — use `PasswordStr` on input
+   schemas and keep bcrypt's **72 UTF-8 byte** limit in mind (accented
+   characters take 2 bytes; emojis take 4).
+2. **Prefer single-use links** (as `UserAuthService` already does) over
+   emailing temporary passwords or codes. If a legacy flow must display a
+   typed code, use `generate_password(..., exclude_ambiguous=True)`
+   (`tempest_fastapi_sdk.utils`) to omit `I`, `l`, `1`, `O`, `0` and
+   render it in a monospace font with `letter-spacing`.
+
+## Migrating legacy databases with mixed-case emails
+
+The SDK normalizes emails on write (`email.strip().lower()`). When adopting
+the SDK over a legacy `users` table containing uppercase local parts
+(`Joao@gmail.com`), an exact `UserModel.email == normalized` comparison will
+miss those legacy rows.
+
+1. **Check for case-insensitive duplicates before migrating:**
+
+```sql
+SELECT lower(trim(email)) AS normalized_email, count(*)
+FROM users
+GROUP BY lower(trim(email))
+HAVING count(*) > 1;
+```
+
+2. **Normalize existing rows** once duplicates are resolved:
+
+```sql
+UPDATE users SET email = lower(trim(email))
+WHERE email <> lower(trim(email));
+```
+
+3. **Add a functional unique index** (PostgreSQL) or query with
+   `func.lower(UserModel.email) == normalized` during transition:
+
+```python
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+
+async def find_user_by_email(
+    session: AsyncSession,
+    user_model: type[object],
+    email: str,
+) -> object | None:
+    """Example case-insensitive lookup during legacy migration."""
+    normalized = email.strip().lower()
+    email_col = getattr(user_model, "email")
+    stmt = select(user_model).where(func.lower(email_col) == normalized)
+    result = await session.execute(stmt)
+    return result.scalar_one_or_none()
+```
+
+## PR review checklist for authentication endpoints
+
+- [ ] Uses `UserAuthService` / `make_auth_router` (or explains why not)?
+- [ ] No secret, password, token or email (on mutating routes) travels in a path parameter?
+- [ ] Request schemas use `NormalizedEmail` for emails and `PasswordStr` for passwords?
+- [ ] Recovery mails the link **before** storing/superseding the token (`_issue_token_after_mail`)?
+- [ ] Mail delivery uses async `EmailUtils` (no blocking `smtplib`)?
+- [ ] Expiry checks use timezone-aware `utcnow()` (never naive `datetime.now()`)?
+- [ ] Errors raise `AppException` subclasses with proper HTTP status codes (never `{"error": ...}` with `200`)?
+- [ ] For legacy migrations, verified renamed env vars and case-insensitive email duplicates?
+
+## Recap
+
+- `EmailStr` alone preserves uppercase letters in the local part — use `NormalizedEmail`.
+- `BaseSchema` strips `str` values — protect passwords with `PasswordStr`.
+- `_issue_token_after_mail` avoids locking users out when SMTP fails.
+- Run `check_sensitive_path_params`, `check_email_provider` and `check_env_example`
+  to catch path leaks, personal Gmail in production and `.env.example` drift.
 
 
 ---
@@ -64230,10 +64335,11 @@ period filter and the other cards are in
 ### Testing without Redis
 
 In unit tests, `FakeProductMetricsRedis` stands in for the Redis client without
-requiring `fakeredis[lua]` or `lupa`. It runs the five Lua scripts from
-`ProductMetrics` in memory, stores unique visitors and funnel steps in a
-`set[str]` (exact counts rather than approximations), and exposes readers so
-tests can inspect written state without building keys by hand:
+requiring `fakeredis[lua]` or `lupa`. It runs the six Lua scripts from
+`ProductMetrics` (including `batch()`) in memory, stores unique visitors and
+funnel steps in a `set[str]` (exact counts rather than approximations), and
+exposes readers so tests can inspect written state without building keys by
+hand:
 
 ```python
 import asyncio
@@ -64269,6 +64375,41 @@ asyncio.run(main())
   `set` (`kind="step"` for `journey` steps).
 - `expires_at(prefix, kind, name, day)` returns the Unix timestamp sent to
   `EXPIREAT` (or `None` if nothing was written for that day).
+
+### Strict backfills and batched writes
+
+On a request path, a Redis failure is logged on `tempest.metrics` and dropped so
+metrics never fail the request. In a backfill that deletes a legacy key after
+copying it, pass `strict=True` (on the constructor or per call) so write
+failures propagate. To send several writes in one atomic round trip, use
+`async with metrics.batch()`:
+
+```python
+import asyncio
+from datetime import date
+
+from tempest_fastapi_sdk.metrics import ProductMetrics
+from tempest_fastapi_sdk.testing.fakes import FakeProductMetricsRedis
+
+
+async def backfill_day(metrics: ProductMetrics, day: date, total: int) -> None:
+    """Copy legacy counters while guaranteeing the Redis write landed."""
+    async with metrics.batch(strict=True) as batch:
+        batch.count("visits", day, amount=total)
+        batch.unique("visitor", "hash-legacy-1", day)
+
+
+async def main() -> None:
+    """Run a strict batched backfill."""
+    redis: FakeProductMetricsRedis = FakeProductMetricsRedis()
+    metrics: ProductMetrics = ProductMetrics(redis, prefix="app:metrics", strict=True)
+    today: date = metrics.today()
+    await backfill_day(metrics, today, 42)
+    print(redis.count("app:metrics", "visits", today))  # 42
+
+
+asyncio.run(main())
+```
 
 ## Recap
 
@@ -101051,6 +101192,9 @@ is absent from your settings):
 | `security.W003` | WARNING | CORS `*` **with** credentials |
 | `security.W004` | WARNING | secret still equal to the default declared on its own field |
 | `database.W001` | WARNING | SQLite `DATABASE_URL` with debug off |
+| `email.W001` | WARNING | `SMTP_HOST` pointing at a personal provider (`smtp.gmail.com`, Outlook, Yahoo, iCloud) with debug off |
+| `security.W005` | WARNING | sensitive parameter (`password`, `token`, `secret`, `otp`, `code`, `api_key`, or `email` on mutating routes) in the URL path (`check_sensitive_path_params`) |
+| `config.W001` / `W002` / `W003` | WARNING | spaces around `=`, outer quotes or unknown key in `.env.example` (`check_env_example`) |
 | `deployment.I001` | INFO | `SERVER_DEBUG` (or `DEBUG`) on |
 | `deployment.I002` | INFO | bind on `0.0.0.0` |
 
@@ -101072,6 +101216,33 @@ is absent from your settings):
     hand keeps working. Up to v0.271.0 both read only `DEBUG` — `I001`
     never fired, and `database.W001` warned backwards, complaining
     about SQLite precisely when debug was **on**.
+
+## Route and `.env.example` checks
+
+Use `check_sensitive_path_params` and `check_env_example` in tests or at
+startup to catch two silent failure modes:
+
+- **Sensitive path parameters:** passwords, tokens, codes and emails (on
+  mutating `POST`/`PUT`/`PATCH`/`DELETE` routes) must never travel in the
+  URL — they leak into Nginx/proxy access logs and browser history, and
+  break on `/`, `%`, `?` or `#`. Use `allowlist=` only while deprecating
+  a legacy route.
+- **Personal SMTP in production:** `SMTP_HOST=smtp.gmail.com` is acceptable
+  only in development; in production it hits daily quotas, lockouts and
+  spam filtering (`email.W001`).
+- **`.env.example` syntax and drift:** spaces around `=` and outer quotes
+  behave differently under Docker Compose `env_file`, and typos are
+  silently ignored by `extra="ignore"`.
+
+```python
+from fastapi import FastAPI
+from tempest_fastapi_sdk.checks import check_env_example, check_sensitive_path_params
+from tempest_fastapi_sdk.settings import BaseAppSettings
+
+app = FastAPI()
+route_warnings = check_sensitive_path_params(app.routes, allowlist=())
+env_warnings = check_env_example(".env.example", BaseAppSettings)
+```
 
 ## Writing your own check
 
@@ -119096,6 +119267,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.18.0] — 2026-12-30
+
+### Added
+
+- **Rota resumo opcional em `make_health_router(..., include_root=True)`** (#1324): por padrão apenas `<prefix>/liveness` e `<prefix>/readiness` continuam sendo registrados (documentado na docstring); com `include_root=True`, monta também `GET <prefix>` devolvendo `{"status": "ok"}` (mais `version` quando informado) sem consultar dependências externas. Testes: `tests/api/test_health_router.py`.
+- **Novos checks de configuração, rotas e `.env.example`** (#1323): `check_email_provider` (`email.W001`, registrado no `default_registry`, avisa sobre provedores SMTP pessoais fora do debug), `check_sensitive_path_params` (`security.W005`, com `allowlist=` para migração) e `check_env_example` (`config.W001`–`W003`, espaço em volta de `=`, aspas externas e drift contra `Settings`). Testes: `tests/checks/test_checks.py`. Receita: `docs/recipes/system-checks.md`.
+- **`NormalizedEmail` e `PasswordStr` em `tempest_fastapi_sdk.schemas`** (#1322, #1321): `NormalizedEmail` executa `.strip().lower()` antes da validação do `EmailStr` (que sozinho preserva maiúsculas na parte local); `PasswordStr` aplica `StringConstraints(strip_whitespace=False)` para proteger senhas do `str_strip_whitespace=True` do `BaseSchema`. A opção `exclude_ambiguous=True` de `generate_password` chega via `tempest-common>=0.12.0`. Testes: `tests/schemas/test_fields.py`.
+- **Pyrefly e `.vscode/settings.json` nos templates do `tempest new`** (#1312): adiciona `pyrefly` às dependências `dev`, seção `[tool.pyrefly]` nativa no `pyproject.toml.tmpl`, `.vscode/settings.json` apontando para `.venv` e instruções para agentes no `CLAUDE.md.tmpl`.
+- **Guia bilíngue de anti-padrões de autenticação e checklist de migração** (#1320): nova página em `docs/recipes/auth-flow/anti-patterns.md` (`.en.md`) com tabela de erros comuns × sintomas × símbolos do SDK, guia de migração de e-mails mixed-case em bases legadas e checklist de PR.
+
+### Changed
+
+- **Sobe o piso de `tempest-common` para `>=0.12.0`** (#1316, #1321): traz `ProductMetrics(..., strict=True)` / `ProductMetrics.batch()` (`ProductMetricsBatch`, re-exportado em `tempest_fastapi_sdk.metrics`) e `generate_password(..., exclude_ambiguous=True)`. `FakeProductMetricsRedis` passa a suportar o sexto script Lua (`_BATCH_LUA`). Testes: `tests/testing/test_fake_product_metrics_redis.py`. Receitas: `docs/recipes/metrics.md` e `docs/recipes/auth-flow/anti-patterns.md`.
+
+### Fixed
+
+- **`lint-layers`: endurece `LAY001`, `REPO002` e `TST001`** (#1317, #1318, #1319): `LAY001` passa a acusar classe sem o sufixo da camada (inclusive única classe e classes privadas, também em `services/`) e statements top-level inesperados (mantendo `if TYPE_CHECKING:`); `REPO002` passa a acusar `import ...repositories...` e `from ...repositories import <modulo>` (mantendo isenção explícita para classe base e imports de models/schemas); `TST001` passa a exigir que o primeiro parágrafo da docstring (após `inspect.cleandoc`) comece com `Cenário:` e traga exatamente uma linha `Cenário:` e uma `Esperado:`, sem linha em branco entre elas. Templates de teste do `tempest new` atualizados para o novo formato. Testes: `tests/cli/test_layer_lint_layout.py` e `tests/cli/test_layer_lint_tests.py`.
 
 ## [1.17.2] — 2026-12-27
 

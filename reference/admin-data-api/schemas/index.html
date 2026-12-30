@@ -1837,6 +1837,8 @@
       
         
       
+        
+      
     
     
     
@@ -1899,6 +1901,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/auth-flow/anti-patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Anti-padrões e checklist de migração
   
 
     
@@ -10250,6 +10280,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.schemas.fields.NormalizedEmail" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;NormalizedEmail
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.schemas.fields.PasswordStr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;PasswordStr
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -16797,6 +16849,68 @@ Typically <code>{"id": &lt;uuid&gt;, "value": &lt;sort-key-value&gt;}</code>.</p
       </tbody>
     </table>
 
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h2 id="tempest_fastapi_sdk.schemas.fields.NormalizedEmail" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">NormalizedEmail</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.schemas.fields.NormalizedEmail" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">NormalizedEmail</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><span title="pydantic.EmailStr">EmailStr</span></span><span class="p">,</span> <span class="n"><span title="pydantic.BeforeValidator">BeforeValidator</span></span><span class="p">(</span><span class="n"><span title="tempest_fastapi_sdk.schemas.fields._normalize_email">_normalize_email</span></span><span class="p">)]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Validated email address stripped and lowercased in full.</p>
+<p>Pydantic's :class:<code>pydantic.EmailStr</code> (backed by <code>email-validator</code>)
+lowercases <strong>only the domain</strong> and preserves uppercase letters in the
+local part (<code>"Joao@Gmail.COM"</code> becomes <code>"Joao@gmail.com"</code>). Under
+case-sensitive comparisons in PostgreSQL, users who signed up with
+mobile autocapitalization fail subsequent logins or password resets.</p>
+<p>Use <code>NormalizedEmail</code> on request schemas so whitespace is trimmed and
+the <strong>entire</strong> address is lowercased before validation.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h2 id="tempest_fastapi_sdk.schemas.fields.PasswordStr" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">PasswordStr</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.schemas.fields.PasswordStr" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">PasswordStr</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.StringConstraints">StringConstraints</span></span><span class="p">(</span><span class="n"><span title="pydantic.StringConstraints(strip_whitespace)">strip_whitespace</span></span><span class="o">=</span><span class="kc">False</span><span class="p">)]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Plaintext password string protected from silent whitespace stripping.</p>
+<p>:class:<code>~tempest_fastapi_sdk.schemas.BaseSchema</code> enables
+<code>str_strip_whitespace=True</code> by default, which silently strips leading
+and trailing spaces from JSON <code>password: str</code> fields while path, query
+and OAuth2 form inputs keep them intact.</p>
+<p>Use <code>PasswordStr</code> on password input fields so whitespace stays part of
+the password regardless of the enclosing model's <code>ConfigDict</code>. Remember
+that bcrypt enforces a <strong>72 UTF-8 byte</strong> ceiling (not 72 characters).</p>
 
     </div>
 
