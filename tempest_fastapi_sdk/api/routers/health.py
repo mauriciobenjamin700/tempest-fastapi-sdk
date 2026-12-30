@@ -60,10 +60,12 @@ def make_health_router(
     expose_checks: bool = True,
     timeout: float | None = 3.0,
     docs_locale: str | None = None,
+    include_root: bool = False,
 ) -> APIRouter:
     """Build the canonical ``/health`` router.
 
-    Two endpoints are mounted:
+    By default, **only two endpoints are mounted** (no root
+    ``GET <prefix>`` route unless ``include_root=True``):
 
     * ``GET <prefix>/liveness`` — always returns ``{"status": "ok"}``
       so orchestrators can confirm the process is up. Should not
@@ -75,6 +77,11 @@ def make_health_router(
       only when all pass. Returns ``503`` when at least one fails,
       raises or times out. One hung dependency fails only its own
       check, and the response still arrives after about ``timeout``.
+
+    When ``include_root=True``, a lightweight summary route
+    ``GET <prefix>`` is also mounted, returning ``{"status": "ok"}``
+    (plus ``"version": version`` when provided) without running
+    external checks.
 
     A failing check is logged with its name and the exception type
     only. The exception message is never logged, because driver
@@ -89,9 +96,10 @@ def make_health_router(
         prefix (str): The URL prefix for the router. Defaults to
             ``"/health"`` — keep it at the application root, not
             under ``/api``.
-        tag (str): OpenAPI tag applied to both endpoints.
+        tag (str): OpenAPI tag applied to the mounted endpoints.
         version (str | None): When provided, attached to the
-            readiness payload as ``version``.
+            readiness payload (and the optional root summary) as
+            ``version``.
         expose_checks (bool): Whether to surface the per-dependency
             breakdown in the readiness payload. Defaults to ``True``
             for development ergonomics; set ``False`` in production
@@ -108,6 +116,11 @@ def make_health_router(
             ``None`` (default) reads ``API_DOCS_LOCALE`` through
             :class:`~tempest_fastapi_sdk.settings.ServerSettings`,
             whose default is ``"en-US"``.
+        include_root (bool): Mount a summary ``GET <prefix>`` endpoint
+            returning ``{"status": "ok"}`` (and ``version`` when given)
+            without running external checks. Defaults to ``False`` so
+            existing services keep only ``/liveness`` and
+            ``/readiness`` unless they opt in.
 
     Returns:
         APIRouter: A router ready to ``include_router(...)`` on the
@@ -124,6 +137,20 @@ def make_health_router(
     if db is not None:
         all_checks["database"] = db.health_check
     all_checks.update(checks or {})
+
+    if include_root:
+
+        @router.get(
+            "",
+            description=route_docs.description("health.root"),
+            summary=route_docs.summary("health.root"),
+        )
+        async def health_root() -> dict[str, str]:
+            """Return a lightweight health summary for the service root probe."""
+            payload: dict[str, str] = {"status": "ok"}
+            if version is not None:
+                payload["version"] = version
+            return payload
 
     @router.get(
         "/liveness",

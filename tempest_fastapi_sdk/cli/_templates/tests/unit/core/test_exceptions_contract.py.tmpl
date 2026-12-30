@@ -25,7 +25,6 @@ FROZEN_CONTRACT: dict[str, tuple[int, str, str, str | None]] = {
 
 def test_every_exported_exception_has_a_frozen_contract() -> None:
     """Cenário: as exceções que ``src.core.exceptions`` re-exporta.
-
     Esperado: cada uma tem entrada em ``FROZEN_CONTRACT``, e nenhuma
     entrada sobra para uma classe que saiu do pacote.
     """
@@ -40,7 +39,6 @@ def test_every_exported_exception_has_a_frozen_contract() -> None:
 @pytest.mark.parametrize("name", sorted(FROZEN_CONTRACT))
 def test_the_class_body_carries_the_contract(name: str) -> None:
     """Cenário: a classe lida sem instanciar, como o SDK a lê.
-
     Esperado: status, ``code``, mensagem e ``field`` batem com o contrato
     congelado, e a classe não define ``__init__`` — o dado de cada raise
     vai em ``details=``.
@@ -59,7 +57,6 @@ def test_the_class_body_carries_the_contract(name: str) -> None:
 @pytest.mark.parametrize("name", sorted(FROZEN_CONTRACT))
 def test_a_raise_answers_with_the_contract(name: str) -> None:
     """Cenário: a exceção levantada sem argumento, com ``details=``.
-
     Esperado: a instância carrega o mesmo contrato da classe e guarda o
     ``details`` do raise.
     """

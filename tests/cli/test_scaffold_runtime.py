@@ -619,7 +619,6 @@ def test_generated_pytest_config_imports_src_from_a_nested_test_dir(
         "\n"
         "def test_settings_import() -> None:\n"
         '    """Cenário: um teste numa pasta sem ``__init__.py``.\n'
-        "\n"
         "    Esperado: ``src`` importa.\n"
         '    """\n'
         "    assert Settings is not None\n",

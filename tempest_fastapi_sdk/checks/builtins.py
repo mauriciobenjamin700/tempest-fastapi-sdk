@@ -18,6 +18,9 @@ declare first and keeps a hand-declared alias working.
 
 from __future__ import annotations
 
+import re
+from collections.abc import Collection, Sequence
+from pathlib import Path
 from typing import Any
 
 from pydantic import SecretStr
@@ -28,6 +31,47 @@ from tempest_fastapi_sdk.checks.registry import default_registry
 
 #: Minimum acceptable length for a signing secret.
 MIN_SECRET_LENGTH: int = 32
+
+#: Personal SMTP providers unsuitable for production transactional email.
+PERSONAL_SMTP_HOSTS: frozenset[str] = frozenset(
+    {
+        "smtp.aol.com",
+        "smtp.gmail.com",
+        "smtp.icloud.com",
+        "smtp.live.com",
+        "smtp-mail.outlook.com",
+        "smtp.mail.yahoo.com",
+        "smtp.office365.com",
+    }
+)
+
+#: Path parameter names that must never travel in URL paths (logs/history/encoding).
+SENSITIVE_PATH_PARAMS: frozenset[str] = frozenset(
+    {
+        "api_key",
+        "apikey",
+        "code",
+        "otp",
+        "passwd",
+        "password",
+        "pin",
+        "secret",
+        "senha",
+        "token",
+    }
+)
+
+#: Email path parameter names flagged on mutating or public-write HTTP methods.
+_EMAIL_PATH_PARAMS: frozenset[str] = frozenset({"email", "e_mail"})
+
+#: Mutating HTTP methods where email in the path is especially risky.
+_MUTATING_METHODS: frozenset[str] = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+#: Pattern extracting ``{name}`` or ``{name:converter}`` segments from route paths.
+_PATH_PARAM_RE: re.Pattern[str] = re.compile(r"\{([^}:]+)(?::[^}]*)?\}")
+
+#: Attributes carrying the SMTP host, in precedence order.
+_SMTP_HOST_ATTRS: tuple[str, ...] = ("SMTP_HOST", "SMTP_SERVER", "EMAIL_HOST")
 
 #: Attributes that, if present, are treated as signing secrets.
 _SECRET_ATTRS: tuple[str, ...] = (
@@ -294,6 +338,191 @@ def check_bind_host(context: object) -> list[CheckMessage]:
     return []
 
 
+def check_email_provider(context: object) -> list[CheckMessage]:
+    """Warn when a personal SMTP provider is configured outside debug mode.
+
+    Personal accounts (Gmail, Outlook, Yahoo, iCloud) enforce tight daily
+    limits, drop messages into spam and lock out automated senders without
+    warning. Debug/development setups are left alone.
+
+    Args:
+        context (object): The settings object.
+
+    Returns:
+        list[CheckMessage]: A warning when debug is off and the SMTP host
+        matches :data:`PERSONAL_SMTP_HOSTS`.
+    """
+    if context is None or _debug_enabled(context):
+        return []
+    hit = _first_present(context, *_SMTP_HOST_ATTRS)
+    if hit is None:
+        return []
+    name, raw_host = hit
+    host = str(raw_host).strip().lower()
+    if host in PERSONAL_SMTP_HOSTS:
+        return [
+            warning(
+                f"{name} points at personal SMTP provider '{host}' while debug is off.",
+                hint=(
+                    "Use a transactional email provider (SES, Resend, Postmark, "
+                    "Brevo, etc.) in production."
+                ),
+                id="email.W001",
+            )
+        ]
+    return []
+
+
+def check_sensitive_path_params(
+    routes: Sequence[object],
+    *,
+    allowlist: Collection[str | tuple[str, str]] = (),
+) -> list[CheckMessage]:
+    """Flag routes that accept sensitive values as URL path parameters.
+
+    URL paths end up in proxy/Nginx access logs, browser history and error
+    trackers, and break when values contain ``/``, ``%``, ``?`` or ``#``.
+    Flags names in :data:`SENSITIVE_PATH_PARAMS` on any HTTP method, and
+    ``email`` / ``e_mail`` on mutating methods (``POST``, ``PUT``, ``PATCH``,
+    ``DELETE``).
+
+    Args:
+        routes (Sequence[object]): Route objects exposing ``path`` and
+            optional ``methods`` attributes (for example ``app.routes``).
+        allowlist (Collection[str | tuple[str, str]]): Exempt paths or
+            ``(METHOD, path)`` pairs kept on purpose during deprecation.
+
+    Returns:
+        list[CheckMessage]: One warning per offending parameter.
+    """
+    exempt_paths: set[str] = set()
+    exempt_pairs: set[tuple[str, str]] = set()
+    for entry in allowlist:
+        if isinstance(entry, tuple):
+            exempt_pairs.add((entry[0].upper(), entry[1]))
+        else:
+            exempt_paths.add(entry)
+    messages: list[CheckMessage] = []
+    for route in routes:
+        path = getattr(route, "path", None)
+        if not isinstance(path, str) or path in exempt_paths:
+            continue
+        raw_methods = getattr(route, "methods", None)
+        methods = (
+            {str(m).upper() for m in raw_methods}
+            if isinstance(raw_methods, (set, list, tuple, frozenset))
+            else set()
+        )
+        if methods and all((method, path) in exempt_pairs for method in methods):
+            continue
+        active_methods = {
+            method for method in methods if (method, path) not in exempt_pairs
+        }
+        mutating = bool(active_methods & _MUTATING_METHODS)
+        for param in _PATH_PARAM_RE.findall(path):
+            lowered = param.strip().lower()
+            is_secret = lowered in SENSITIVE_PATH_PARAMS
+            is_mutating_email = lowered in _EMAIL_PATH_PARAMS and mutating
+            if not (is_secret or is_mutating_email):
+                continue
+            messages.append(
+                warning(
+                    f"Route '{path}' accepts sensitive parameter '{{{param}}}' "
+                    "in the URL path.",
+                    hint=(
+                        "Move passwords, tokens, codes and emails to the request "
+                        "body (or an Authorization header) so proxies and logs "
+                        "never record them."
+                    ),
+                    id="security.W005",
+                )
+            )
+    return messages
+
+
+def check_env_example(
+    env_example_path: str | Path,
+    settings_cls: type[object] | None = None,
+) -> list[CheckMessage]:
+    """Validate ``.env.example`` syntax and drift against a Settings class.
+
+    Catches spaces around ``=`` and outer quotes that Docker Compose
+    ``env_file`` handles differently from local dotenv parsers, plus keys
+    not declared on ``settings_cls.model_fields`` that ``extra="ignore"``
+    would silently discard.
+
+    Args:
+        env_example_path (str | Path): Path to ``.env.example``.
+        settings_cls (type[object] | None): Optional Pydantic settings
+            class whose ``model_fields`` are compared for drift.
+
+    Returns:
+        list[CheckMessage]: Warnings for syntax issues and unknown keys.
+    """
+    path = Path(env_example_path)
+    if not path.is_file():
+        return [
+            warning(
+                f"Environment template '{path}' was not found.",
+                hint="Check the path passed to check_env_example().",
+                id="config.W001",
+            )
+        ]
+    known_fields: set[str] | None = None
+    if settings_cls is not None:
+        fields = getattr(settings_cls, "model_fields", None)
+        if isinstance(fields, dict):
+            known_fields = {str(key) for key in fields}
+    messages: list[CheckMessage] = []
+    for lineno, raw_line in enumerate(
+        path.read_text(encoding="utf-8").splitlines(), start=1
+    ):
+        stripped = raw_line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if "=" not in stripped:
+            continue
+        key_part, value_part = stripped.split("=", 1)
+        key = key_part.strip()
+        if key_part != key or value_part != value_part.lstrip():
+            messages.append(
+                warning(
+                    f"{path}:{lineno}: key '{key}' has whitespace around '='.",
+                    hint=(
+                        "Write KEY=value with no spaces around '=' for Docker "
+                        "env_file compatibility."
+                    ),
+                    id="config.W001",
+                )
+            )
+        value = value_part.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+            messages.append(
+                warning(
+                    f"{path}:{lineno}: key '{key}' wraps its value in outer quotes.",
+                    hint=(
+                        "Remove outer quotes unless literally required; Docker "
+                        "env_file preserves them."
+                    ),
+                    id="config.W002",
+                )
+            )
+        if (
+            settings_cls is not None
+            and known_fields is not None
+            and key not in known_fields
+        ):
+            messages.append(
+                warning(
+                    f"{path}:{lineno}: key '{key}' is not declared on "
+                    f"{settings_cls.__name__}.",
+                    hint="Fix the typo or add the field to your Settings class.",
+                    id="config.W003",
+                )
+            )
+    return messages
+
+
 def register_builtin_checks() -> None:
     """Register every built-in check on the default registry.
 
@@ -305,6 +534,7 @@ def register_builtin_checks() -> None:
     default_registry.register(check_cors, "settings", "security")
     default_registry.register(check_database, "settings", "database")
     default_registry.register(check_bind_host, "settings", "deployment")
+    default_registry.register(check_email_provider, "settings", "email", "deployment")
 
 
 register_builtin_checks()
@@ -312,10 +542,15 @@ register_builtin_checks()
 
 __all__: list[str] = [
     "MIN_SECRET_LENGTH",
+    "PERSONAL_SMTP_HOSTS",
+    "SENSITIVE_PATH_PARAMS",
     "check_bind_host",
     "check_cors",
     "check_database",
     "check_debug",
+    "check_email_provider",
+    "check_env_example",
     "check_secrets",
+    "check_sensitive_path_params",
     "register_builtin_checks",
 ]

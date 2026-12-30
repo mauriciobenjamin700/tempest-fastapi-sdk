@@ -46,6 +46,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [Email disabled and SMTP down](auth-flow/email-failures.md) | Use to know what each route answers with `EMAIL_ENABLED=false` or with SMTP failing, and when to send emails in the background. |
 | [Token delivery: bearer, cookie or both](auth-flow/token-delivery.md) | Use to decide whether the JWT pair goes in the body, in a cookie or both. |
 | [Get the `current_user` from the request](auth-flow/current-user.md) | Use to inject the authenticated user into your routes, with optional auth (`soft=True`) and guards inside the service. |
+| [Anti-patterns and migration checklist](auth-flow/anti-patterns.md) | Use before writing or reviewing login, reset, SMTP, OAuth or legacy user table migrations. |
 
 ## Security
 

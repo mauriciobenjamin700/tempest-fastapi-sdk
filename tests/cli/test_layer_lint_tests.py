@@ -15,10 +15,10 @@ from tempest_fastapi_sdk.cli.layer_lint import RULES, LayerFinding, lint_layers
 SUITE_RULES: frozenset[str] = frozenset({"TST001", "TST002", "TST003", "TST004"})
 """The rules this file pins."""
 
-DOCUMENTED: str = '"""Cenário: um pedido pago. Esperado: o recibo sai."""'
-"""A one-line docstring in the shape ``TST001`` asks for.
+DOCUMENTED: str = '"""Cenário: um pedido pago.\\nEsperado: o recibo sai."""'
+"""A docstring in the consecutive-line shape ``TST001`` asks for.
 
-One line, so ``textwrap.dedent`` keeps the written test file parseable.
+Escaped newline, so ``textwrap.dedent`` keeps the written test file parseable.
 """
 
 
@@ -103,6 +103,55 @@ class TestDocstringShape:
             "def test_x() -> None:\n    assert True\n",
         )
         assert suite_codes(tmp_path) == [("orders_test.py", 1, "TST001", "test_x")]
+
+    def test_non_canonical_cenario_esperado_shapes_are_reported(
+        self, tmp_path: Path
+    ) -> None:
+        """Cenário: as três docstrings que citam os marcadores fora do formato.
+        Esperado: todas geram ``TST001``; a forma com prosa no segundo parágrafo passa.
+        """
+        write_source(
+            tmp_path,
+            "tests/test_doc_shapes.py",
+            '''
+            def test_a() -> None:
+                """Summary line.
+
+                Cenário: x
+                Esperado: y
+                """
+                assert True
+
+
+            def test_b() -> None:
+                """
+                Cenário: x
+
+                Esperado: y
+                """
+                assert True
+
+
+            def test_c() -> None:
+                """Esperado: y. Cenário: x. Cenário: z."""
+                assert True
+
+
+            def test_ok() -> None:
+                """
+                Cenário: x
+                Esperado: y
+
+                Why.
+                """
+                assert True
+            ''',
+        )
+        assert suite_codes(tmp_path) == [
+            ("test_doc_shapes.py", 1, "TST001", "test_a"),
+            ("test_doc_shapes.py", 10, "TST001", "test_b"),
+            ("test_doc_shapes.py", 19, "TST001", "test_c"),
+        ]
 
 
 class TestChecksSomething:

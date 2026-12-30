@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Rota resumo opcional em `make_health_router(..., include_root=True)`** (#1324): por padrão apenas `<prefix>/liveness` e `<prefix>/readiness` continuam sendo registrados (documentado na docstring); com `include_root=True`, monta também `GET <prefix>` devolvendo `{"status": "ok"}` (mais `version` quando informado) sem consultar dependências externas. Testes: `tests/api/test_health_router.py`.
+- **Novos checks de configuração, rotas e `.env.example`** (#1323): `check_email_provider` (`email.W001`, registrado no `default_registry`, avisa sobre provedores SMTP pessoais fora do debug), `check_sensitive_path_params` (`security.W005`, com `allowlist=` para migração) e `check_env_example` (`config.W001`–`W003`, espaço em volta de `=`, aspas externas e drift contra `Settings`). Testes: `tests/checks/test_checks.py`. Receita: `docs/recipes/system-checks.md`.
+- **`NormalizedEmail` e `PasswordStr` em `tempest_fastapi_sdk.schemas`** (#1322, #1321): `NormalizedEmail` executa `.strip().lower()` antes da validação do `EmailStr` (que sozinho preserva maiúsculas na parte local); `PasswordStr` aplica `StringConstraints(strip_whitespace=False)` para proteger senhas do `str_strip_whitespace=True` do `BaseSchema`. A opção `exclude_ambiguous` de `generate_password` depende de mudança no `tempest-common`. Testes: `tests/schemas/test_fields.py`.
+- **Pyrefly e `.vscode/settings.json` nos templates do `tempest new`** (#1312): adiciona `pyrefly` às dependências `dev`, seção `[tool.pyrefly]` nativa no `pyproject.toml.tmpl`, `.vscode/settings.json` apontando para `.venv` e instruções para agentes no `CLAUDE.md.tmpl`.
+- **Guia bilíngue de anti-padrões de autenticação e checklist de migração** (#1320): nova página em `docs/recipes/auth-flow/anti-patterns.md` (`.en.md`) com tabela de erros comuns × sintomas × símbolos do SDK, guia de migração de e-mails mixed-case em bases legadas e checklist de PR.
+
+### Fixed
+
+- **`lint-layers`: endurece `LAY001`, `REPO002` e `TST001`** (#1317, #1318, #1319): `LAY001` passa a acusar classe sem o sufixo da camada (inclusive única classe e classes privadas, também em `services/`) e statements top-level inesperados (mantendo `if TYPE_CHECKING:`); `REPO002` passa a acusar `import ...repositories...` e `from ...repositories import <modulo>` (mantendo isenção explícita para classe base e imports de models/schemas); `TST001` passa a exigir que o primeiro parágrafo da docstring (após `inspect.cleandoc`) comece com `Cenário:` e traga exatamente uma linha `Cenário:` e uma `Esperado:`, sem linha em branco entre elas. Templates de teste do `tempest new` atualizados para o novo formato. Testes: `tests/cli/test_layer_lint_layout.py` e `tests/cli/test_layer_lint_tests.py`.
+
 ## [1.17.2] — 2026-12-27
 
 ### Added

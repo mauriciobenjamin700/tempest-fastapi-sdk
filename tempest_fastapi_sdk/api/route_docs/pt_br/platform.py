@@ -73,6 +73,13 @@ PLATFORM_ROUTES: dict[str, RouteDoc] = {
             "é publicado. Caixa invertida responde **422**."
         ),
     ),
+    "health.root": RouteDoc(
+        summary="Resumo de saúde",
+        description=(
+            'Devolve ``{"status": "ok"}`` (mais ``version`` quando '
+            "configurado) sem consultar dependências externas."
+        ),
+    ),
     "health.liveness": RouteDoc(
         summary="Sonda de liveness",
         description=(

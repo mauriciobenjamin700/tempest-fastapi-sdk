@@ -46,6 +46,7 @@ Use esta tabela para abrir só a subpágina da tarefa que você tem; elas estão
 | [E-mail desligado e SMTP fora do ar](auth-flow/email-failures.md) | Use para saber o que cada rota responde com `EMAIL_ENABLED=false` ou com o SMTP falhando, e quando mandar e-mail em background. |
 | [Entrega de token: bearer, cookie ou os dois](auth-flow/token-delivery.md) | Use para decidir se o par de JWT sai no corpo, em cookie ou nos dois. |
 | [Pegar o `current_user` da requisição](auth-flow/current-user.md) | Use para injetar o usuário autenticado nas suas rotas, com auth opcional (`soft=True`) e guards dentro do service. |
+| [Anti-padrões e checklist de migração](auth-flow/anti-patterns.md) | Use antes de escrever ou revisar fluxos de login, reset, SMTP, OAuth ou migração de tabela de usuários legada. |
 
 ## Segurança
 

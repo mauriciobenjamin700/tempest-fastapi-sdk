@@ -12,6 +12,21 @@ Re-exports use the PEP 484 ``from x import Y as Y`` explicit form plus
 
 # Importing builtins registers the built-in checks as a side effect.
 from tempest_fastapi_sdk.checks import builtins as builtins
+from tempest_fastapi_sdk.checks.builtins import (
+    PERSONAL_SMTP_HOSTS as PERSONAL_SMTP_HOSTS,
+)
+from tempest_fastapi_sdk.checks.builtins import (
+    SENSITIVE_PATH_PARAMS as SENSITIVE_PATH_PARAMS,
+)
+from tempest_fastapi_sdk.checks.builtins import (
+    check_email_provider as check_email_provider,
+)
+from tempest_fastapi_sdk.checks.builtins import (
+    check_env_example as check_env_example,
+)
+from tempest_fastapi_sdk.checks.builtins import (
+    check_sensitive_path_params as check_sensitive_path_params,
+)
 from tempest_fastapi_sdk.checks.messages import CheckLevelEnum as CheckLevelEnum
 from tempest_fastapi_sdk.checks.messages import CheckMessage as CheckMessage
 from tempest_fastapi_sdk.checks.messages import critical as critical
@@ -29,6 +44,8 @@ from tempest_fastapi_sdk.checks.registry import run_checks as run_checks
 from tempest_fastapi_sdk.checks.registry import run_system_checks as run_system_checks
 
 __all__: list[str] = [
+    "PERSONAL_SMTP_HOSTS",
+    "SENSITIVE_PATH_PARAMS",
     "CheckFn",
     "CheckLevelEnum",
     "CheckMessage",
@@ -36,6 +53,9 @@ __all__: list[str] = [
     "SystemCheckError",
     "builtins",
     "check",
+    "check_email_provider",
+    "check_env_example",
+    "check_sensitive_path_params",
     "critical",
     "debug",
     "default_registry",

@@ -66,6 +66,9 @@ atributo não existe nas suas settings):
 | `security.W003` | WARNING | CORS `*` **com** credenciais |
 | `security.W004` | WARNING | segredo ainda igual ao default declarado no próprio campo |
 | `database.W001` | WARNING | `DATABASE_URL` SQLite com o debug desligado |
+| `email.W001` | WARNING | `SMTP_HOST` apontando para provedor pessoal (`smtp.gmail.com`, Outlook, Yahoo, iCloud) com o debug desligado |
+| `security.W005` | WARNING | parâmetro sensível (`password`, `token`, `secret`, `otp`, `code`, `api_key`, ou `email` em rota mutadora) no path da URL (`check_sensitive_path_params`) |
+| `config.W001` / `W002` / `W003` | WARNING | espaço em volta de `=`, aspas externas ou chave desconhecida no `.env.example` (`check_env_example`) |
 | `deployment.I001` | INFO | `SERVER_DEBUG` (ou `DEBUG`) ligado |
 | `deployment.I002` | INFO | bind em `0.0.0.0` |
 
@@ -88,6 +91,34 @@ atributo não existe nas suas settings):
     liam só `DEBUG` — o `I001` nunca disparava, e o `database.W001`
     avisava ao contrário, reclamando de SQLite justamente com o debug
     **ligado**.
+
+## Checks de rotas e `.env.example`
+
+Use `check_sensitive_path_params` e `check_env_example` em testes ou no
+boot para pegar duas classes de erro silencioso:
+
+- **Parâmetros sensíveis no path:** senha, token, código e e-mail (em
+  rotas mutadoras `POST`/`PUT`/`PATCH`/`DELETE`) nunca devem trafegar na
+  URL — vão parar em logs de acesso do Nginx/proxy, histórico do navegador
+  e quebram com `/`, `%`, `?` ou `#`. Passe `allowlist=` apenas durante
+  depreciação de rota legada.
+- **SMTP pessoal em produção:** `SMTP_HOST=smtp.gmail.com` é aceitável
+  apenas em desenvolvimento; em produção sofre limite diário, bloqueio e
+  queda em spam (`email.W001`).
+- **Drift e sintaxe de `.env.example`:** espaço em volta de `=` e aspas
+  externas funcionam em alguns parsers locais mas quebram no `env_file` do
+  Docker Compose; chaves com typo são engolidas em silêncio por
+  `extra="ignore"`.
+
+```python
+from fastapi import FastAPI
+from tempest_fastapi_sdk.checks import check_env_example, check_sensitive_path_params
+from tempest_fastapi_sdk.settings import BaseAppSettings
+
+app = FastAPI()
+route_warnings = check_sensitive_path_params(app.routes, allowlist=())
+env_warnings = check_env_example(".env.example", BaseAppSettings)
+```
 
 ## Escrevendo o seu check
 

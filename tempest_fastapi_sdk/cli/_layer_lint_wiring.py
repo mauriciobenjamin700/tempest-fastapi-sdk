@@ -15,6 +15,7 @@ from tempest_fastapi_sdk.cli._layer_lint_layers import (
 from tempest_fastapi_sdk.cli._layer_lint_rules import (
     API_PREFIX,
     API_ROUTER_BUILDER,
+    LAYER_CLASS_SUFFIXES,
     LAYER_FILE_SUFFIXES,
     LAYER_MODULE_FACTORIES,
     LAYER_MODULE_NAMES,
@@ -29,7 +30,12 @@ from tempest_fastapi_sdk.cli._layer_lint_rules import (
     LayerFinding,
     _ParsedModule,
 )
-from tempest_fastapi_sdk.cli._layer_lint_scan import _base_name, _parse, _python_files
+from tempest_fastapi_sdk.cli._layer_lint_scan import (
+    _base_name,
+    _is_docstring,
+    _parse,
+    _python_files,
+)
 
 
 def _check_layer_shape(
@@ -82,8 +88,11 @@ def _check_layer_shape(
                 parsed = _parse(path)
                 if parsed is None:
                     continue
-                if name != SERVICES_DIR:
+                if name == SERVICES_DIR:
+                    findings.extend(_non_layer_classes(parsed, name))
+                else:
                     findings.extend(_extra_members(parsed, name))
+                findings.extend(_unexpected_statements(parsed, name))
                 findings.extend(_module_constants(parsed, name))
     return findings
 
@@ -136,17 +145,125 @@ def _module_constants(parsed: _ParsedModule, layer: str) -> Iterator[LayerFindin
                 )
 
 
-def _extra_members(parsed: _ParsedModule, layer: str) -> Iterator[LayerFinding]:
-    """Yield ``LAY001`` for each class after the first and each function.
+def _is_type_checking_guard(statement: ast.stmt) -> bool:
+    """Tell whether an ``if`` statement is an ``if TYPE_CHECKING:`` guard.
+
+    Args:
+        statement (ast.stmt): A module-level statement.
+
+    Returns:
+        bool: ``True`` for ``if TYPE_CHECKING:`` and
+        ``if typing.TYPE_CHECKING:``.
+    """
+    if not isinstance(statement, ast.If):
+        return False
+    test = statement.test
+    if isinstance(test, ast.Name):
+        return test.id == "TYPE_CHECKING"
+    return (
+        isinstance(test, ast.Attribute)
+        and test.attr == "TYPE_CHECKING"
+        and isinstance(test.value, ast.Name)
+        and test.value.id == "typing"
+    )
+
+
+def _unexpected_statements(parsed: _ParsedModule, layer: str) -> Iterator[LayerFinding]:
+    """Yield ``LAY001`` for top-level statements a layer module should not run.
+
+    Permitted statements are the module docstring, imports, ``if
+    TYPE_CHECKING:``, class definitions, and the functions/assignments
+    already inspected by ``LAY001``/``SVC002``/``LAY005``.
 
     Args:
         parsed (_ParsedModule): A module of a layer directory.
         layer (str): The layer directory name, for the message.
 
     Yields:
-        LayerFinding: One finding per extra member.
+        LayerFinding: One finding per unexpected top-level statement.
     """
+    allowed = (
+        ast.Import,
+        ast.ImportFrom,
+        ast.ClassDef,
+        ast.FunctionDef,
+        ast.AsyncFunctionDef,
+        ast.Assign,
+        ast.AnnAssign,
+        ast.AugAssign,
+        ast.TypeAlias,
+    )
+    for index, statement in enumerate(parsed.tree.body):
+        if index == 0 and _is_docstring(statement):
+            continue
+        if isinstance(statement, allowed) or _is_type_checking_guard(statement):
+            continue
+        snippet = parsed.lines[statement.lineno - 1].strip()
+        yield LayerFinding(
+            path=parsed.path,
+            line=statement.lineno,
+            code="LAY001",
+            subject=type(statement).__name__,
+            message=(
+                f"unexpected top-level statement `{snippet}` in {layer}/; a "
+                f"layer module holds only its docstring, imports, layer "
+                f"class, `logger` and `__all__`."
+            ),
+        )
+
+
+def _non_layer_classes(parsed: _ParsedModule, layer: str) -> Iterator[LayerFinding]:
+    """Yield ``LAY001`` for classes whose name lacks the layer suffix.
+
+    Args:
+        parsed (_ParsedModule): A module of a layer directory.
+        layer (str): The layer directory name.
+
+    Yields:
+        LayerFinding: One finding per class without the layer suffix.
+    """
+    suffix = LAYER_CLASS_SUFFIXES[layer]
+    for node in parsed.tree.body:
+        if not isinstance(node, ast.ClassDef) or node.name.endswith(suffix):
+            continue
+        yield LayerFinding(
+            path=parsed.path,
+            line=node.lineno,
+            code="LAY001",
+            subject=node.name,
+            message=(
+                f"`{node.name}` does not end with `{suffix}`; a module in "
+                f"{layer}/ holds its {suffix} class only — move helper types "
+                f"to core/types/ or schemas/."
+            ),
+        )
+
+
+def _extra_members(parsed: _ParsedModule, layer: str) -> Iterator[LayerFinding]:
+    """Yield ``LAY001`` for extra classes, non-layer classes and functions.
+
+    Args:
+        parsed (_ParsedModule): A module of a layer directory.
+        layer (str): The layer directory name, for the message.
+
+    Yields:
+        LayerFinding: One finding per violation.
+    """
+    suffix = LAYER_CLASS_SUFFIXES[layer]
     classes = [node for node in parsed.tree.body if isinstance(node, ast.ClassDef)]
+    if classes and not classes[0].name.endswith(suffix):
+        first = classes[0]
+        yield LayerFinding(
+            path=parsed.path,
+            line=first.lineno,
+            code="LAY001",
+            subject=first.name,
+            message=(
+                f"`{first.name}` does not end with `{suffix}`; a module in "
+                f"{layer}/ holds its {suffix} class only — move helper types "
+                f"to core/types/ or schemas/."
+            ),
+        )
     for extra in classes[1:]:
         yield LayerFinding(
             path=parsed.path,
@@ -197,6 +314,12 @@ def _base_names(module: ast.Module) -> set[str]:
 def _check_repository_imports(modules: list[_ParsedModule]) -> list[LayerFinding]:
     """Apply ``REPO002`` to the ``repositories/`` modules.
 
+    Base classes used directly in a ``class Foo(Base):`` header remain
+    exempt so a project-wide base repository stays valid; plain imports
+    (``import app.db.repositories.orders``) and module imports from the
+    ``repositories`` package (``from app.db.repositories import orders``)
+    are reported alongside ``from ... import *Repository``.
+
     Args:
         modules (list[_ParsedModule]): Every module in ``repositories/``.
 
@@ -209,15 +332,41 @@ def _check_repository_imports(modules: list[_ParsedModule]) -> list[LayerFinding
             continue
         bases = _base_names(parsed.tree)
         for node in ast.walk(parsed.tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    if not _module_has_segment(alias.name, REPOSITORIES_DIR):
+                        continue
+                    findings.append(
+                        LayerFinding(
+                            path=parsed.path,
+                            line=node.lineno,
+                            code="REPO002",
+                            subject=alias.name,
+                            message=(
+                                f"imports `{alias.name}` from another repository; a "
+                                f"repository reads its own tables (join in the "
+                                f"query) and a service combines two repositories."
+                            ),
+                        )
+                    )
+                continue
             if not isinstance(node, ast.ImportFrom):
                 continue
             if node.level == 0 and not _module_has_segment(
                 node.module, REPOSITORIES_DIR
             ):
                 continue
+            from_package = (
+                node.module is not None
+                and node.module.split(".")[-1] == REPOSITORIES_DIR
+            ) or (node.level > 0 and node.module is None)
             for alias in node.names:
                 local = alias.asname or alias.name
-                if not alias.name.endswith(REPOSITORY_SUFFIX) or local in bases:
+                is_repo_class = alias.name.endswith(REPOSITORY_SUFFIX)
+                is_repo_module = (
+                    from_package and alias.name != "*" and alias.name.islower()
+                )
+                if not (is_repo_class or is_repo_module) or local in bases:
                     continue
                 findings.append(
                     LayerFinding(
