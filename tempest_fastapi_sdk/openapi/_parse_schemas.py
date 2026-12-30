@@ -25,6 +25,21 @@ from tempest_fastapi_sdk.openapi.naming import (
     unique,
 )
 
+_ALL_OF_ANNOTATION_KEYS: frozenset[str] = frozenset(
+    {
+        "default",
+        "deprecated",
+        "description",
+        "example",
+        "examples",
+        "nullable",
+        "readOnly",
+        "title",
+        "writeOnly",
+    }
+)
+"""Keys on an ``allOf`` member that annotate without adding schema structure."""
+
 
 class _SchemaParser(_ParserState):
     """Render schemas to annotations and register the classes they need.
@@ -131,8 +146,19 @@ class _SchemaParser(_ParserState):
 
         all_of = schema.get("allOf")
         if isinstance(all_of, list) and all_of:
-            merged = self._flatten_all_of(all_of, hint=hint)
-            return self._render_type(merged, hint=hint)
+            single_ref, is_nullable = self._inspect_all_of(schema, all_of)
+            if single_ref is not None:
+                rendered = self._render_ref(single_ref, hint=hint)
+            else:
+                merged = self._flatten_all_of(all_of, hint=hint)
+                rendered = self._render_type(merged, hint=hint)
+            if (
+                is_nullable
+                and rendered not in ("Any", "None")
+                and not rendered.endswith("| None")
+            ):
+                return f"{rendered} | None"
+            return rendered
 
         if "not" in schema:
             self.note(f"`not` in {hint} rendered as Any (no Python equivalent)")
@@ -509,6 +535,46 @@ class _SchemaParser(_ParserState):
                     return {combinator: combined}
         return None
 
+    def _inspect_all_of(
+        self,
+        schema: Mapping[str, Any],
+        members: list[Any],
+    ) -> tuple[str | None, bool]:
+        """Classify an ``allOf`` as a single-``$ref`` wrapper or real composition.
+
+        Args:
+            schema (Mapping[str, Any]): The enclosing schema holding ``allOf``.
+            members (list[Any]): The ``allOf`` entry list.
+
+        Returns:
+            tuple[str | None, bool]: ``(ref, is_nullable)`` where ``ref`` is
+            the sole ``$ref`` when every other entry carries only annotation
+            or nullability keys (``None`` for real composition), and
+            ``is_nullable`` is ``True`` when the outer schema or any entry
+            declares ``nullable: true`` (or an equivalent null marker).
+        """
+        is_nullable = self._nullable(schema)
+        ref: str | None = None
+        composed = False
+        for member in members:
+            if not isinstance(member, dict):
+                composed = True
+                continue
+            if self._nullable(member):
+                is_nullable = True
+            member_ref = member.get("$ref")
+            extra_keys = set(member.keys()) - {"$ref"}
+            if isinstance(member_ref, str) and extra_keys <= _ALL_OF_ANNOTATION_KEYS:
+                if ref is not None:
+                    composed = True
+                else:
+                    ref = member_ref
+            elif set(member.keys()) <= _ALL_OF_ANNOTATION_KEYS:
+                continue
+            else:
+                composed = True
+        return (None if composed else ref), is_nullable
+
     def _flatten_all_of(
         self,
         members: list[Any],
@@ -800,6 +866,15 @@ class _SchemaParser(_ParserState):
             )
 
         resolved = deref(self.document, schema) if "$ref" in schema else dict(schema)
+        all_of = schema.get("allOf")
+        if isinstance(all_of, list) and all_of:
+            for member in all_of:
+                if not isinstance(member, dict):
+                    continue
+                if set(member.keys()) - {"$ref"} <= _ALL_OF_ANNOTATION_KEYS:
+                    for key in _ALL_OF_ANNOTATION_KEYS:
+                        if key in member and key not in resolved:
+                            resolved[key] = member[key]
         is_list = annotation.startswith("list[")
         nullable = self._nullable(resolved)
 
