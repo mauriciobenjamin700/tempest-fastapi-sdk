@@ -72,7 +72,7 @@ test-matrix: ## Run the suite on every supported Python this tree has not passed
 			echo "== Python $$v: this tree already passed"; continue; \
 		fi; \
 		echo "== Python $$v"; \
-		UV_PROJECT_ENVIRONMENT=$(MATRIX_VENVS)/$$v uv sync --locked --all-extras --python $$v --quiet || exit 1; \
+		UV_PROJECT_ENVIRONMENT=$(MATRIX_VENVS)/$$v uv sync --locked --all-extras --group docs --python $$v --quiet || exit 1; \
 		$(TEST_TMP) OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 		UV_PROJECT_ENVIRONMENT=$(MATRIX_VENVS)/$$v uv run --no-sync python -m pytest -n logical --dist worksteal -p no:cacheprovider -q || exit 1; \
 		[ -z "$$tree" ] || uv run python scripts/tested_tree.py remember $$tree $$v; \
