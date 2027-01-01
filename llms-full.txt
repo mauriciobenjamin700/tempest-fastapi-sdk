@@ -120293,6 +120293,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.21.1] — 2027-01-01
+
+### Fixed
+
+- **`tempest_fastapi_sdk.integrations.payment` volta a importar numa instalação nova.** O SDK importava o nome interno `_EnumSafeSchema`, que mudou de lugar no `tempest-integrations` 0.5.0 (2026-12-30), e o piso `>=0.4.0` aceita essa versão: o `pip install` trazia a 0.6.0 e o import falhava com `ImportError`. Saíram também `_refund_reference`, `_cents`, `_payer` e `_iso`, internos e sem uso. Teste: `tests/test_smoke_sibling_imports_guard.py`; o `make smoke` passa a importar, nas versões mais novas, todo nome que vem dos pacotes `tempest-*`.
+
+### Changed
+
+- **O piso do `tempest-modelops` sobe para `0.1.2`**: `benchmark()` de `tempest_fastapi_sdk.modelops` levanta `TypeError` quando a função medida é async, em vez de relatar um tempo quase zero. Teste: `tests/modelops/test_bench.py`, no repositório do `tempest-modelops`.
+
 ## [1.21.0] — 2027-01-01
 
 ### Added

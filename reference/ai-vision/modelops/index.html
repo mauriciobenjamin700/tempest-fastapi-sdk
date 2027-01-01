@@ -25751,9 +25751,9 @@ affect this combination.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Zero-argument callable performing exactly
-one unit of work. Build the inputs <em>outside</em> it — anything done
-inside is measured as part of the model.</p>
+                <p>Zero-argument <strong>synchronous</strong> callable
+performing exactly one unit of work. Build the inputs <em>outside</em>
+it — anything done inside is measured as part of the model.</p>
               </div>
             </td>
             <td>
@@ -26028,6 +26028,17 @@ weight in a JSON response.</p>
             <td>
               <div class="doc-md-description">
                 <p>When <code>n_repetitions</code> is below 1.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>call</code> returns an awaitable. Nothing here awaits
+it, so the time would be that of creating a coroutine.</p>
               </div>
             </td>
           </tr>
