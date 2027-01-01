@@ -137,6 +137,8 @@ def install_detail_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         request: Request,
         slug: str,
         identity: str,
+        flash: str = "",
+        flash_cat: str = "success",
         db_session: AsyncSession = Depends(_row_session),
         session: AdminSession = Depends(_require_session),
     ) -> HTMLResponse:
@@ -146,6 +148,8 @@ def install_detail_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
             request (Request): The inbound request.
             slug (str): The admin slug.
             identity (str): The primary-key value from the URL.
+            flash (str): One-off message, such as a refused delete.
+            flash_cat (str): The message's category.
             db_session (AsyncSession): The DB session.
             session (AdminSession): The validated session.
 
@@ -162,7 +166,16 @@ def install_detail_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "record not found")
 
         return await _detail_response(
-            request, admin, slug, identity, instance, principal, session, db_session
+            request,
+            admin,
+            slug,
+            identity,
+            instance,
+            principal,
+            session,
+            db_session,
+            flash=flash,
+            flash_cat=flash_cat,
         )
 
     @router.get("/m/{slug}/autocomplete/{field}", name="admin_autocomplete")
