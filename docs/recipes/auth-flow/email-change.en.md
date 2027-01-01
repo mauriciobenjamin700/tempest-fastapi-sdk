@@ -72,12 +72,13 @@ of those paths went through the mailbox.
 The SDK stamps the column only when confirming an activation or verification
 link that was **mailed to that address** (with
 `AUTH_RETURN_TOKEN_IN_RESPONSE=false`, `AUTH_AUTO_ACTIVATE=false` and
-`EmailUtils` wired), when confirming an email change under the same
-conditions, and when creating an account through [social login](../oauth.md) with
+`EmailUtils` wired), when confirming an email change or completing a password
+reset under the same conditions, and when creating an account through [social login](../oauth.md) with
 `email_verified is True`. Changing `email` through any other ORM path (admin,
 script) clears the column; a bulk `UPDATE` bypasses the ORM and must clear it
-itself. Today the reader of the column is social login's link by email
-(`AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL`).
+itself. The readers of the column are social login's link by email
+(`AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL`) and the optional
+[sending and login rules](verified-email.md).
 
 ## Email recovery
 

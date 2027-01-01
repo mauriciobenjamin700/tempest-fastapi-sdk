@@ -30,6 +30,8 @@ from tempest_fastapi_sdk.push.schemas import PushPayloadSchema
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.alerts.protocols import AdminMailer
+    from tempest_fastapi_sdk.auth.user_mailer import UserMailer
+    from tempest_fastapi_sdk.db.user_model import BaseUserModel
     from tempest_fastapi_sdk.push.service import DeviceService
     from tempest_fastapi_sdk.sse.broker import SSEBroker
 
@@ -260,6 +262,22 @@ class EmailNotificationChannel:
         self._address_of: Callable[[UserId], Awaitable[str | None]] = address_of
         self.base_url: str | None = base_url
 
+    def _compose(self, notification: NotificationMessage) -> tuple[str, str]:
+        """Write the subject and the plain-text body.
+
+        Args:
+            notification (NotificationMessage): What to deliver.
+
+        Returns:
+            tuple[str, str]: ``(subject, body)``.
+        """
+        subject = " ".join((notification.title or "").split())
+        lines = [notification.message or ""]
+        link = self._link(notification.url)
+        if link is not None:
+            lines.extend(["", link])
+        return subject, "\n".join(lines) + "\n"
+
     def _link(self, url: str | None) -> str | None:
         """Return the target as something clickable from an e-mail.
 
@@ -297,13 +315,71 @@ class EmailNotificationChannel:
                     error_code=DeliverySkipReasonEnum.NO_ADDRESS.value,
                 )
             ]
-        subject = " ".join((notification.title or "").split())
-        lines = [notification.message or ""]
-        link = self._link(notification.url)
-        if link is not None:
-            lines.extend(["", link])
-        await self._mailer.send([address], subject, "\n".join(lines) + "\n")
+        subject, body = self._compose(notification)
+        await self._mailer.send([address], subject, body)
         return [DeliveryResult(outcome=DeliveryOutcomeEnum.DELIVERED)]
+
+
+class UserEmailNotificationChannel(EmailNotificationChannel):
+    """The e-mail channel that applies the verified-address rule.
+
+    It loads the user row instead of an address and sends through
+    :class:`~tempest_fastapi_sdk.auth.UserMailer`, so
+    ``AUTH_EMAIL_VERIFIED_ONLY`` holds here too.
+
+    Attributes:
+        name (str): ``"email"``.
+        delivers_signals (bool): ``False``.
+        base_url (str | None): Prefix that turns ``url`` into a link.
+    """
+
+    def __init__(
+        self,
+        mailer: UserMailer,
+        user_of: Callable[[UserId], Awaitable[BaseUserModel | None]],
+        *,
+        base_url: str | None = None,
+    ) -> None:
+        """Initialize the channel.
+
+        Args:
+            mailer (UserMailer): Sends the message and holds the rule.
+            user_of (Callable[[UserId], Awaitable[BaseUserModel | None]]):
+                Loads the user. ``None`` skips the e-mail.
+            base_url (str | None): As in :class:`EmailNotificationChannel`.
+        """
+        self._user_mailer: UserMailer = mailer
+        self._user_of: Callable[[UserId], Awaitable[BaseUserModel | None]] = user_of
+        self.base_url = base_url
+
+    async def deliver(
+        self, notification: NotificationMessage, /
+    ) -> Sequence[DeliveryResult]:
+        """E-mail the notification, if the user's address may be mailed.
+
+        Args:
+            notification (NotificationMessage): What to deliver.
+
+        Returns:
+            Sequence[DeliveryResult]: ``DELIVERED``, or a skip with
+            ``NO_ADDRESS`` or ``EMAIL_UNVERIFIED``.
+        """
+        from tempest_fastapi_sdk.auth.user_mailer import UserMailOutcomeEnum
+
+        user = await self._user_of(notification.user_id)
+        if user is None:
+            reason = DeliverySkipReasonEnum.NO_ADDRESS
+        else:
+            subject, body = self._compose(notification)
+            outcome = await self._user_mailer.send_to_user(
+                user, subject=subject, body=body
+            )
+            if outcome is UserMailOutcomeEnum.SENT:
+                return [DeliveryResult(outcome=DeliveryOutcomeEnum.DELIVERED)]
+            reason = DeliverySkipReasonEnum.EMAIL_UNVERIFIED
+        return [
+            DeliveryResult(outcome=DeliveryOutcomeEnum.SKIPPED, error_code=reason.value)
+        ]
 
 
 __all__: list[str] = [
@@ -313,4 +389,5 @@ __all__: list[str] = [
     "NotificationChannel",
     "PushNotificationChannel",
     "SSENotificationChannel",
+    "UserEmailNotificationChannel",
 ]

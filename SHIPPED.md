@@ -7449,6 +7449,16 @@ outros bancos. Receita `recipes/database/deletion-impact.md`. Testes:
 `tests/db/test_deletion_impact.py` e
 `tests/db/test_deletion_impact_differential.py`.
 
+## E-mail confirmado (#1332)
+
+- Envio: `UserMailer`, `verified_email`, `UserEmailNotificationChannel`
+  (`AUTH_EMAIL_VERIFIED_ONLY`). `EmailUtils` direto não aplica a regra.
+- Login: `AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL` →
+  `UserAuthService.require_verified_login` (senha, passkey, social, refresh).
+- Contas existentes: `list_unverified_users`, `send_email_verification`,
+  `trust_unverified_emails`; `tempest user send-verification` / `trust-emails`;
+  `make_send_email_verification_action` no admin.
+
 ## Visibilidade dos buckets (#1329)
 
 `storage/visibility.py`: `verify_bucket_visibility` (sonda com GET sem

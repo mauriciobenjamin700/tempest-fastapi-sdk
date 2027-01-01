@@ -71,6 +71,12 @@ from tempest_fastapi_sdk.admin.dashboard import MetricPartition as MetricPartiti
 from tempest_fastapi_sdk.admin.dashboard import MetricTrend as MetricTrend
 from tempest_fastapi_sdk.admin.dashboard import MetricValue as MetricValue
 from tempest_fastapi_sdk.admin.discovery import discover_models as discover_models
+from tempest_fastapi_sdk.admin.email_verification import (
+    SEND_EMAIL_VERIFICATION_ACTION as SEND_EMAIL_VERIFICATION_ACTION,
+)
+from tempest_fastapi_sdk.admin.email_verification import (
+    make_send_email_verification_action as make_send_email_verification_action,
+)
 from tempest_fastapi_sdk.admin.i18n import ADMIN_LOCALES as ADMIN_LOCALES
 from tempest_fastapi_sdk.admin.i18n import ADMIN_MESSAGES as ADMIN_MESSAGES
 from tempest_fastapi_sdk.admin.i18n import (
@@ -299,6 +305,7 @@ __all__: list[str] = [
     "MARK_PAID_ACTION",
     "RECEIPT_CONTENT_TYPES",
     "REJECT_ACTION",
+    "SEND_EMAIL_VERIFICATION_ACTION",
     "SIMULATION_ACTION_LABELS",
     "SIMULATION_ACTION_PREFIX",
     "STATUS_LABELS",
@@ -404,6 +411,7 @@ __all__: list[str] = [
     "make_jwt_impersonation_handler",
     "make_mark_paid_action",
     "make_reject_action",
+    "make_send_email_verification_action",
     "manual_payout_admin",
     "mercado_pago_simulation_actions",
     "normalize_storage_prefix",

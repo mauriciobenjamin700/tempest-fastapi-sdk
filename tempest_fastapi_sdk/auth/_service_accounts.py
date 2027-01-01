@@ -532,6 +532,10 @@ class AuthAccountFlows(AuthDependencyFlows):
         ``refuses_email_link`` matches is answered the same way: no token,
         no mail, ``None``.
 
+        Under ``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL`` an active account
+        without ``email_verified_at`` cannot sign in to ask for its own
+        link, so this flow mails it the verification link instead.
+
         A mail the SMTP server does not take is answered the same way too:
         the :class:`~tempest_fastapi_sdk.exceptions.EmailDeliveryException`
         is logged at ``ERROR`` and swallowed, nothing is stored (the
@@ -562,7 +566,15 @@ class AuthAccountFlows(AuthDependencyFlows):
             )
         )
         user: BaseUserModel | None = user_result.scalar_one_or_none()
-        if user is None or user.is_active or self.email_link_refused(user):
+        if user is None or self.email_link_refused(user):
+            return None
+        if user.is_active:
+            if (
+                self.auth_settings.AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL
+                and user.email_verified_at is None
+                and account_is_live(user)
+            ):
+                await self._mail_verification_link(session, user)
             return None
 
         activation = await self._issue_token_after_mail(
@@ -625,7 +637,9 @@ class AuthAccountFlows(AuthDependencyFlows):
                 enumerate accounts.
             ForbiddenException: When ``AUTH_REVEAL_INACTIVE_ACCOUNT`` is on
                 and the right password opens a deactivated account
-                (``exceptions.account_inactive``).
+                (``exceptions.account_inactive``), or when
+                ``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL`` is on and the address
+                was never proven (``exceptions.email_not_verified``).
         """
         normalized = email.strip().lower()
         user_result = await session.execute(
@@ -650,6 +664,7 @@ class AuthAccountFlows(AuthDependencyFlows):
             raise self.exceptions.invalid_credentials(
                 message="invalid email or password"
             )
+        self.require_verified_login(user)
         user.last_login_at = utcnow()
         await session.flush()
         await session.refresh(user)

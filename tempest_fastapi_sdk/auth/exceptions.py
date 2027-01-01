@@ -64,6 +64,19 @@ class AccountInactiveException(ForbiddenException):
     code: str = "ACCOUNT_INACTIVE"
 
 
+class EmailNotVerifiedException(ForbiddenException):
+    """Raised when an account with an unproven address tries to sign in.
+
+    Only under ``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL``, and only after the
+    caller proved the credential (password, passkey, linked identity or
+    refresh token), so it tells a stranger nothing. The way out is
+    ``POST /auth/activation/request``, which mails the verification link.
+    """
+
+    message: str = "Confirm your e-mail address before signing in"
+    code: str = "EMAIL_NOT_VERIFIED"
+
+
 class EmailLinkForbiddenException(ForbiddenException):
     """Raised when a refused account tries to spend an emailed link.
 
@@ -171,6 +184,9 @@ class AuthExceptions:
         email_link_forbidden (type[ForbiddenException]): An account
             matched by ``UserAuthService(refuses_email_link=...)`` tries
             to spend an activation or password-reset link.
+        email_not_verified (type[ForbiddenException]): An account without
+            ``email_verified_at`` signs in or refreshes its session under
+            ``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL``.
     """
 
     invalid_credentials: type[UnauthorizedException] = UnauthorizedException
@@ -181,12 +197,14 @@ class AuthExceptions:
     password_too_long: type[ValidationException] = ValidationException
     password_too_weak: type[ValidationException] = ValidationException
     invalid_token: type[InvalidTokenException] = InvalidTokenException
+    email_not_verified: type[ForbiddenException] = EmailNotVerifiedException
 
 
 __all__: list[str] = [
     "AccountInactiveException",
     "AuthExceptions",
     "EmailLinkForbiddenException",
+    "EmailNotVerifiedException",
     "ImpersonatedSessionForbiddenException",
     "LoginThrottledException",
     "MFAAlreadyEnrolledException",

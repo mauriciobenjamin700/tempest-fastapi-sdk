@@ -484,6 +484,29 @@ class AuthServiceCore:
             message_key="ACCOUNT_INACTIVE",
         )
 
+    def require_verified_login(self, user: BaseUserModel) -> None:
+        """Refuse the sign-in of an account whose address was never proven.
+
+        Does nothing unless ``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL`` is on.
+        Called once the credential was accepted, by :meth:`login`,
+        :meth:`refresh_tokens`, the social login and the passkey route. A
+        project with a sign-in of its own calls it at the same point.
+
+        Args:
+            user (BaseUserModel): The account that proved its credential.
+
+        Raises:
+            ForbiddenException: ``exceptions.email_not_verified`` with the
+                ``EMAIL_NOT_VERIFIED`` message key (``403`` by default).
+        """
+        if not self.auth_settings.AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL:
+            return
+        if user.email_verified_at is None:
+            raise self.exceptions.email_not_verified(
+                message="e-mail address is not verified",
+                message_key="EMAIL_NOT_VERIFIED",
+            )
+
     @staticmethod
     def require_authenticated(
         user: UserT | None,

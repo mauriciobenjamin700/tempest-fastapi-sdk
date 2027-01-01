@@ -33,6 +33,12 @@ from tempest_fastapi_sdk.cli._user_commands_admin import user_promote as user_pr
 from tempest_fastapi_sdk.cli._user_commands_admin import user_revoke as user_revoke
 from tempest_fastapi_sdk.cli._user_commands_admin import user_sessions as user_sessions
 from tempest_fastapi_sdk.cli._user_commands_admin import user_show as user_show
+from tempest_fastapi_sdk.cli._user_commands_verification import (
+    user_send_verification as user_send_verification,
+)
+from tempest_fastapi_sdk.cli._user_commands_verification import (
+    user_trust_emails as user_trust_emails,
+)
 from tempest_fastapi_sdk.cli._user_loaders import (
     DEFAULT_USER_CREATED_EVENT as DEFAULT_USER_CREATED_EVENT,
 )
@@ -71,6 +77,8 @@ user_app.command("delete")(user_delete)
 user_app.command("sessions")(user_sessions)
 user_app.command("promote")(user_promote)
 user_app.command("revoke")(user_revoke)
+user_app.command("send-verification")(user_send_verification)
+user_app.command("trust-emails")(user_trust_emails)
 
 
 __all__: list[str] = [

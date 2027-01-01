@@ -798,6 +798,29 @@ class AuthMailFlows(AuthServiceCore):
             html=html,
         )
 
+    async def _mail_verification_link(
+        self, session: AsyncSession, user: BaseUserModel
+    ) -> tuple[str, str, datetime] | None:
+        """Mail a verification link to an account nobody is signed in to.
+
+        Args:
+            session (AsyncSession): Active SQLAlchemy session.
+            user (BaseUserModel): The account the link is for.
+
+        Returns:
+            tuple[str, str, datetime] | None: As in
+            :meth:`_issue_token_after_mail`.
+        """
+        return await self._issue_token_after_mail(
+            session,
+            user=user,
+            purpose=UserTokenPurposeEnum.EMAIL_VERIFICATION,
+            ttl_seconds=self.auth_settings.AUTH_EMAIL_VERIFICATION_TTL_SECONDS,
+            url_template=self.auth_settings.AUTH_EMAIL_VERIFICATION_URL_TEMPLATE,
+            mail=self._maybe_send_email_verification_email,
+            payload=self._mailed_address(user),
+        )
+
     async def _maybe_send_email_verification_email(
         self,
         user: BaseUserModel,

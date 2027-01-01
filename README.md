@@ -4415,6 +4415,8 @@ tempest user list                                     # everyone
 tempest user list --admin                             # admins only
 tempest user show --email ana@example.com             # the whole row (hash redacted)
 tempest user deactivate --email ana@example.com       # is_active=False + revoke sessions
+tempest user send-verification --all --limit 100      # mail the e-mail confirmation link
+tempest user trust-emails --created-before 2026-01-01 --without-proof  # legacy base
 tempest user activate --email ana@example.com         # back on
 tempest user sessions --email ana@example.com         # list refresh tokens
 tempest user sessions --email ana@example.com --revoke

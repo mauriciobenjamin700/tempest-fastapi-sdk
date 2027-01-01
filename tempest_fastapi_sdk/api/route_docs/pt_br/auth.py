@@ -48,7 +48,10 @@ AUTH_ROUTES: dict[str, RouteDoc] = {
             "propósito, para quem chama não saber qual dos dois casos "
             "aconteceu. Com ``AUTH_REVEAL_INACTIVE_ACCOUNT=True``, a senha "
             "certa numa conta desativada responde **403** "
-            "``ACCOUNT_INACTIVE``.\n\n"
+            "``ACCOUNT_INACTIVE``. Com "
+            "``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL=True``, a senha certa numa "
+            "conta sem e-mail confirmado responde **403** "
+            "``EMAIL_NOT_VERIFIED``.\n\n"
             "**MFA.** Quando o usuário concluiu o cadastro do TOTP (e "
             "``AUTH_MFA_ENABLED=True``), este endpoint *não* devolve o par "
             "JWT. Em vez disso devolve ``mfa_required=true`` mais um "
@@ -78,7 +81,10 @@ AUTH_ROUTES: dict[str, RouteDoc] = {
             "Uma conta ativa não recebe e-mail: o link não autorizaria "
             "nada. Um e-mail que o servidor SMTP não aceita também "
             "responde **202**: a falha fica registrada no log do servidor "
-            "e nenhum token é gravado."
+            "e nenhum token é gravado.\n\n"
+            "Com ``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL=True``, uma conta "
+            "ativa sem e-mail confirmado recebe o link de verificação, "
+            "com a mesma resposta."
         ),
     ),
     "auth.password_reset_request": RouteDoc(

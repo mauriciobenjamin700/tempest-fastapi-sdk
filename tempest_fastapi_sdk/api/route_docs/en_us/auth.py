@@ -49,7 +49,10 @@ AUTH_ROUTES: dict[str, RouteDoc] = {
             "intentionally generic so callers can't tell which case it "
             "was. With ``AUTH_REVEAL_INACTIVE_ACCOUNT=True``, the right "
             "password on a deactivated account returns **403** "
-            "``ACCOUNT_INACTIVE`` instead.\n\n"
+            "``ACCOUNT_INACTIVE`` instead. With "
+            "``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL=True``, the right password "
+            "on an account with an unconfirmed e-mail returns **403** "
+            "``EMAIL_NOT_VERIFIED``.\n\n"
             "**MFA.** When the user has finished TOTP enrollment "
             "(and ``AUTH_MFA_ENABLED=True``) this endpoint does *not* "
             "return the JWT pair. Instead it returns "
@@ -80,7 +83,10 @@ AUTH_ROUTES: dict[str, RouteDoc] = {
             "re-send, so probing it cannot enumerate accounts. An active "
             "account is not re-mailed: the link would authorize nothing. "
             "A mail the SMTP server does not take still answers **202**: "
-            "the failure is logged server-side and no token is stored."
+            "the failure is logged server-side and no token is stored.\n\n"
+            "With ``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL=True``, an active "
+            "account with an unconfirmed e-mail is mailed the verification "
+            "link, with the same response."
         ),
     ),
     "auth.password_reset_request": RouteDoc(

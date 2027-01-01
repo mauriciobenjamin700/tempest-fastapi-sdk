@@ -314,6 +314,9 @@ class AuthOAuthFlows(AuthAccountFlows):
                 inactive. A deactivated account must not be revived by
                 arriving through the provider instead of the login
                 form.
+            ForbiddenException: When
+                ``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL`` is on and the
+                account's address was never proven.
         """
         result = await session.execute(
             select(self.user_model).where(self.user_model.id == user_id)
@@ -323,6 +326,7 @@ class AuthOAuthFlows(AuthAccountFlows):
             raise OAuthAccountInactiveException(
                 details={"user_id": str(user_id)},
             )
+        self.require_verified_login(user)
         return user
 
     async def _resolve_oauth_user(

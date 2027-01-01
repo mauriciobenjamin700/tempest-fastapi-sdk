@@ -66,6 +66,42 @@ class _AuthSettingsBase(BaseAppSettings):
         ),
         examples=[False, True],
     )
+    AUTH_EMAIL_VERIFIED_ONLY: bool = Field(
+        default=False,
+        title="Mail only verified addresses",
+        description=(
+            "When ``True``, ``UserMailer`` and "
+            "``UserEmailNotificationChannel`` skip every account without "
+            "``email_verified_at``. The auth flow's own mail (activation, "
+            "verification, password reset, e-mail change) is always sent. "
+            "``EmailUtils`` called directly does not apply the rule."
+        ),
+        examples=[False, True],
+    )
+    AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL: bool = Field(
+        default=False,
+        title="Require a verified e-mail to sign in",
+        description=(
+            "When ``True``, an account without ``email_verified_at`` "
+            "cannot sign in or refresh its session: ``403`` "
+            "``EMAIL_NOT_VERIFIED``. ``POST /auth/activation/request`` "
+            "then mails it a verification link. Refused together with "
+            "``AUTH_AUTO_ACTIVATE`` or ``AUTH_RETURN_TOKEN_IN_RESPONSE``, "
+            "under which no link proves the address."
+        ),
+        examples=[False, True],
+    )
+    AUTH_ALLOW_UNPROVEN_EMAIL_VERIFICATION: bool = Field(
+        default=False,
+        title="Allow marking e-mails as verified without proof",
+        description=(
+            "When ``True``, ``tempest user trust-emails`` and "
+            "``trust_unverified_emails`` may mark existing accounts as "
+            "verified without a confirmed link. Meant for the migration of "
+            "a base that predates ``email_verified_at``."
+        ),
+        examples=[False, True],
+    )
     AUTH_RETURN_TOKEN_IN_RESPONSE: bool = Field(
         default=False,
         title="Return token in HTTP response",

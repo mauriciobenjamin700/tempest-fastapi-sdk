@@ -631,6 +631,21 @@ class TestRouter:
             assert login.status_code == 200
             assert login.json()["access_token"]
 
+            service.auth_settings = service.auth_settings.model_copy(
+                update={"AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL": True}
+            )
+            again = (
+                await client.post("/auth/webauthn/authenticate/begin", json={})
+            ).json()
+            refused = await client.post(
+                "/auth/webauthn/authenticate/complete",
+                json={
+                    "challenge_id": again["challenge_id"],
+                    "credential": device.authenticate(again["options"], origin=ORIGIN),
+                },
+            )
+            assert refused.status_code == 403
+
             removed = await client.post(
                 "/auth/webauthn/credentials/delete",
                 headers=headers,

@@ -24,6 +24,9 @@ from tempest_fastapi_sdk.auth.exceptions import (
     EmailLinkForbiddenException as EmailLinkForbiddenException,
 )
 from tempest_fastapi_sdk.auth.exceptions import (
+    EmailNotVerifiedException as EmailNotVerifiedException,
+)
+from tempest_fastapi_sdk.auth.exceptions import (
     ImpersonatedSessionForbiddenException as ImpersonatedSessionForbiddenException,
 )
 from tempest_fastapi_sdk.auth.exceptions import (
@@ -242,6 +245,12 @@ from tempest_fastapi_sdk.auth.token_delivery import (
 from tempest_fastapi_sdk.auth.token_delivery import (
     clear_auth_cookies as clear_auth_cookies,
 )
+from tempest_fastapi_sdk.auth.user_mailer import UserMailer as UserMailer
+from tempest_fastapi_sdk.auth.user_mailer import (
+    UserMailOutcomeEnum as UserMailOutcomeEnum,
+)
+from tempest_fastapi_sdk.auth.user_mailer import UserMailTransport as UserMailTransport
+from tempest_fastapi_sdk.auth.user_mailer import verified_email as verified_email
 from tempest_fastapi_sdk.auth.webauthn import (
     MemoryWebAuthnChallengeStore as MemoryWebAuthnChallengeStore,
 )
@@ -285,6 +294,7 @@ __all__: list[str] = [
     "EmailChangeResponseSchema",
     "EmailChangeToken",
     "EmailLinkForbiddenException",
+    "EmailNotVerifiedException",
     "EmailRecoveryRequestSchema",
     "EmailVerificationToken",
     "FirebaseAuth",
@@ -331,6 +341,9 @@ __all__: list[str] = [
     "SignupThrottledException",
     "TokenDelivery",
     "UserAuthService",
+    "UserMailOutcomeEnum",
+    "UserMailTransport",
+    "UserMailer",
     "WebAuthnAuthenticateBeginSchema",
     "WebAuthnAuthenticateCompleteSchema",
     "WebAuthnChallengeStore",
@@ -358,4 +371,5 @@ __all__: list[str] = [
     "resolve_locale",
     "revoke_user_refresh_tokens",
     "stamp_locale",
+    "verified_email",
 ]

@@ -50,6 +50,7 @@ _SERVICE_LAYERS_READING_THE_CLOCK: tuple[str, ...] = (
     "_service_oauth",
     "_service_sessions",
     "_service_recovery",
+    "_service_verification",
 )
 """The ``UserAuthService`` layers that import ``utcnow`` (split in #1064).
 
