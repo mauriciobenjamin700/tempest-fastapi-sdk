@@ -79,6 +79,12 @@ from tempest_fastapi_sdk.testing.migrations import (
 from tempest_fastapi_sdk.testing.privacy import (
     assert_subject_graph_valid as assert_subject_graph_valid,
 )
+from tempest_fastapi_sdk.testing.queries import (
+    assert_max_queries as assert_max_queries,
+)
+from tempest_fastapi_sdk.testing.queries import (
+    assert_no_repeated_queries as assert_no_repeated_queries,
+)
 from tempest_fastapi_sdk.testing.schemas import (
     SchemaExampleFinding as SchemaExampleFinding,
 )
@@ -112,7 +118,9 @@ __all__: list[str] = [
     "admin_login_sync",
     "assert_documented_routes",
     "assert_endpoint_docs",
+    "assert_max_queries",
     "assert_migration_graph",
+    "assert_no_repeated_queries",
     "assert_schema_metadata",
     "assert_subject_graph_valid",
     "create_test_engine",

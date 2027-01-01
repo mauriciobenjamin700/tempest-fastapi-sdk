@@ -243,7 +243,14 @@ from tempest_fastapi_sdk.db.query_counter import QueryStats as QueryStats
 from tempest_fastapi_sdk.db.query_counter import (
     current_query_stats as current_query_stats,
 )
+from tempest_fastapi_sdk.db.query_counter import (
+    current_repeated_queries as current_repeated_queries,
+)
 from tempest_fastapi_sdk.db.query_counter import track_queries as track_queries
+from tempest_fastapi_sdk.db.query_recorder import QueryRecording as QueryRecording
+from tempest_fastapi_sdk.db.query_recorder import RecordedQuery as RecordedQuery
+from tempest_fastapi_sdk.db.query_recorder import RepeatedQuery as RepeatedQuery
+from tempest_fastapi_sdk.db.query_recorder import record_queries as record_queries
 from tempest_fastapi_sdk.db.repository import (
     DEFAULT_SYNC_WATERMARK_LAG as DEFAULT_SYNC_WATERMARK_LAG,
 )
@@ -478,9 +485,12 @@ __all__: list[str] = [
     "Q",
     "QueryCounter",
     "QueryPlan",
+    "QueryRecording",
     "QueryStats",
+    "RecordedQuery",
     "RemotePrune",
     "RenameEnumTypeOp",
+    "RepeatedQuery",
     "ReplaceEnumOp",
     "RepositoryModelProtocol",
     "RepositorySignalEnum",
@@ -519,6 +529,7 @@ __all__: list[str] = [
     "create_enum_types_on_add_column",
     "current_pool_wait_ms",
     "current_query_stats",
+    "current_repeated_queries",
     "deletion_impact",
     "describe_database_error",
     "dialect_insert",
@@ -552,6 +563,7 @@ __all__: list[str] = [
     "on_signal",
     "parse_integrity_error",
     "purge_older_than",
+    "record_queries",
     "redact_snapshot",
     "render_enum_types",
     "reorder_base_columns_first",

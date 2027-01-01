@@ -32,3 +32,5 @@ Helpers de teste para quem consome o SDK: app, banco, cliente e fixtures.
 ::: tempest_fastapi_sdk.testing.schemas.EXAMPLE_TYPE_CODE
 ::: tempest_fastapi_sdk.testing.schemas.LEAF_METADATA
 ::: tempest_fastapi_sdk.testing.schemas.NESTED_METADATA
+::: tempest_fastapi_sdk.testing.queries.assert_max_queries
+::: tempest_fastapi_sdk.testing.queries.assert_no_repeated_queries

@@ -7497,3 +7497,12 @@ Receita `docs/recipes/storage-visibility.md`. Testes:
 de produção; `settings/base.py:in_production` é a leitura interna, que ignora
 `@property`/campo de mesmo nome. Receita `docs/recipes/system-checks.md`. Testes:
 `tests/settings/test_is_production.py`.
+
+## Achar o N+1: no teste e em desenvolvimento (#1341, #1343)
+
+`db/query_recorder.py` identifica a query (SQL sem valores + até três linhas do
+projeto, lidas também no greenlet pai da `AsyncEngine`). Usam-no `record_queries`,
+`testing.assert_no_repeated_queries`/`assert_max_queries`,
+`QueryCounter(warn_repeated=...)`, `current_repeated_queries` e
+`SlowRequestSample.repeated_queries`. Receitas `docs/recipes/testing/database.md` e
+`docs/recipes/database/slow-queries.md`. Testes: `tests/testing/test_queries.py`.

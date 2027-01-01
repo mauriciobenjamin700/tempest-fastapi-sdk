@@ -2298,6 +2298,7 @@ class TestUsersAPI:
 | `assert_migration_graph(root=".", *, allow_missing=False)` | Fail when the Alembic revision files have more than one head, a revision `upgrade` cannot reach, or a `create_all`/`drop_all` — read as text, no database. |
 | `ModelFactory(session, Model, **defaults)` | Bind a model + defaults to a session; `build()` (unsaved), `create()`/`create_many(n)` (add + flush + refresh). Callable defaults/overrides get the row index. |
 | `seq(template, *, start=0)` | Index generator formatting `template` with `{n}` — `seq("user{n}@x.com")` yields unique values one per row. |
+| `assert_no_repeated_queries(engine)` / `assert_max_queries(engine, n)` | Fail when a query repeats from the same lines (an N+1), naming the SQL and those lines, or when the block runs more than `n` statements. |
 | `assert_schema_metadata(module)` | Fail on an exported schema field without `title`/`description`/`examples`, or with loose items as the examples of a list; `schema_example_findings(module)` lists the examples their own field refuses. |
 | `assert_documented_routes(app, files, *, allow=())` | Fail on a `METHOD /path` of a Markdown file that is not in `app.openapi()`, naming `file:line`. |
 | `assert_endpoint_docs(routers_pkg, docs_pkg)` | Fail on a route handler without its `EndpointDoc`, a doc without a handler, or a route that spreads another one's doc. |
