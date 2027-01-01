@@ -25,6 +25,18 @@ from tempest_fastapi_sdk.testing.api_docs import (
 from tempest_fastapi_sdk.testing.api_docs import (
     assert_endpoint_docs as assert_endpoint_docs,
 )
+from tempest_fastapi_sdk.testing.benchmark import (
+    BenchmarkResult as BenchmarkResult,
+)
+from tempest_fastapi_sdk.testing.benchmark import (
+    RouteBenchmarkError as RouteBenchmarkError,
+)
+from tempest_fastapi_sdk.testing.benchmark import (
+    benchmark_async as benchmark_async,
+)
+from tempest_fastapi_sdk.testing.benchmark import (
+    benchmark_route as benchmark_route,
+)
 from tempest_fastapi_sdk.testing.database import (
     create_test_engine as create_test_engine,
 )
@@ -104,11 +116,13 @@ from tempest_fastapi_sdk.testing.schemas import (
 __all__: list[str] = [
     "ApifyActorCall",
     "AsyncFormClient",
+    "BenchmarkResult",
     "FakeApifyClient",
     "FakeGmapsScraperClient",
     "FakeZapClient",
     "FormResponse",
     "ModelFactory",
+    "RouteBenchmarkError",
     "SchemaExampleFinding",
     "SchemaMetadataFinding",
     "SyncFormClient",
@@ -123,6 +137,8 @@ __all__: list[str] = [
     "assert_no_repeated_queries",
     "assert_schema_metadata",
     "assert_subject_graph_valid",
+    "benchmark_async",
+    "benchmark_route",
     "create_test_engine",
     "create_test_session_factory",
     "drop_test_metadata",

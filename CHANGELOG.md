@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.20.0] — 2027-01-01
+
 ### Added
 
+- **`tempest bench "GET /api/orders"`** (#1342): mediana, IQR, p95 e queries de uma rota, em processo e com o lifespan. `--save` e `--compare` reprovam a mudança que faz a rota rodar mais queries; o tempo só reprova com `--max-regression`. Método que escreve exige `--allow-writes`. Em Python, `benchmark_async` e `benchmark_route`, em `tempest_fastapi_sdk.testing`. Receita: `docs/recipes/cli/bench.md`. Testes: `tests/cli/test_bench.py`.
 - **`assert_no_repeated_queries(engine)` e `assert_max_queries(engine, n)`** em `tempest_fastapi_sdk.testing` (#1341): reprovam o teste quando a mesma query roda três vezes ou mais a partir das mesmas linhas (o N+1), com o SQL, a contagem e as linhas do projeto, ou quando o bloco passa de `n` instruções. `record_queries(engine)`, em `tempest_fastapi_sdk.db`, registra sem reprovar. Nenhum valor de parâmetro aparece. Receita: `docs/recipes/testing/database.md`. Testes: `tests/testing/test_queries.py`.
 - **`QueryCounter(warn_repeated=N)`** (#1343): avisa no log qual query se repetiu no request e de que linha do projeto ela saiu. Desligado por padrão, e sem ele a pilha não é lida. `current_repeated_queries()` lê a lista, e `SlowRequestSample` ganha `repeated_queries`. Receita: `docs/recipes/database/slow-queries.md`.
 - **`STORAGE_VISIBILITY_BUCKETS`** (#1340): buckets que a conferência de visibilidade cobre além dos que as outras variáveis nomeiam. Com uma credencial só para todos os buckets, os privados ficavam de fora sem aviso. `BACKUP_BUCKET` entra sozinho com `BACKUP_ENABLED=true`, sempre esperado privado. `settings.visibility_kwargs()` devolve a lista que o startup e a CLI usam; passe-a também ao `make_bucket_visibility_check(storage, **settings.visibility_kwargs())`, que sem ela só conhece os buckets do cliente. Receita: `docs/recipes/storage-visibility.md`. Testes: `tests/storage/test_visibility.py`, `tests/cli/test_storage_visibility.py`.

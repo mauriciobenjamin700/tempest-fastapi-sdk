@@ -38,7 +38,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 | Parameter | Default | What for |
 | --- | --- | --- |
 | `threshold_ms` | `500.0` | Statements at or above this duration are logged. |
-| `warn_repeated` | `None` | Runs of the same query, from the same lines, that trigger the warning. Below 2 raises `ValueError`. |
 | `level` | `logging.WARNING` | Level of the slow-query lines. |
 | `log_parameters` | `False` | Includes bind params in the line. **Dev only** — they may carry PII. |
 | `explain` | `False` | Runs `EXPLAIN` and appends the plan. Costs a round-trip per slow query. |
@@ -156,6 +155,7 @@ running inside the loop. Bind parameters never go in.
 | Parameter | Default | What for |
 | --- | --- | --- |
 | `warn_above` | `None` | Query budget per scope; `None` never warns. Negative raises `ValueError`. |
+| `warn_repeated` | `None` | Runs of the same query, from the same lines, that trigger the warning. Below 2 raises `ValueError`. |
 | `level` | `logging.WARNING` | Level of the warning line. |
 
 ### Which query repeats: `warn_repeated`

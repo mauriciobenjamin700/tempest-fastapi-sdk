@@ -39,6 +39,7 @@ from tempest_fastapi_sdk.cli._main_codegen import permissions_cmd as permissions
 from tempest_fastapi_sdk.cli._main_scaffold import generate_cmd as generate_cmd
 from tempest_fastapi_sdk.cli._main_scaffold import new_cmd as new_cmd
 from tempest_fastapi_sdk.cli.agents import agents_app
+from tempest_fastapi_sdk.cli.bench import bench_command
 from tempest_fastapi_sdk.cli.cache import cache_app
 from tempest_fastapi_sdk.cli.commands import mount_project_commands
 from tempest_fastapi_sdk.cli.config import load_project_commands
@@ -218,6 +219,7 @@ app.add_typer(hostbridge_app, name="hostbridge")
 # `openapi-client`).
 app.command("routes")(routes_command)
 app.command("bundle-route")(bundle_route_command)
+app.command("bench")(bench_command)
 app.command("openapi-export")(openapi_export_command)
 app.command("serve")(serve_command)
 app.command("shell")(shell_command)

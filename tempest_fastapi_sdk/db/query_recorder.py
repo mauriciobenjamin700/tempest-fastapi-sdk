@@ -22,6 +22,7 @@ import sysconfig
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -61,10 +62,11 @@ _TRANSACTION: Final[re.Pattern[str]] = re.compile(
 )
 
 _SDK_ROOT: Final[str] = str(Path(__file__).resolve().parent.parent) + "/"
-_STDLIB_ROOTS: Final[tuple[str, ...]] = tuple(
+_PYTHON_ROOTS: Final[tuple[str, ...]] = tuple(
     {
         f"{sysconfig.get_path('stdlib')}/",
         f"{sysconfig.get_path('platstdlib')}/",
+        f"{sysconfig.get_path('scripts')}/",
     }
 )
 
@@ -104,12 +106,12 @@ def _is_project_file(filename: str) -> bool:
         filename (str): ``co_filename`` of a frame.
 
     Returns:
-        bool: ``False`` for installed packages, the standard library, this SDK
-        and code without a file.
+        bool: ``False`` for installed packages and their console scripts, the
+        standard library, this SDK and code without a file.
     """
     path = filename.replace("\\", "/")
     return not (
-        path.startswith(("<", _SDK_ROOT, *_STDLIB_ROOTS))
+        path.startswith(("<", _SDK_ROOT, *_PYTHON_ROOTS))
         or "/site-packages/" in path
         or "/dist-packages/" in path
     )
@@ -273,6 +275,32 @@ class QueryRecording:
         )
 
 
+_recording_ctx: ContextVar[QueryRecording | None] = ContextVar(
+    "tempest_query_recording", default=None
+)
+
+
+@contextmanager
+def record_task_queries() -> Iterator[QueryRecording]:
+    """Record what the current task runs, on every engine of the process.
+
+    For measuring a request without naming the application's engine, and
+    without counting what its background loops run meanwhile. Tasks and worker
+    threads started inside the block are included.
+
+    Yields:
+        QueryRecording: The recording, readable during and after the block.
+    """
+    from sqlalchemy.engine import Engine
+
+    with _record(Engine, of_task=True) as recording:
+        token = _recording_ctx.set(recording)
+        try:
+            yield recording
+        finally:
+            _recording_ctx.reset(token)
+
+
 @contextmanager
 def record_queries(engine: Engine | AsyncEngine) -> Iterator[QueryRecording]:
     """Record every statement an engine runs while the block is open.
@@ -294,7 +322,23 @@ def record_queries(engine: Engine | AsyncEngine) -> Iterator[QueryRecording]:
     Yields:
         QueryRecording: The recording, readable during and after the block.
     """
-    sync_engine = _to_sync_engine(engine)
+    with _record(_to_sync_engine(engine)) as recording:
+        yield recording
+
+
+@contextmanager
+def _record(
+    target: Engine | type[Engine], *, of_task: bool = False
+) -> Iterator[QueryRecording]:
+    """Listen to ``target`` while the block runs.
+
+    Args:
+        target (Engine | type[Engine]): One engine, or the class for them all.
+        of_task (bool): Skip statements of other tasks.
+
+    Yields:
+        QueryRecording: The recording.
+    """
     recording = QueryRecording()
     key = f"_tempest_query_recorder_{id(recording)}"
 
@@ -318,6 +362,8 @@ def record_queries(engine: Engine | AsyncEngine) -> Iterator[QueryRecording]:
         """
         conn.info.pop(key, None)
         if is_transaction_control(statement):
+            return
+        if of_task and _recording_ctx.get() is not recording:
             return
         query = RecordedQuery(normalize_statement(statement), query_origin())
         recording.queries.append(query)
@@ -346,13 +392,13 @@ def record_queries(engine: Engine | AsyncEngine) -> Iterator[QueryRecording]:
             query, at = started
             query.elapsed_ms = (time.perf_counter() - at) * 1000.0
 
-    event.listen(sync_engine, "before_cursor_execute", before)
-    event.listen(sync_engine, "after_cursor_execute", after)
+    event.listen(target, "before_cursor_execute", before)
+    event.listen(target, "after_cursor_execute", after)
     try:
         yield recording
     finally:
-        event.remove(sync_engine, "before_cursor_execute", before)
-        event.remove(sync_engine, "after_cursor_execute", after)
+        event.remove(target, "before_cursor_execute", before)
+        event.remove(target, "after_cursor_execute", after)
 
 
 __all__: list[str] = [
@@ -365,4 +411,5 @@ __all__: list[str] = [
     "normalize_statement",
     "query_origin",
     "record_queries",
+    "record_task_queries",
 ]

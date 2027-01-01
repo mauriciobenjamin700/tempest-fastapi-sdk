@@ -34,3 +34,7 @@ Helpers de teste para quem consome o SDK: app, banco, cliente e fixtures.
 ::: tempest_fastapi_sdk.testing.schemas.NESTED_METADATA
 ::: tempest_fastapi_sdk.testing.queries.assert_max_queries
 ::: tempest_fastapi_sdk.testing.queries.assert_no_repeated_queries
+::: tempest_fastapi_sdk.testing.benchmark.BenchmarkResult
+::: tempest_fastapi_sdk.testing.benchmark.RouteBenchmarkError
+::: tempest_fastapi_sdk.testing.benchmark.benchmark_async
+::: tempest_fastapi_sdk.testing.benchmark.benchmark_route

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import sysconfig
 from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -31,7 +32,7 @@ from tempest_fastapi_sdk.db import (
     record_queries,
     track_queries,
 )
-from tempest_fastapi_sdk.db.query_recorder import normalize_statement
+from tempest_fastapi_sdk.db.query_recorder import _is_project_file, normalize_statement
 from tempest_fastapi_sdk.testing import (
     assert_max_queries,
     assert_no_repeated_queries,
@@ -237,6 +238,11 @@ def test_values_do_not_tell_queries_apart(one: str, other: str) -> None:
 
 def test_columns_and_names_with_digits_do() -> None:
     assert normalize_statement("SELECT t1.a2 FROM t1") == "SELECT t1.a2 FROM t1"
+
+
+def test_the_command_that_runs_the_project_is_not_the_project() -> None:
+    assert not _is_project_file(f"{sysconfig.get_path('scripts')}/tempest")
+    assert _is_project_file("/srv/app/src/server.py")
 
 
 async def test_no_value_reaches_the_report(engine: AsyncEngine) -> None:

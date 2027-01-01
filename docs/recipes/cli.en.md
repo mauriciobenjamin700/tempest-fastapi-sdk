@@ -71,6 +71,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [Users and secrets](cli/users-secrets.md) | Use to create and manage users (MFA included) and to generate, fill in and rotate the `.env` secrets (`tempest user`, `tempest secrets`). |
 | [Queue, email, storage, flags, cache, models and doctor](cli/ops.md) | Use to operate the infrastructure from the command line: queue and tasks, email test, object store, feature flags, cache, models and diagnostics. |
 | [Routes, OpenAPI errors and permissions](cli/routes-openapi.md) | Use to list routes, bundle a route for an AI, document errors in OpenAPI and audit permission guards. |
+| [Benchmark a route: `tempest bench`](cli/bench.md) | Use to measure a route's time and queries and fail the change that makes it run more queries. |
 | [Integrations, agents and the OpenAPI contract](cli/integrations.md) | Use to generate integrations and clients, simulate Mercado Pago, operate agents, export the OpenAPI contract and write a PR description with AI. |
 | [Quality gates and `tempest check`](cli/quality.md) | Use to run the quality gates and know which SDK steps `tempest check` runs. |
 | [Layer rules: `tempest lint-layers`](cli/lint-layers.md) | Look up every architecture rule `tempest lint-layers` enforces, with its code and how to fix it. |
