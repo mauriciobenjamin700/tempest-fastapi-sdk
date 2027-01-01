@@ -7506,3 +7506,9 @@ projeto, lidas também no greenlet pai da `AsyncEngine`). Usam-no `record_querie
 `QueryCounter(warn_repeated=...)`, `current_repeated_queries` e
 `SlowRequestSample.repeated_queries`. Receitas `docs/recipes/testing/database.md` e
 `docs/recipes/database/slow-queries.md`. Testes: `tests/testing/test_queries.py`.
+
+## `tempest bench` (#1342)
+
+`cli/bench.py` sobre `testing/benchmark.py` (`benchmark_async`, `benchmark_route`), com as
+queries contadas por `db/query_recorder.py:record_task_queries` (todas as engines, só a
+task do request). Receita `docs/recipes/cli/bench.md`. Testes: `tests/cli/test_bench.py`.

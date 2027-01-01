@@ -163,6 +163,7 @@ plugins:
               - Choosing a model: recipes/models.md
               - CLI:
                   - "Index": recipes/cli.md
+                  - "Benchmark a route: `tempest bench`": recipes/cli/bench.md
                   - "Docker: compose and Dockerfile": recipes/cli/docker.md
                   - "Install and scaffold a service": recipes/cli/new-service.md
                   - "Integrations, agents and the OpenAPI contract": recipes/cli/integrations.md
@@ -794,6 +795,7 @@ nav:
           - "Gates de qualidade e `tempest check`": recipes/cli/quality.md
           - "Instalar e gerar um serviço": recipes/cli/new-service.md
           - "Integrações, agentes e contrato OpenAPI": recipes/cli/integrations.md
+          - "Medir uma rota: `tempest bench`": recipes/cli/bench.md
           - "Metadado de schema: `tempest lint-schemas`": recipes/cli/lint-schemas.md
           - "Regras de camada: `tempest lint-layers`": recipes/cli/lint-layers.md
           - "Rotas, erros do OpenAPI e permissões": recipes/cli/routes-openapi.md

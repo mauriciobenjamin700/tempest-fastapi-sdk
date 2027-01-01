@@ -70,6 +70,7 @@ Use esta tabela para abrir só a subpágina da tarefa que você tem; elas estão
 | [Usuários e segredos](cli/users-secrets.md) | Use para criar e administrar usuários (inclusive MFA) e gerar, preencher e girar os segredos do `.env` (`tempest user`, `tempest secrets`). |
 | [Fila, e-mail, storage, flags, cache, modelos e doctor](cli/ops.md) | Use para operar a infraestrutura pela linha de comando: fila e tasks, teste de e-mail, object store, feature flags, cache, modelos e diagnóstico. |
 | [Rotas, erros do OpenAPI e permissões](cli/routes-openapi.md) | Use para listar rotas, empacotar uma rota para a IA, documentar erros no OpenAPI e auditar guards de permissão. |
+| [Medir uma rota: `tempest bench`](cli/bench.md) | Use para medir o tempo e as queries de uma rota e reprovar a mudança que a faz rodar mais queries. |
 | [Integrações, agentes e contrato OpenAPI](cli/integrations.md) | Use para gerar integrações e clientes, simular o Mercado Pago, operar agentes, exportar o contrato OpenAPI e gerar descrição de PR com IA. |
 | [Gates de qualidade e `tempest check`](cli/quality.md) | Use para rodar os gates de qualidade e saber quais passos do SDK o `tempest check` executa. |
 | [Regras de camada: `tempest lint-layers`](cli/lint-layers.md) | Consulte cada regra de arquitetura que o `tempest lint-layers` cobra, com o código e como corrigir. |

@@ -4452,6 +4452,15 @@ tempest openapi-export --out contracts/openapi.json --check   # exit 1 when it d
 
 `tempest routes` reads the effective paths from FastAPI's own route expansion, so a router mounted with `include_router` is listed (a comprehension over `app.routes` lists none of its paths since FastAPI 0.141.1), and routes kept out of the schema — HTML pages, internal endpoints — are listed with `SCHEMA=no` next to the dependencies guarding them. `tempest openapi-export` writes the document `openapi-client` (or any other generator) consumes without booting the service; `--check` compares it against the committed file and names the operations that moved, which is the CI guard against an undeclared contract change. Both take `--app module:attr` when the app does not sit at one of the scaffolded locations.
 
+#### Time and queries of a route — `tempest bench`
+
+```bash
+tempest bench "GET /api/orders" --save base.json      # median, IQR, p95 and queries per request
+tempest bench "GET /api/orders" --compare base.json   # exit 1 when it runs more queries
+```
+
+In process, one request at a time, with the lifespan running. Time only fails with `--max-regression 20%`, and a method that writes needs `--allow-writes`. `benchmark_async` and `benchmark_route`, in `tempest_fastapi_sdk.testing`, do the same from Python.
+
 #### One route's code for an AI chat — `tempest bundle-route`
 
 ```bash
