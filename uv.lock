@@ -7748,11 +7748,11 @@ requires-dist = [
     { name = "tempest-integrations", specifier = ">=0.4.0" },
     { name = "tempest-integrations", extras = ["google-drive"], marker = "extra == 'google-drive'", specifier = ">=0.4.0" },
     { name = "tempest-integrations", extras = ["zap-ws"], marker = "extra == 'websocket'", specifier = ">=0.4.0" },
-    { name = "tempest-modelops", specifier = ">=0.1.1" },
-    { name = "tempest-modelops", extras = ["compose"], marker = "extra == 'modelops-compose'", specifier = ">=0.1.1" },
-    { name = "tempest-modelops", extras = ["modelops"], marker = "extra == 'modelops'", specifier = ">=0.1.1" },
-    { name = "tempest-modelops", extras = ["onnx"], marker = "extra == 'modelops-onnx'", specifier = ">=0.1.1" },
-    { name = "tempest-modelops", extras = ["sklearn"], marker = "extra == 'modelops-sklearn'", specifier = ">=0.1.1" },
+    { name = "tempest-modelops", specifier = ">=0.1.2" },
+    { name = "tempest-modelops", extras = ["compose"], marker = "extra == 'modelops-compose'", specifier = ">=0.1.2" },
+    { name = "tempest-modelops", extras = ["modelops"], marker = "extra == 'modelops'", specifier = ">=0.1.2" },
+    { name = "tempest-modelops", extras = ["onnx"], marker = "extra == 'modelops-onnx'", specifier = ">=0.1.2" },
+    { name = "tempest-modelops", extras = ["sklearn"], marker = "extra == 'modelops-sklearn'", specifier = ">=0.1.2" },
     { name = "tempest-rooms", specifier = ">=0.1.1" },
     { name = "tempest-workers", specifier = ">=0.3.0" },
     { name = "tempest-workers", extras = ["queue"], marker = "extra == 'queue'", specifier = ">=0.3.0" },
@@ -7898,16 +7898,16 @@ zap-ws = [
 
 [[package]]
 name = "tempest-modelops"
-version = "0.1.1"
+version = "0.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
     { name = "tempest-agents" },
     { name = "tempest-common" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/7d/19/36c42f2dd965975735a221bc8853b592270c380118c0d375b1aff6ad1ee1/tempest_modelops-0.1.1.tar.gz", hash = "sha256:a96500e5b6a33cb44fc78cc0a6dfaa9ca458ad750ed72a9c4bae7e98043d6047", size = 384247, upload-time = "2026-12-25T14:31:05.664Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3d/b3/2c7f1a8a8c554dcb22beadfbc724ba678998c4cf95888be366a22e73f559/tempest_modelops-0.1.2.tar.gz", hash = "sha256:31c5c3175799b94706154a6c5a7adfe47731bbe780118f177532aa3dc34d9872", size = 385602, upload-time = "2027-01-01T20:26:50.652Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6d/9d/e64b9eaa385f6baef2ff24b2a3ca4f45d2bdff293032ff2f41a357a18489/tempest_modelops-0.1.1-py3-none-any.whl", hash = "sha256:a5e7fe0fa52d90ef8e15e23e7f21152f16ad96afb8b060a58e2bcc205de7800f", size = 127887, upload-time = "2026-12-25T14:30:50.357Z" },
+    { url = "https://files.pythonhosted.org/packages/25/50/bdc7f6ccd1a9363cb89e93e95e6af4fb5517b7e972bf870fa75caf7be8e2/tempest_modelops-0.1.2-py3-none-any.whl", hash = "sha256:7151d39d27b2e61e7376b1f6a34f7ec812c991660690e302ede5d5335b72d818", size = 128235, upload-time = "2027-01-01T20:26:49.103Z" },
 ]
 
 [package.optional-dependencies]
