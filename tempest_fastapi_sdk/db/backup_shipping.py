@@ -438,9 +438,9 @@ async def run_backup(
     """Dump, archive, upload and prune, in that order.
 
     One step failing does not stop the others: each failure is logged at
-    ``ERROR`` and returned in the summary. Old copies are kept when new ones
-    could not be made: the local retention only runs after a dump that worked,
-    and the one in the bucket only when no step before it failed.
+    ``ERROR`` and returned in the summary. The local retention only runs after
+    a dump that worked, whatever happened to the folders and the uploads, and
+    the one in the bucket only when no step before it failed.
 
     Args:
         database_url (str): The application's ``DATABASE_URL``.
@@ -541,6 +541,8 @@ async def run_backup(
             )
             if result is not None:
                 summary.pruned_remote = result.deleted
+                for key in result.refused:
+                    logger.error("The bucket refused to delete %s", key)
                 summary.failures.extend(
                     BackupFailure(
                         BackupStepEnum.PRUNE_REMOTE,

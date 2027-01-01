@@ -164,6 +164,17 @@ class TestRun:
         with pytest.raises(BackupRunError, match=r"upload app_.*OSError"):
             summary.raise_for_failures()
 
+    async def test_a_refused_remote_delete_is_logged_and_returned(
+        self, store: FakeObjectStorageClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        await store.put_object(_name(90), b"x", bucket=BUCKET)
+        store.fail_delete(_name(90))
+        summary = await run_backup(URL, storage=store, bucket=BUCKET)
+        assert [item.target for item in summary.failures] == [_name(90)]
+        assert [r.levelname for r in caplog.records if _name(90) in r.message] == [
+            "ERROR"
+        ]
+
     async def test_a_failed_dump_prunes_nothing(
         self, store: FakeObjectStorageClient
     ) -> None:

@@ -303,8 +303,9 @@ class AccountAdminRepository(BaseRepository[AccountModel]):
 site.register(AdminModel(model=AccountModel, repository_class=AccountAdminRepository))
 ```
 
-Para recusar com as suas palavras, levante `ConflictException` no `delete`: a
-mensagem dela vira o aviso.
+Para recusar com as suas palavras, levante `ConflictException` em `delete` **e** em
+`delete_batch`: a mensagem dela vira o aviso. A exclusão em lote não chama `delete`,
+então recusar só nele deixa o lote apagar a linha.
 
 !!! warning "Com `row_scope=`, sobrescreva também `delete_many`"
     Para quem tem escopo, o painel exclui por `delete_many(filters, where=...)`, para

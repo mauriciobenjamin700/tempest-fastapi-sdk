@@ -423,7 +423,7 @@ class DatabaseBackup:
         return Path(database).stem if self.backend == "sqlite" else database
 
     def _default_output(self, plain: bool) -> Path:
-        """Compute the default ``backups/<db>_<timestamp>.<ext>`` path.
+        """Compute the default ``<directory>/<db>_<timestamp>.<ext>`` path.
 
         Args:
             plain (bool): Whether a plain ``.sql`` dump is being written
@@ -512,7 +512,7 @@ class DatabaseBackup:
         Args:
             path (Path): The folder to archive.
             output (Path | None): Destination file. When ``None``, it is
-                ``backups/<db>.<label>_<timestamp>.tar.gz``: the database's
+                ``<directory>/<db>.<label>_<timestamp>.tar.gz``: the database's
                 name goes first so that :meth:`prune` recognizes its own
                 archives in a directory several services share.
             label (str | None): What tells this folder from the others in the

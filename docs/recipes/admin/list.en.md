@@ -305,8 +305,9 @@ class AccountAdminRepository(BaseRepository[AccountModel]):
 site.register(AdminModel(model=AccountModel, repository_class=AccountAdminRepository))
 ```
 
-To refuse in your own words, raise `ConflictException` in `delete`: its message
-becomes the flash.
+To refuse in your own words, raise `ConflictException` in `delete` **and** in
+`delete_batch`: its message becomes the flash. The bulk delete does not call `delete`,
+so refusing only there lets the batch remove the row.
 
 !!! warning "With `row_scope=`, override `delete_many` too"
     For a principal with a scope, the panel deletes through

@@ -263,11 +263,18 @@ from tempest_fastapi_sdk.settings import (
     BackupSettings,
     BaseAppSettings,
     DatabaseSettings,
+    EnvironmentSettings,
     StorageSettings,
 )
 
 
-class Settings(DatabaseSettings, BackupSettings, StorageSettings, BaseAppSettings):
+class Settings(
+    EnvironmentSettings,
+    DatabaseSettings,
+    BackupSettings,
+    StorageSettings,
+    BaseAppSettings,
+):
     """Database, backup and the store that keeps the copy."""
 
 
@@ -276,6 +283,7 @@ settings: Settings = Settings()
 
 ```bash
 # .env
+ENV=production
 BACKUP_ENABLED=true
 BACKUP_BUCKET=app-backups
 BACKUP_PREFIX=prod/
@@ -313,10 +321,10 @@ asyncio.run(main())
   object of the same size. An upload that fails keeps the file.
 - **A step that fails does not stop the others.** It is logged at `ERROR` and returned
   in `summary.failures`. Without `raise_for_failures()` the job still ends in success.
-- **Retention deletes no old copy when the new one failed**: the local one only runs
-  after a dump that worked, and the bucket's only when no earlier step failed. The
-  rules of `prune` apply to the bucket: only names the SDK writes, and the newest of
-  each kind stays.
+- **Retention waits for the new copy.** The local one only runs after a dump that
+  worked; a folder or an upload that failed does not hold it. The bucket's only runs
+  when no earlier step failed. On both sides the rules of `prune` apply: only names
+  the SDK writes, and the newest of each kind stays.
 
 !!! danger "One `BACKUP_PREFIX` per database"
     The SDK recognizes the copies by the **database's name**. Production and staging
@@ -349,7 +357,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 It writes, lists, reads and deletes a small object, in at most 10 seconds: the four
 permissions the credential needs. A bucket that is missing
-or not writable stops the startup with `ENV=production`; elsewhere it is only logged.
+or not writable stops the startup with `ENV=production` (from `EnvironmentSettings`); elsewhere it is only logged.
 To know whether an outsider can **read** the bucket, use the
 [visibility check](storage-visibility.md).
 

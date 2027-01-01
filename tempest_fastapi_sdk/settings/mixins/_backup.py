@@ -155,7 +155,8 @@ class BackupSettings(BaseAppSettings):
 
         Call it in the app's lifespan. Writes one small object under the
         prefix and deletes it. Does nothing with ``BACKUP_ENABLED`` off or no
-        ``BACKUP_BUCKET``. It is not part of :meth:`production_violations`
+        ``BACKUP_BUCKET``. Compose ``EnvironmentSettings`` too: it is where
+        ``ENV`` comes from, and without it a problem is only logged. It is not part of :meth:`production_violations`
         because that runs while the settings are built, where there is no
         event loop to reach the store from.
 

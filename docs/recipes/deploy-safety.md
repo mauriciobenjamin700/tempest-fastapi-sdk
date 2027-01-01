@@ -262,11 +262,18 @@ from tempest_fastapi_sdk.settings import (
     BackupSettings,
     BaseAppSettings,
     DatabaseSettings,
+    EnvironmentSettings,
     StorageSettings,
 )
 
 
-class Settings(DatabaseSettings, BackupSettings, StorageSettings, BaseAppSettings):
+class Settings(
+    EnvironmentSettings,
+    DatabaseSettings,
+    BackupSettings,
+    StorageSettings,
+    BaseAppSettings,
+):
     """Banco, backup e o storage que guarda a cópia."""
 
 
@@ -275,6 +282,7 @@ settings: Settings = Settings()
 
 ```bash
 # .env
+ENV=production
 BACKUP_ENABLED=true
 BACKUP_BUCKET=app-backups
 BACKUP_PREFIX=prod/
@@ -313,10 +321,10 @@ asyncio.run(main())
 - **Um passo que falha não para os outros.** Ele sai no log como `ERROR` e em
   `summary.failures`. Sem `raise_for_failures()`, o job termina com sucesso mesmo
   assim.
-- **Retenção não apaga cópia antiga quando a nova falhou**: a local só roda depois de
-  um dump que deu certo, e a do bucket só quando nenhum passo anterior falhou. No
-  bucket valem as regras do `prune`: só nomes do SDK, e o mais recente de cada tipo
-  fica.
+- **A retenção espera a cópia nova.** A local só roda depois de um dump que deu certo;
+  falha de pasta ou de envio não a segura. A do bucket só roda quando nenhum passo
+  anterior falhou. Nos dois lados valem as regras do `prune`: só nomes do SDK, e o
+  mais recente de cada tipo fica.
 
 !!! danger "Um `BACKUP_PREFIX` para cada banco"
     O SDK reconhece as cópias pelo **nome do banco**. Produção e staging com um banco
@@ -349,7 +357,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 Ela grava, lista, lê e apaga um objeto pequeno, em até 10 segundos: são as quatro
 permissões de que a credencial precisa. Bucket inexistente ou sem
-permissão impede a subida com `ENV=production`; fora dela, só sai no log. Para saber
+permissão impede a subida com `ENV=production` (do `EnvironmentSettings`); fora dela, só sai no log. Para saber
 se alguém de fora **lê** o bucket, use a
 [conferência de visibilidade](storage-visibility.md).
 
