@@ -51,6 +51,31 @@ def store() -> FakeObjectStorageClient:
     return FakeObjectStorageClient()
 
 
+class _DiskStore(FakeObjectStorageClient):
+    """The fake with the upload-from-disk method only the S3 client has."""
+
+    def __init__(self) -> None:
+        """Start with nothing sent."""
+        super().__init__()
+        self.sent: list[Path] = []
+
+    async def fput_object(
+        self, key: str, file_path: Path, *, bucket: str | None = None
+    ) -> str:
+        """Upload a file.
+
+        Args:
+            key (str): The object key.
+            file_path (Path): The file.
+            bucket (str | None): The bucket.
+
+        Returns:
+            str: Its ETag.
+        """
+        self.sent.append(file_path)
+        return await self.put_object(key, file_path.read_bytes(), bucket=bucket)
+
+
 def _name(days_old: float, stem: str = "app", ext: str = "sqlite") -> str:
     """Name a backup taken ``days_old`` days ago.
 
@@ -227,6 +252,30 @@ class TestShipper:
             await shipper.fetch("missing.sqlite", Path("none"))
         assert list(Path("none").iterdir()) == []
 
+    async def test_an_existing_object_is_never_replaced(
+        self, store: FakeObjectStorageClient
+    ) -> None:
+        """Staging runs in the same second as production, with one prefix."""
+        file = DatabaseBackup(URL).backup()
+        await store.put_object(f"pg/{file.name}", b"production", bucket=BUCKET)
+        with pytest.raises(BackupUploadError, match="BACKUP_PREFIX"):
+            await _shipper(store).ship(file, keep_local=False)
+        assert file.is_file()
+        assert store.bucket_objects(BUCKET)[f"pg/{file.name}"] == b"production"
+
+    async def test_an_s3_client_uploads_from_disk(self) -> None:
+        store = _DiskStore()
+        file = DatabaseBackup(URL).backup()
+        key = await _shipper(store).ship(file)
+        assert store.sent == [file]
+        assert store.bucket_objects(BUCKET)[key] == file.read_bytes()
+
+    async def test_fetch_takes_a_whole_key_of_another_prefix(
+        self, store: FakeObjectStorageClient
+    ) -> None:
+        await store.put_object("old/app.sqlite", b"x", bucket=BUCKET)
+        assert (await _shipper(store).fetch("old/app.sqlite", Path("in"))).is_file()
+
     def test_a_public_bucket_is_refused(self) -> None:
         store = FakeObjectStorageClient(public_buckets=[BUCKET])
         with pytest.raises(ValueError, match="password hashes"):
@@ -278,7 +327,12 @@ class TestSettings:
     ) -> None:
         assert await _settings("production").verify_backup_bucket(store)
         assert _keys(store) == set()
-        assert store.calls == ["put_object", "remove_object"]
+        assert store.calls == [
+            "put_object",
+            "list_objects",
+            "stat_object",
+            "remove_object",
+        ]
 
     async def test_startup_check_refuses_only_in_production(
         self, store: FakeObjectStorageClient, caplog: pytest.LogCaptureFixture

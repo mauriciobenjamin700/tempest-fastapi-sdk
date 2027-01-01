@@ -278,7 +278,7 @@ settings: Settings = Settings()
 # .env
 BACKUP_ENABLED=true
 BACKUP_BUCKET=app-backups
-BACKUP_PREFIX=postgres/
+BACKUP_PREFIX=prod/
 BACKUP_RETENTION_DAYS=7
 BACKUP_REMOTE_RETENTION_DAYS=90
 ```
@@ -318,6 +318,13 @@ asyncio.run(main())
   rules of `prune` apply to the bucket: only names the SDK writes, and the newest of
   each kind stays.
 
+!!! danger "One `BACKUP_PREFIX` per database"
+    The SDK recognizes the copies by the **database's name**. Production and staging
+    with an `app` database each, in the same bucket and prefix, are one to the
+    retention: the job of one deletes the copies of the other. Use `prod/` and
+    `staging/`, or a bucket each. A key that already exists is refused, but two uploads
+    at the same instant can still overwrite each other.
+
 !!! warning "A failed upload is not sent again"
     The next run sends its own dump, not the one left behind. That one stays in the
     local folder until it is past `BACKUP_RETENTION_DAYS`.
@@ -340,20 +347,25 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
 ```
 
-It writes and deletes a small object, in at most 10 seconds. A bucket that is missing
+It writes, lists, reads and deletes a small object, in at most 10 seconds: the four
+permissions the credential needs. A bucket that is missing
 or not writable stops the startup with `ENV=production`; elsewhere it is only logged.
 To know whether an outsider can **read** the bucket, use the
 [visibility check](storage-visibility.md).
+
+The S3 client does not interrupt a connection in progress, so the process can take
+longer than that to end when the store does not answer.
 
 From the command line:
 
 ```bash
 tempest db backup --ship                # dump now, and upload
 tempest db backups --remote             # list the bucket's copies
-tempest db restore --from-bucket postgres/app_20260727-104500.dump --yes
+tempest db restore --from-bucket prod/app_20260727-104500.dump --yes
 ```
 
-`--ship` uploads even with `BACKUP_ENABLED=false`. The dump carries no encryption of
+`--ship` uploads even with `BACKUP_ENABLED=false`. With `-o`, the file you named is
+never deleted and goes to the bucket under the default name. The dump carries no encryption of
 its own: whoever reads the bucket reads the database.
 
 ## Graceful shutdown: drain in-flight requests

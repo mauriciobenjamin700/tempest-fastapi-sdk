@@ -38,7 +38,9 @@ class BackupSettings(BaseAppSettings):
         BACKUP_BUCKET (str | None): Bucket the files are copied to. Use one
             just for backups, and private. Default: ``None`` (local only).
         BACKUP_PREFIX (str): Key prefix in the bucket, such as
-            ``"postgres/"``. Default: ``""``.
+            ``"prod/postgres/"``. Databases of the same name that share the
+            bucket need one each, or the retention of one deletes the
+            backups of the other. Default: ``""``.
         BACKUP_REMOTE_RETENTION_DAYS (int | None): Days an object stays in
             the bucket. Default: ``None``, which is ``BACKUP_RETENTION_DAYS``.
         BACKUP_KEEP_LOCAL (bool): Keep the local file once it is in the
@@ -81,8 +83,11 @@ class BackupSettings(BaseAppSettings):
     BACKUP_PREFIX: str = Field(
         default="",
         title="Key prefix in the bucket",
-        description="Prefix of every object key. The final slash is optional.",
-        examples=["", "postgres/"],
+        description=(
+            "Prefix of every object key; the final slash is optional. Databases "
+            "of the same name sharing the bucket need one each."
+        ),
+        examples=["", "prod/postgres/"],
     )
     BACKUP_REMOTE_RETENTION_DAYS: int | None = Field(
         default=None,

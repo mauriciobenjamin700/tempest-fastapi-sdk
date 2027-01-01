@@ -277,7 +277,7 @@ settings: Settings = Settings()
 # .env
 BACKUP_ENABLED=true
 BACKUP_BUCKET=app-backups
-BACKUP_PREFIX=postgres/
+BACKUP_PREFIX=prod/
 BACKUP_RETENTION_DAYS=7
 BACKUP_REMOTE_RETENTION_DAYS=90
 ```
@@ -318,6 +318,13 @@ asyncio.run(main())
   bucket valem as regras do `prune`: só nomes do SDK, e o mais recente de cada tipo
   fica.
 
+!!! danger "Um `BACKUP_PREFIX` para cada banco"
+    O SDK reconhece as cópias pelo **nome do banco**. Produção e staging com um banco
+    `app` cada, no mesmo bucket e prefixo, são um só para a retenção: o job de um
+    apaga as cópias do outro. Use `prod/` e `staging/`, ou um bucket para cada. Chave
+    que já existe é recusada, mas dois envios no mesmo instante ainda podem se
+    sobrescrever.
+
 !!! warning "Envio que falhou não é refeito"
     A execução seguinte manda o dump novo, não o que ficou para trás. O antigo segue na
     pasta local até passar de `BACKUP_RETENTION_DAYS`.
@@ -340,20 +347,25 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
 ```
 
-Ela grava e apaga um objeto pequeno, em até 10 segundos. Bucket inexistente ou sem
+Ela grava, lista, lê e apaga um objeto pequeno, em até 10 segundos: são as quatro
+permissões de que a credencial precisa. Bucket inexistente ou sem
 permissão impede a subida com `ENV=production`; fora dela, só sai no log. Para saber
 se alguém de fora **lê** o bucket, use a
 [conferência de visibilidade](storage-visibility.md).
+
+O cliente S3 não interrompe uma conexão em andamento, então o processo pode
+demorar mais que isso para encerrar quando o storage não responde.
 
 Pela linha de comando:
 
 ```bash
 tempest db backup --ship                # dump agora, e envia
 tempest db backups --remote             # lista as cópias do bucket
-tempest db restore --from-bucket postgres/app_20260727-104500.dump --yes
+tempest db restore --from-bucket prod/app_20260727-104500.dump --yes
 ```
 
-`--ship` envia mesmo com `BACKUP_ENABLED=false`. O dump vai sem criptografia própria:
+`--ship` envia mesmo com `BACKUP_ENABLED=false`. Com `-o`, o arquivo pedido nunca é
+apagado e vai para o bucket com o nome padrão. O dump vai sem criptografia própria:
 quem lê o bucket lê o banco.
 
 ## Graceful shutdown: drenar requests em voo

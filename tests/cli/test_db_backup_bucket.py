@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import sqlite3
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -98,3 +100,36 @@ def test_ship_without_a_bucket_stops_before_the_dump(
     monkeypatch.setattr(_db_backup, "_backup_settings", lambda: None)
     assert _run("backup", "--ship").exit_code == 2
     assert not Path("backups").exists()
+
+
+def test_a_named_output_is_kept_and_shipped_under_the_default_name() -> None:
+    result = _run("backup", "-o", "before.sqlite", "--ship")
+    assert result.exit_code == 0, result.output
+    assert Path("before.sqlite").is_file()
+    (key,) = _STORE[0].bucket_objects("vault")
+    assert key.startswith("pg/app_")
+    assert _run("backups", "--remote").stdout == f"{key}\n"
+
+
+def test_settings_that_do_not_load_are_reported(tmp_path: Path) -> None:
+    """In a process of its own, since it imports the project's ``src``."""
+    core = tmp_path / "src" / "core"
+    core.mkdir(parents=True)
+    for folder in (core, core.parent):
+        (folder / "__init__.py").touch()
+    (core / "settings.py").write_text(
+        "from tempest_fastapi_sdk.settings import BackupSettings\n"
+        "class Settings(BackupSettings):\n"
+        "    MISSING_ONE: str\n"
+        "settings = Settings()\n",
+        encoding="utf-8",
+    )
+    command = [sys.executable, "-m", "tempest_fastapi_sdk.cli.main", "db", "backup"]
+    result = subprocess.run(
+        [*command, "--database-url", "sqlite:///app.db"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "MISSING_ONE" in result.stderr

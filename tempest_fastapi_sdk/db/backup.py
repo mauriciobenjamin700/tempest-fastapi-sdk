@@ -620,7 +620,8 @@ class DatabaseBackup:
         return sorted(
             backup
             for file in folder.iterdir()
-            if file.is_file()
+            if self.read_name(file.name, size=1) is not None
+            and file.is_file()
             and (backup := self.read_name(file.name, size=file.stat().st_size))
             is not None
         )

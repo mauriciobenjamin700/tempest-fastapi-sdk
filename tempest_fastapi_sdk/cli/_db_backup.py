@@ -42,7 +42,11 @@ def _database_url(explicit: str | None) -> str:
 
 
 def _backup_settings() -> BackupSettings | None:
-    """Find the project's ``BackupSettings``, quietly.
+    """Find the project's ``BackupSettings``.
+
+    When there is none, whatever stopped the settings from loading goes to
+    stderr: a ``BACKUP_DIR`` or ``BACKUP_BUCKET`` ignored in silence would send
+    the dump to another folder.
 
     Returns:
         BackupSettings | None: The settings, or ``None`` when the project has
@@ -51,9 +55,12 @@ def _backup_settings() -> BackupSettings | None:
     from tempest_fastapi_sdk.settings import BackupSettings as _BackupSettings
     from tempest_fastapi_sdk.utils._settings_discovery import discover_settings
 
-    for candidate in discover_settings(None).candidates:
+    discovery = discover_settings(None)
+    for candidate in discovery.candidates:
         if isinstance(candidate, _BackupSettings):
             return candidate
+    for note in discovery.notes:
+        typer.echo(note, err=True)
     return None
 
 
@@ -172,19 +179,27 @@ def db_backup(
     """Dump the database to a file, and optionally to the backup bucket.
 
     PostgreSQL is dumped via ``pg_dump`` (custom ``-Fc`` by default, or
-    plain ``.sql``); SQLite is copied. The written path is printed.
+    plain ``.sql``); SQLite is copied. The written path is printed. With
+    ``--ship``, a file named by ``--output`` is never deleted, and goes to the
+    bucket under the default name, the one the retention recognizes.
     """
     url = _database_url(database_url)
     settings = _backup_settings()
     backup = _database_backup(url, settings)
     shipper = _shipper(backup, settings) if ship else None
+    name: str | None = None
+    if output is not None and backup.read_name(output.name, size=1) is None:
+        name = backup._default_output(
+            output.suffix == ".sql" if plain is None else plain
+        ).name
     written = backup.backup(output, plain=plain)
     typer.echo(f"Backed up to {written}.")
     if shipper is None or settings is None:
         return
-    key = _reach(lambda: shipper.ship(written, keep_local=settings.BACKUP_KEEP_LOCAL))
+    keep_local = settings.BACKUP_KEEP_LOCAL or output is not None
+    key = _reach(lambda: shipper.ship(written, name=name, keep_local=keep_local))
     typer.echo(f"Uploaded to {shipper.bucket}/{key}.")
-    if not settings.BACKUP_KEEP_LOCAL:
+    if not keep_local:
         typer.echo(f"Removed {written} (BACKUP_KEEP_LOCAL=false).")
 
 

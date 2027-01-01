@@ -135,11 +135,18 @@ class BackupShipper:
         cleaned = prefix.strip("/")
         self.prefix: str = f"{cleaned}/" if cleaned else ""
 
-    async def ship(self, file: Path, *, keep_local: bool = True) -> str:
+    async def ship(
+        self, file: Path, *, name: str | None = None, keep_local: bool = True
+    ) -> str:
         """Upload one backup, and check that it arrived whole.
+
+        Never replaces an object: two databases of one name that share a
+        bucket and a prefix would otherwise overwrite each other. The check is
+        not atomic, so give each of them a prefix.
 
         Args:
             file (Path): The dump or archive.
+            name (str | None): How the key ends. ``None`` is the file's name.
             keep_local (bool): ``False`` deletes ``file`` once the store
                 reports an object of the same size. Any failure before that
                 leaves it.
@@ -149,12 +156,18 @@ class BackupShipper:
 
         Raises:
             FileNotFoundError: When ``file`` does not exist.
-            BackupUploadError: When the object's size is not the file's.
+            BackupUploadError: When the key is already taken, or the object's
+                size is not the file's.
             StorageError: When the store refuses the upload or does not
                 answer.
         """
         size = (await asyncio.to_thread(file.stat)).st_size
-        key = f"{self.prefix}{file.name}"
+        key = f"{self.prefix}{name or file.name}"
+        if await self._taken(key):
+            raise BackupUploadError(
+                f"{key} is already in the bucket; another database may share "
+                "this BACKUP_PREFIX"
+            )
         if isinstance(self.storage, _FileUploader):
             await self.storage.fput_object(key, file, bucket=self.bucket)
         else:
@@ -170,6 +183,21 @@ class BackupShipper:
         if not keep_local:
             await asyncio.to_thread(file.unlink, missing_ok=True)
         return key
+
+    async def _taken(self, key: str) -> bool:
+        """Tell whether the bucket already has an object at ``key``.
+
+        Args:
+            key (str): The object key.
+
+        Returns:
+            bool: ``True`` when it does.
+        """
+        try:
+            await self.storage.stat_object(key, bucket=self.bucket)
+        except FileNotFoundError:
+            return False
+        return True
 
     async def stored(self) -> list[StoredBackup]:
         """List this database's backups in the bucket.
@@ -229,7 +257,8 @@ class BackupShipper:
         """Download one backup, readable by its owner only.
 
         Args:
-            key (str): The object key, or only the file name.
+            key (str): The whole object key, or only the file name, which is
+                looked up under :attr:`prefix`.
             directory (Path): Where to write it, created if missing.
 
         Returns:
@@ -240,7 +269,7 @@ class BackupShipper:
             StorageObjectNotFoundError: When there is no such object.
             StorageError: When the store refuses or does not answer.
         """
-        if not key.startswith(self.prefix):
+        if "/" not in key:
             key = f"{self.prefix}{key}"
         directory.mkdir(mode=BACKUP_DIR_MODE, parents=True, exist_ok=True)
         dest = directory / key.rpartition("/")[2]
@@ -258,17 +287,18 @@ class BackupShipper:
         return dest
 
     async def verify(self, *, timeout: float = DEFAULT_BACKUP_PROBE_TIMEOUT) -> None:
-        """Write and delete a small object, as a backup will need to.
+        """Write, list, read and delete a small object, as a backup will need to.
 
         Args:
             timeout (float): Seconds for the whole check. The S3 client keeps
                 retrying a store that is down for longer than a startup can
-                wait.
+                wait. Its thread is not interrupted, so a process that exits
+                because of this check may take longer to end.
 
         Raises:
             BackupBucketError: When the bucket does not exist, the store does
-                not answer in time, or the credential cannot write to it or
-                delete from it. Says what failed, never an address or a
+                not answer in time, or the credential lacks one of those
+                permissions. Says what failed, never an address or a
                 credential.
         """
         key = f"{self.prefix}{BACKUP_PROBE_PREFIX}{uuid.uuid4().hex}"
@@ -278,6 +308,10 @@ class BackupShipper:
                 await self.storage.put_object(
                     key, b"tempest backup probe", bucket=self.bucket
                 )
+                step = "listing it"
+                await self.storage.list_objects(key, bucket=self.bucket)
+                step = "reading from it"
+                await self.storage.stat_object(key, bucket=self.bucket)
                 step = "deleting from it"
                 await self.storage.remove_object(key, bucket=self.bucket)
         except Exception as exc:
