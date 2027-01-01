@@ -1296,6 +1296,8 @@
       
         
       
+        
+      
     
     
     
@@ -1842,6 +1844,8 @@
       
         
       
+        
+      
     
     
     
@@ -2131,6 +2135,34 @@
     
   
     Entrega de token: bearer, cookie ou os dois
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enviar só para e-mail confirmado
   
 
     
@@ -8763,6 +8795,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: conferir bucket privado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../storage-migration/" class="md-nav__link">
         
   
@@ -8959,10 +9019,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_136" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_137" >
         
           
-          <label class="md-nav__link" for="__nav_5_136" id="__nav_5_136_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_137" id="__nav_5_137_label" tabindex="">
             
   
   
@@ -8980,8 +9040,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_136_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_136">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_137_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_137">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -14157,7 +14217,7 @@ pronta:</p>
 <tr>
 <td><code>EmailNotificationChannel</code></td>
 <td>e-mail em texto puro</td>
-<td><code>url</code> relativa só vira link com <code>base_url</code></td>
+<td><code>url</code> relativa só vira link com <code>base_url</code>. <code>UserEmailNotificationChannel</code> é a versão que <a href="../auth-flow/verified-email/">só envia para e-mail confirmado</a></td>
 </tr>
 </tbody>
 </table>
@@ -14314,7 +14374,7 @@ o canal, o resultado, o motivo e o que disparou:</p>
 <tr>
 <td><code>skipped</code></td>
 <td>nada foi enviado</td>
-<td><code>error_code</code>: <code>NO_DEVICE</code>, <code>OPTED_OUT</code>, <code>NO_ADDRESS</code>, <code>NO_TRANSPORT</code>, <code>CHANNEL_NOT_CONFIGURED</code>, <code>INTEGRATION_DISABLED</code></td>
+<td><code>error_code</code>: <code>NO_DEVICE</code>, <code>OPTED_OUT</code>, <code>NO_ADDRESS</code>, <code>EMAIL_UNVERIFIED</code>, <code>NO_TRANSPORT</code>, <code>CHANNEL_NOT_CONFIGURED</code>, <code>INTEGRATION_DISABLED</code></td>
 </tr>
 </tbody>
 </table>

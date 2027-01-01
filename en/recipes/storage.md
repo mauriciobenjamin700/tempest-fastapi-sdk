@@ -1171,6 +1171,10 @@ while the integration is off. The complete example is in
 - A store that binds each key to one bucket: `STORAGE_BUCKET_CREDENTIALS`
   makes `build_storage_client()` return the `BucketRoutedS3Client`, which
   signs each call with its bucket's key and falls back on the primary one.
+- A private bucket that allows anonymous reads raises no error:
+  `tempest storage check --visibility` on deploy and
+  `STORAGE_VERIFY_VISIBILITY=true` on startup
+  [check it with an unsigned GET](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage-visibility.md).
 - A store failure answers `502`/`503`/`404` with a clean envelope (`StorageException`, `exc.s3_code`), no `except S3Error` in your route.
 - Anything outside the facade is not blocked: call `storage.client.<method>` and
   use `minio-py` directly, instead of waiting for the facade to grow.

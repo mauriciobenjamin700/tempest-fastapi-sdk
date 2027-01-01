@@ -1298,6 +1298,8 @@
       
         
       
+        
+      
     
     
     
@@ -2249,6 +2251,8 @@
       
         
       
+        
+      
     
     
     
@@ -2566,6 +2570,34 @@
     
   
     Language of emails, pages and `/docs`
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth-flow/verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mail only confirmed addresses
   
 
     
@@ -8502,6 +8534,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: check private buckets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../storage-migration/" class="md-nav__link">
         
   
@@ -8670,10 +8730,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_129" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_130" >
         
           
-          <label class="md-nav__link" for="__nav_5_129" id="__nav_5_129_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_130" id="__nav_5_130_label" tabindex="">
             
   
   
@@ -8691,8 +8751,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_129_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_129">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_130_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_130">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -13892,16 +13952,20 @@ line that recalls the TLS pair.</p>
 the mixins you use is ordinary, not broken.</p>
 <h2 id="object-store-tempest-storage">Object store — <code>tempest storage</code><a class="headerlink" href="#object-store-tempest-storage" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>tempest<span class="w"> </span>storage<span class="w"> </span>check<span class="w">                       </span><span class="c1"># does the endpoint answer? bucket there?</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>tempest<span class="w"> </span>storage<span class="w"> </span>ls<span class="w">                          </span><span class="c1"># keys in the default bucket</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>tempest<span class="w"> </span>storage<span class="w"> </span>ls<span class="w"> </span>reports/<span class="w"> </span>--flat<span class="w">          </span><span class="c1"># only the immediate level</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>tempest<span class="w"> </span>storage<span class="w"> </span>put<span class="w"> </span>./note.pdf<span class="w"> </span>--key<span class="w"> </span>notes/2026-09.pdf
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>tempest<span class="w"> </span>storage<span class="w"> </span>get<span class="w"> </span>notes/2026-09.pdf<span class="w"> </span>--out<span class="w"> </span>./downloaded.pdf
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>tempest<span class="w"> </span>storage<span class="w"> </span>presign<span class="w"> </span>notes/2026-09.pdf<span class="w"> </span>--expires<span class="w"> </span><span class="m">900</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>tempest<span class="w"> </span>storage<span class="w"> </span>rm<span class="w"> </span>notes/2026-09.pdf
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>tempest<span class="w"> </span>storage<span class="w"> </span>check<span class="w"> </span>--visibility<span class="w">          </span><span class="c1"># do private buckets deny anonymous reads?</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>tempest<span class="w"> </span>storage<span class="w"> </span>ls<span class="w">                          </span><span class="c1"># keys in the default bucket</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>tempest<span class="w"> </span>storage<span class="w"> </span>ls<span class="w"> </span>reports/<span class="w"> </span>--flat<span class="w">          </span><span class="c1"># only the immediate level</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>tempest<span class="w"> </span>storage<span class="w"> </span>put<span class="w"> </span>./note.pdf<span class="w"> </span>--key<span class="w"> </span>notes/2026-09.pdf
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>tempest<span class="w"> </span>storage<span class="w"> </span>get<span class="w"> </span>notes/2026-09.pdf<span class="w"> </span>--out<span class="w"> </span>./downloaded.pdf
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>tempest<span class="w"> </span>storage<span class="w"> </span>presign<span class="w"> </span>notes/2026-09.pdf<span class="w"> </span>--expires<span class="w"> </span><span class="m">900</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>tempest<span class="w"> </span>storage<span class="w"> </span>rm<span class="w"> </span>notes/2026-09.pdf
 </span></code></pre></div>
 <p>Everything goes through <code>AsyncS3Client(**settings.storage_kwargs())</code>, so the
 endpoint, credentials, region and — the one that matters most — the <strong>public
 endpoint</strong> used to sign URLs are the service's own.</p>
+<p><code>check --visibility</code> exits 1 when a bucket does not answer the way
+<code>STORAGE_PUBLIC_BUCKETS</code> declares, so it works as a deploy gate. What it does is
+in <a href="../../storage-visibility/">Storage: check private buckets</a>.</p>
 <div class="admonition warning">
 <p class="admonition-title">A URL signed with the internal endpoint is valid and useless</p>
 <p>Signing against <code>minio:9000</code> produces a correct URL your user's browser

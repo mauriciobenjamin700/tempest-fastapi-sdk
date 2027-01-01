@@ -253,6 +253,63 @@ reloading the answer does not apply it again.
     an editable form column (not an upload, a password or `readonly_fields`),
     checked at construction.
 
+## Deleting a row another table references
+
+A `RESTRICT` foreign key (or `NO ACTION`, the default) refuses the `DELETE` of a row
+still referenced: ledger entries, audit trails. The panel shows the reason instead of
+answering `500`:
+
+- **On the record's page**, it returns there with the message. On Postgres it names
+  the table: *"Cannot delete: still referenced by account_entries."* SQLite does not
+  say which one, so the message reads "other records".
+- **In bulk**, it deletes the rows it can and counts the ones that stayed. When one
+  row blocks the batch, the others are deleted one by one, each in its own commit.
+- **A JSON caller** (`Accept: application/json`) gets `409` with
+  `code: "ROW_STILL_REFERENCED"` and `deleted`, `blocked` and `tables` in `details`.
+
+If deleting, in your domain, is not removing the row, say so in the repository and
+pass it as `repository_class=`. Here, deleting deactivates:
+
+```python
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.admin import AdminModel
+
+from src.admin import site
+from src.db.models import AccountModel
+
+
+class AccountAdminRepository(BaseRepository[AccountModel]):
+    """Accounts: deleting from the panel deactivates."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        """Bind the repository to the session."""
+        super().__init__(session, model=AccountModel)
+
+    async def delete(self, id: UUID) -> None:
+        """Deactivate instead of removing."""
+        await self.soft_delete(id)
+
+    async def delete_batch(self, ids: list[UUID]) -> int:
+        """Deactivate the selected rows."""
+        return await self.bulk_update({"id": ids}, {"is_active": False})
+
+
+site.register(AdminModel(model=AccountModel, repository_class=AccountAdminRepository))
+```
+
+To refuse in your own words, raise `ConflictException` in `delete` **and** in
+`delete_batch`: its message becomes the flash. The bulk delete does not call `delete`,
+so refusing only there lets the batch remove the row.
+
+!!! warning "With `row_scope=`, override `delete_many` too"
+    For a principal with a scope, the panel deletes through
+    `delete_many(filters, where=...)`, so the scope goes inside the `DELETE` itself.
+    `delete` and `delete_batch` are not called.
+
 ## Lenses — saved views (`lenses=`)
 
 A lens is a named preset of filters + ordering, shown as a tab above the

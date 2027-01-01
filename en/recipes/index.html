@@ -1298,6 +1298,8 @@
       
         
       
+        
+      
     
     
     
@@ -2249,6 +2251,8 @@
       
         
       
+        
+      
     
     
     
@@ -2566,6 +2570,34 @@
     
   
     Language of emails, pages and `/docs`
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="auth-flow/verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mail only confirmed addresses
   
 
     
@@ -8378,6 +8410,34 @@
   
   
     <li class="md-nav__item">
+      <a href="storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: check private buckets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="storage-migration/" class="md-nav__link">
         
   
@@ -8546,10 +8606,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_129" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_130" >
         
           
-          <label class="md-nav__link" for="__nav_5_129" id="__nav_5_129_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_130" id="__nav_5_130_label" tabindex="">
             
   
   
@@ -8567,8 +8627,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_129_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_129">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_130_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_130">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -14522,7 +14582,7 @@ come back here to plug in each capability as you need it.</p>
 </tr>
 <tr>
 <td><strong><a href="deploy-safety/">Safe deploys »</a></strong></td>
-<td><code>AlembicHelper.safe_upgrade</code> (blocks DROPs), <code>GracefulShutdownMiddleware</code></td>
+<td><code>AlembicHelper.safe_upgrade</code> (blocks DROPs), <code>DatabaseBackup</code>, <code>BackupSettings</code> and <code>run_scheduled_backup</code> (copy in a bucket), <code>GracefulShutdownMiddleware</code></td>
 </tr>
 <tr>
 <td><strong><a href="security/">Security »</a></strong></td>
@@ -14587,6 +14647,10 @@ come back here to plug in each capability as you need it.</p>
 <tr>
 <td><strong><a href="local-storage/">Storage on local disk »</a></strong></td>
 <td><code>LocalObjectStorageClient</code> (objects in a server directory, atomic writes, the same calls as <code>AsyncS3Client</code>), links signed to the app's own routes and served by <code>make_local_storage_router</code> (<code>GET</code> with <code>Range</code>, capped <code>PUT</code>), <code>STORAGE_BACKEND=local</code> + <code>build_storage_client()</code></td>
+</tr>
+<tr>
+<td><strong><a href="storage-visibility/">Storage: check private buckets »</a></strong></td>
+<td><code>verify_bucket_visibility</code>, <code>tempest storage check --visibility</code>, <code>STORAGE_VERIFY_VISIBILITY</code> on startup and <code>make_bucket_visibility_check</code> for readiness</td>
 </tr>
 <tr>
 <td><strong><a href="storage-migration/">Storage: copy, migrate and audit »</a></strong></td>

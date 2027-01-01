@@ -124,6 +124,8 @@ O painel admin estilo Django: site, model admin, ações, políticas de acesso, 
 - [`tempest_fastapi_sdk.admin.actions.AdminCreateHandler`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/admin/#tempest_fastapi_sdk.admin.actions.AdminCreateHandler)
 - [`tempest_fastapi_sdk.admin.actions.CreateHandlerFunc`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/admin/#tempest_fastapi_sdk.admin.actions.CreateHandlerFunc)
 - [`tempest_fastapi_sdk.admin.manual_payout.manual_payout_admin`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/admin/#tempest_fastapi_sdk.admin.manual_payout.manual_payout_admin)
+- [`tempest_fastapi_sdk.admin.email_verification.make_send_email_verification_action`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/admin/#tempest_fastapi_sdk.admin.email_verification.make_send_email_verification_action)
+- [`tempest_fastapi_sdk.admin.email_verification.SEND_EMAIL_VERIFICATION_ACTION`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/admin/#tempest_fastapi_sdk.admin.email_verification.SEND_EMAIL_VERIFICATION_ACTION)
 - [`tempest_fastapi_sdk.admin.manual_payout.make_mark_paid_action`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/admin/#tempest_fastapi_sdk.admin.manual_payout.make_mark_paid_action)
 - [`tempest_fastapi_sdk.admin.manual_payout.make_reject_action`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/admin/#tempest_fastapi_sdk.admin.manual_payout.make_reject_action)
 - [`tempest_fastapi_sdk.admin.manual_payout.MARK_PAID_ACTION`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/admin/#tempest_fastapi_sdk.admin.manual_payout.MARK_PAID_ACTION)
@@ -196,4 +198,6 @@ O painel admin estilo Django: site, model admin, ações, políticas de acesso, 
 - [`tempest_fastapi_sdk.admin.theme.AdminTheme`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/admin/#tempest_fastapi_sdk.admin.theme.AdminTheme)
 - [`tempest_fastapi_sdk.admin.theme.AdminTheme.css_variables`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/admin/#tempest_fastapi_sdk.admin.theme.AdminTheme.css_variables)
 - [`tempest_fastapi_sdk.admin.theme.AdminTheme.to_css`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/admin/#tempest_fastapi_sdk.admin.theme.AdminTheme.to_css)
+
+
 

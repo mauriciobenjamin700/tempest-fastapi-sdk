@@ -1298,6 +1298,8 @@
       
         
       
+        
+      
     
     
     
@@ -2249,6 +2251,8 @@
       
         
       
+        
+      
     
     
     
@@ -2566,6 +2570,34 @@
     
   
     Language of emails, pages and `/docs`
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mail only confirmed addresses
   
 
     
@@ -7534,6 +7566,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#a-copy-off-the-server-backupsettings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A copy off the server (BackupSettings)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8542,6 +8585,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: check private buckets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../storage-migration/" class="md-nav__link">
         
   
@@ -8710,10 +8781,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_129" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_130" >
         
           
-          <label class="md-nav__link" for="__nav_5_129" id="__nav_5_129_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_130" id="__nav_5_130_label" tabindex="">
             
   
   
@@ -8731,8 +8802,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_129_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_129">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_130_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_130">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -14101,6 +14172,131 @@ run would pack the ones before it.</p>
 from <code>async</code>. Call these from a CLI command or a deploy script; from async
 code, use <code>asyncio.to_thread(backup.backup)</code>.</p>
 </div>
+<h3 id="a-copy-off-the-server-backupsettings">A copy off the server (<code>BackupSettings</code>)<a class="headerlink" href="#a-copy-off-the-server-backupsettings" title="Permanent link">&para;</a></h3>
+<p>A backup on the database's own disk goes with it. With a bucket configured, the whole
+nightly job becomes one call: dump, folders, upload and retention on both sides.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># src/core/settings.py</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.settings</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>    <span class="n">BackupSettings</span><span class="p">,</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    <span class="n">BaseAppSettings</span><span class="p">,</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    <span class="n">DatabaseSettings</span><span class="p">,</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    <span class="n">EnvironmentSettings</span><span class="p">,</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>    <span class="n">StorageSettings</span><span class="p">,</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="p">)</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="k">class</span><span class="w"> </span><span class="nc">Settings</span><span class="p">(</span>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>    <span class="n">EnvironmentSettings</span><span class="p">,</span>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>    <span class="n">DatabaseSettings</span><span class="p">,</span>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>    <span class="n">BackupSettings</span><span class="p">,</span>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>    <span class="n">StorageSettings</span><span class="p">,</span>
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>    <span class="n">BaseAppSettings</span><span class="p">,</span>
+</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a><span class="p">):</span>
+</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a><span class="w">    </span><span class="sd">"""Database, backup and the store that keeps the copy."""</span>
+</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a>
+</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a>
+</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a><span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
+</span></code></pre></div>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># .env</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="nv">ENV</span><span class="o">=</span>production
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="nv">BACKUP_ENABLED</span><span class="o">=</span><span class="nb">true</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="nv">BACKUP_BUCKET</span><span class="o">=</span>app-backups
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="nv">BACKUP_PREFIX</span><span class="o">=</span>prod/
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="nv">BACKUP_RETENTION_DAYS</span><span class="o">=</span><span class="m">7</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="nv">BACKUP_REMOTE_RETENTION_DAYS</span><span class="o">=</span><span class="m">90</span>
+</span></code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># scripts/nightly_backup.py</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_scheduled_backup</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.core.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="w">    </span><span class="sd">"""Run the backup, and fail the job when any step failed."""</span>
+</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>    <span class="n">summary</span> <span class="o">=</span> <span class="k">await</span> <span class="n">run_scheduled_backup</span><span class="p">(</span>
+</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>        <span class="n">settings</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">DATABASE_URL</span><span class="p">,</span> <span class="n">dirs</span><span class="o">=</span><span class="p">[</span><span class="n">Path</span><span class="p">(</span><span class="s2">"var/uploads"</span><span class="p">)]</span>
+</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>    <span class="p">)</span>
+</span><span id="__span-11-15"><a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>    <span class="n">summary</span><span class="o">.</span><span class="n">raise_for_failures</span><span class="p">()</span>
+</span><span id="__span-11-16"><a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a>
+</span><span id="__span-11-17"><a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a>
+</span><span id="__span-11-18"><a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</span></code></pre></div>
+<p>Schedule the script from the project's root, with <code>-m</code> so <code>src</code> is found. In the
+server's cron, every day at 3 am:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>0 3 * * * cd /srv/app &amp;&amp; .venv/bin/python -m scripts.nightly_backup
+</span></code></pre></div>
+<p>With PostgreSQL, <code>pg_dump</code> has to exist where the script runs. When only the database's
+container has it, pass <code>docker_container="&lt;name&gt;"</code> to <code>run_scheduled_backup</code>.</p>
+<ul>
+<li><strong><code>BACKUP_ENABLED</code> starts <code>false</code></strong>: the call writes one log line and does nothing.
+  Turn it on only where the backup should run.</li>
+<li><strong>The bucket uses the <code>STORAGE_*</code> credentials</strong>, its own key in
+  <code>STORAGE_BUCKET_CREDENTIALS</code> included. Use a bucket just for this, and private: one
+  listed in <code>STORAGE_PUBLIC_BUCKETS</code> is refused, because a dump holds password hashes.</li>
+<li><strong><code>BACKUP_KEEP_LOCAL=false</code></strong> deletes the local file once the bucket confirms an
+  object of the same size. An upload that fails keeps the file.</li>
+<li><strong>A step that fails does not stop the others.</strong> It is logged at <code>ERROR</code> and returned
+  in <code>summary.failures</code>. Without <code>raise_for_failures()</code> the job still ends in success.</li>
+<li><strong>Retention waits for the new copy.</strong> The local one only runs after a dump that
+  worked; a folder or an upload that failed does not hold it. The bucket's only runs
+  when no earlier step failed. On both sides the rules of <code>prune</code> apply: only names
+  the SDK writes, and the newest of each kind stays.</li>
+</ul>
+<div class="admonition danger">
+<p class="admonition-title">One <code>BACKUP_PREFIX</code> per database</p>
+<p>The SDK recognizes the copies by the <strong>database's name</strong>. Production and staging
+with an <code>app</code> database each, in the same bucket and prefix, are one to the
+retention: the job of one deletes the copies of the other. Use <code>prod/</code> and
+<code>staging/</code>, or a bucket each. A key that already exists is refused, but two uploads
+at the same instant can still overwrite each other.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">A failed upload is not sent again</p>
+<p>The next run sends its own dump, not the one left behind. That one stays in the
+local folder until it is past <code>BACKUP_RETENTION_DAYS</code>.</p>
+</div>
+<p>Check the bucket when the app starts, before the first night finds out:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncIterator</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">asynccontextmanager</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.core.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>
+</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="nd">@asynccontextmanager</span>
+</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lifespan</span><span class="p">(</span><span class="n">_app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncIterator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
+</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="w">    </span><span class="sd">"""Refuse to start in production with a backup bucket that takes no writes."""</span>
+</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>    <span class="k">await</span> <span class="n">settings</span><span class="o">.</span><span class="n">verify_backup_bucket</span><span class="p">()</span>
+</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>    <span class="k">yield</span>
+</span></code></pre></div>
+<p>It writes, lists, reads and deletes a small object, in at most 10 seconds: the four
+permissions the credential needs. A bucket that is missing or not writable stops the
+startup with <code>ENV=production</code>; elsewhere it is only logged. <code>ENV</code> comes from
+<code>EnvironmentSettings</code>: without it in <code>Settings</code>, the startup is never stopped. To know
+whether an outsider can <strong>read</strong> the bucket, use the
+<a href="../storage-visibility/">visibility check</a>.</p>
+<p>The S3 client does not interrupt a connection in progress, so the process can take
+longer than that to end when the store does not answer.</p>
+<p>From the command line:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>tempest<span class="w"> </span>db<span class="w"> </span>backup<span class="w"> </span>--ship<span class="w">                </span><span class="c1"># dump now, and upload</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>tempest<span class="w"> </span>db<span class="w"> </span>backups<span class="w"> </span>--remote<span class="w">             </span><span class="c1"># list the bucket's copies</span>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>tempest<span class="w"> </span>db<span class="w"> </span>restore<span class="w"> </span>--from-bucket<span class="w"> </span>prod/app_20260727-104500.dump<span class="w"> </span>--yes
+</span></code></pre></div>
+<p><code>--ship</code> uploads even with <code>BACKUP_ENABLED=false</code>. With <code>-o</code>, the file you named is
+never deleted and goes to the bucket under the default name.</p>
+<div class="admonition danger">
+<p class="admonition-title">The dump carries no encryption of its own</p>
+<p>Whoever reads the bucket reads the database, password hashes included. Keep the
+bucket private and its credential restricted to this service.</p>
+</div>
+<p><strong>Recap:</strong> compose <code>BackupSettings</code>, give each database a private bucket and a
+<code>BACKUP_PREFIX</code>, schedule <code>run_scheduled_backup</code> with <code>raise_for_failures()</code> and check the
+bucket at startup. Now and then, restore a copy into a test database with
+<code>tempest db restore --from-bucket</code>.</p>
 <h2 id="graceful-shutdown-drain-in-flight-requests">Graceful shutdown: drain in-flight requests<a class="headerlink" href="#graceful-shutdown-drain-in-flight-requests" title="Permanent link">&para;</a></h2>
 <p>On rollout, the orchestrator sends <code>SIGTERM</code> and, after a while, <code>SIGKILL</code>.
 If a request is still running when the worker dies, it is severed — an
@@ -14116,10 +14312,10 @@ intermittent 502. <code>GracefulShutdownMiddleware</code>:</p>
 <p>Before choosing where to trigger draining, look at what happens under
 uvicorn. Measured with uvicorn in a subprocess, a 3 s request in flight and
 <code>SIGTERM</code> 0.5 s later:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>after SIGTERM: /health ConnectError
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>in-flight /slow: 200
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>LIFESPAN-SHUTDOWN in_flight=0
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>LIFESPAN-DRAINED True
+<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>after SIGTERM: /health ConnectError
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>in-flight /slow: 200
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>LIFESPAN-SHUTDOWN in_flight=0
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>LIFESPAN-DRAINED True
 </span></code></pre></div>
 <p>uvicorn <strong>closes the listener right away</strong> (the new request does not even
 connect), <strong>waits itself</strong> for the in-flight request to finish, and only
@@ -14133,28 +14329,28 @@ in-flight requests is uvicorn's own, bounded by
 connections — that is, before <code>SIGTERM</code>. On Kubernetes that moment is the
 <code>preStop</code> hook, which runs before the signal. Bind draining to a signal
 uvicorn does <strong>not</strong> use (<code>SIGUSR1</code>) and send it from <code>preStop</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">signal</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">GracefulShutdownMiddleware</span>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="n">shutdown</span><span class="p">:</span> <span class="n">GracefulShutdownMiddleware</span> <span class="o">=</span> <span class="n">GracefulShutdownMiddleware</span><span class="p">(</span><span class="n">drain_timeout</span><span class="o">=</span><span class="mf">25.0</span><span class="p">)</span>
-</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>
-</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
-</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">shutdown</span><span class="o">.</span><span class="n">wrap</span><span class="p">)</span>
-</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="n">shutdown</span><span class="o">.</span><span class="n">install_signal_handlers</span><span class="p">((</span><span class="n">signal</span><span class="o">.</span><span class="n">SIGUSR1</span><span class="p">,))</span>
-</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>
-</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>
-</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/health"</span><span class="p">)</span>
-</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">health</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
-</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a><span class="w">    </span><span class="sd">"""Readiness: answers 503 as soon as draining starts."""</span>
-</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="s2">"ok"</span><span class="p">}</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">signal</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">GracefulShutdownMiddleware</span>
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>
+</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="n">shutdown</span><span class="p">:</span> <span class="n">GracefulShutdownMiddleware</span> <span class="o">=</span> <span class="n">GracefulShutdownMiddleware</span><span class="p">(</span><span class="n">drain_timeout</span><span class="o">=</span><span class="mf">25.0</span><span class="p">)</span>
+</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>
+</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+</span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">shutdown</span><span class="o">.</span><span class="n">wrap</span><span class="p">)</span>
+</span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a><span class="n">shutdown</span><span class="o">.</span><span class="n">install_signal_handlers</span><span class="p">((</span><span class="n">signal</span><span class="o">.</span><span class="n">SIGUSR1</span><span class="p">,))</span>
+</span><span id="__span-16-12"><a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a>
+</span><span id="__span-16-13"><a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a>
+</span><span id="__span-16-14"><a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/health"</span><span class="p">)</span>
+</span><span id="__span-16-15"><a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">health</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+</span><span id="__span-16-16"><a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a><span class="w">    </span><span class="sd">"""Readiness: answers 503 as soon as draining starts."""</span>
+</span><span id="__span-16-17"><a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="s2">"ok"</span><span class="p">}</span>
 </span></code></pre></div>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nt">lifecycle</span><span class="p">:</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="nt">preStop</span><span class="p">:</span>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">    </span><span class="nt">exec</span><span class="p">:</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">      </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"sh"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"-c"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"kill</span><span class="nv"> </span><span class="s">-USR1</span><span class="nv"> </span><span class="s">1</span><span class="nv"> </span><span class="s">&amp;&amp;</span><span class="nv"> </span><span class="s">sleep</span><span class="nv"> </span><span class="s">15"</span><span class="p p-Indicator">]</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nt">lifecycle</span><span class="p">:</span>
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="w">  </span><span class="nt">preStop</span><span class="p">:</span>
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="w">    </span><span class="nt">exec</span><span class="p">:</span>
+</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="w">      </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"sh"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"-c"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"kill</span><span class="nv"> </span><span class="s">-USR1</span><span class="nv"> </span><span class="s">1</span><span class="nv"> </span><span class="s">&amp;&amp;</span><span class="nv"> </span><span class="s">sleep</span><span class="nv"> </span><span class="s">15"</span><span class="p p-Indicator">]</span>
 </span></code></pre></div>
 <div class="admonition info">
 <p class="admonition-title"><code>wrap</code> is pure ASGI; <code>dispatch</code> still works</p>
@@ -14166,9 +14362,9 @@ still accepted, but pays <code>BaseHTTPMiddleware</code>'s per-request cost and
 releases the count as soon as the headers are ready.</p>
 </div>
 <p>Measured with the same app, sending <code>SIGUSR1</code> before <code>SIGTERM</code>:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>after SIGUSR1: /health 503 Retry-After= 5
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>after SIGTERM: /health ConnectError
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>in-flight /slow: 200
+<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>after SIGUSR1: /health 503 Retry-After= 5
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>after SIGTERM: /health ConnectError
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>in-flight /slow: 200
 </span></code></pre></div>
 <p>After <code>SIGUSR1</code>, every new request gets <code>503</code> with <code>Retry-After</code> — the
 readiness probe fails and the pod leaves the load balancer — while the

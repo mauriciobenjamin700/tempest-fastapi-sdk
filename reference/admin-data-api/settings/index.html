@@ -1294,6 +1294,8 @@
       
         
       
+        
+      
     
     
     
@@ -1839,6 +1841,8 @@
       
         
       
+        
+      
     
     
     
@@ -2125,6 +2129,34 @@
     
   
     Entrega de token: bearer, cookie ou os dois
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/auth-flow/verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enviar só para e-mail confirmado
   
 
     
@@ -8511,6 +8543,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../recipes/storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: conferir bucket privado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../recipes/storage-migration/" class="md-nav__link">
         
   
@@ -8704,10 +8764,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_136" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_137" >
         
           
-          <label class="md-nav__link" for="__nav_5_136" id="__nav_5_136_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_137" id="__nav_5_137_label" tabindex="0">
             
   
   
@@ -8725,8 +8785,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_136_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_136">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_137_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_137">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -10305,6 +10365,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.kwargs.BackupKwargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;BackupKwargs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.settings.kwargs.LocalStorageKwargs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10586,6 +10657,67 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;github_kwargs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.mixins.BackupSettings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;BackupSettings
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label=" BackupSettings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.mixins.BackupSettings.backup_kwargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;backup_kwargs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.mixins.BackupSettings.build_backup_storage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;build_backup_storage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.mixins.BackupSettings.verify_backup_bucket" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;verify_backup_bucket
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.mixins.BackupSettings.production_violations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;production_violations
       
     </span>
   </a>
@@ -11576,6 +11708,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;build_storage_client
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.mixins.StorageSettings.verify_storage_visibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;verify_storage_visibility
       
     </span>
   </a>
@@ -18569,6 +18712,148 @@ the chosen protocol/mechanism, or <code>None</code> under <code>PLAINTEXT</code>
 
 
 
+<h3 id="tempest_fastapi_sdk.settings.kwargs.BackupKwargs" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">BackupKwargs</span>
+
+
+<a href="#tempest_fastapi_sdk.settings.kwargs.BackupKwargs" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+
+
+
+        <p>Keyword arguments for :func:<code>~tempest_fastapi_sdk.db.run_backup</code>.</p>
+<p>Returned by :meth:<code>~tempest_fastapi_sdk.settings.BackupSettings.backup_kwargs</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.kwargs.BackupKwargs.enabled">enabled</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whether the scheduled backup runs (<code>BACKUP_ENABLED</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.kwargs.BackupKwargs.directory">directory</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Local folder (<code>BACKUP_DIR</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.kwargs.BackupKwargs.retention_days">retention_days</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Local retention (<code>BACKUP_RETENTION_DAYS</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.kwargs.BackupKwargs.bucket">bucket</span></code></td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Off-site bucket (<code>BACKUP_BUCKET</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.kwargs.BackupKwargs.prefix">prefix</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Key prefix in the bucket (<code>BACKUP_PREFIX</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.kwargs.BackupKwargs.remote_retention_days">remote_retention_days</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Retention in the bucket
+(<code>BACKUP_REMOTE_RETENTION_DAYS</code>, or the local one).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.kwargs.BackupKwargs.keep_local">keep_local</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Keep the file after the upload
+(<code>BACKUP_KEEP_LOCAL</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
 <h3 id="tempest_fastapi_sdk.settings.kwargs.LocalStorageKwargs" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">LocalStorageKwargs</span>
 
@@ -20041,7 +20326,7 @@ JSON-Schema consumers (FastAPI <code>/docs</code>, <code>/redoc</code>, IDE tool
 box.</p>
 <p>The mixins live in private submodules grouped by family (<code>_core</code>,
 <code>_data</code>, <code>_email</code>, <code>_push</code>, <code>_messaging</code>, <code>_auth</code>, <code>_storage</code>,
-<code>_session</code>, <code>_genai</code>, <code>_payments</code>, <code>_hostbridge</code>), with the shared
+<code>_backup</code>, <code>_session</code>, <code>_genai</code>, <code>_payments</code>, <code>_hostbridge</code>), with the shared
 constants and helpers in <code>_shared</code>. This package re-exports every public
 name the single <code>mixins.py</code> module defined, so
 <code>from tempest_fastapi_sdk.settings.mixins import AuthSettings</code> keeps
@@ -20935,6 +21220,42 @@ of the wrong-password <code>401</code>. Default: <code>False</code>.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_EMAIL_VERIFIED_ONLY">AUTH_EMAIL_VERIFIED_ONLY</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>UserMailer</code> and the user
+e-mail channel skip unverified accounts. Default: <code>False</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL">AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Refuse the sign-in of an
+unverified account. Default: <code>False</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_ALLOW_UNPROVEN_EMAIL_VERIFICATION">AUTH_ALLOW_UNPROVEN_EMAIL_VERIFICATION</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Allow marking
+accounts as verified without proof. Default: <code>False</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_SEND_EMAILS_IN_BACKGROUND">AUTH_SEND_EMAILS_IN_BACKGROUND</span></code></td>
             <td>
                   <code><span title="bool">bool</span></code>
@@ -21780,6 +22101,495 @@ if you changed it.</p>
             <td>
               <div class="doc-md-description">
                 <p>own defaults (<code>read:user user:email</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="tempest_fastapi_sdk.settings.mixins.BackupSettings" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">BackupSettings</span>
+
+
+<a href="#tempest_fastapi_sdk.settings.mixins.BackupSettings" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseAppSettings&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.base.BaseAppSettings&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.base.BaseAppSettings">BaseAppSettings</a></code></p>
+
+
+
+        <p>Scheduled database backup, with an optional copy in a bucket.</p>
+<p>Consumed by :func:<code>tempest_fastapi_sdk.db.run_scheduled_backup</code>. The
+bucket is reached with the credentials of
+:class:<code>~tempest_fastapi_sdk.settings.StorageSettings</code>, its own key in
+<code>STORAGE_BUCKET_CREDENTIALS</code> included, so compose both when
+<code>BACKUP_BUCKET</code> is set.</p>
+<p>Each attribute below is also the name of the environment variable
+that sets it (matched case-sensitively, no prefix).</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.BackupSettings.BACKUP_ENABLED">BACKUP_ENABLED</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Master switch of the scheduled backup. Off, it
+logs one line and does nothing. Default: <code>False</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.BackupSettings.BACKUP_DIR">BACKUP_DIR</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Local folder the files are written to. Default:
+<code>"backups"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.BackupSettings.BACKUP_RETENTION_DAYS">BACKUP_RETENTION_DAYS</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Days a file stays in <code>BACKUP_DIR</code>.
+Default: <code>14</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.BackupSettings.BACKUP_BUCKET">BACKUP_BUCKET</span></code></td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Bucket the files are copied to. Use one
+just for backups, and private. Default: <code>None</code> (local only).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.BackupSettings.BACKUP_PREFIX">BACKUP_PREFIX</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Key prefix in the bucket, such as
+<code>"prod/postgres/"</code>. Databases of the same name that share the
+bucket need one each, or the retention of one deletes the
+backups of the other. Default: <code>""</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.BackupSettings.BACKUP_REMOTE_RETENTION_DAYS">BACKUP_REMOTE_RETENTION_DAYS</span></code></td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Days an object stays in
+the bucket. Default: <code>None</code>, which is <code>BACKUP_RETENTION_DAYS</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.BackupSettings.BACKUP_KEEP_LOCAL">BACKUP_KEEP_LOCAL</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Keep the local file once it is in the
+bucket. An upload that fails keeps it either way. Default:
+<code>True</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="tempest_fastapi_sdk.settings.mixins.BackupSettings.backup_kwargs" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">backup_kwargs</span>
+
+
+<a href="#tempest_fastapi_sdk.settings.mixins.BackupSettings.backup_kwargs" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">backup_kwargs</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BackupKwargs&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.kwargs.BackupKwargs&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.kwargs.BackupKwargs">BackupKwargs</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Map these settings onto :func:<code>~tempest_fastapi_sdk.db.run_backup</code>.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>BackupKwargs</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BackupKwargs&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.kwargs.BackupKwargs&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.kwargs.BackupKwargs">BackupKwargs</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Keyword arguments ready to splat into</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BackupKwargs&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.kwargs.BackupKwargs&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.kwargs.BackupKwargs">BackupKwargs</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>run_backup(url, storage=client, **settings.backup_kwargs())</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="tempest_fastapi_sdk.settings.mixins.BackupSettings.build_backup_storage" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">build_backup_storage</span>
+
+
+<a href="#tempest_fastapi_sdk.settings.mixins.BackupSettings.build_backup_storage" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">build_backup_storage</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ObjectStorageClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.ObjectStorageClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.ObjectStorageClient">ObjectStorageClient</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Build the client that reaches <code>BACKUP_BUCKET</code>.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>ObjectStorageClient</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ObjectStorageClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.ObjectStorageClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.ObjectStorageClient">ObjectStorageClient</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>build_storage_client()</code> of the composed</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ObjectStorageClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.ObjectStorageClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.ObjectStorageClient">ObjectStorageClient</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>StorageSettings</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="RuntimeError">RuntimeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the settings compose no <code>StorageSettings</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ImportError">ImportError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>With an S3 store and no <code>[s3]</code> extra.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="tempest_fastapi_sdk.settings.mixins.BackupSettings.verify_backup_bucket" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">verify_backup_bucket</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-async"><code>async</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.settings.mixins.BackupSettings.verify_backup_bucket" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">verify_backup_bucket</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ObjectStorageClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.ObjectStorageClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.ObjectStorageClient">ObjectStorageClient</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Check at startup that the bucket can receive a backup.</p>
+<p>Call it in the app's lifespan. Writes one small object under the
+prefix, lists it, reads it and deletes it. Does nothing with
+<code>BACKUP_ENABLED</code> off or no <code>BACKUP_BUCKET</code>.</p>
+<p>Compose <code>EnvironmentSettings</code> too: it is where <code>ENV</code> comes from,
+and without it a problem is only logged.</p>
+<p>It is not part of :meth:<code>production_violations</code> because that runs
+while the settings are built, where there is no event loop to reach
+the store from.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>client</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ObjectStorageClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.ObjectStorageClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.ObjectStorageClient">ObjectStorageClient</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The client the service uses.
+<code>None</code> builds one.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>bool</code></td>            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>False</code> when the bucket is missing or not writable outside</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>production, where the problem is logged at <code>ERROR</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="BackupBucketError">BackupBucketError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>With <code>ENV=production</code>, when the bucket is
+missing or not writable.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the bucket is a public one.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="RuntimeError">RuntimeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the settings compose no <code>StorageSettings</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="tempest_fastapi_sdk.settings.mixins.BackupSettings.production_violations" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">production_violations</span>
+
+
+<a href="#tempest_fastapi_sdk.settings.mixins.BackupSettings.production_violations" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">production_violations</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Refuse an off-site backup that could never leave the server.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>list[str]: The parent's entries plus one when <code>BACKUP_BUCKET</code></p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>has no object store behind it, and one when it is public.</p>
               </div>
             </td>
           </tr>
@@ -29064,6 +29874,32 @@ with an empty one, refuses to build. The secrets are
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.StorageSettings.STORAGE_PUBLIC_BUCKETS">STORAGE_PUBLIC_BUCKETS</span></code></td>
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Buckets whose files are public.
+Default: <code>[]</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.StorageSettings.STORAGE_VERIFY_VISIBILITY">STORAGE_VERIFY_VISIBILITY</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Turns on
+:meth:<code>verify_storage_visibility</code>, which the app calls in its
+lifespan to check that private buckets deny anonymous reads and
+public ones allow them. Default: <code>False</code>.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -29318,6 +30154,159 @@ call site stay the same — that signs each bucket with its own key.</p>
         </tr>
       </thead>
       <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ImportError">ImportError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>For <code>s3</code> without the <code>[s3]</code> extra.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="tempest_fastapi_sdk.settings.mixins.StorageSettings.verify_storage_visibility" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">verify_storage_visibility</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-async"><code>async</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.settings.mixins.StorageSettings.verify_storage_visibility" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">verify_storage_visibility</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">client</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ObjectStorageClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.ObjectStorageClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.ObjectStorageClient">ObjectStorageClient</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">buckets</span><span class="p">:</span> <span class="n"><span title="collections.abc.Collection">Collection</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BucketVisibilityReport&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.BucketVisibilityReport&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.visibility.BucketVisibilityReport">BucketVisibilityReport</a></span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Check at startup that private buckets deny anonymous reads.</p>
+<p>Call it in the app's lifespan, after the buckets exist. Does nothing
+unless <code>STORAGE_VERIFY_VISIBILITY</code> is on, and nothing for a store
+that is disabled or local. Every bucket that does not answer as
+<code>STORAGE_PUBLIC_BUCKETS</code> declares is logged at <code>ERROR</code>. Only a
+private bucket that served the object blocks the startup, and only
+with <code>ENV=production</code>: a store that did not answer is not proof of
+exposure.</p>
+<p>It is not part of :meth:<code>production_violations</code> because that runs
+while the settings are built, where there is no event loop to probe
+the store from.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>client</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ObjectStorageClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.ObjectStorageClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.ObjectStorageClient">ObjectStorageClient</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The client the service uses.
+<code>None</code> builds one with :meth:<code>build_storage_client</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>buckets</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Collection">Collection</span>[<span title="str">str</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Buckets to probe. <code>None</code>
+probes <code>STORAGE_DEFAULT_BUCKET</code>, the ones in
+<code>STORAGE_BUCKET_CREDENTIALS</code> and the public ones.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BucketVisibilityReport&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.BucketVisibilityReport&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.visibility.BucketVisibilityReport">BucketVisibilityReport</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>list[BucketVisibilityReport]: One report per bucket probed.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="StorageVisibilityError">StorageVisibilityError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>With <code>ENV=production</code>, when a private
+bucket serves anonymous reads.</p>
+              </div>
+            </td>
+          </tr>
           <tr class="doc-section-item">
             <td>
                   <code><span title="ImportError">ImportError</span></code>

@@ -1298,6 +1298,8 @@
       
         
       
+        
+      
     
     
     
@@ -2249,6 +2251,8 @@
       
         
       
+        
+      
     
     
     
@@ -2566,6 +2570,34 @@
     
   
     Language of emails, pages and `/docs`
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mail only confirmed addresses
   
 
     
@@ -8519,6 +8551,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: check private buckets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../storage-migration/" class="md-nav__link">
         
   
@@ -8687,10 +8747,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_129" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_130" >
         
           
-          <label class="md-nav__link" for="__nav_5_129" id="__nav_5_129_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_130" id="__nav_5_130_label" tabindex="">
             
   
   
@@ -8708,8 +8768,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_129_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_129">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_130_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_130">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -14092,7 +14152,7 @@ implicit TLS pair already resolved from <code>SMTP_USE_TLS</code>/<code>SMTP_USE
 <h2 id="mixin-table">Mixin table<a class="headerlink" href="#mixin-table" title="Permanent link">&para;</a></h2>
 <p>Use it to find the mixin that models a variable and the extra its client
 needs.</p>
-<p>The 35 mixins of <code>tempest_fastapi_sdk.settings</code>: the <code>__all__</code> names
+<p>The 36 mixins of <code>tempest_fastapi_sdk.settings</code>: the <code>__all__</code> names
 ending in <code>Settings</code>, minus <code>BaseAppSettings</code>.
 The mixin itself needs no extra — they all import with the base
 install; the "Extra" column is what the <strong>client</strong> consuming the
@@ -14124,6 +14184,12 @@ configuration needs.</p>
 <td><code>[auth]</code> (<code>[mfa]</code>, <code>[webauthn]</code> optional)</td>
 <td><code>AUTH_SIGNUP_ENABLED</code>, <code>AUTH_AUTO_ACTIVATE</code>, <code>AUTH_TOKEN_DELIVERY</code>, <code>AUTH_MFA_ENABLED</code> (73)</td>
 <td>—</td>
+</tr>
+<tr>
+<td><code>BackupSettings</code></td>
+<td>— (<code>[s3]</code> with a bucket)</td>
+<td><code>BACKUP_ENABLED</code>, <code>BACKUP_DIR</code>, <code>BACKUP_BUCKET</code>, <code>BACKUP_KEEP_LOCAL</code> (7)</td>
+<td><code>backup_kwargs()</code> → <code>BackupKwargs</code></td>
 </tr>
 <tr>
 <td><code>CORSSettings</code></td>

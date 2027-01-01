@@ -1298,6 +1298,8 @@
       
         
       
+        
+      
     
     
     
@@ -2249,6 +2251,8 @@
       
         
       
+        
+      
     
     
     
@@ -2566,6 +2570,34 @@
     
   
     Language of emails, pages and `/docs`
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mail only confirmed addresses
   
 
     
@@ -8796,6 +8828,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: check private buckets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../storage-migration/" class="md-nav__link">
         
   
@@ -8964,10 +9024,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_129" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_130" >
         
           
-          <label class="md-nav__link" for="__nav_5_129" id="__nav_5_129_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_130" id="__nav_5_130_label" tabindex="">
             
   
   
@@ -8985,8 +9045,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_129_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_129">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_130_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_130">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -15327,6 +15387,10 @@ while the integration is off. The complete example is in
 <li>A store that binds each key to one bucket: <code>STORAGE_BUCKET_CREDENTIALS</code>
   makes <code>build_storage_client()</code> return the <code>BucketRoutedS3Client</code>, which
   signs each call with its bucket's key and falls back on the primary one.</li>
+<li>A private bucket that allows anonymous reads raises no error:
+  <code>tempest storage check --visibility</code> on deploy and
+  <code>STORAGE_VERIFY_VISIBILITY=true</code> on startup
+  <a href="../storage-visibility/">check it with an unsigned GET</a>.</li>
 <li>A store failure answers <code>502</code>/<code>503</code>/<code>404</code> with a clean envelope (<code>StorageException</code>, <code>exc.s3_code</code>), no <code>except S3Error</code> in your route.</li>
 <li>Anything outside the facade is not blocked: call <code>storage.client.&lt;method&gt;</code> and
   use <code>minio-py</code> directly, instead of waiting for the facade to grow.</li>

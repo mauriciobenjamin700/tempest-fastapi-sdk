@@ -57,6 +57,7 @@ só os mixins que se usa é o normal, não defeito.
 
 ```bash
 tempest storage check                       # endpoint responde? bucket existe?
+tempest storage check --visibility          # bucket privado nega leitura anônima?
 tempest storage ls                          # chaves do bucket default
 tempest storage ls relatorios/ --flat       # só o nível imediato
 tempest storage put ./nota.pdf --key notas/2026-09.pdf
@@ -68,6 +69,10 @@ tempest storage rm notas/2026-09.pdf
 Tudo passa pelo `AsyncS3Client(**settings.storage_kwargs())`, então
 endpoint, credencial, região e — o que mais importa — o **endpoint público**
 usado para assinar URL são os do serviço.
+
+`check --visibility` sai com código 1 quando um bucket não responde como
+`STORAGE_PUBLIC_BUCKETS` declara, então serve de trava no deploy. O que ele faz
+está em [Storage: conferir bucket privado](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/storage-visibility.md).
 
 !!! warning "URL assinada com o endpoint interno é válida e inútil"
     Assinar contra `minio:9000` produz uma URL correta que o browser do

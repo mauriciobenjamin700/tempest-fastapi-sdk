@@ -260,5 +260,15 @@ sem catálogo, o `detail` é `account is not active`.)
     `tests/auth/test_refusal_codes.py`: exatamente uma verificação por login
     recusado, nos três ramos, com a flag ligada e desligada.
 
+## Grupo 13 — E-mail confirmado (`AuthSettings`) *(v1.19.0+)*
+
+| Env var | Tipo | Default | O que faz |
+|---------|------|---------|-----------|
+| `AUTH_EMAIL_VERIFIED_ONLY` | `bool` | `false` | `true` = `UserMailer` e `UserEmailNotificationChannel` pulam conta sem `email_verified_at`. |
+| `AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL` | `bool` | `false` | `true` = conta sem `email_verified_at` recebe `403` `EMAIL_NOT_VERIFIED` no login e no refresh. Exige `AUTH_AUTO_ACTIVATE` e `AUTH_RETURN_TOKEN_IN_RESPONSE` desligadas. |
+| `AUTH_ALLOW_UNPROVEN_EMAIL_VERIFICATION` | `bool` | `false` | `true` = `tempest user trust-emails` marca contas antigas como confirmadas sem pedir `--without-proof`. |
+
+Como usar cada uma: [Enviar só para e-mail confirmado](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/auth-flow/verified-email.md).
+
 !!! note "MFA / TOTP tem suas próprias vars"
     Quando `AUTH_MFA_ENABLED=true`, o `AuthSettings` ainda expõe `AUTH_MFA_ISSUER`, `AUTH_MFA_RECOVERY_CODES_COUNT`, `AUTH_MFA_TOKEN_TTL_SECONDS`, `AUTH_MFA_VERIFY_WINDOW` e `AUTH_MFA_ENROLL_REQUIRES_PASSWORD`. Ficam fora do escopo desta receita (signup/activate/login/reset) — são cobertos na receita de MFA.

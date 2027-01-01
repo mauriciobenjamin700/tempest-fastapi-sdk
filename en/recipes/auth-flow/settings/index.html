@@ -1298,6 +1298,8 @@
       
         
       
+        
+      
     
     
     
@@ -2251,6 +2253,8 @@
       
         
       
+        
+      
     
     
     
@@ -2586,6 +2590,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mail only confirmed addresses
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../setup/" class="md-nav__link">
         
   
@@ -2844,6 +2876,17 @@
     <span class="md-ellipsis">
       
         Group 12 — Deactivated account (AuthSettings) (v0.305.0+)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#group-13-confirmed-email-authsettings-v1190" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Group 13 — Confirmed email (AuthSettings) (v1.19.0+)
       
     </span>
   </a>
@@ -8574,6 +8617,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: check private buckets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../storage-migration/" class="md-nav__link">
         
   
@@ -8742,10 +8813,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_129" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_130" >
         
           
-          <label class="md-nav__link" for="__nav_5_129" id="__nav_5_129_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_130" id="__nav_5_130_label" tabindex="">
             
   
   
@@ -8763,8 +8834,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_129_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_129">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_130_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_130">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -14586,6 +14657,38 @@ unknown email pays one bcrypt against a throwaway hash. Measured in
 <code>tests/auth/test_refusal_codes.py</code>: exactly one verification per refused
 login, in all three branches, with the flag on and off.</p>
 </div>
+<h2 id="group-13-confirmed-email-authsettings-v1190">Group 13 — Confirmed email (<code>AuthSettings</code>) <em>(v1.19.0+)</em><a class="headerlink" href="#group-13-confirmed-email-authsettings-v1190" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Env var</th>
+<th>Type</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AUTH_EMAIL_VERIFIED_ONLY</code></td>
+<td><code>bool</code></td>
+<td><code>false</code></td>
+<td><code>true</code> = <code>UserMailer</code> and <code>UserEmailNotificationChannel</code> skip an account without <code>email_verified_at</code>.</td>
+</tr>
+<tr>
+<td><code>AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL</code></td>
+<td><code>bool</code></td>
+<td><code>false</code></td>
+<td><code>true</code> = an account without <code>email_verified_at</code> gets <code>403</code> <code>EMAIL_NOT_VERIFIED</code> on login and refresh. Needs <code>AUTH_AUTO_ACTIVATE</code> and <code>AUTH_RETURN_TOKEN_IN_RESPONSE</code> off.</td>
+</tr>
+<tr>
+<td><code>AUTH_ALLOW_UNPROVEN_EMAIL_VERIFICATION</code></td>
+<td><code>bool</code></td>
+<td><code>false</code></td>
+<td><code>true</code> = <code>tempest user trust-emails</code> marks old accounts as confirmed without asking for <code>--without-proof</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>How to use each one: <a href="../verified-email/">Mail only confirmed addresses</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">MFA / TOTP has its own vars</p>
 <p>When <code>AUTH_MFA_ENABLED=true</code>, <code>AuthSettings</code> also exposes <code>AUTH_MFA_ISSUER</code>, <code>AUTH_MFA_RECOVERY_CODES_COUNT</code>, <code>AUTH_MFA_TOKEN_TTL_SECONDS</code>, <code>AUTH_MFA_VERIFY_WINDOW</code> and <code>AUTH_MFA_ENROLL_REQUIRES_PASSWORD</code>. They're out of scope for this recipe (signup/activate/login/reset) — covered in the MFA recipe.</p>

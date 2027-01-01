@@ -1294,6 +1294,8 @@
       
         
       
+        
+      
     
     
     
@@ -1839,6 +1841,8 @@
       
         
       
+        
+      
     
     
     
@@ -2125,6 +2129,34 @@
     
   
     Entrega de token: bearer, cookie ou os dois
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/auth-flow/verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enviar só para e-mail confirmado
   
 
     
@@ -8511,6 +8543,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../recipes/storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: conferir bucket privado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../recipes/storage-migration/" class="md-nav__link">
         
   
@@ -8704,10 +8764,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_136" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_137" >
         
           
-          <label class="md-nav__link" for="__nav_5_136" id="__nav_5_136_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_137" id="__nav_5_137_label" tabindex="0">
             
   
   
@@ -8725,8 +8785,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_136_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_136">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_137_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_137">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -9765,6 +9825,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.auth.service.UserAuthService.require_mailer_for_login_rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;require_mailer_for_login_rule
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.auth.service.UserAuthService.require_verified_login" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;require_verified_login
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.auth.service.UserAuthService.require_authenticated" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10253,6 +10335,39 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;request_email_recovery
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.auth.service.UserAuthService.list_unverified_users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;list_unverified_users
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.auth.service.UserAuthService.send_email_verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;send_email_verification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.auth.service.UserAuthService.trust_unverified_emails" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;trust_unverified_emails
       
     </span>
   </a>
@@ -15781,7 +15896,7 @@
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="tempest_fastapi_sdk.auth._service_recovery.AuthRecoveryFlows">AuthRecoveryFlows</span></code></p>
+              Bases: <code><span title="tempest_fastapi_sdk.auth._service_verification.AuthVerificationFlows">AuthVerificationFlows</span></code></p>
 
 
 
@@ -16422,6 +16537,132 @@ account it has already identified — <code>login</code> under
             <td>
               <div class="doc-md-description">
                 <p><code>ACCOUNT_INACTIVE</code> message key (<code>403</code> by default).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="tempest_fastapi_sdk.auth.service.UserAuthService.require_mailer_for_login_rule" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">require_mailer_for_login_rule</span>
+
+
+<a href="#tempest_fastapi_sdk.auth.service.UserAuthService.require_mailer_for_login_rule" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">require_mailer_for_login_rule</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Refuse a login rule whose way out could never be mailed.</p>
+<p>Called by the router factories, since the mailer is a constructor
+argument no settings check can see.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="RuntimeError">RuntimeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL</code> is on
+and the service has no <code>EmailUtils</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="tempest_fastapi_sdk.auth.service.UserAuthService.require_verified_login" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">require_verified_login</span>
+
+
+<a href="#tempest_fastapi_sdk.auth.service.UserAuthService.require_verified_login" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">require_verified_login</span><span class="p">(</span><span class="n">user</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseUserModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.user_model.BaseUserModel&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.user_model.BaseUserModel">BaseUserModel</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Refuse the sign-in of an account whose address was never proven.</p>
+<p>Does nothing unless <code>AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL</code> is on.
+Called once the credential was accepted, by :meth:<code>login</code>,
+:meth:<code>refresh_tokens</code>, the social login and every route of
+<code>make_auth_router</code> that issues a token pair. A project with a
+sign-in of its own calls it at the same point.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>user</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseUserModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.user_model.BaseUserModel&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.user_model.BaseUserModel">BaseUserModel</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The account that proved its credential.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ForbiddenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ForbiddenException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.forbidden.ForbiddenException">ForbiddenException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>exceptions.email_not_verified</code> with the
+<code>EMAIL_NOT_VERIFIED</code> message key (<code>403</code> by default).</p>
               </div>
             </td>
           </tr>
@@ -17760,7 +18001,9 @@ expired, revoked, reused, or not a refresh token
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the resolved user is inactive.</p>
+                <p>When the resolved user is inactive, or
+when <code>AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL</code> is on and its
+address was never proven.</p>
               </div>
             </td>
           </tr>
@@ -21858,6 +22101,9 @@ would authorize nothing and the mail would only tell a stranger
 that the address has an account here. An account the predicate
 <code>refuses_email_link</code> matches is answered the same way: no token,
 no mail, <code>None</code>.</p>
+<p>Under <code>AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL</code> an active account
+without <code>email_verified_at</code> cannot sign in to ask for its own
+link, so this flow mails it the verification link instead.</p>
 <p>A mail the SMTP server does not take is answered the same way too:
 the :class:<code>~tempest_fastapi_sdk.exceptions.EmailDeliveryException</code>
 is logged at <code>ERROR</code> and swallowed, nothing is stored (the
@@ -22144,7 +22390,9 @@ enumerate accounts.</p>
               <div class="doc-md-description">
                 <p>When <code>AUTH_REVEAL_INACTIVE_ACCOUNT</code> is on
 and the right password opens a deactivated account
-(<code>exceptions.account_inactive</code>).</p>
+(<code>exceptions.account_inactive</code>), or when
+<code>AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL</code> is on and the address
+was never proven (<code>exceptions.email_not_verified</code>).</p>
               </div>
             </td>
           </tr>
@@ -22481,6 +22729,18 @@ inactive.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ForbiddenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ForbiddenException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.forbidden.ForbiddenException">ForbiddenException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When
+<code>AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL</code> is on and the linked
+account's address was never proven.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -22729,6 +22989,18 @@ and account creation is disabled.</p>
               <div class="doc-md-description">
                 <p>When the resolved account is
 inactive.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ForbiddenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ForbiddenException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.forbidden.ForbiddenException">ForbiddenException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When
+<code>AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL</code> is on and the linked
+account's address was never proven.</p>
               </div>
             </td>
           </tr>
@@ -23222,6 +23494,8 @@ account would otherwise outlive the recovery. The owner's own
 passkeys go with it and are registered again after the reset. The
 authenticated :meth:<code>change_password</code> keeps them — its caller just
 proved the current password.</p>
+<p><code>email_verified_at</code> is stamped when the link proved the mailbox of
+the current address — see :meth:<code>_record_email_proof</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -24659,6 +24933,423 @@ to someone who already proved the account is theirs —
 the same point where a taken <code>new_email</code> answers
 <code>409</code>. The token row is flushed but not committed, so
 the caller's rollback drops it.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="tempest_fastapi_sdk.auth.service.UserAuthService.list_unverified_users" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">list_unverified_users</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-async"><code>async</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.auth.service.UserAuthService.list_unverified_users" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">list_unverified_users</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">session</span><span class="p">:</span> <span class="n"><span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="n">after</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseUserModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.user_model.BaseUserModel&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.user_model.BaseUserModel">BaseUserModel</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseUserModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.user_model.BaseUserModel&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.user_model.BaseUserModel">BaseUserModel</a></span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>List the accounts a verification link should still be sent to.</p>
+<p>Live accounts without <code>email_verified_at</code>, oldest first. One that
+already holds a verification link that still works (unused, not
+expired and mailed to the current address) is left out, so a batch
+that stopped halfway continues where it was instead of mailing the
+same people again.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>session</code>
+            </td>
+            <td>
+                  <code><span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Active SQLAlchemy session.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>limit</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The most accounts to return.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>after</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseUserModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.user_model.BaseUserModel&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.user_model.BaseUserModel">BaseUserModel</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Continue after this account, so a
+caller moves past one whose link could not be sent.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseUserModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.user_model.BaseUserModel&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.user_model.BaseUserModel">BaseUserModel</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>list[BaseUserModel]: The accounts, <code>[]</code> when none is left.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="tempest_fastapi_sdk.auth.service.UserAuthService.send_email_verification" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">send_email_verification</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-async"><code>async</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.auth.service.UserAuthService.send_email_verification" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">send_email_verification</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="n"><span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">user</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseUserModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.user_model.BaseUserModel&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.user_model.BaseUserModel">BaseUserModel</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Mail the verification link without the user being signed in.</p>
+<p>The backend counterpart of :meth:<code>request_email_verification</code>, for
+an operator or a batch. Nothing is sent to an account that is
+already verified, that is not live (confirming the link would make
+it active again), or that <code>refuses_email_link</code> matches.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>session</code>
+            </td>
+            <td>
+                  <code><span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Active SQLAlchemy session. The token is
+flushed; the caller commits.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>user</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseUserModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.user_model.BaseUserModel&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.user_model.BaseUserModel">BaseUserModel</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The account to confirm.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>bool</code></td>            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>True</code> when the link went out. <code>False</code> when the</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>account was skipped, or the server refused the message (logged</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>at <code>ERROR</code>, and no token is stored).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="IntegrationDisabledException">IntegrationDisabledException</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the link would not travel by
+mail — see :meth:<code>require_mail_delivery</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="RuntimeError">RuntimeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When confirming the link could not set
+<code>email_verified_at</code>: no <code>EmailUtils</code>,
+<code>AUTH_AUTO_ACTIVATE</code> or <code>AUTH_RETURN_TOKEN_IN_RESPONSE</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="tempest_fastapi_sdk.auth.service.UserAuthService.trust_unverified_emails" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">trust_unverified_emails</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-async"><code>async</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.auth.service.UserAuthService.trust_unverified_emails" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">trust_unverified_emails</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">session</span><span class="p">:</span> <span class="n"><span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">created_before</span><span class="p">:</span> <span class="n"><span title="datetime.datetime">datetime</span></span><span class="p">,</span> <span class="n">allow</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="int">int</span></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Mark existing accounts as verified without any proof.</p>
+<p>For a base that predates <code>email_verified_at</code> and that the project
+already trusts. It writes the same column a real proof writes, so
+from then on the SDK cannot tell them apart: an address somebody
+registered without owning it becomes verified too, and
+<code>AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL</code> will link a social login to it.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>session</code>
+            </td>
+            <td>
+                  <code><span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Active SQLAlchemy session; the caller
+commits.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>created_before</code>
+            </td>
+            <td>
+                  <code><span title="datetime.datetime">datetime</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Only accounts created before this
+moment are marked, so new ones still have to confirm.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>allow</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Permission for this call. <code>None</code> reads
+<code>AUTH_ALLOW_UNPROVEN_EMAIL_VERIFICATION</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>int</code></td>            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>How many accounts were marked.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="PermissionError">PermissionError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When neither the argument nor the setting
+allows it.</p>
               </div>
             </td>
           </tr>
@@ -27935,7 +28626,8 @@ leaked anyway authorizes nothing.</p>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">password_too_long</span><span class="p">:</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">password_too_weak</span><span class="p">:</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">invalid_token</span><span class="p">:</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;InvalidTokenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.jwt.InvalidTokenException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.jwt.InvalidTokenException">InvalidTokenException</a></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;InvalidTokenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.jwt.InvalidTokenException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.jwt.InvalidTokenException">InvalidTokenException</a></span><span class="p">,</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">email_not_verified</span><span class="p">:</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ForbiddenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.forbidden.ForbiddenException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.forbidden.ForbiddenException">ForbiddenException</a></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.auth.exceptions.EmailNotVerifiedException">EmailNotVerifiedException</span></span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -28064,6 +28756,19 @@ longer exists. Refresh tokens are not covered.</p>
                 <p>An account
 matched by <code>UserAuthService(refuses_email_link=...)</code> tries
 to spend an activation or password-reset link.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.auth.exceptions.AuthExceptions.email_not_verified">email_not_verified</span></code></td>
+            <td>
+                  <code><span title="type">type</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ForbiddenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.forbidden.ForbiddenException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.forbidden.ForbiddenException">ForbiddenException</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>An account without
+<code>email_verified_at</code> signs in or refreshes its session under
+<code>AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL</code>.</p>
               </div>
             </td>
           </tr>

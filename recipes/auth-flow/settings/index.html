@@ -1296,6 +1296,8 @@
       
         
       
+        
+      
     
     
     
@@ -1844,6 +1846,8 @@
       
         
       
+        
+      
     
     
     
@@ -2151,6 +2155,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enviar só para e-mail confirmado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../i18n/" class="md-nav__link">
         
   
@@ -2437,6 +2469,17 @@
     <span class="md-ellipsis">
       
         Grupo 12 — Conta desativada (AuthSettings) (v0.305.0+)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#grupo-13-e-mail-confirmado-authsettings-v1190" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Grupo 13 — E-mail confirmado (AuthSettings) (v1.19.0+)
       
     </span>
   </a>
@@ -8740,6 +8783,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: conferir bucket privado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../storage-migration/" class="md-nav__link">
         
   
@@ -8936,10 +9007,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_136" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_137" >
         
           
-          <label class="md-nav__link" for="__nav_5_136" id="__nav_5_136_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_137" id="__nav_5_137_label" tabindex="">
             
   
   
@@ -8957,8 +9028,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_136_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_136">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_137_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_137">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -14583,6 +14654,38 @@ E-mail desconhecido paga um bcrypt contra um hash descartável. Medido em
 <code>tests/auth/test_refusal_codes.py</code>: exatamente uma verificação por login
 recusado, nos três ramos, com a flag ligada e desligada.</p>
 </div>
+<h2 id="grupo-13-e-mail-confirmado-authsettings-v1190">Grupo 13 — E-mail confirmado (<code>AuthSettings</code>) <em>(v1.19.0+)</em><a class="headerlink" href="#grupo-13-e-mail-confirmado-authsettings-v1190" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Env var</th>
+<th>Tipo</th>
+<th>Default</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AUTH_EMAIL_VERIFIED_ONLY</code></td>
+<td><code>bool</code></td>
+<td><code>false</code></td>
+<td><code>true</code> = <code>UserMailer</code> e <code>UserEmailNotificationChannel</code> pulam conta sem <code>email_verified_at</code>.</td>
+</tr>
+<tr>
+<td><code>AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL</code></td>
+<td><code>bool</code></td>
+<td><code>false</code></td>
+<td><code>true</code> = conta sem <code>email_verified_at</code> recebe <code>403</code> <code>EMAIL_NOT_VERIFIED</code> no login e no refresh. Exige <code>AUTH_AUTO_ACTIVATE</code> e <code>AUTH_RETURN_TOKEN_IN_RESPONSE</code> desligadas.</td>
+</tr>
+<tr>
+<td><code>AUTH_ALLOW_UNPROVEN_EMAIL_VERIFICATION</code></td>
+<td><code>bool</code></td>
+<td><code>false</code></td>
+<td><code>true</code> = <code>tempest user trust-emails</code> marca contas antigas como confirmadas sem pedir <code>--without-proof</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Como usar cada uma: <a href="../verified-email/">Enviar só para e-mail confirmado</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">MFA / TOTP tem suas próprias vars</p>
 <p>Quando <code>AUTH_MFA_ENABLED=true</code>, o <code>AuthSettings</code> ainda expõe <code>AUTH_MFA_ISSUER</code>, <code>AUTH_MFA_RECOVERY_CODES_COUNT</code>, <code>AUTH_MFA_TOKEN_TTL_SECONDS</code>, <code>AUTH_MFA_VERIFY_WINDOW</code> e <code>AUTH_MFA_ENROLL_REQUIRES_PASSWORD</code>. Ficam fora do escopo desta receita (signup/activate/login/reset) — são cobertos na receita de MFA.</p>

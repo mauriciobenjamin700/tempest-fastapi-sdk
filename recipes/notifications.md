@@ -227,7 +227,7 @@ def build_channels(broker: SSEBroker, mailer: EmailUtils) -> list[NotificationCh
 | --- | --- | --- |
 | `SSENotificationChannel` | evento `notification` na stream do usuário | publica no canal que o [`make_sse_router`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/sse.md) usa por padrão: o id do usuário |
 | `PushNotificationChannel` | push em cada aparelho registrado | `data.url` nunca vai vazio: sem `url`, o clique abre `/` |
-| `EmailNotificationChannel` | e-mail em texto puro | `url` relativa só vira link com `base_url` |
+| `EmailNotificationChannel` | e-mail em texto puro | `url` relativa só vira link com `base_url`. `UserEmailNotificationChannel` é a versão que [só envia para e-mail confirmado](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/auth-flow/verified-email.md) |
 
 Para avisar só por alguns, passe `channels=["push"]`. Pedir um canal que o
 serviço não tem não é erro: fica registrado como pulado.
@@ -377,7 +377,7 @@ o canal, o resultado, o motivo e o que disparou:
 | `delivered` | o canal aceitou | `message_id`, quando o provedor dá um |
 | `failed` | o provedor recusou ou o canal quebrou | `error_code`, `status_code` |
 | `pruned` | o provedor renegou o aparelho, que foi apagado | `status_code` |
-| `skipped` | nada foi enviado | `error_code`: `NO_DEVICE`, `OPTED_OUT`, `NO_ADDRESS`, `NO_TRANSPORT`, `CHANNEL_NOT_CONFIGURED`, `INTEGRATION_DISABLED` |
+| `skipped` | nada foi enviado | `error_code`: `NO_DEVICE`, `OPTED_OUT`, `NO_ADDRESS`, `EMAIL_UNVERIFIED`, `NO_TRANSPORT`, `CHANNEL_NOT_CONFIGURED`, `INTEGRATION_DISABLED` |
 
 ```python
 from datetime import timedelta

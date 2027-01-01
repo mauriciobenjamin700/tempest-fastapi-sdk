@@ -1296,6 +1296,8 @@
       
         
       
+        
+      
     
     
     
@@ -1842,6 +1844,8 @@
       
         
       
+        
+      
     
     
     
@@ -2131,6 +2135,34 @@
     
   
     Entrega de token: bearer, cookie ou os dois
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auth-flow/verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enviar só para e-mail confirmado
   
 
     
@@ -8962,6 +8994,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: conferir bucket privado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../storage-migration/" class="md-nav__link">
         
   
@@ -9158,10 +9218,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_136" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_137" >
         
           
-          <label class="md-nav__link" for="__nav_5_136" id="__nav_5_136_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_137" id="__nav_5_137_label" tabindex="">
             
   
   
@@ -9179,8 +9239,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_136_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_136">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_137_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_137">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -15316,6 +15376,10 @@ enquanto a integração estiver desligada. O exemplo completo está em
 <li>Storage que amarra cada chave a um bucket: <code>STORAGE_BUCKET_CREDENTIALS</code>
   faz o <code>build_storage_client()</code> devolver o <code>BucketRoutedS3Client</code>, que
   assina cada chamada com a chave do bucket dela e cai na principal.</li>
+<li>Bucket privado que aceita leitura anônima não dá erro nenhum:
+  <code>tempest storage check --visibility</code> no deploy e
+  <code>STORAGE_VERIFY_VISIBILITY=true</code> no startup
+  <a href="../storage-visibility/">conferem com um GET sem assinatura</a>.</li>
 <li>Falha do store responde <code>502</code>/<code>503</code>/<code>404</code> com envelope limpo (<code>StorageException</code>, <code>exc.s3_code</code>), sem <code>except S3Error</code> na sua rota.</li>
 <li>Operação fora da fachada não é bloqueada: chame <code>storage.client.&lt;método&gt;</code> e
   use o <code>minio-py</code> direto, em vez de esperar que a fachada cresça.</li>

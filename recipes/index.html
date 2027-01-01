@@ -1296,6 +1296,8 @@
       
         
       
+        
+      
     
     
     
@@ -1842,6 +1844,8 @@
       
         
       
+        
+      
     
     
     
@@ -2131,6 +2135,34 @@
     
   
     Entrega de token: bearer, cookie ou os dois
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="auth-flow/verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enviar só para e-mail confirmado
   
 
     
@@ -8544,6 +8576,34 @@
   
   
     <li class="md-nav__item">
+      <a href="storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: conferir bucket privado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="storage-migration/" class="md-nav__link">
         
   
@@ -8740,10 +8800,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_136" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_137" >
         
           
-          <label class="md-nav__link" for="__nav_5_136" id="__nav_5_136_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_137" id="__nav_5_137_label" tabindex="">
             
   
   
@@ -8761,8 +8821,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_136_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_136">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_137_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_137">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -14271,7 +14331,7 @@ aqui pra plugar cada capacidade conforme precisar.</p>
 </tr>
 <tr>
 <td><strong><a href="deploy-safety/">Deploy seguro »</a></strong></td>
-<td><code>AlembicHelper.safe_upgrade</code> (barra DROPs), <code>GracefulShutdownMiddleware</code></td>
+<td><code>AlembicHelper.safe_upgrade</code> (barra DROPs), <code>DatabaseBackup</code>, <code>BackupSettings</code> e <code>run_scheduled_backup</code> (cópia em bucket), <code>GracefulShutdownMiddleware</code></td>
 </tr>
 <tr>
 <td><strong><a href="legal-documents/">Documentos legais e aceite (LGPD) »</a></strong></td>
@@ -14612,6 +14672,10 @@ aqui pra plugar cada capacidade conforme precisar.</p>
 <tr>
 <td><strong><a href="local-storage/">Storage em disco local »</a></strong></td>
 <td><code>LocalObjectStorageClient</code> (objetos num diretório do servidor, escrita atômica, as mesmas chamadas do <code>AsyncS3Client</code>), links assinados para a própria API servidos por <code>make_local_storage_router</code> (<code>GET</code> com <code>Range</code>, <code>PUT</code> com teto), <code>STORAGE_BACKEND=local</code> + <code>build_storage_client()</code></td>
+</tr>
+<tr>
+<td><strong><a href="storage-visibility/">Storage: conferir bucket privado »</a></strong></td>
+<td><code>verify_bucket_visibility</code>, <code>tempest storage check --visibility</code>, <code>STORAGE_VERIFY_VISIBILITY</code> no startup e <code>make_bucket_visibility_check</code> no readiness</td>
 </tr>
 <tr>
 <td><strong><a href="storage-migration/">Storage: copiar, migrar e auditar »</a></strong></td>

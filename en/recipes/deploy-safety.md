@@ -248,6 +248,149 @@ run would pack the ones before it.
     from `async`. Call these from a CLI command or a deploy script; from async
     code, use `asyncio.to_thread(backup.backup)`.
 
+### A copy off the server (`BackupSettings`)
+
+A backup on the database's own disk goes with it. With a bucket configured, the whole
+nightly job becomes one call: dump, folders, upload and retention on both sides.
+
+```python
+# src/core/settings.py
+from tempest_fastapi_sdk.settings import (
+    BackupSettings,
+    BaseAppSettings,
+    DatabaseSettings,
+    EnvironmentSettings,
+    StorageSettings,
+)
+
+
+class Settings(
+    EnvironmentSettings,
+    DatabaseSettings,
+    BackupSettings,
+    StorageSettings,
+    BaseAppSettings,
+):
+    """Database, backup and the store that keeps the copy."""
+
+
+settings: Settings = Settings()
+```
+
+```bash
+# .env
+ENV=production
+BACKUP_ENABLED=true
+BACKUP_BUCKET=app-backups
+BACKUP_PREFIX=prod/
+BACKUP_RETENTION_DAYS=7
+BACKUP_REMOTE_RETENTION_DAYS=90
+```
+
+```python
+# scripts/nightly_backup.py
+import asyncio
+from pathlib import Path
+
+from tempest_fastapi_sdk.db import run_scheduled_backup
+
+from src.core.settings import settings
+
+
+async def main() -> None:
+    """Run the backup, and fail the job when any step failed."""
+    summary = await run_scheduled_backup(
+        settings, settings.DATABASE_URL, dirs=[Path("var/uploads")]
+    )
+    summary.raise_for_failures()
+
+
+asyncio.run(main())
+```
+
+Schedule the script from the project's root, with `-m` so `src` is found. In the
+server's cron, every day at 3 am:
+
+```text
+0 3 * * * cd /srv/app && .venv/bin/python -m scripts.nightly_backup
+```
+
+With PostgreSQL, `pg_dump` has to exist where the script runs. When only the database's
+container has it, pass `docker_container="<name>"` to `run_scheduled_backup`.
+
+- **`BACKUP_ENABLED` starts `false`**: the call writes one log line and does nothing.
+  Turn it on only where the backup should run.
+- **The bucket uses the `STORAGE_*` credentials**, its own key in
+  `STORAGE_BUCKET_CREDENTIALS` included. Use a bucket just for this, and private: one
+  listed in `STORAGE_PUBLIC_BUCKETS` is refused, because a dump holds password hashes.
+- **`BACKUP_KEEP_LOCAL=false`** deletes the local file once the bucket confirms an
+  object of the same size. An upload that fails keeps the file.
+- **A step that fails does not stop the others.** It is logged at `ERROR` and returned
+  in `summary.failures`. Without `raise_for_failures()` the job still ends in success.
+- **Retention waits for the new copy.** The local one only runs after a dump that
+  worked; a folder or an upload that failed does not hold it. The bucket's only runs
+  when no earlier step failed. On both sides the rules of `prune` apply: only names
+  the SDK writes, and the newest of each kind stays.
+
+!!! danger "One `BACKUP_PREFIX` per database"
+    The SDK recognizes the copies by the **database's name**. Production and staging
+    with an `app` database each, in the same bucket and prefix, are one to the
+    retention: the job of one deletes the copies of the other. Use `prod/` and
+    `staging/`, or a bucket each. A key that already exists is refused, but two uploads
+    at the same instant can still overwrite each other.
+
+!!! warning "A failed upload is not sent again"
+    The next run sends its own dump, not the one left behind. That one stays in the
+    local folder until it is past `BACKUP_RETENTION_DAYS`.
+
+Check the bucket when the app starts, before the first night finds out:
+
+```python
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from src.core.settings import settings
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Refuse to start in production with a backup bucket that takes no writes."""
+    await settings.verify_backup_bucket()
+    yield
+```
+
+It writes, lists, reads and deletes a small object, in at most 10 seconds: the four
+permissions the credential needs. A bucket that is missing or not writable stops the
+startup with `ENV=production`; elsewhere it is only logged. `ENV` comes from
+`EnvironmentSettings`: without it in `Settings`, the startup is never stopped. To know
+whether an outsider can **read** the bucket, use the
+[visibility check](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage-visibility.md).
+
+The S3 client does not interrupt a connection in progress, so the process can take
+longer than that to end when the store does not answer.
+
+From the command line:
+
+```bash
+tempest db backup --ship                # dump now, and upload
+tempest db backups --remote             # list the bucket's copies
+tempest db restore --from-bucket prod/app_20260727-104500.dump --yes
+```
+
+`--ship` uploads even with `BACKUP_ENABLED=false`. With `-o`, the file you named is
+never deleted and goes to the bucket under the default name.
+
+!!! danger "The dump carries no encryption of its own"
+    Whoever reads the bucket reads the database, password hashes included. Keep the
+    bucket private and its credential restricted to this service.
+
+**Recap:** compose `BackupSettings`, give each database a private bucket and a
+`BACKUP_PREFIX`, schedule `run_scheduled_backup` with `raise_for_failures()` and check the
+bucket at startup. Now and then, restore a copy into a test database with
+`tempest db restore --from-bucket`.
+
 ## Graceful shutdown: drain in-flight requests
 
 On rollout, the orchestrator sends `SIGTERM` and, after a while, `SIGKILL`.

@@ -29,6 +29,10 @@ tempest user create --email ana@example.com --password senha-forte-12 \
 tempest user promote --email ana@example.com    # vira admin
 tempest user revoke  --email ana@example.com    # volta a ser comum
 
+# Manda o link de confirmação de e-mail / confia numa base antiga sem prova
+tempest user send-verification --all --limit 100
+tempest user trust-emails --created-before 2026-01-01 --without-proof
+
 # Troca a senha de um usuário existente (pede a senha duas vezes)
 # e derruba as sessões dele junto
 tempest user set-password --email ana@example.com

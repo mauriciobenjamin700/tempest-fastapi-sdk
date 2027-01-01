@@ -116,6 +116,8 @@ tempest db stamp head                            # marca o DB sem rodar migratio
 tempest db squash -m "init" --yes                # colapsa o histórico em 1 migration
 tempest db backup                                # dump em backups/<db>_<ts>.<ext>
 tempest db backup -o dump.sql                    # plain SQL (Postgres) por extensão
+tempest db backup --ship                         # dump e envio ao BACKUP_BUCKET
+tempest db backups                               # lista os backups (--remote: os do bucket)
 tempest db restore dump.dump --yes               # restaura (clean + recreate)
 tempest db seed                                  # roda src.db.seeds:seed
 tempest db seed --seed src.db.fixtures:demo      # callable customizado
@@ -244,7 +246,14 @@ tempest db backup -o snapshot.sql       # plain SQL (Postgres) pela extensão
 tempest db backup -o snap.dump --custom # força formato custom
 tempest db restore snapshot.sql --yes   # restaura (psql)
 tempest db restore snap.dump --yes      # restaura (pg_restore --clean --if-exists)
+tempest db backup --ship                # dump e envio ao bucket
+tempest db backups --remote             # lista as cópias do bucket
+tempest db restore --from-bucket prod/app_20260727-104500.dump --yes
 ```
+
+!!! tip "Cópia num bucket"
+    `--ship` e `--from-bucket` usam o `BackupSettings` do projeto. Configuração, retenção
+    e job noturno: [Deploy seguro](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/deploy-safety.md).
 
 !!! danger "Restore sobrescreve o banco de destino"
     Por padrão o restore é **clean + recreate**: dropa os objetos existentes antes de recriar, então o resultado é uma cópia fiel do backup (`pg_restore --clean --if-exists`; no plain dropa/recria o schema `public`; no SQLite sobrescreve o arquivo). Por isso exige `--yes`. Use `--no-clean` para aplicar o dump por cima do schema atual.

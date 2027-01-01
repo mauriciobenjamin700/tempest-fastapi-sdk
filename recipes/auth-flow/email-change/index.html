@@ -1296,6 +1296,8 @@
       
         
       
+        
+      
     
     
     
@@ -1844,6 +1846,8 @@
       
         
       
+        
+      
     
     
     
@@ -2131,6 +2135,34 @@
     
   
     Entrega de token: bearer, cookie ou os dois
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enviar só para e-mail confirmado
   
 
     
@@ -8646,6 +8678,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: conferir bucket privado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../storage-migration/" class="md-nav__link">
         
   
@@ -8842,10 +8902,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_136" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_137" >
         
           
-          <label class="md-nav__link" for="__nav_5_136" id="__nav_5_136_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_137" id="__nav_5_137_label" tabindex="">
             
   
   
@@ -8863,8 +8923,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_136_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_136">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_137_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_137">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -13879,12 +13939,14 @@ que voltou na resposta — e nenhum desses caminhos passou pela caixa de entrada
 <p>O SDK carimba a coluna só ao confirmar um link de ativação ou de verificação
 que foi <strong>enviado por e-mail para aquele endereço</strong> (com
 <code>AUTH_RETURN_TOKEN_IN_RESPONSE=false</code>, <code>AUTH_AUTO_ACTIVATE=false</code> e
-<code>EmailUtils</code> ligado), ao confirmar uma troca de e-mail nas mesmas condições, e
+<code>EmailUtils</code> ligado), ao confirmar uma troca de e-mail ou concluir uma
+redefinição de senha nas mesmas condições, e
 ao criar conta pelo <a href="../../oauth/">login social</a> com <code>email_verified is True</code>.
 Mudar o <code>email</code> por qualquer outro caminho do ORM (admin, script) limpa a
 coluna; um <code>UPDATE</code> em massa não passa pelo ORM e precisa limpá-la ele mesmo.
-Quem lê a coluna hoje é a ligação por e-mail do login social
-(<code>AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL</code>).</p>
+Quem lê a coluna são a ligação por e-mail do login social
+(<code>AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL</code>) e as regras opcionais de
+<a href="../verified-email/">envio e de login</a>.</p>
 <h2 id="recuperacao-de-e-mail">Recuperação de e-mail<a class="headerlink" href="#recuperacao-de-e-mail" title="Permanent link">&para;</a></h2>
 <p>O "esqueci / perdi acesso ao meu e-mail". Endpoint <strong>não autenticado</strong> e
 <strong>opt-in</strong> — só é montado com <code>AUTH_EMAIL_RECOVERY_ENABLED=True</code>. O

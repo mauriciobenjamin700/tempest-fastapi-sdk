@@ -1298,6 +1298,8 @@
       
         
       
+        
+      
     
     
     
@@ -2249,6 +2251,8 @@
       
         
       
+        
+      
     
     
     
@@ -2566,6 +2570,34 @@
     
   
     Language of emails, pages and `/docs`
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth-flow/verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mail only confirmed addresses
   
 
     
@@ -8547,6 +8579,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: check private buckets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../storage-migration/" class="md-nav__link">
         
   
@@ -8715,10 +8775,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_129" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_130" >
         
           
-          <label class="md-nav__link" for="__nav_5_129" id="__nav_5_129_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_130" id="__nav_5_130_label" tabindex="">
             
   
   
@@ -8736,8 +8796,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_129_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_129">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_130_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_130">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -13917,32 +13977,36 @@
 </span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>tempest<span class="w"> </span>user<span class="w"> </span>promote<span class="w"> </span>--email<span class="w"> </span>ana@example.com<span class="w">    </span><span class="c1"># becomes admin</span>
 </span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>tempest<span class="w"> </span>user<span class="w"> </span>revoke<span class="w">  </span>--email<span class="w"> </span>ana@example.com<span class="w">    </span><span class="c1"># back to a regular account</span>
 </span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="c1"># Replace an existing user's password (prompts twice) and revoke</span>
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="c1"># their sessions along with it</span>
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>tempest<span class="w"> </span>user<span class="w"> </span>set-password<span class="w"> </span>--email<span class="w"> </span>ana@example.com
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="c1"># Mail the e-mail confirmation link / trust an old base without proof</span>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>tempest<span class="w"> </span>user<span class="w"> </span>send-verification<span class="w"> </span>--all<span class="w"> </span>--limit<span class="w"> </span><span class="m">100</span>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>tempest<span class="w"> </span>user<span class="w"> </span>trust-emails<span class="w"> </span>--created-before<span class="w"> </span><span class="m">2026</span>-01-01<span class="w"> </span>--without-proof
 </span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="c1"># Refresh-token table outside src.db.models</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>tempest<span class="w"> </span>user<span class="w"> </span>set-password<span class="w"> </span>--email<span class="w"> </span>ana@example.com<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">    </span>--refresh-token-model<span class="w"> </span>myapp.models:UserRefreshTokenModel
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="c1"># Replace an existing user's password (prompts twice) and revoke</span>
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="c1"># their sessions along with it</span>
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>tempest<span class="w"> </span>user<span class="w"> </span>set-password<span class="w"> </span>--email<span class="w"> </span>ana@example.com
 </span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="c1"># Replace the password and leave the sessions alive (explicit opt-out)</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>tempest<span class="w"> </span>user<span class="w"> </span>set-password<span class="w"> </span>--email<span class="w"> </span>ana@example.com<span class="w"> </span>--keep-sessions
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="c1"># Replace the password and keep the passkeys (explicit opt-out)</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>tempest<span class="w"> </span>user<span class="w"> </span>set-password<span class="w"> </span>--email<span class="w"> </span>ana@example.com<span class="w"> </span>--keep-passkeys
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="c1"># First privileged account born with MFA + audit event in the same transaction</span>
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>tempest<span class="w"> </span>user<span class="w"> </span>create<span class="w"> </span>--email<span class="w"> </span>staff@example.com<span class="w"> </span>--admin<span class="w"> </span>--require-mfa<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="w">    </span>--audit-model<span class="w"> </span>src.db.models:AuditLogModel<span class="w"> </span>--event<span class="w"> </span>staff.bootstrapped
+</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="c1"># Refresh-token table outside src.db.models</span>
+</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>tempest<span class="w"> </span>user<span class="w"> </span>set-password<span class="w"> </span>--email<span class="w"> </span>ana@example.com<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="w">    </span>--refresh-token-model<span class="w"> </span>myapp.models:UserRefreshTokenModel
+</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>
+</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="c1"># Replace the password and leave the sessions alive (explicit opt-out)</span>
+</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>tempest<span class="w"> </span>user<span class="w"> </span>set-password<span class="w"> </span>--email<span class="w"> </span>ana@example.com<span class="w"> </span>--keep-sessions
+</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>
+</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="c1"># Replace the password and keep the passkeys (explicit opt-out)</span>
+</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>tempest<span class="w"> </span>user<span class="w"> </span>set-password<span class="w"> </span>--email<span class="w"> </span>ana@example.com<span class="w"> </span>--keep-passkeys
 </span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="c1"># Account that lost the phone and the recovery codes: remove the second</span>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="c1"># factor, end the sessions and audit it in the same transaction</span>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>tempest<span class="w"> </span>user<span class="w"> </span>mfa-reset<span class="w"> </span>--email<span class="w"> </span>staff@example.com<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="w">    </span>--audit-model<span class="w"> </span>src.db.models:AuditLogModel
-</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a>
-</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="c1"># List</span>
-</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a>tempest<span class="w"> </span>user<span class="w"> </span>list<span class="w">                                </span><span class="c1"># everyone</span>
-</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a>tempest<span class="w"> </span>user<span class="w"> </span>list<span class="w"> </span>--admin<span class="w">                        </span><span class="c1"># admins only</span>
+</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="c1"># First privileged account born with MFA + audit event in the same transaction</span>
+</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>tempest<span class="w"> </span>user<span class="w"> </span>create<span class="w"> </span>--email<span class="w"> </span>staff@example.com<span class="w"> </span>--admin<span class="w"> </span>--require-mfa<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="w">    </span>--audit-model<span class="w"> </span>src.db.models:AuditLogModel<span class="w"> </span>--event<span class="w"> </span>staff.bootstrapped
+</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>
+</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="c1"># Account that lost the phone and the recovery codes: remove the second</span>
+</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="c1"># factor, end the sessions and audit it in the same transaction</span>
+</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a>tempest<span class="w"> </span>user<span class="w"> </span>mfa-reset<span class="w"> </span>--email<span class="w"> </span>staff@example.com<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a><span class="w">    </span>--audit-model<span class="w"> </span>src.db.models:AuditLogModel
+</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a>
+</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a><span class="c1"># List</span>
+</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a>tempest<span class="w"> </span>user<span class="w"> </span>list<span class="w">                                </span><span class="c1"># everyone</span>
+</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a>tempest<span class="w"> </span>user<span class="w"> </span>list<span class="w"> </span>--admin<span class="w">                        </span><span class="c1"># admins only</span>
 </span></code></pre></div>
 <div class="admonition info">
 <p class="admonition-title">Accounts with MFA: <code>--require-mfa</code>, <code>set-password</code> and <code>mfa-reset</code></p>

@@ -1294,6 +1294,8 @@
       
         
       
+        
+      
     
     
     
@@ -1839,6 +1841,8 @@
       
         
       
+        
+      
     
     
     
@@ -2125,6 +2129,34 @@
     
   
     Entrega de token: bearer, cookie ou os dois
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/auth-flow/verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enviar só para e-mail confirmado
   
 
     
@@ -8511,6 +8543,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../recipes/storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: conferir bucket privado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../recipes/storage-migration/" class="md-nav__link">
         
   
@@ -8704,10 +8764,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_136" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_137" >
         
           
-          <label class="md-nav__link" for="__nav_5_136" id="__nav_5_136_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_137" id="__nav_5_137_label" tabindex="0">
             
   
   
@@ -8725,8 +8785,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_136_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_136">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_137_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_137">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -14364,7 +14424,8 @@
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">settings</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionSettings&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.mixins.SessionSettings&lt;/code&gt;)" href="../settings/#tempest_fastapi_sdk.settings.mixins.SessionSettings">SessionSettings</a></span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">passwords</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PasswordUtils&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.password.PasswordUtils&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.password.PasswordUtils">PasswordUtils</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">authenticator</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionAuthenticator&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.sessions.authenticator.SessionAuthenticator&lt;/code&gt;)" href="#tempest_fastapi_sdk.sessions.authenticator.SessionAuthenticator">SessionAuthenticator</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">require_verified_email</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -14484,6 +14545,26 @@ for a service with no user table, used by
             </td>
             <td>
                   <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>require_verified_email</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Make :meth:<code>authenticate</code> refuse
+an account without <code>email_verified_at</code>. Pass
+<code>settings.AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL</code> to keep one
+rule across the JSON, page and session logins; this service
+does not read <code>AuthSettings</code> on its own.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
             </td>
           </tr>
       </tbody>
@@ -14942,6 +15023,18 @@ wrong password.</p>
 missing user, inactive user. The message is
 deliberately generic so the response body does not
 tell them apart.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="EmailNotVerifiedException">EmailNotVerifiedException</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>require_verified_email</code> is on
+and the right password opens an account whose address was
+never proven (<code>403</code>).</p>
               </div>
             </td>
           </tr>

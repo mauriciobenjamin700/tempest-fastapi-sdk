@@ -251,6 +251,63 @@ recarregar a resposta não aplica de novo.
     `bulk_edit_fields` precisa ser coluna editável do form (nem upload, nem
     senha, nem `readonly_fields`), conferido na construção.
 
+## Excluir linha que outra tabela referencia
+
+Uma FK `RESTRICT` (ou `NO ACTION`, o padrão) recusa o `DELETE` de quem ainda é
+referenciado: lançamento contábil, trilha de auditoria. O painel mostra o motivo
+em vez de responder `500`:
+
+- **Na página do registro**, volta para ela com o aviso. No Postgres ele nomeia a
+  tabela: *"Não é possível excluir: account_entries ainda faz referência a este
+  registro."* O SQLite não diz qual é, então o aviso fala em "outros registros".
+- **Em lote**, exclui as linhas que pode e conta as que ficaram. Quando uma linha
+  trava o lote, as demais são excluídas uma a uma, cada uma no seu commit.
+- **Quem pede JSON** (`Accept: application/json`) recebe `409` com
+  `code: "ROW_STILL_REFERENCED"` e, em `details`, `deleted`, `blocked` e `tables`.
+
+Se excluir, no seu domínio, não é apagar a linha, diga isso no repositório e passe-o
+em `repository_class=`. Aqui, excluir desativa:
+
+```python
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.admin import AdminModel
+
+from src.admin import site
+from src.db.models import AccountModel
+
+
+class AccountAdminRepository(BaseRepository[AccountModel]):
+    """Contas: excluir pelo painel desativa."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        """Liga o repositório à sessão."""
+        super().__init__(session, model=AccountModel)
+
+    async def delete(self, id: UUID) -> None:
+        """Desativa em vez de apagar."""
+        await self.soft_delete(id)
+
+    async def delete_batch(self, ids: list[UUID]) -> int:
+        """Desativa as linhas selecionadas."""
+        return await self.bulk_update({"id": ids}, {"is_active": False})
+
+
+site.register(AdminModel(model=AccountModel, repository_class=AccountAdminRepository))
+```
+
+Para recusar com as suas palavras, levante `ConflictException` em `delete` **e** em
+`delete_batch`: a mensagem dela vira o aviso. A exclusão em lote não chama `delete`,
+então recusar só nele deixa o lote apagar a linha.
+
+!!! warning "Com `row_scope=`, sobrescreva também `delete_many`"
+    Para quem tem escopo, o painel exclui por `delete_many(filters, where=...)`, para
+    o escopo ir dentro do próprio `DELETE`. `delete` e `delete_batch` não são
+    chamados.
+
 ## Lenses — visões salvas (`lenses=`)
 
 Uma lens é um preset nomeado de filtros + ordenação, mostrado como aba

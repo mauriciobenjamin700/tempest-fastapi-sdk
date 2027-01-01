@@ -1294,6 +1294,8 @@
       
         
       
+        
+      
     
     
     
@@ -1839,6 +1841,8 @@
       
         
       
+        
+      
     
     
     
@@ -2125,6 +2129,34 @@
     
   
     Entrega de token: bearer, cookie ou os dois
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/auth-flow/verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enviar só para e-mail confirmado
   
 
     
@@ -8511,6 +8543,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../recipes/storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: conferir bucket privado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../recipes/storage-migration/" class="md-nav__link">
         
   
@@ -8704,10 +8764,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_136" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_137" >
         
           
-          <label class="md-nav__link" for="__nav_5_136" id="__nav_5_136_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_137" id="__nav_5_137_label" tabindex="0">
             
   
   
@@ -8725,8 +8785,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_136_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_136">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_137_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_137">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -17051,6 +17111,8 @@ ever sees values this class wrote.</p>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="tempest_fastapi_sdk.notifications.channels._EmailTextChannel">_EmailTextChannel</span></code></p>
 
 
 
@@ -22146,6 +22208,17 @@ receipts.</p>
               <div class="doc-md-description">
                 <p>The sender asked for a channel this service
 does not have.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.notifications.schemas.DeliverySkipReasonEnum.EMAIL_UNVERIFIED">EMAIL_UNVERIFIED</span></code></td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The user never confirmed the e-mail address and
+the service mails only confirmed ones.</p>
               </div>
             </td>
           </tr>

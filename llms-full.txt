@@ -5741,7 +5741,7 @@ come back here to plug in each capability as you need it.
 | **[Rename environment variables without breaking deploys »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/env-migration.md)** | `DEPRECATED_ENV_ALIASES` (1:1 fallback from process env and `.env` without `AliasChoices`), `DEPRECATED_ENV_CONVERTERS` (`EnvAliasConverter` for conversions such as days → seconds or Redis parts → `REDIS_URL`), conflict detection without leaking values, warning/structured boot log and `ENV_ALIASES_STRICT=true` |
 | **[Resumable uploads (tus) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/resumable-upload.md)** | `make_tus_router` (tus 1.0.0 server for `tempest-react-sdk`'s `createResumableUpload`: `POST`/`HEAD`/`PATCH`/`DELETE`, per-owner `Idempotency-Key`, expiry, offset `409` under a per-upload lock), `LocalTusStore` and `S3TusStore` (state that survives a restart), `on_complete` |
 | **[RevenueCat (in-app subscriptions) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/revenuecat.md)** | `make_revenuecat_webhook_router` (Authorization header + optional HMAC, empty secret refuses all, records once), `WebhookInbox` + `BaseWebhookEventModel` (idempotent inbox for any provider: claim, effect and mark in one transaction, `max_attempts` → `FAILED`), `normalize` → `SubscriptionSnapshot` over all 21 documented event types, `RevenueCatClient.get_subscriber` + `subscription_state` → `SubscriptionState` (the state right now), `RevenueCatSettings`, `FakeRevenueCatClient` |
-| **[Safe deploys »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/deploy-safety.md)** | `AlembicHelper.safe_upgrade` (blocks DROPs), `GracefulShutdownMiddleware` |
+| **[Safe deploys »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/deploy-safety.md)** | `AlembicHelper.safe_upgrade` (blocks DROPs), `DatabaseBackup`, `BackupSettings` and `run_scheduled_backup` (copy in a bucket), `GracefulShutdownMiddleware` |
 | **[Security »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/security.md)** | `AttemptThrottle`, opaque-token helpers, `HardenedStaticFiles`, security headers |
 | **[Self-hosted generative AI »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/genai.md)** | `probe_hardware` / `can_run`, `TextGenerator`, `Embedder`, RAG (web + PDF), audio (STT/TTS + batching), `make_genai_router`; hosted backend (`OpenAICompatGenerator`, any `/chat/completions`) with `TokenUsage`, cached prefix included; list output (`parse_structured_list`, retry at a rising temperature) and object output (`extract_json_object`); per-user usage accounting (`AIUsageStore`) |
 | **[Sentry (secrets out of the event) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/sentry.md)** | `make_sentry_before_send` (redacts JWT, `Bearer`, e-mail and `sk_...` by value, at any depth, in place, writing `[Filtered]`), `RedactionPolicy.redact_in_place` (redaction that keeps tuples, `bytes` and nesting), `SECRET_KEY_PATTERN`, `init_sentry` (the same `sentry_sdk.init` in the API and the workers, read from `SentrySettings`) |
@@ -5758,6 +5758,7 @@ come back here to plug in each capability as you need it.
 | **[Status transitions »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/status-transitions.md)** | `StatusTransitions` (table of allowed changes built from an enum: `ensure`, `allows`, `allowed_from`, `is_terminal`) and `InvalidStatusTransitionException` (409) |
 | **[Storage (S3) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md)** | `AsyncS3Client`, `S3UploadStorage`, `presigned_get_url` / `presigned_put_url`, `list_objects` |
 | **[Storage on local disk »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md)** | `LocalObjectStorageClient` (objects in a server directory, atomic writes, the same calls as `AsyncS3Client`), links signed to the app's own routes and served by `make_local_storage_router` (`GET` with `Range`, capped `PUT`), `STORAGE_BACKEND=local` + `build_storage_client()` |
+| **[Storage: check private buckets »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage-visibility.md)** | `verify_bucket_visibility`, `tempest storage check --visibility`, `STORAGE_VERIFY_VISIBILITY` on startup and `make_bucket_visibility_check` for readiness |
 | **[Storage: copy, migrate and audit »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage-migration.md)** | `StoredPathLayout` (saved path → bucket, link and `find_missing`), `copy_storage` between disk and S3, `tempest storage copy` / `migrate-dir` / `audit` |
 | **[Stored file (service mixin) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/stored-files.md)** | `StoredFileServiceMixin` — `set_file` / `replace` / `clear_file` over `UploadUtils` |
 | **[Streaks (days in a row) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/streak.md)** | `StreakState`, `advance_streak` (a repeated or late day changes nothing), forgiveness with a monthly limit, `effective_streak` for the screen, `replay_streak` to rebuild the history |
@@ -8060,6 +8061,63 @@ reloading the answer does not apply it again.
     `POST_SAVE` handlers do not fire. Each name in `bulk_edit_fields` must be
     an editable form column (not an upload, a password or `readonly_fields`),
     checked at construction.
+
+## Deleting a row another table references
+
+A `RESTRICT` foreign key (or `NO ACTION`, the default) refuses the `DELETE` of a row
+still referenced: ledger entries, audit trails. The panel shows the reason instead of
+answering `500`:
+
+- **On the record's page**, it returns there with the message. On Postgres it names
+  the table: *"Cannot delete: still referenced by account_entries."* SQLite does not
+  say which one, so the message reads "other records".
+- **In bulk**, it deletes the rows it can and counts the ones that stayed. When one
+  row blocks the batch, the others are deleted one by one, each in its own commit.
+- **A JSON caller** (`Accept: application/json`) gets `409` with
+  `code: "ROW_STILL_REFERENCED"` and `deleted`, `blocked` and `tables` in `details`.
+
+If deleting, in your domain, is not removing the row, say so in the repository and
+pass it as `repository_class=`. Here, deleting deactivates:
+
+```python
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.admin import AdminModel
+
+from src.admin import site
+from src.db.models import AccountModel
+
+
+class AccountAdminRepository(BaseRepository[AccountModel]):
+    """Accounts: deleting from the panel deactivates."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        """Bind the repository to the session."""
+        super().__init__(session, model=AccountModel)
+
+    async def delete(self, id: UUID) -> None:
+        """Deactivate instead of removing."""
+        await self.soft_delete(id)
+
+    async def delete_batch(self, ids: list[UUID]) -> int:
+        """Deactivate the selected rows."""
+        return await self.bulk_update({"id": ids}, {"is_active": False})
+
+
+site.register(AdminModel(model=AccountModel, repository_class=AccountAdminRepository))
+```
+
+To refuse in your own words, raise `ConflictException` in `delete` **and** in
+`delete_batch`: its message becomes the flash. The bulk delete does not call `delete`,
+so refusing only there lets the batch remove the row.
+
+!!! warning "With `row_scope=`, override `delete_many` too"
+    For a principal with a scope, the panel deletes through
+    `delete_many(filters, where=...)`, so the scope goes inside the `DELETE` itself.
+    `delete` and `delete_batch` are not called.
 
 ## Lenses — saved views (`lenses=`)
 
@@ -17145,6 +17203,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [Backend only: from signup to a protected route](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/backend-only.md) | Use to test signup → activation → login → protected route without a frontend (curl, Swagger, mobile app) and the same cycle in a test. |
 | [Re-send activation and recover a password](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/recovery.md) | Use when the activation email never arrived, when the user forgot the password or wants to change it while logged in. |
 | [Change and recover an email](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/email-change.md) | Use to change the email while logged in, re-verify the current one, recover the account when the inbox is lost and renew the session with the refresh token. |
+| [Mail only confirmed addresses](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/verified-email.md) | Use to mail only users who confirmed their address, require the confirmation at login and confirm old or admin-created accounts. |
 | [Settings: environment variables](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/settings.md) | Look up the flow's environment variables in typed groups: JWT, password policy, email, TTL, URLs, pages, language, token delivery and more. |
 | [Signing key in the database: `JWT_SECRET_SOURCE`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/signing-key.md) | Use to ship without `JWT_SECRET` in the environment: the key is created on the first boot and kept in the database. Shows how to rotate it. |
 | [Your product's error codes](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/errors.md) | Use to replace the flow's error codes with your product's own via `AuthExceptions`. |
@@ -17831,12 +17890,13 @@ of those paths went through the mailbox.
 The SDK stamps the column only when confirming an activation or verification
 link that was **mailed to that address** (with
 `AUTH_RETURN_TOKEN_IN_RESPONSE=false`, `AUTH_AUTO_ACTIVATE=false` and
-`EmailUtils` wired), when confirming an email change under the same
-conditions, and when creating an account through [social login](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/oauth.md) with
+`EmailUtils` wired), when confirming an email change or completing a password
+reset under the same conditions, and when creating an account through [social login](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/oauth.md) with
 `email_verified is True`. Changing `email` through any other ORM path (admin,
 script) clears the column; a bulk `UPDATE` bypasses the ORM and must clear it
-itself. Today the reader of the column is social login's link by email
-(`AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL`).
+itself. The readers of the column are social login's link by email
+(`AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL`) and the optional
+[sending and login rules](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/verified-email.md).
 
 ## Email recovery
 
@@ -20044,6 +20104,199 @@ The variable lives on `ServerSettings`.
 
 ---
 
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/verified-email.md
+
+# Mail only confirmed addresses
+
+Use to mail only users who confirmed their address, require the confirmation at login and confirm old or admin-created accounts.
+
+Part of the [Bundled auth flow (signup / activate / login / reset)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow.md) recipe.
+
+`BaseUserModel` records in `email_verified_at` when the account holder proved they
+read that address ([what counts as proof](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/email-change.md#what-counts-as-a-verified-email)).
+This page shows how to use that column. Everything here is **off** by default:
+
+| Env var | Default | When on |
+| --- | --- | --- |
+| `AUTH_EMAIL_VERIFIED_ONLY` | `false` | `UserMailer` and `UserEmailNotificationChannel` skip an unconfirmed account |
+| `AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL` | `false` | an unconfirmed account cannot sign in or refresh its session |
+| `AUTH_ALLOW_UNPROVEN_EMAIL_VERIFICATION` | `false` | allows marking old accounts as confirmed without proof |
+
+## Mail only who confirmed
+
+`EmailUtils` takes an address and does not know whose it is. `UserMailer` takes the
+**user** and applies the rule:
+
+```python
+from uuid import UUID
+
+from tempest_fastapi_sdk.auth import UserMailer, UserMailOutcomeEnum
+from tempest_fastapi_sdk.notifications import UserEmailNotificationChannel
+from tempest_fastapi_sdk.utils import EmailUtils
+
+from src.api.dependencies.resources import db
+from src.core.settings import settings
+from src.db.models import UserModel
+
+mailer: UserMailer = UserMailer.from_settings(
+    EmailUtils(**settings.email_kwargs()), settings
+)
+
+
+async def send_receipt(user: UserModel, total: str) -> bool:
+    """Mail the receipt; return False when the address is unconfirmed."""
+    outcome = await mailer.send_to_user(
+        user, subject="Receipt", body=f"Total: {total}"
+    )
+    return outcome is UserMailOutcomeEnum.SENT
+
+
+async def user_of(user_id: UUID | int) -> UserModel | None:
+    """Load the recipient of the notification."""
+    async with db.get_session_context() as session:
+        return await session.get(UserModel, user_id)
+
+
+email_channel: UserEmailNotificationChannel = UserEmailNotificationChannel(
+    mailer, user_of, base_url="https://app.example.com"
+)
+```
+
+With `AUTH_EMAIL_VERIFIED_ONLY=true` and an unconfirmed account, `send_to_user`
+sends nothing, raises nothing and returns `EMAIL_UNVERIFIED`. The log carries the
+user's id, never the address. On the notification channel the delivery is
+`skipped` with `error_code` `EMAIL_UNVERIFIED`.
+
+!!! warning "Calling `EmailUtils` directly does not apply the rule"
+    Replace the `EmailUtils.send` calls that write to **users** with `UserMailer`,
+    and `EmailNotificationChannel` with `UserEmailNotificationChannel`. Keep
+    `EmailUtils` for people without an account, such as an invitee or the list of
+    administrators.
+
+These account-flow emails **always** go out, because they are what confirms or
+recovers the account: activation, verification, password reset, email change and
+the notice to the old address.
+
+## Require the confirmation to sign in
+
+With `AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL=true`, an unconfirmed account gets `403`
+`EMAIL_NOT_VERIFIED` on password, passkey and social login, and when refreshing
+the session. A wrong password is still `401`: only whoever proved the credential
+learns the reason.
+
+The way out needs no login. `POST /auth/activation/request` mails the verification
+link to that account and answers the same `202` as an unknown address:
+
+```bash
+curl -X POST localhost:8000/auth/activation/request \
+  -H "Content-Type: application/json" \
+  -d '{"email": "ana@example.com"}'
+# then: POST /auth/email-verify/confirm  {"token": "…"}
+```
+
+- **It does not combine with `AUTH_AUTO_ACTIVATE` or `AUTH_RETURN_TOKEN_IN_RESPONSE`.**
+  With either one on, no link proves the address and nobody could sign in, so the
+  settings refuse to build.
+- **It needs `EmailUtils`.** Without one in `UserAuthService` the routers refuse to
+  mount: no link would ever go out.
+- **An access token already issued works until it expires.** The rule acts when a
+  new pair would be issued: login, refresh, password change and MFA completion.
+- **A link that does not prove the current address opens no session.** That is a
+  link mailed before this version, or before the account's email changed. The
+  password is changed, or the account activated, and the answer is `403`
+  `EMAIL_NOT_VERIFIED`.
+- **The session login has its own parameter.** `SessionAuth` does not read
+  `AuthSettings`; pass
+  `SessionAuth(..., require_verified_email=settings.AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL)`.
+- **On the [HTML pages](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-pages.md)**, the rule mounts
+  `GET /email-verify/{token}`. Point `AUTH_EMAIL_VERIFICATION_URL_TEMPLATE` at it,
+  for example `https://app.example.com/email-verify/{token}`.
+- **Do not drop `ACTIVATION` or `EMAIL_VERIFY`** with `exclude=` in
+  `make_auth_router`: they are the routes of the way out above. The router warns in
+  the log.
+- **The `/admin` login does not change.** It uses its own authentication backend.
+- **A login you wrote** calls `service.require_verified_login(user)` after checking
+  the credential.
+
+!!! tip "Confirm the accounts before turning it on"
+    Every account with an empty `email_verified_at` is locked out in that same
+    deploy. Do the step below first.
+
+## Confirm who was left behind
+
+An account created or activated by the admin, and one older than the column, is
+unconfirmed. Mail the link from the terminal, without the user being signed in:
+
+```bash
+# One account
+tempest user send-verification --email ana@example.com
+
+# Up to 100 active unconfirmed accounts, one message per second
+tempest user send-verification --all --limit 100 --delay 1
+```
+
+Run `--all` again for the next ones: whoever already holds a valid link does not
+get another. An address the server refuses is passed over, and the batch stops
+after 100 failures (`--max-failures`).
+
+The command builds a service of its own, with the SDK's templates and **without**
+your `refuses_email_link`. To use the application's, pass
+`--service src.services.auth:auth_service` (an instance, or a function that builds
+one).
+
+Completing a password reset also confirms the email, when the link only travelled
+by mail, to the account's current address, and was mailed from this version on.
+
+In the panel, a lens shows who is missing and an action mails the link:
+
+```python
+from tempest_fastapi_sdk.admin import (
+    AdminModel,
+    Lens,
+    make_send_email_verification_action,
+)
+from tempest_fastapi_sdk.auth import UserAuthService
+
+from src.db.models import UserModel
+
+
+def user_admin(service: UserAuthService) -> AdminModel[UserModel]:
+    """The users panel with the confirmation lens and action."""
+    return AdminModel(
+        model=UserModel,
+        list_display=[UserModel.email, UserModel.email_verified_at],
+        lenses=[Lens("Unconfirmed email", filters={"email_verified_at": None})],
+        actions=[make_send_email_verification_action(service)],
+    )
+```
+
+## Trust an old base, without proof
+
+If you already trust the accounts created before a date, mark the active,
+unconfirmed ones at once:
+
+```bash
+tempest user trust-emails --created-before 2026-01-01 --without-proof
+```
+
+Without `--without-proof` the command refuses, unless
+`AUTH_ALLOW_UNPROVEN_EMAIL_VERIFICATION=true`.
+
+!!! danger "This writes the same column a proof writes"
+    Afterwards nothing tells a marked account from a confirmed one. Whoever
+    registered somebody else's email now has it confirmed and, with
+    `AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL=true`, the real owner's first social login
+    lands in that person's account. Prefer the link.
+
+## Recap
+
+- `UserMailer` and `UserEmailNotificationChannel` apply the rule; `EmailUtils` does not.
+- The emails that confirm or recover the account always go out.
+- Confirm the old accounts **before** requiring the confirmation at login.
+
+
+---
+
 Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/setup.md
 
 # Minimum setup and `UserTokenModel`
@@ -20755,6 +21008,16 @@ which negotiates pt-BR here; without a catalog, `detail` is `account is not acti
     unknown email pays one bcrypt against a throwaway hash. Measured in
     `tests/auth/test_refusal_codes.py`: exactly one verification per refused
     login, in all three branches, with the flag on and off.
+
+## Group 13 — Confirmed email (`AuthSettings`) *(v1.19.0+)*
+
+| Env var | Type | Default | What it does |
+|---------|------|---------|--------------|
+| `AUTH_EMAIL_VERIFIED_ONLY` | `bool` | `false` | `true` = `UserMailer` and `UserEmailNotificationChannel` skip an account without `email_verified_at`. |
+| `AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL` | `bool` | `false` | `true` = an account without `email_verified_at` gets `403` `EMAIL_NOT_VERIFIED` on login and refresh. Needs `AUTH_AUTO_ACTIVATE` and `AUTH_RETURN_TOKEN_IN_RESPONSE` off. |
+| `AUTH_ALLOW_UNPROVEN_EMAIL_VERIFICATION` | `bool` | `false` | `true` = `tempest user trust-emails` marks old accounts as confirmed without asking for `--without-proof`. |
+
+How to use each one: [Mail only confirmed addresses](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/verified-email.md).
 
 !!! note "MFA / TOTP has its own vars"
     When `AUTH_MFA_ENABLED=true`, `AuthSettings` also exposes `AUTH_MFA_ISSUER`, `AUTH_MFA_RECOVERY_CODES_COUNT`, `AUTH_MFA_TOKEN_TTL_SECONDS`, `AUTH_MFA_VERIFY_WINDOW` and `AUTH_MFA_ENROLL_REQUIRES_PASSWORD`. They're out of scope for this recipe (signup/activate/login/reset) — covered in the MFA recipe.
@@ -24035,7 +24298,7 @@ Since v0.25.0 the scaffold generates a `docker-compose.yaml` carrying **only** t
 | (always) | `postgres:18-alpine` | 5432 |
 | `[cache]` / `[tasks-redis]` | `redis:8-alpine` | 6379 |
 | `[queue]` / `[tasks]` | `rabbitmq:4-management-alpine` | 5672 (AMQP) + 15672 (UI) |
-| `[s3]` | `quay.io/minio/minio` + bootstrap mc | 9000 (API) + 9001 (Console) |
+| `[s3]` | `cgr.dev/chainguard/minio` + bootstrap mc | 9000 (API) + 9001 (Console) |
 | `[email]` | `mailhog/mailhog` | 1025 (SMTP) + 8025 (UI) |
 
 Every infra port is published on **loopback only** (`"127.0.0.1:5432:5432"`):
@@ -26023,6 +26286,7 @@ the mixins you use is ordinary, not broken.
 
 ```bash
 tempest storage check                       # does the endpoint answer? bucket there?
+tempest storage check --visibility          # do private buckets deny anonymous reads?
 tempest storage ls                          # keys in the default bucket
 tempest storage ls reports/ --flat          # only the immediate level
 tempest storage put ./note.pdf --key notes/2026-09.pdf
@@ -26034,6 +26298,10 @@ tempest storage rm notes/2026-09.pdf
 Everything goes through `AsyncS3Client(**settings.storage_kwargs())`, so the
 endpoint, credentials, region and — the one that matters most — the **public
 endpoint** used to sign URLs are the service's own.
+
+`check --visibility` exits 1 when a bucket does not answer the way
+`STORAGE_PUBLIC_BUCKETS` declares, so it works as a deploy gate. What it does is
+in [Storage: check private buckets](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage-visibility.md).
 
 !!! warning "A URL signed with the internal endpoint is valid and useless"
     Signing against `minio:9000` produces a correct URL your user's browser
@@ -26751,6 +27019,8 @@ tempest db stamp head                            # mark the DB without running m
 tempest db squash -m "init" --yes                # collapse history into 1 migration
 tempest db backup                                # dump to backups/<db>_<ts>.<ext>
 tempest db backup -o dump.sql                    # plain SQL (Postgres) by extension
+tempest db backup --ship                         # dump and upload to BACKUP_BUCKET
+tempest db backups                               # list the backups (--remote: the bucket's)
 tempest db restore dump.dump --yes               # restore (clean + recreate)
 tempest db seed                                  # runs src.db.seeds:seed
 tempest db seed --seed src.db.fixtures:demo      # custom callable
@@ -26879,7 +27149,14 @@ tempest db backup -o snapshot.sql       # plain SQL (Postgres) by extension
 tempest db backup -o snap.dump --custom # force the custom format
 tempest db restore snapshot.sql --yes   # restore (psql)
 tempest db restore snap.dump --yes      # restore (pg_restore --clean --if-exists)
+tempest db backup --ship                # dump and upload to the bucket
+tempest db backups --remote             # list the bucket's copies
+tempest db restore --from-bucket prod/app_20260727-104500.dump --yes
 ```
+
+!!! tip "A copy in a bucket"
+    `--ship` and `--from-bucket` use the project's `BackupSettings`. Configuration,
+    retention and the nightly job: [Safe deploys](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/deploy-safety.md).
 
 !!! danger "Restore overwrites the target database"
     By default the restore is **clean + recreate**: existing objects are dropped before being recreated, so the result is a faithful copy of the backup (`pg_restore --clean --if-exists`; plain drops/recreates the `public` schema; SQLite overwrites the file). That's why it requires `--yes`. Pass `--no-clean` to apply the dump on top of the current schema.
@@ -27022,6 +27299,10 @@ tempest user create --email ana@example.com --password strong-pass-12 \
 # Promote / demote an existing user (toggles is_admin)
 tempest user promote --email ana@example.com    # becomes admin
 tempest user revoke  --email ana@example.com    # back to a regular account
+
+# Mail the e-mail confirmation link / trust an old base without proof
+tempest user send-verification --all --limit 100
+tempest user trust-emails --created-before 2026-01-01 --without-proof
 
 # Replace an existing user's password (prompts twice) and revoke
 # their sessions along with it
@@ -69793,7 +70074,7 @@ def build_channels(broker: SSEBroker, mailer: EmailUtils) -> list[NotificationCh
 | --- | --- | --- |
 | `SSENotificationChannel` | a `notification` event on the user's stream | publishes on the channel [`make_sse_router`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/sse.md) uses by default: the user's id |
 | `PushNotificationChannel` | a push on each registered device | `data.url` is never empty: without a `url`, a click opens `/` |
-| `EmailNotificationChannel` | a plain-text e-mail | a relative `url` only becomes a link with `base_url` |
+| `EmailNotificationChannel` | a plain-text e-mail | a relative `url` only becomes a link with `base_url`. `UserEmailNotificationChannel` is the version that [mails only confirmed addresses](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/verified-email.md) |
 
 To use only some of them, pass `channels=["push"]`. Asking for a channel the
 service does not have is not an error: it is recorded as skipped.
@@ -69943,7 +70224,7 @@ channel, the outcome, the reason and what triggered it:
 | `delivered` | the channel accepted it | `message_id`, when the provider gives one |
 | `failed` | the provider refused or the channel broke | `error_code`, `status_code` |
 | `pruned` | the provider disowned the device, which was deleted | `status_code` |
-| `skipped` | nothing was sent | `error_code`: `NO_DEVICE`, `OPTED_OUT`, `NO_ADDRESS`, `NO_TRANSPORT`, `CHANNEL_NOT_CONFIGURED`, `INTEGRATION_DISABLED` |
+| `skipped` | nothing was sent | `error_code`: `NO_DEVICE`, `OPTED_OUT`, `NO_ADDRESS`, `EMAIL_UNVERIFIED`, `NO_TRANSPORT`, `CHANNEL_NOT_CONFIGURED`, `INTEGRATION_DISABLED` |
 
 ```python
 from datetime import timedelta
@@ -84330,6 +84611,149 @@ run would pack the ones before it.
     from `async`. Call these from a CLI command or a deploy script; from async
     code, use `asyncio.to_thread(backup.backup)`.
 
+### A copy off the server (`BackupSettings`)
+
+A backup on the database's own disk goes with it. With a bucket configured, the whole
+nightly job becomes one call: dump, folders, upload and retention on both sides.
+
+```python
+# src/core/settings.py
+from tempest_fastapi_sdk.settings import (
+    BackupSettings,
+    BaseAppSettings,
+    DatabaseSettings,
+    EnvironmentSettings,
+    StorageSettings,
+)
+
+
+class Settings(
+    EnvironmentSettings,
+    DatabaseSettings,
+    BackupSettings,
+    StorageSettings,
+    BaseAppSettings,
+):
+    """Database, backup and the store that keeps the copy."""
+
+
+settings: Settings = Settings()
+```
+
+```bash
+# .env
+ENV=production
+BACKUP_ENABLED=true
+BACKUP_BUCKET=app-backups
+BACKUP_PREFIX=prod/
+BACKUP_RETENTION_DAYS=7
+BACKUP_REMOTE_RETENTION_DAYS=90
+```
+
+```python
+# scripts/nightly_backup.py
+import asyncio
+from pathlib import Path
+
+from tempest_fastapi_sdk.db import run_scheduled_backup
+
+from src.core.settings import settings
+
+
+async def main() -> None:
+    """Run the backup, and fail the job when any step failed."""
+    summary = await run_scheduled_backup(
+        settings, settings.DATABASE_URL, dirs=[Path("var/uploads")]
+    )
+    summary.raise_for_failures()
+
+
+asyncio.run(main())
+```
+
+Schedule the script from the project's root, with `-m` so `src` is found. In the
+server's cron, every day at 3 am:
+
+```text
+0 3 * * * cd /srv/app && .venv/bin/python -m scripts.nightly_backup
+```
+
+With PostgreSQL, `pg_dump` has to exist where the script runs. When only the database's
+container has it, pass `docker_container="<name>"` to `run_scheduled_backup`.
+
+- **`BACKUP_ENABLED` starts `false`**: the call writes one log line and does nothing.
+  Turn it on only where the backup should run.
+- **The bucket uses the `STORAGE_*` credentials**, its own key in
+  `STORAGE_BUCKET_CREDENTIALS` included. Use a bucket just for this, and private: one
+  listed in `STORAGE_PUBLIC_BUCKETS` is refused, because a dump holds password hashes.
+- **`BACKUP_KEEP_LOCAL=false`** deletes the local file once the bucket confirms an
+  object of the same size. An upload that fails keeps the file.
+- **A step that fails does not stop the others.** It is logged at `ERROR` and returned
+  in `summary.failures`. Without `raise_for_failures()` the job still ends in success.
+- **Retention waits for the new copy.** The local one only runs after a dump that
+  worked; a folder or an upload that failed does not hold it. The bucket's only runs
+  when no earlier step failed. On both sides the rules of `prune` apply: only names
+  the SDK writes, and the newest of each kind stays.
+
+!!! danger "One `BACKUP_PREFIX` per database"
+    The SDK recognizes the copies by the **database's name**. Production and staging
+    with an `app` database each, in the same bucket and prefix, are one to the
+    retention: the job of one deletes the copies of the other. Use `prod/` and
+    `staging/`, or a bucket each. A key that already exists is refused, but two uploads
+    at the same instant can still overwrite each other.
+
+!!! warning "A failed upload is not sent again"
+    The next run sends its own dump, not the one left behind. That one stays in the
+    local folder until it is past `BACKUP_RETENTION_DAYS`.
+
+Check the bucket when the app starts, before the first night finds out:
+
+```python
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from src.core.settings import settings
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Refuse to start in production with a backup bucket that takes no writes."""
+    await settings.verify_backup_bucket()
+    yield
+```
+
+It writes, lists, reads and deletes a small object, in at most 10 seconds: the four
+permissions the credential needs. A bucket that is missing or not writable stops the
+startup with `ENV=production`; elsewhere it is only logged. `ENV` comes from
+`EnvironmentSettings`: without it in `Settings`, the startup is never stopped. To know
+whether an outsider can **read** the bucket, use the
+[visibility check](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage-visibility.md).
+
+The S3 client does not interrupt a connection in progress, so the process can take
+longer than that to end when the store does not answer.
+
+From the command line:
+
+```bash
+tempest db backup --ship                # dump now, and upload
+tempest db backups --remote             # list the bucket's copies
+tempest db restore --from-bucket prod/app_20260727-104500.dump --yes
+```
+
+`--ship` uploads even with `BACKUP_ENABLED=false`. With `-o`, the file you named is
+never deleted and goes to the bucket under the default name.
+
+!!! danger "The dump carries no encryption of its own"
+    Whoever reads the bucket reads the database, password hashes included. Keep the
+    bucket private and its credential restricted to this service.
+
+**Recap:** compose `BackupSettings`, give each database a private bucket and a
+`BACKUP_PREFIX`, schedule `run_scheduled_backup` with `raise_for_failures()` and check the
+bucket at startup. Now and then, restore a copy into a test database with
+`tempest db restore --from-bucket`.
+
 ## Graceful shutdown: drain in-flight requests
 
 On rollout, the orchestrator sends `SIGTERM` and, after a while, `SIGKILL`.
@@ -93096,7 +93520,7 @@ implicit TLS pair already resolved from `SMTP_USE_TLS`/`SMTP_USE_SSL`. The
 Use it to find the mixin that models a variable and the extra its client
 needs.
 
-The 35 mixins of `tempest_fastapi_sdk.settings`: the `__all__` names
+The 36 mixins of `tempest_fastapi_sdk.settings`: the `__all__` names
 ending in `Settings`, minus `BaseAppSettings`.
 The mixin itself needs no extra — they all import with the base
 install; the "Extra" column is what the **client** consuming the
@@ -93107,6 +93531,7 @@ configuration needs.
 | `AlertSettings` | — | `ALERT_ENABLED`, `ALERT_EMAILS`, `ALERT_WINDOW_SECONDS`, `ALERT_APP_MIN_SEVERITY` (6) | `alert_kwargs()` → `AlertKwargs`, `email_alert_kwargs()` → `EmailAlertKwargs` |
 | `ApifySettings` | — | `APIFY_ENABLED`, `APIFY_API_TOKEN`, `APIFY_BASE_URL`, `APIFY_TIMEOUT` (4) | `apify_http_kwargs()` → `ApifyHttpKwargs` |
 | `AuthSettings` | `[auth]` (`[mfa]`, `[webauthn]` optional) | `AUTH_SIGNUP_ENABLED`, `AUTH_AUTO_ACTIVATE`, `AUTH_TOKEN_DELIVERY`, `AUTH_MFA_ENABLED` (73) | — |
+| `BackupSettings` | — (`[s3]` with a bucket) | `BACKUP_ENABLED`, `BACKUP_DIR`, `BACKUP_BUCKET`, `BACKUP_KEEP_LOCAL` (7) | `backup_kwargs()` → `BackupKwargs` |
 | `CORSSettings` | — | `CORS_ORIGINS`, `CORS_ALLOW_CREDENTIALS`, `CORS_ALLOW_METHODS` (7) | — |
 | `DatabaseSettings` | `[sqlite]` or `[postgres]` | `DATABASE_URL`, `DATABASE_ECHO`, `DATABASE_POOL_SIZE` (8) | `database_kwargs()` → `DatabaseKwargs` |
 | `EmailSettings` | `[email]` | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_ADDR`, `SMTP_USE_TLS` (10) | `email_kwargs()` → `EmailKwargs` |
@@ -99364,6 +99789,10 @@ while the integration is off. The complete example is in
 - A store that binds each key to one bucket: `STORAGE_BUCKET_CREDENTIALS`
   makes `build_storage_client()` return the `BucketRoutedS3Client`, which
   signs each call with its bucket's key and falls back on the primary one.
+- A private bucket that allows anonymous reads raises no error:
+  `tempest storage check --visibility` on deploy and
+  `STORAGE_VERIFY_VISIBILITY=true` on startup
+  [check it with an unsigned GET](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage-visibility.md).
 - A store failure answers `502`/`503`/`404` with a clean envelope (`StorageException`, `exc.s3_code`), no `except S3Error` in your route.
 - Anything outside the facade is not blocked: call `storage.client.<method>` and
   use `minio-py` directly, instead of waiting for the facade to grow.
@@ -100088,6 +100517,129 @@ It does not protect:
   `tempest storage reencrypt-local` closes a rotation; both are idempotent.
 * The encryption protects the disk, snapshots and backups; it does not protect
   the process or a key kept next to the data.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage-visibility.md
+
+# Storage: check private buckets
+
+Use this when a bucket holds sensitive files (documents, contracts) served only
+through presigned URLs. If the bucket policy on the store allows anonymous
+reads, nothing fails: uploads work, the signed URL opens, and removing its query
+string is enough to read the file with no signature.
+
+The probe measures it on each bucket: it writes a small object to
+`.tempest-probe/<uuid>`, fetches it **without a signature** from the same address
+presigned URLs use, and deletes it, whether or not something failed on the way.
+
+| Bucket | `200` with the object | `401` / `403` | Another answer, or none |
+| --- | --- | --- | --- |
+| private | exposed | ok | not verified |
+| in `STORAGE_PUBLIC_BUCKETS` | ok | denied | not verified |
+
+A `200` with other content (a proxy's page, a SPA's `index.html`) counts as not
+verified: it was not the bucket that answered.
+
+## On deploy
+
+Use the CLI as a gate. It exits 1 if any bucket is not ok:
+
+```bash
+tempest storage check --visibility                        # every configured bucket
+tempest storage check --visibility --bucket documents     # just one
+tempest storage check --expect-private --bucket documents # ignores STORAGE_PUBLIC_BUCKETS
+tempest storage check --expect-public --bucket images
+```
+
+```text
+error: bucket 'documents' (declared private): unsigned GET -> 200, anyone with an object's URL can read it without a signature
+ok: bucket 'images' (declared public): unsigned GET -> 200, as declared
+```
+
+## On startup
+
+To make the service refuse to start, turn the flag on and call the check in the
+`lifespan`:
+
+```bash
+ENV=production
+STORAGE_DEFAULT_BUCKET=documents
+STORAGE_PUBLIC_BUCKETS='["images"]'
+STORAGE_VERIFY_VISIBILITY=true
+```
+
+```python
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk.api import make_health_router
+from tempest_fastapi_sdk.settings import EnvironmentSettings, StorageSettings
+from tempest_fastapi_sdk.storage import make_bucket_visibility_check
+
+
+class Settings(EnvironmentSettings, StorageSettings):
+    """The service's settings."""
+
+
+settings = Settings()
+storage = settings.build_storage_client()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
+    """Check the buckets before serving traffic."""
+    await storage.ensure_bucket()
+    await settings.verify_storage_visibility(storage)
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
+app.include_router(
+    make_health_router(
+        checks={"storage_visibility": make_bucket_visibility_check(storage)}
+    )
+)
+```
+
+With `ENV=production`, an exposed private bucket raises `StorageVisibilityError`
+and the service does not start. The other problems are logged at `ERROR` and do
+not block the boot: a public bucket that denies reads, and a bucket that could
+not be verified. A project created by `tempest new` with the `[s3]` extra already
+has the call.
+
+The readiness check is optional. It repeats the probe every 5 minutes
+(`interval=`) and fails only for an exposed private bucket.
+
+!!! warning "The flag alone does nothing"
+    `STORAGE_VERIFY_VISIBILITY=true` only matters if the app calls
+    `verify_storage_visibility()`. With `STORAGE_BACKEND=local` or
+    `STORAGE_ENABLED=false` the call probes nothing.
+
+## Limits
+
+What the probe needs and what it cannot see:
+
+- The bucket's credential must be able to write and delete under
+  `.tempest-probe/`. If the delete is refused, the object stays and its key is
+  logged.
+- The probe sees that prefix only. A policy that opens just `photos/*` passes.
+- The server must reach the public endpoint. If it cannot, the bucket is reported
+  as not verified.
+- A `401` or `403` counts as a closed bucket, wherever it came from. If a proxy or
+  WAF in front of the storage refused the request, the bucket may be open at another
+  address: probe the direct address too.
+
+## Recap
+
+- An open private bucket raises no error; only an unsigned GET shows it.
+- On deploy, `tempest storage check --visibility` exits 1 on a mismatch.
+- On startup, `STORAGE_VERIFY_VISIBILITY=true` plus the call in the `lifespan`
+  blocks a production boot with an exposed private bucket.
+- The client and the `STORAGE_*` variables are in [Storage (S3)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md).
 
 
 ---
@@ -119267,6 +119819,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.19.0] — 2027-01-01
+
+### Added
+
+- **Backup do banco copiado para um bucket** (#1335): `BackupSettings` (`BACKUP_ENABLED`, desligado por padrão, `BACKUP_DIR`, `BACKUP_RETENTION_DAYS`, `BACKUP_BUCKET`, `BACKUP_PREFIX`, `BACKUP_REMOTE_RETENTION_DAYS`, `BACKUP_KEEP_LOCAL`) e `run_scheduled_backup(settings, url, dirs=...)` fazem dump, pastas, envio e retenção local e remota numa chamada, e devolvem o resumo com as falhas. `BackupShipper` expõe as partes (`ship`, `stored`, `prune`, `fetch`, `verify`). Envio que falha nunca apaga o arquivo local; bucket de `STORAGE_PUBLIC_BUCKETS` é recusado, e objeto existente não é sobrescrito. Bancos de mesmo nome no mesmo bucket precisam de um `BACKUP_PREFIX` cada. `settings.verify_backup_bucket()` confere o bucket na subida e, com `ENV=production` (`EnvironmentSettings`), a impede. CLI: `tempest db backup --ship`, `tempest db backups [--remote]` e `tempest db restore --from-bucket`. `DatabaseBackup` ganha `directory=`. `tempest db backup` sem `-o` passa a gravar em `BACKUP_DIR` quando o projeto compõe `BackupSettings`. Receita: `docs/recipes/deploy-safety.md`. Testes: `tests/db/test_backup_shipping.py`, `tests/cli/test_db_backup_bucket.py`.
+- **Conferência de visibilidade dos buckets** (#1329): `verify_bucket_visibility(client)` grava um objeto em `.tempest-probe/<uuid>`, busca sem assinatura no endereço das URLs pré-assinadas e apaga. Bucket privado que entrega o objeto sai como `exposed`; bucket de `STORAGE_PUBLIC_BUCKETS` que responde `401`/`403`, como `unreadable`; resposta que não prova nada, como `unverified`. Três usos: `tempest storage check --visibility` (ou `--expect-private` / `--expect-public`), com código de saída 1 em divergência; `STORAGE_VERIFY_VISIBILITY=true` com `await settings.verify_storage_visibility(client)` no `lifespan`, que impede o boot com `ENV=production` e bucket privado exposto (`StorageVisibilityError`) e só loga os demais casos; e `make_bucket_visibility_check(client)` no readiness. O `tempest new` com `[s3]` já gera a chamada no startup. Testes: `tests/storage/test_visibility.py`, `tests/cli/test_storage_visibility.py` e `tests/storage/test_visibility_live.py` (servidor MinIO real). Receita: `docs/recipes/storage-visibility.md`.
+- **E-mail só para endereço confirmado** (#1332), tudo desligado por padrão. `AUTH_EMAIL_VERIFIED_ONLY=true` faz `UserMailer.send_to_user(user, ...)` e `UserEmailNotificationChannel` pularem conta sem `email_verified_at`, com o motivo `EMAIL_UNVERIFIED`; os e-mails de ativação, verificação, redefinição de senha e troca de e-mail saem sempre. `AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL=true` recusa com `403` `EMAIL_NOT_VERIFIED` todo par de tokens novo dessas contas (login, refresh, link que não prova o endereço); no login por sessão, `SessionAuth(require_verified_email=...)`, e `POST /auth/activation/request` passa a mandar a elas o link de verificação. Para confirmar contas existentes: `tempest user send-verification`, a ação de admin `make_send_email_verification_action` e, sem prova, `tempest user trust-emails` com `--without-proof` ou `AUTH_ALLOW_UNPROVEN_EMAIL_VERIFICATION=true`. Testes: `tests/auth/test_verified_email_rule.py`, `tests/auth/test_verified_login_doors.py`, `tests/cli/test_user_verification.py`, `tests/notifications/test_user_email_channel.py` e `tests/admin/test_email_verification_action.py`. Receita: `docs/recipes/auth-flow/verified-email.md`.
+
+### Changed
+
+- **Concluir a redefinição de senha preenche `email_verified_at`** (#1332), quando o link só saiu por e-mail e para o endereço atual da conta. Link emitido antes da atualização não preenche.
+- **Senha certa recusada com `403` devolve o orçamento de tentativas do e-mail** (#1332): a conta inativa revelada a quem provou a senha deixa de cair em `429` por insistir.
+
+### Fixed
+
+- **Admin: excluir linha ainda referenciada por FK `RESTRICT` deixa de responder `500`** (#1333): a página do registro volta com um aviso que nomeia a tabela (no Postgres; o SQLite não a informa), a exclusão em lote remove as linhas que pode e conta as que ficaram, e quem pede JSON recebe `409` com `code: "ROW_STILL_REFERENCED"`. No formset inline, o detalhe volta com `400` e o motivo. O `409` levantado pelo `repository_class` vira o aviso. A recusa da FK sai no log como `WARNING`, sem traceback. Receita: `docs/recipes/admin/list.md`. Testes: `tests/admin/test_delete_referenced_row.py`.
+- **O compose do `[s3]` volta a subir** (#1331): `quay.io/minio/*` passou a recusar download anônimo, então o `docker-compose.yaml` gerado falhava em máquina sem a imagem em cache. O servidor e o bootstrap do bucket agora usam `cgr.dev/chainguard/minio`, fixada por digest, e o healthcheck usa `mc ready`. Projeto já gerado: rode `tempest generate --docker --force` ou troque as duas linhas `image:` e o `healthcheck` do `minio` e acrescente a ele `user: "0:0"` e, em `environment`, `MC_HOST_health: http://localhost:9000`, sem o que a imagem nova não abre o volume antigo. Teste: `tests/cli/test_docker_compose_storage_live.py`.
 
 ## [1.18.1] — 2026-12-30
 

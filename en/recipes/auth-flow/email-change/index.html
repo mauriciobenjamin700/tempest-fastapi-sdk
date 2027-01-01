@@ -1298,6 +1298,8 @@
       
         
       
+        
+      
     
     
     
@@ -2251,6 +2253,8 @@
       
         
       
+        
+      
     
     
     
@@ -2668,6 +2672,34 @@
     
   
     Language of emails, pages and `/docs`
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verified-email/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mail only confirmed addresses
   
 
     
@@ -8480,6 +8512,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../storage-visibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage: check private buckets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../storage-migration/" class="md-nav__link">
         
   
@@ -8648,10 +8708,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_129" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_130" >
         
           
-          <label class="md-nav__link" for="__nav_5_129" id="__nav_5_129_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_130" id="__nav_5_130_label" tabindex="">
             
   
   
@@ -8669,8 +8729,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_129_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_129">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_130_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_130">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -13882,12 +13942,13 @@ of those paths went through the mailbox.</p>
 <p>The SDK stamps the column only when confirming an activation or verification
 link that was <strong>mailed to that address</strong> (with
 <code>AUTH_RETURN_TOKEN_IN_RESPONSE=false</code>, <code>AUTH_AUTO_ACTIVATE=false</code> and
-<code>EmailUtils</code> wired), when confirming an email change under the same
-conditions, and when creating an account through <a href="../../oauth/">social login</a> with
+<code>EmailUtils</code> wired), when confirming an email change or completing a password
+reset under the same conditions, and when creating an account through <a href="../../oauth/">social login</a> with
 <code>email_verified is True</code>. Changing <code>email</code> through any other ORM path (admin,
 script) clears the column; a bulk <code>UPDATE</code> bypasses the ORM and must clear it
-itself. Today the reader of the column is social login's link by email
-(<code>AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL</code>).</p>
+itself. The readers of the column are social login's link by email
+(<code>AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL</code>) and the optional
+<a href="../verified-email/">sending and login rules</a>.</p>
 <h2 id="email-recovery">Email recovery<a class="headerlink" href="#email-recovery" title="Permanent link">&para;</a></h2>
 <p>The "I forgot / lost access to my email". An <strong>unauthenticated</strong> and
 <strong>opt-in</strong> endpoint — only mounted with <code>AUTH_EMAIL_RECOVERY_ENABLED=True</code>.

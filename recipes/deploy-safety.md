@@ -247,6 +247,150 @@ anteriores.
     `async`. Chame de um comando de CLI ou script de deploy; se precisar de
     dentro de código async, use `asyncio.to_thread(backup.backup)`.
 
+### Cópia fora do servidor (`BackupSettings`)
+
+Backup no mesmo disco do banco some junto com ele. Com um bucket configurado, o job
+noturno inteiro vira uma chamada: dump, pastas, envio e retenção dos dois lados.
+
+```python
+# src/core/settings.py
+from tempest_fastapi_sdk.settings import (
+    BackupSettings,
+    BaseAppSettings,
+    DatabaseSettings,
+    EnvironmentSettings,
+    StorageSettings,
+)
+
+
+class Settings(
+    EnvironmentSettings,
+    DatabaseSettings,
+    BackupSettings,
+    StorageSettings,
+    BaseAppSettings,
+):
+    """Banco, backup e o storage que guarda a cópia."""
+
+
+settings: Settings = Settings()
+```
+
+```bash
+# .env
+ENV=production
+BACKUP_ENABLED=true
+BACKUP_BUCKET=app-backups
+BACKUP_PREFIX=prod/
+BACKUP_RETENTION_DAYS=7
+BACKUP_REMOTE_RETENTION_DAYS=90
+```
+
+```python
+# scripts/nightly_backup.py
+import asyncio
+from pathlib import Path
+
+from tempest_fastapi_sdk.db import run_scheduled_backup
+
+from src.core.settings import settings
+
+
+async def main() -> None:
+    """Roda o backup e falha o job se algum passo falhou."""
+    summary = await run_scheduled_backup(
+        settings, settings.DATABASE_URL, dirs=[Path("var/uploads")]
+    )
+    summary.raise_for_failures()
+
+
+asyncio.run(main())
+```
+
+Agende o script na raiz do projeto, com `-m` para o `src` ser encontrado. No cron do
+servidor, todo dia às 3h:
+
+```text
+0 3 * * * cd /srv/app && .venv/bin/python -m scripts.nightly_backup
+```
+
+Com PostgreSQL, o `pg_dump` precisa existir onde o script roda. Se ele só existe no
+container do banco, passe `docker_container="<nome>"` a `run_scheduled_backup`.
+
+- **`BACKUP_ENABLED` nasce `false`**: a chamada escreve uma linha de log e não faz
+  nada. Ligue só onde o backup deve rodar.
+- **O bucket usa as credenciais `STORAGE_*`**, inclusive a chave própria em
+  `STORAGE_BUCKET_CREDENTIALS`. Use um bucket só para isso, e privado: um que esteja
+  em `STORAGE_PUBLIC_BUCKETS` é recusado, porque o dump carrega hashes de senha.
+- **`BACKUP_KEEP_LOCAL=false`** apaga o arquivo local depois que o bucket confirma um
+  objeto do mesmo tamanho. Envio que falha mantém o arquivo.
+- **Um passo que falha não para os outros.** Ele sai no log como `ERROR` e em
+  `summary.failures`. Sem `raise_for_failures()`, o job termina com sucesso mesmo
+  assim.
+- **A retenção espera a cópia nova.** A local só roda depois de um dump que deu certo;
+  falha de pasta ou de envio não a segura. A do bucket só roda quando nenhum passo
+  anterior falhou. Nos dois lados valem as regras do `prune`: só nomes do SDK, e o
+  mais recente de cada tipo fica.
+
+!!! danger "Um `BACKUP_PREFIX` para cada banco"
+    O SDK reconhece as cópias pelo **nome do banco**. Produção e staging com um banco
+    `app` cada, no mesmo bucket e prefixo, são um só para a retenção: o job de um
+    apaga as cópias do outro. Use `prod/` e `staging/`, ou um bucket para cada. Chave
+    que já existe é recusada, mas dois envios no mesmo instante ainda podem se
+    sobrescrever.
+
+!!! warning "Envio que falhou não é refeito"
+    A execução seguinte manda o dump novo, não o que ficou para trás. O antigo segue na
+    pasta local até passar de `BACKUP_RETENTION_DAYS`.
+
+Confira o bucket na subida do app, antes de descobrir na primeira madrugada:
+
+```python
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from src.core.settings import settings
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Recusa subir em produção com um bucket de backup que não recebe escrita."""
+    await settings.verify_backup_bucket()
+    yield
+```
+
+Ela grava, lista, lê e apaga um objeto pequeno, em até 10 segundos: são as quatro
+permissões de que a credencial precisa. Bucket inexistente ou sem permissão impede a
+subida com `ENV=production`; fora dela, só sai no log. O `ENV` vem do
+`EnvironmentSettings`: sem ele no `Settings`, a subida nunca é impedida. Para saber se
+alguém de fora **lê** o bucket, use a
+[conferência de visibilidade](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/storage-visibility.md).
+
+O cliente S3 não interrompe uma conexão em andamento, então o processo pode
+demorar mais que isso para encerrar quando o storage não responde.
+
+Pela linha de comando:
+
+```bash
+tempest db backup --ship                # dump agora, e envia
+tempest db backups --remote             # lista as cópias do bucket
+tempest db restore --from-bucket prod/app_20260727-104500.dump --yes
+```
+
+`--ship` envia mesmo com `BACKUP_ENABLED=false`. Com `-o`, o arquivo pedido nunca é
+apagado e vai para o bucket com o nome padrão.
+
+!!! danger "O dump vai sem criptografia própria"
+    Quem lê o bucket lê o banco, hashes de senha inclusive. Mantenha o bucket privado e
+    a credencial dele restrita a este serviço.
+
+**Recap:** componha `BackupSettings`, dê um bucket privado e um `BACKUP_PREFIX` a cada
+banco, agende `run_scheduled_backup` com `raise_for_failures()` e confira o bucket na
+subida. De tempos em tempos, restaure uma cópia num banco de teste com
+`tempest db restore --from-bucket`.
+
 ## Graceful shutdown: drenar requests em voo
 
 No rollout, o orquestrador manda `SIGTERM` e, depois de um tempo,
