@@ -9,10 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`tempest bundle modulo:Nome`** (#1344): o código que uma classe, task, consumer ou função alcança, em Markdown, para colar num chat de IA. Lê o fonte, sem importar. `--copy`, nele e no `bundle-route`, põe o resultado na área de transferência e estima os tokens. Receita: `docs/recipes/work-with-ai.md`. Testes: `tests/cli/test_bundle.py`.
+- **`AGENTS.md` no projeto do `tempest new`** (#1347), apontando para o `CLAUDE.md`, que passa a citar `bundle`, `bench`, `pr-prompt` e o teste contra N+1.
+- **Página "Trabalhar com IA" e botão "Copiar como Markdown" em cada página da docs** (#1348).
 - **`REPO005` no `tempest lint-layers`** (#1345), como aviso: leitura de repository do SDK com `await` dentro de um `for` ou de uma comprehension, com argumento que muda a cada volta (o N+1). Só reprova com `--strict`. Laço que chama outro service não é visto. Receita: `docs/recipes/cli/lint-layers.md`. Testes: `tests/cli/test_layer_lint_loops.py`.
 
 ### Changed
 
+- **`tempest new` só gera o `.ai-memory.toml` com `--agent-memory`** (#1347). Antes, todo projeto novo o trazia, com uma seção no `CLAUDE.md`. Projeto existente não muda.
 - **Projeto novo do `tempest new` liga o `C90` do ruff com `max-complexity = 10`** (#1346). Projeto existente não muda; `docs/recipes/cli/quality.md` mostra como ligar.
 
 ## [1.20.0] — 2027-01-01

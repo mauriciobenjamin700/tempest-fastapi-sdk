@@ -4468,6 +4468,8 @@ tempest bundle-route "GET /api/products"              # markdown on stdout, summ
 tempest bundle-route "GET /api/products" --output bug.md --max-depth 2
 ```
 
+`tempest bundle src.services:OrderService` does the same from a class, a task, a consumer or a function, without importing it, and `--copy` puts either one in the clipboard.
+
 It resolves the route on the live app, starts from the endpoint and its whole `Depends` tree, and follows the project's own code statically (`ast`), per symbol, through the re-exporting `__init__.py` files — so a `products` route bundles the products router, controller, service, repository, model and schemas, and not the other domains. Every file goes in whole, ordered by layer. Only `.py` files of the project's packages are read, never `.env`, `site-packages` or the SDK; the bundle is still your source code, so review it before pasting. On the scaffold plus the `products` recipe domain, `GET /api/products` bundles 11 files, 399 lines. Recipe: [CLI](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/cli/).
 
 #### Generate artifacts in an existing project — `tempest generate`

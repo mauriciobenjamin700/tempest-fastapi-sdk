@@ -1,0 +1,29 @@
+{#-
+  Material's own partials/actions.html plus the button that copies the page as
+  Markdown. The link works without JavaScript: it opens the .md.
+-#}
+{% if markdown_url %}
+  {% set label = config.extra.copy_markdown[config.theme.language] %}
+  <a href="{{ markdown_url }}" title="{{ label }}" aria-label="{{ label }}" class="md-content__button md-icon" data-copy-markdown="{{ config.extra.copied_markdown[config.theme.language] }}">
+    {% include ".icons/material/language-markdown-outline.svg" %}
+  </a>
+{% endif %}
+{% if page.edit_url %}
+  {% if "content.action.edit" in features %}
+    <a href="{{ page.edit_url }}" title="{{ lang.t('action.edit') }}" class="md-content__button md-icon" rel="edit">
+      {% set icon = config.theme.icon.edit or "material/file-edit-outline" %}
+      {% include ".icons/" ~ icon ~ ".svg" %}
+    </a>
+  {% endif %}
+  {% if "content.action.view" in features %}
+    {% if "/blob/" in page.edit_url %}
+      {% set part = "blob" %}
+    {% else %}
+      {% set part = "edit" %}
+    {% endif %}
+    <a href="{{ page.edit_url | replace(part, 'raw') }}" title="{{ lang.t('action.view') }}" class="md-content__button md-icon">
+      {% set icon = config.theme.icon.view or "material/file-eye-outline" %}
+      {% include ".icons/" ~ icon ~ ".svg" %}
+    </a>
+  {% endif %}
+{% endif %}

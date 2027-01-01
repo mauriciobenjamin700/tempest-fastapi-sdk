@@ -638,6 +638,7 @@ come back here to plug in each capability as you need it.
 | **[WebSocket client (AsyncAPI) »](asyncapi-client.md)** | `tempest asyncapi-client` — a typed socket client from an AsyncAPI 3 document |
 | **[WebSocket router »](websocket.md)** | `WebSocketHub`, `make_websocket_router`, `broadcast` / `send_to`, heartbeat, bearer auth |
 | **[WhatsApp (zap-api) »](zap.md)** | `ZapClient` over the in-house gateway — 34 generated operations, asynchronous send (`202` + enqueued row), one `idempotency_key` per message, session and pairing QR |
+| **[Work with AI »](work-with-ai.md)** | Generated `CLAUDE.md` and `AGENTS.md`, `tempest bundle` / `bundle-route` with `--copy`, `tempest pr-prompt`, `llms.txt` and the button that copies the page as Markdown |
 
 ## Complete examples
 

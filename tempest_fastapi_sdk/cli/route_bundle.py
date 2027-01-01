@@ -39,6 +39,7 @@ from typing import TYPE_CHECKING, Any
 
 import typer
 
+from tempest_fastapi_sdk.cli._clipboard import deliver, estimate_tokens
 from tempest_fastapi_sdk.cli.project import (
     CODE_ROOTS,
     ensure_project_on_path,
@@ -492,18 +493,59 @@ def collect_route_files(
         list[BundledFile]: Files ordered by layer, then path; the
             endpoint's module always first among the routers.
     """
-    root = root.resolve()
     starts = [
         symbol
         for symbol in map(_symbol_of, (target.endpoint, *target.dependencies))
         if symbol is not None
     ]
+    endpoint = _symbol_of(target.endpoint)
+    return collect_symbol_files(
+        starts,
+        root,
+        first_module=endpoint[0] if endpoint is not None else None,
+        max_depth=max_depth,
+    )
+
+
+def project_index(root: Path, module: str | None) -> _ProjectIndex:
+    """Index the packages of a project.
+
+    Args:
+        root (Path): The project root, resolved.
+        module (str | None): A module to read even when its package is not one
+            of the usual source roots.
+
+    Returns:
+        _ProjectIndex: The index; the SDK is never part of it.
+    """
     packages = {name for name in CODE_ROOTS if (root / name).is_dir()}
-    endpoint_symbol = _symbol_of(target.endpoint)
-    if endpoint_symbol is not None:
-        packages.add(endpoint_symbol[0].split(".", 1)[0])
+    if module is not None:
+        packages.add(module.split(".", 1)[0])
     packages.discard("tempest_fastapi_sdk")
-    index = _ProjectIndex(root, frozenset(packages))
+    return _ProjectIndex(root, frozenset(packages))
+
+
+def collect_symbol_files(
+    starts: list[tuple[str, str]],
+    root: Path,
+    *,
+    first_module: str | None = None,
+    max_depth: int | None = None,
+) -> list[BundledFile]:
+    """Gather the project files some symbols reach.
+
+    Args:
+        starts (list[tuple[str, str]]): Module and top-level name of each.
+        root (Path): The project root.
+        first_module (str | None): The module to list first.
+        max_depth (int | None): How many reference hops to follow; ``0``
+            keeps only the files that define the symbols.
+
+    Returns:
+        list[BundledFile]: Files ordered by layer, then path.
+    """
+    root = root.resolve()
+    index = project_index(root, first_module)
 
     included: dict[str, _ParsedModule] = {}
     visited: set[tuple[str, str | None]] = set()
@@ -565,7 +607,6 @@ def collect_route_files(
         if name in module.imports:
             follow(module, [name], depth)
 
-    endpoint_module = endpoint_symbol[0] if endpoint_symbol else None
     files = [
         BundledFile(
             module=module.name,
@@ -578,7 +619,7 @@ def collect_route_files(
     return sorted(
         files,
         key=lambda item: (
-            0 if item.module == endpoint_module else 1,
+            0 if item.module == first_module else 1,
             _layer_of(item.module)[0],
             item.relative_path,
         ),
@@ -612,8 +653,7 @@ def render_bundle(target: RouteTarget, files: list[BundledFile]) -> str:
     dependency_names = [
         getattr(call, "__name__", type(call).__name__) for call in target.dependencies
     ]
-    total = sum(item.line_count for item in files)
-    lines = [
+    header = [
         f"# Route bundle: `{target.method} {target.path}`",
         "",
         f"- **Method:** `{target.method}`",
@@ -622,6 +662,21 @@ def render_bundle(target: RouteTarget, files: list[BundledFile]) -> str:
         "- **Dependencies:** "
         + (", ".join(f"`{name}`" for name in dependency_names) or "none"),
         "",
+    ]
+    return "\n".join([*header, *render_files(files)]) + "\n"
+
+
+def render_files(files: list[BundledFile]) -> list[str]:
+    """Render the table of files and their sources.
+
+    Args:
+        files (list[BundledFile]): The files, already ordered.
+
+    Returns:
+        list[str]: Lines of markdown.
+    """
+    total = sum(item.line_count for item in files)
+    lines = [
         f"## Files ({len(files)} files, {total} lines)",
         "",
         "| Layer | File | Lines |",
@@ -643,7 +698,7 @@ def render_bundle(target: RouteTarget, files: list[BundledFile]) -> str:
                 fence,
             ]
         )
-    return "\n".join(lines) + "\n"
+    return lines
 
 
 def bundle_route_command(
@@ -679,6 +734,9 @@ def bundle_route_command(
             "scaffolded locations are probed."
         ),
     ),
+    copy: bool = typer.Option(
+        False, "--copy", help="Put the markdown in the clipboard instead of stdout."
+    ),
 ) -> None:
     """Bundle one route's code into markdown to paste into an AI chat.
 
@@ -692,7 +750,7 @@ def bundle_route_command(
         typer.Exit: Exit code 1 when no route matches or the route
             reaches no project file; exit code 2 when the path is served
             by several methods and none was named, or the app cannot be
-            imported.
+            imported; exit code 1 with ``--copy`` and no clipboard program.
     """
     root = ensure_project_on_path(None)
     app = load_project_app(app_spec or None)
@@ -707,14 +765,11 @@ def bundle_route_command(
         raise typer.Exit(1)
     markdown = render_bundle(target, files)
     total = sum(item.line_count for item in files)
-    if output is None:
-        typer.echo(markdown, nl=False)
-    else:
-        output.write_text(markdown, encoding="utf-8")
-        typer.echo(f"wrote {output}", err=True)
+    deliver(markdown, output, copy=copy)
     typer.echo(
         f"{target.method} {target.path}: {len(files)} file(s), {total} line(s). "
-        "The bundle is your source code: review it before pasting it anywhere.",
+        "The bundle is your source code: review it before pasting it anywhere."
+        + (f" {estimate_tokens(markdown)}" if copy else ""),
         err=True,
     )
 
@@ -724,6 +779,9 @@ __all__: list[str] = [
     "RouteTarget",
     "bundle_route_command",
     "collect_route_files",
+    "collect_symbol_files",
+    "project_index",
     "render_bundle",
+    "render_files",
     "resolve_route",
 ]

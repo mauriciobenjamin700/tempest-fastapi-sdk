@@ -680,6 +680,11 @@ never `Exception`), and keep `parametrize` values literal: a `uuid4()`
 turned into text in an id makes each `pytest -n` worker collect different
 tests.
 
+A route that lists rows gets a test against N+1, with three rows or more
+in the database: `assert_no_repeated_queries`, from
+`tempest_fastapi_sdk.testing`, fails when a query repeats and names the
+line that runs it.
+
 ## What `tempest check` enforces
 
 `tempest check` runs three project gates between `mypy` and `pytest`:
@@ -1186,6 +1191,7 @@ than forking the concept — and open an issue upstream for the missing
   schemas, `Query(default_factory=list)` for repeated query parameters.
 - Routers return schemas, never ORM models.
 
+@@if agent-memory@@
 ## Project memory (`ai-memory`)
 
 This project ships [`.ai-memory.toml`](.ai-memory.toml) so `ai-memory`
@@ -1203,6 +1209,7 @@ right `workspace` and `project`.
   promote it into this `CLAUDE.md` and an automated test or
   `tempest check` rule.
 
+@@endif@@
 ## Commands
 
 ```bash
@@ -1219,6 +1226,10 @@ tempest openapi-errors --check  # routes whose responses= drifted from what they
 tempest lint                # ruff check
 tempest fmt                 # ruff format
 tempest type                # mypy
+tempest bench "GET /api/orders"  # median, p95 and queries of a route; --save / --compare
+tempest bundle src.services:OrderService --copy  # its code as markdown, to paste in an AI chat
+tempest bundle-route "GET /api/orders" --copy    # the same, from a route
+tempest pr-prompt           # a prompt that describes this branch for a pull request
 uv run pyrefly check        # pyrefly (primary native type checker)
 tempest test                # pytest, in parallel (--serial to turn it off)
 

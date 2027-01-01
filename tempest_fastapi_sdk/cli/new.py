@@ -47,14 +47,19 @@ alone pins just ``[auth]`` (the ``UserModel`` and the JWT settings, no
 panel).
 """
 
+AGENT_MEMORY_FLAG: str = "agent-memory"
+"""Flag of what ``tempest new --agent-memory`` writes."""
+
 CONDITIONAL_TEMPLATES: dict[str, str] = {
     "src/db/models/users/__init__.py.tmpl": "auth",
     "src/db/models/users/user.py.tmpl": "auth",
+    "ai-memory.toml.tmpl": AGENT_MEMORY_FLAG,
 }
 """Templates written only when a flag is on, keyed by their relative path.
 
 A service without ``[auth]`` has no users, so it gets no ``UserModel`` —
-the file is skipped rather than rendered empty.
+the file is skipped rather than rendered empty. The ``ai-memory`` scope file is
+for those who use that tool, and comes only with ``--agent-memory``.
 """
 
 
@@ -442,6 +447,7 @@ def scaffold(
     bind_port: int,
     extras: str,
     force: bool,
+    agent_memory: bool = False,
 ) -> None:
     """Render the project skeleton on disk.
 
@@ -455,6 +461,8 @@ def scaffold(
             :data:`IMPLIED_EXTRAS` bring their requirements along
             (``admin`` adds ``auth``); nothing else is added.
         force (bool): Overwrite the target if it already exists.
+        agent_memory (bool): Write ``.ai-memory.toml`` and the section of
+            ``CLAUDE.md`` about it.
 
     Raises:
         typer.Exit: On invalid input or target collision without
@@ -503,6 +511,8 @@ def scaffold(
     }
 
     flags = template_flags(extras)
+    if agent_memory:
+        flags |= {AGENT_MEMORY_FLAG}
     root = _templates_root()
     written: list[Path] = []
     for template in _iter_templates(root):
@@ -570,6 +580,7 @@ def scaffold(
 
 
 __all__: list[str] = [
+    "AGENT_MEMORY_FLAG",
     "BASELINE_MESSAGE",
     "CONDITIONAL_TEMPLATES",
     "IMPLIED_EXTRAS",
