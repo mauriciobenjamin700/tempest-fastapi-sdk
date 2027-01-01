@@ -610,6 +610,7 @@ come back here to plug in each capability as you need it.
 | **[Status transitions »](status-transitions.md)** | `StatusTransitions` (table of allowed changes built from an enum: `ensure`, `allows`, `allowed_from`, `is_terminal`) and `InvalidStatusTransitionException` (409) |
 | **[Storage (S3) »](storage.md)** | `AsyncS3Client`, `S3UploadStorage`, `presigned_get_url` / `presigned_put_url`, `list_objects` |
 | **[Storage on local disk »](local-storage.md)** | `LocalObjectStorageClient` (objects in a server directory, atomic writes, the same calls as `AsyncS3Client`), links signed to the app's own routes and served by `make_local_storage_router` (`GET` with `Range`, capped `PUT`), `STORAGE_BACKEND=local` + `build_storage_client()` |
+| **[Storage: check private buckets »](storage-visibility.md)** | `verify_bucket_visibility`, `tempest storage check --visibility`, `STORAGE_VERIFY_VISIBILITY` on startup and `make_bucket_visibility_check` for readiness |
 | **[Storage: copy, migrate and audit »](storage-migration.md)** | `StoredPathLayout` (saved path → bucket, link and `find_missing`), `copy_storage` between disk and S3, `tempest storage copy` / `migrate-dir` / `audit` |
 | **[Stored file (service mixin) »](stored-files.md)** | `StoredFileServiceMixin` — `set_file` / `replace` / `clear_file` over `UploadUtils` |
 | **[Streaks (days in a row) »](streak.md)** | `StreakState`, `advance_streak` (a repeated or late day changes nothing), forgiveness with a monthly limit, `effective_streak` for the screen, `replay_streak` to rebuild the history |

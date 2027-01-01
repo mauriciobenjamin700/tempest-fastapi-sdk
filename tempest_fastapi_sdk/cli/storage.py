@@ -40,6 +40,8 @@ from tempest_fastapi_sdk.cli._storage_transfer import (
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
+    from tempest_fastapi_sdk.storage import BucketVisibilityReport
+
 storage_app: typer.Typer = typer.Typer(
     name="storage",
     help="Inspect and move objects in the configured object store.",
@@ -192,14 +194,74 @@ def storage_reencrypt_local(
         typer.echo(f"{name}: {count} object(s) re-encrypted")
 
 
+def _check_visibility(bucket: str, expect_public: bool | None) -> None:
+    """Probe buckets for anonymous reads and print one line for each.
+
+    Args:
+        bucket (str): Bucket to probe; empty for every configured one, or for
+            the default one when ``expect_public`` is given.
+        expect_public (bool | None): The visibility to require instead of
+            what ``STORAGE_PUBLIC_BUCKETS`` declares.
+
+    Raises:
+        typer.Exit: Exit code 1 when a bucket does not answer as expected,
+            or could not be verified.
+    """
+    from tempest_fastapi_sdk.storage import verify_bucket_visibility
+
+    kwargs = _client_kwargs()
+    target = bucket or (kwargs["default_bucket"] if expect_public is not None else "")
+    public: list[str] | None = None
+    if expect_public is not None:
+        public = [target] if expect_public else []
+    reports: list[BucketVisibilityReport] = _run(
+        lambda client: verify_bucket_visibility(
+            client, [target] if target else None, public_buckets=public
+        )
+    )
+    for report in reports:
+        typer.echo(
+            f"{'ok' if report.ok else 'error'}: {report}",
+            err=not report.ok,
+        )
+    if not all(report.ok for report in reports):
+        raise typer.Exit(1)
+
+
 @storage_app.command("check")
-def storage_check(bucket: str = _BUCKET_OPTION) -> None:
+def storage_check(
+    bucket: str = _BUCKET_OPTION,
+    visibility: bool = typer.Option(
+        False,
+        "--visibility",
+        help=(
+            "Check instead that private buckets deny anonymous reads and public "
+            "ones allow them. Without --bucket, covers every configured bucket."
+        ),
+    ),
+    expect_public: bool | None = typer.Option(
+        None,
+        "--expect-public/--expect-private",
+        help=(
+            "Visibility the bucket must have, whatever STORAGE_PUBLIC_BUCKETS "
+            "says. Implies --visibility."
+        ),
+        show_default=False,
+    ),
+) -> None:
     """Report whether the store answers and the bucket exists.
+
+    With --visibility, writes a small object to each bucket, fetches it
+    without a signature from the public endpoint, and deletes it.
 
     Raises:
         typer.Exit: Exit code 1 when the store answers but the bucket is
-            absent, so the command is usable as a startup gate.
+            absent, or when a bucket's visibility is not the expected one,
+            so the command is usable as a deploy gate.
     """
+    if visibility or expect_public is not None:
+        _check_visibility(bucket, expect_public)
+        return
     kwargs = _client_kwargs()
     target = bucket or kwargs["default_bucket"]
 

@@ -131,10 +131,11 @@ EDGE: frozenset[str] = frozenset(
         "tempest_fastapi_sdk.storage._s3_serve",
         "tempest_fastapi_sdk.storage.local_router",
         "tempest_fastapi_sdk.storage.tus.router",
+        "tempest_fastapi_sdk.storage.visibility",
         "tempest_fastapi_sdk.pdf.router",
     }
 )
-"""SDK edge modules with FastAPI/Starlette code."""
+"""Modules with no common twin: FastAPI/Starlette code, or a check the SDK owns."""
 
 PACKAGES: frozenset[str] = frozenset(
     {

@@ -154,6 +154,24 @@ from tempest_fastapi_sdk.storage.tus import (
 from tempest_fastapi_sdk.storage.tus import (
     make_tus_router as make_tus_router,
 )
+from tempest_fastapi_sdk.storage.visibility import (
+    VISIBILITY_PROBE_PREFIX as VISIBILITY_PROBE_PREFIX,
+)
+from tempest_fastapi_sdk.storage.visibility import (
+    BucketVisibilityOutcomeEnum as BucketVisibilityOutcomeEnum,
+)
+from tempest_fastapi_sdk.storage.visibility import (
+    BucketVisibilityReport as BucketVisibilityReport,
+)
+from tempest_fastapi_sdk.storage.visibility import (
+    StorageVisibilityError as StorageVisibilityError,
+)
+from tempest_fastapi_sdk.storage.visibility import (
+    make_bucket_visibility_check as make_bucket_visibility_check,
+)
+from tempest_fastapi_sdk.storage.visibility import (
+    verify_bucket_visibility as verify_bucket_visibility,
+)
 
 register_extracted_errors(
     "tempest_common.media", "tempest_common.storage", "tempest_common.security"
@@ -175,8 +193,11 @@ __all__: list[str] = [
     "POST_FILE_FIELD",
     "TUS_CORS_ALLOW_HEADERS",
     "TUS_CORS_EXPOSE_HEADERS",
+    "VISIBILITY_PROBE_PREFIX",
     "AsyncS3Client",
     "BucketRoutedS3Client",
+    "BucketVisibilityOutcomeEnum",
+    "BucketVisibilityReport",
     "DirectoryObjectSource",
     "DownloadableStore",
     "LocalObjectCipher",
@@ -193,6 +214,7 @@ __all__: list[str] = [
     "S3TusStore",
     "StorageBucketCredential",
     "StorageCopyReport",
+    "StorageVisibilityError",
     "StoredPathKind",
     "StoredPathLayout",
     "TusCompleteCallback",
@@ -201,7 +223,9 @@ __all__: list[str] = [
     "TusUpload",
     "check_object_key",
     "copy_storage",
+    "make_bucket_visibility_check",
     "make_local_storage_router",
     "make_tus_router",
     "object_download_response",
+    "verify_bucket_visibility",
 ]

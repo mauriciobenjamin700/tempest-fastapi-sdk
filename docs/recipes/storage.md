@@ -1166,6 +1166,10 @@ enquanto a integração estiver desligada. O exemplo completo está em
 - Storage que amarra cada chave a um bucket: `STORAGE_BUCKET_CREDENTIALS`
   faz o `build_storage_client()` devolver o `BucketRoutedS3Client`, que
   assina cada chamada com a chave do bucket dela e cai na principal.
+- Bucket privado que aceita leitura anônima não dá erro nenhum:
+  `tempest storage check --visibility` no deploy e
+  `STORAGE_VERIFY_VISIBILITY=true` no startup
+  [conferem com um GET sem assinatura](storage-visibility.md).
 - Falha do store responde `502`/`503`/`404` com envelope limpo (`StorageException`, `exc.s3_code`), sem `except S3Error` na sua rota.
 - Operação fora da fachada não é bloqueada: chame `storage.client.<método>` e
   use o `minio-py` direto, em vez de esperar que a fachada cresça.

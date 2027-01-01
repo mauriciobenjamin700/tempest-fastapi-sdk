@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 import binascii
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar, Literal
 from urllib.parse import quote, urlsplit
@@ -29,7 +29,9 @@ from tempest_fastapi_sdk.settings.storage_credential import StorageBucketCredent
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.storage import (
         AsyncS3Client,
+        BucketVisibilityReport,
         LocalObjectStorageClient,
+        ObjectStorageClient,
         StoredPathKind,
         StoredPathLayout,
     )
@@ -128,6 +130,12 @@ class StorageSettings(BaseAppSettings):
             answer every other bucket. A credential missing either key, or
             with an empty one, refuses to build. The secrets are
             ``SecretStr``. Default: ``{}``.
+        STORAGE_PUBLIC_BUCKETS (list[str]): Buckets whose files are public.
+            Default: ``[]``.
+        STORAGE_VERIFY_VISIBILITY (bool): Turns on
+            :meth:`verify_storage_visibility`, which the app calls in its
+            lifespan to check that private buckets deny anonymous reads and
+            public ones allow them. Default: ``False``.
     """
 
     REMOVED_ENV_VARS: ClassVar[Mapping[str, str]] = {
@@ -370,6 +378,19 @@ class StorageSettings(BaseAppSettings):
         examples=[[], ["images"]],
     )
 
+    STORAGE_VERIFY_VISIBILITY: bool = Field(
+        default=False,
+        title="Verify bucket visibility at startup",
+        description=(
+            "Turns on ``verify_storage_visibility()``, which the app calls in "
+            "its lifespan: each bucket gets a small object, fetched without a "
+            "signature and deleted. A private bucket that serves it stops the "
+            "startup when ``ENV=production``; any other mismatch is logged. "
+            "The flag alone does nothing in an app that never calls the method."
+        ),
+        examples=[False, True],
+    )
+
     @field_validator("STORAGE_PUBLIC_BUCKETS")
     @classmethod
     def _check_public_buckets(cls, value: list[str]) -> list[str]:
@@ -532,6 +553,61 @@ class StorageSettings(BaseAppSettings):
                 bucket_credentials=self.STORAGE_BUCKET_CREDENTIALS,
             )
         return AsyncS3Client(**self.storage_kwargs())
+
+    async def verify_storage_visibility(
+        self,
+        client: ObjectStorageClient | None = None,
+        *,
+        buckets: Collection[str] | None = None,
+    ) -> list[BucketVisibilityReport]:
+        """Check at startup that private buckets deny anonymous reads.
+
+        Call it in the app's lifespan, after the buckets exist. Does nothing
+        unless ``STORAGE_VERIFY_VISIBILITY`` is on, and nothing for a store
+        that is disabled or local. Every bucket that does not answer as
+        ``STORAGE_PUBLIC_BUCKETS`` declares is logged at ``ERROR``. Only a
+        private bucket that served the object blocks the startup, and only
+        with ``ENV=production``: a store that did not answer is not proof of
+        exposure.
+
+        It is not part of :meth:`production_violations` because that runs
+        while the settings are built, where there is no event loop to probe
+        the store from.
+
+        Args:
+            client (ObjectStorageClient | None): The client the service uses.
+                ``None`` builds one with :meth:`build_storage_client`.
+            buckets (Collection[str] | None): Buckets to probe. ``None``
+                probes ``STORAGE_DEFAULT_BUCKET``, the ones in
+                ``STORAGE_BUCKET_CREDENTIALS`` and the public ones.
+
+        Returns:
+            list[BucketVisibilityReport]: One report per bucket probed.
+
+        Raises:
+            StorageVisibilityError: With ``ENV=production``, when a private
+                bucket serves anonymous reads.
+            ImportError: For ``s3`` without the ``[s3]`` extra.
+        """
+        if not self.STORAGE_VERIFY_VISIBILITY:
+            return []
+        from tempest_fastapi_sdk.storage.visibility import (
+            StorageVisibilityError,
+            exposed_buckets,
+            log_visibility_problems,
+            verify_bucket_visibility,
+        )
+
+        reports = await verify_bucket_visibility(
+            self.build_storage_client() if client is None else client,
+            buckets,
+            public_buckets=self.STORAGE_PUBLIC_BUCKETS,
+        )
+        log_visibility_problems(reports)
+        exposed = exposed_buckets(reports)
+        if exposed and getattr(self, "ENV", None) == "production":
+            raise StorageVisibilityError(exposed)
+        return reports
 
     def storage_public_bucket_url(self, bucket: str) -> str | None:
         """Return the URL at which a public bucket is read without a signature.
