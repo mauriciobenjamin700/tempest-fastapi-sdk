@@ -16,7 +16,6 @@ from tempest_integrations.testing.mercado_pago._orders_api_values import (
 from tempest_integrations.testing.mercado_pago._orders_api_values import (
     _duration as _duration,
 )
-from tempest_integrations.testing.mercado_pago._orders_api_values import _iso as _iso
 
 __all__: list[str] = [
     "DEFAULT_PIX_EXPIRATION",
