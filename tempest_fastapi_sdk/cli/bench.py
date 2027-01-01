@@ -145,14 +145,20 @@ def bench_command(
 
     Raises:
         typer.BadParameter: On an invalid option or baseline (exit code 2).
-        typer.Exit: Exit code 1 when the route answers outside 2xx, when the
+        typer.Exit: Exit code 1 when the route raises or answers outside 2xx, when the
             method writes and ``--allow-writes`` is missing, or when the
             comparison fails; 2 when the app cannot be imported.
     """
     from tempest_fastapi_sdk.testing.benchmark import (
         RouteBenchmarkError,
         benchmark_route,
+        split_route,
     )
+
+    try:
+        split_route(route)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc), param_hint="ROUTE") from exc
 
     if max_regression is not None and compare is None:
         raise typer.BadParameter("needs --compare", param_hint="--max-regression")
@@ -183,8 +189,6 @@ def bench_command(
         hint = " (--allow-writes)" if refused else ""
         typer.echo(f"error: {exc}{hint}", err=True)
         raise typer.Exit(1) from exc
-    except ValueError as exc:
-        raise typer.BadParameter(str(exc)) from exc
     finally:
         logging.disable(previous)
 

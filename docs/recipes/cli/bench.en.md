@@ -80,7 +80,9 @@ tempest bench "POST /api/orders" --body order.json --allow-writes
 - An answer outside 2xx stops the measurement, with the status and the start of the body.
 - A method that writes needs `--allow-writes`, and **really writes on every request**: 221 by
   default.
-- The `--save` file holds method, path and numbers. Headers and body are left out.
+- The `--save` file holds method, path (query string included), numbers and, for each
+  repeated query, the SQL without values and the lines of the project. Headers and body are
+  left out.
 
 ## Options
 
@@ -97,8 +99,8 @@ tempest bench "POST /api/orders" --body order.json --allow-writes
 | `--json` | off | Only the JSON on stdout. |
 | `-a`, `--app` | — | The app, as `module:attribute`. |
 
-Exit code: `0` passed; `1` the route got worse, answered an error, or writes without
-`--allow-writes`; `2` invalid option, or an app that does not import.
+Exit code: `0` passed; `1` the route got worse, answered an error, raised an
+exception, or writes without `--allow-writes`; `2` invalid option, or an app that does not import.
 
 What the service prints goes to stderr, and its log below `WARNING` is silent during the
 measurement.
