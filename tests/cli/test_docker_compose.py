@@ -103,6 +103,7 @@ class TestGenerate:
         assert "minio:" in out
         assert "minio-bootstrap:" in out
         assert "mc mb -p local/uploads" in out
+        assert yaml.safe_load(out)["services"]["minio"]["user"] == "0:0"
         assert "127.0.0.1:9000:9000" in out
         assert "127.0.0.1:9001:9001" in out
 

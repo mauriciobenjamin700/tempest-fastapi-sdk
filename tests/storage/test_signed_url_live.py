@@ -25,10 +25,10 @@ from starlette.responses import Response
 
 from tempest_fastapi_sdk import register_exception_handlers
 from tempest_fastapi_sdk.api import make_signed_path_dependency
+from tempest_fastapi_sdk.cli.docker_compose import MINIO_IMAGE
 from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import sign_path
 
-IMAGE: str = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
 CONTAINER: str = "tempest-storage-signed-url-probe"
 PORT: int = 59133
 SECRET: str = "app-secret"
@@ -61,7 +61,7 @@ def minio_endpoint() -> Iterator[str]:
             CONTAINER,
             "-p",
             f"127.0.0.1:{PORT}:9000",
-            IMAGE,
+            MINIO_IMAGE,
             "server",
             "/data",
         ],
@@ -69,7 +69,7 @@ def minio_endpoint() -> Iterator[str]:
         text=True,
     )
     if started.returncode != 0:
-        pytest.skip(f"could not start {IMAGE}: {started.stderr.strip()}")
+        pytest.fail(f"could not start {MINIO_IMAGE}: {started.stderr.strip()}")
     try:
         for _ in range(60):
             try:
@@ -82,7 +82,7 @@ def minio_endpoint() -> Iterator[str]:
                 pass
             time.sleep(1)
         else:
-            pytest.skip("minio never became ready")
+            pytest.fail("minio never became ready")
         yield f"127.0.0.1:{PORT}"
     finally:
         subprocess.run(["docker", "rm", "-f", CONTAINER], capture_output=True)

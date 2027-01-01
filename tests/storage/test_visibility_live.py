@@ -16,17 +16,12 @@ from collections.abc import Iterator
 import httpx
 import pytest
 
+from tempest_fastapi_sdk.cli.docker_compose import MINIO_IMAGE
 from tempest_fastapi_sdk.storage import (
     AsyncS3Client,
     BucketVisibilityOutcomeEnum,
     verify_bucket_visibility,
 )
-
-IMAGE: str = (
-    "cgr.dev/chainguard/minio@sha256:"
-    "a1f7191ae87839319e54a7f33964f803c10fe3ebfeadec5215110edd05106678"
-)
-"""MinIO RELEASE.2026-12-21T00-09-29Z, from a registry that allows anonymous pulls."""
 
 CONTAINER: str = "tempest-storage-visibility-probe"
 PORT: int = 59147
@@ -47,10 +42,10 @@ def endpoint() -> Iterator[str]:
         pytest.skip("docker daemon not reachable")
     subprocess.run(["docker", "rm", "-f", CONTAINER], capture_output=True)
     command = ["docker", "run", "-d", "--rm", "--name", CONTAINER]
-    command += ["-p", f"127.0.0.1:{PORT}:9000", IMAGE, "server", "/tmp/data"]
+    command += ["-p", f"127.0.0.1:{PORT}:9000", MINIO_IMAGE, "server", "/data"]
     started = subprocess.run(command, capture_output=True, text=True)
     if started.returncode != 0:
-        pytest.skip(f"could not start {IMAGE}: {started.stderr.strip()}")
+        pytest.fail(f"could not start {MINIO_IMAGE}: {started.stderr.strip()}")
     try:
         for _ in range(60):
             try:
@@ -61,7 +56,7 @@ def endpoint() -> Iterator[str]:
                 pass
             time.sleep(0.5)
         else:
-            pytest.skip("minio never became ready")
+            pytest.fail("minio never became ready")
         yield f"127.0.0.1:{PORT}"
     finally:
         subprocess.run(["docker", "rm", "-f", CONTAINER], capture_output=True)

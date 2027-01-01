@@ -21,11 +21,11 @@ from collections.abc import Iterator
 import httpx
 import pytest
 
+from tempest_fastapi_sdk.cli.docker_compose import MINIO_IMAGE
 from tempest_fastapi_sdk.exceptions import StorageObjectNotFoundException
 from tempest_fastapi_sdk.privacy import SubjectObjectStorage
 from tempest_fastapi_sdk.storage import AsyncS3Client, PutObjectItem
 
-IMAGE: str = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
 CONTAINER: str = "tempest-privacy-subject-storage-probe"
 PORT: int = 59147
 OBJECTS: int = 1203
@@ -56,7 +56,7 @@ def minio_endpoint() -> Iterator[str]:
             CONTAINER,
             "-p",
             f"127.0.0.1:{PORT}:9000",
-            IMAGE,
+            MINIO_IMAGE,
             "server",
             "/data",
         ],
@@ -64,7 +64,7 @@ def minio_endpoint() -> Iterator[str]:
         text=True,
     )
     if started.returncode != 0:
-        pytest.skip(f"could not start {IMAGE}: {started.stderr.strip()}")
+        pytest.fail(f"could not start {MINIO_IMAGE}: {started.stderr.strip()}")
     try:
         for _ in range(60):
             try:
@@ -77,7 +77,7 @@ def minio_endpoint() -> Iterator[str]:
                 pass
             time.sleep(1)
         else:
-            pytest.skip("minio never became ready")
+            pytest.fail("minio never became ready")
         yield f"127.0.0.1:{PORT}"
     finally:
         subprocess.run(["docker", "rm", "-f", CONTAINER], capture_output=True)

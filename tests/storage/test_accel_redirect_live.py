@@ -34,10 +34,10 @@ import uvicorn
 from fastapi import FastAPI, Request
 from starlette.responses import Response
 
+from tempest_fastapi_sdk.cli.docker_compose import MINIO_IMAGE
 from tempest_fastapi_sdk.settings import StorageSettings
 from tempest_fastapi_sdk.storage import AsyncS3Client
 
-MINIO_IMAGE: str = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
 NGINX_IMAGE: str = os.environ.get("TEMPEST_NGINX_IMAGE", "nginx:1.27-alpine")
 """Overridable so the same suite can be run against other nginx releases."""
 MINIO_CONTAINER: str = "tempest-accel-live-minio"
@@ -215,12 +215,12 @@ def nginx_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
         "/data",
     )
     if started.returncode != 0:
-        pytest.skip(f"could not start {MINIO_IMAGE}: {started.stderr.strip()}")
+        pytest.fail(f"could not start {MINIO_IMAGE}: {started.stderr.strip()}")
     server: uvicorn.Server | None = None
     thread: threading.Thread | None = None
     try:
         if not _wait_for(f"http://{INTERNAL}/minio/health/live"):
-            pytest.skip("minio never became ready")
+            pytest.fail("minio never became ready")
         seed = AsyncS3Client(
             endpoint=INTERNAL,
             access_key="minioadmin",

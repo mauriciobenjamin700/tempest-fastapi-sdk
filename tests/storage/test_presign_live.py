@@ -17,9 +17,9 @@ import httpx
 import pytest
 import pytest_asyncio
 
+from tempest_fastapi_sdk.cli.docker_compose import MINIO_IMAGE
 from tempest_fastapi_sdk.storage import POST_FILE_FIELD, AsyncS3Client, PresignedPost
 
-IMAGE: str = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
 CONTAINER: str = "tempest-storage-presign-probe"
 PORT: int = 59134
 KEY: str = "evidence/photo.jpg"
@@ -49,7 +49,7 @@ def minio_endpoint() -> Iterator[str]:
             CONTAINER,
             "-p",
             f"127.0.0.1:{PORT}:9000",
-            IMAGE,
+            MINIO_IMAGE,
             "server",
             "/data",
         ],
@@ -57,7 +57,7 @@ def minio_endpoint() -> Iterator[str]:
         text=True,
     )
     if started.returncode != 0:
-        pytest.skip(f"could not start {IMAGE}: {started.stderr.strip()}")
+        pytest.fail(f"could not start {MINIO_IMAGE}: {started.stderr.strip()}")
     try:
         for _ in range(60):
             try:
@@ -70,7 +70,7 @@ def minio_endpoint() -> Iterator[str]:
                 pass
             time.sleep(1)
         else:
-            pytest.skip("minio never became ready")
+            pytest.fail("minio never became ready")
         yield f"127.0.0.1:{PORT}"
     finally:
         subprocess.run(["docker", "rm", "-f", CONTAINER], capture_output=True)

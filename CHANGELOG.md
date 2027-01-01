@@ -7,11 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.19.0] — 2026-12-31
+## [1.19.0] — 2027-01-01
 
 ### Added
 
 - **Conferência de visibilidade dos buckets** (#1329): `verify_bucket_visibility(client)` grava um objeto em `.tempest-probe/<uuid>`, busca sem assinatura no endereço das URLs pré-assinadas e apaga. Bucket privado que entrega o objeto sai como `exposed`; bucket de `STORAGE_PUBLIC_BUCKETS` que responde `401`/`403`, como `unreadable`; resposta que não prova nada, como `unverified`. Três usos: `tempest storage check --visibility` (ou `--expect-private` / `--expect-public`), com código de saída 1 em divergência; `STORAGE_VERIFY_VISIBILITY=true` com `await settings.verify_storage_visibility(client)` no `lifespan`, que impede o boot com `ENV=production` e bucket privado exposto (`StorageVisibilityError`) e só loga os demais casos; e `make_bucket_visibility_check(client)` no readiness. O `tempest new` com `[s3]` já gera a chamada no startup. Testes: `tests/storage/test_visibility.py`, `tests/cli/test_storage_visibility.py` e `tests/storage/test_visibility_live.py` (servidor MinIO real). Receita: `docs/recipes/storage-visibility.md`.
+
+### Fixed
+
+- **O compose do `[s3]` volta a subir** (#1331): `quay.io/minio/*` passou a recusar download anônimo, então o `docker-compose.yaml` gerado falhava em máquina sem a imagem em cache. O servidor e o bootstrap do bucket agora usam `cgr.dev/chainguard/minio`, fixada por digest, e o healthcheck usa `mc ready`. Projeto já gerado: rode `tempest generate --docker --force` ou troque as duas linhas `image:` e o `healthcheck` do `minio`. Teste: `tests/cli/test_docker_compose_storage_live.py`.
 
 ## [1.18.1] — 2026-12-30
 
