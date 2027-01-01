@@ -252,6 +252,110 @@ run would pack the ones before it.
     from `async`. Call these from a CLI command or a deploy script; from async
     code, use `asyncio.to_thread(backup.backup)`.
 
+### A copy off the server (`BackupSettings`)
+
+A backup on the database's own disk goes with it. With a bucket configured, the whole
+nightly job becomes one call: dump, folders, upload and retention on both sides.
+
+```python
+# src/core/settings.py
+from tempest_fastapi_sdk.settings import (
+    BackupSettings,
+    BaseAppSettings,
+    DatabaseSettings,
+    StorageSettings,
+)
+
+
+class Settings(DatabaseSettings, BackupSettings, StorageSettings, BaseAppSettings):
+    """Database, backup and the store that keeps the copy."""
+
+
+settings: Settings = Settings()
+```
+
+```bash
+# .env
+BACKUP_ENABLED=true
+BACKUP_BUCKET=app-backups
+BACKUP_PREFIX=postgres/
+BACKUP_RETENTION_DAYS=7
+BACKUP_REMOTE_RETENTION_DAYS=90
+```
+
+```python
+# scripts/nightly_backup.py
+import asyncio
+from pathlib import Path
+
+from tempest_fastapi_sdk.db import run_scheduled_backup
+
+from src.core.settings import settings
+
+
+async def main() -> None:
+    """Run the backup, and fail the job when any step failed."""
+    summary = await run_scheduled_backup(
+        settings, settings.DATABASE_URL, dirs=[Path("var/uploads")]
+    )
+    summary.raise_for_failures()
+
+
+asyncio.run(main())
+```
+
+- **`BACKUP_ENABLED` starts `false`**: the call writes one log line and does nothing.
+  Turn it on only where the backup should run.
+- **The bucket uses the `STORAGE_*` credentials**, its own key in
+  `STORAGE_BUCKET_CREDENTIALS` included. Use a bucket just for this, and private: one
+  listed in `STORAGE_PUBLIC_BUCKETS` is refused, because a dump holds password hashes.
+- **`BACKUP_KEEP_LOCAL=false`** deletes the local file once the bucket confirms an
+  object of the same size. An upload that fails keeps the file.
+- **A step that fails does not stop the others.** It is logged at `ERROR` and returned
+  in `summary.failures`. Without `raise_for_failures()` the job still ends in success.
+- **Retention deletes no old copy when the new one failed**: the local one only runs
+  after a dump that worked, and the bucket's only when no earlier step failed. The
+  rules of `prune` apply to the bucket: only names the SDK writes, and the newest of
+  each kind stays.
+
+!!! warning "A failed upload is not sent again"
+    The next run sends its own dump, not the one left behind. That one stays in the
+    local folder until it is past `BACKUP_RETENTION_DAYS`.
+
+Check the bucket when the app starts, before the first night finds out:
+
+```python
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from src.core.settings import settings
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Refuse to start in production with a backup bucket that takes no writes."""
+    await settings.verify_backup_bucket()
+    yield
+```
+
+It writes and deletes a small object, in at most 10 seconds. A bucket that is missing
+or not writable stops the startup with `ENV=production`; elsewhere it is only logged.
+To know whether an outsider can **read** the bucket, use the
+[visibility check](storage-visibility.md).
+
+From the command line:
+
+```bash
+tempest db backup --ship                # dump now, and upload
+tempest db backups --remote             # list the bucket's copies
+tempest db restore --from-bucket postgres/app_20260727-104500.dump --yes
+```
+
+`--ship` uploads even with `BACKUP_ENABLED=false`. The dump carries no encryption of
+its own: whoever reads the bucket reads the database.
+
 ## Graceful shutdown: drain in-flight requests
 
 On rollout, the orchestrator sends `SIGTERM` and, after a while, `SIGKILL`.

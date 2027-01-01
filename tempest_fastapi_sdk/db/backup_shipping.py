@@ -40,6 +40,9 @@ DEFAULT_BACKUP_RETENTION_DAYS: int = 14
 BACKUP_PROBE_PREFIX: str = ".tempest-probe/"
 """Where, under the backup prefix, the write check puts its object."""
 
+DEFAULT_BACKUP_PROBE_TIMEOUT: float = 10.0
+"""Seconds the startup check waits for the store before giving up."""
+
 _ResultT = TypeVar("_ResultT")
 
 
@@ -254,22 +257,29 @@ class BackupShipper:
             raise
         return dest
 
-    async def verify(self) -> None:
+    async def verify(self, *, timeout: float = DEFAULT_BACKUP_PROBE_TIMEOUT) -> None:
         """Write and delete a small object, as a backup will need to.
 
+        Args:
+            timeout (float): Seconds for the whole check. The S3 client keeps
+                retrying a store that is down for longer than a startup can
+                wait.
+
         Raises:
-            BackupBucketError: When the bucket does not exist or the
-                credential cannot write to it or delete from it. Says what
-                failed, never an address or a credential.
+            BackupBucketError: When the bucket does not exist, the store does
+                not answer in time, or the credential cannot write to it or
+                delete from it. Says what failed, never an address or a
+                credential.
         """
         key = f"{self.prefix}{BACKUP_PROBE_PREFIX}{uuid.uuid4().hex}"
         step = "writing to it"
         try:
-            await self.storage.put_object(
-                key, b"tempest backup probe", bucket=self.bucket
-            )
-            step = "deleting from it"
-            await self.storage.remove_object(key, bucket=self.bucket)
+            async with asyncio.timeout(timeout):
+                await self.storage.put_object(
+                    key, b"tempest backup probe", bucket=self.bucket
+                )
+                step = "deleting from it"
+                await self.storage.remove_object(key, bucket=self.bucket)
         except Exception as exc:
             raise BackupBucketError(
                 f"BACKUP_BUCKET {self.bucket!r}: {step} failed with {_error_name(exc)}"
@@ -564,6 +574,7 @@ async def run_scheduled_backup(
 
 __all__: list[str] = [
     "BACKUP_PROBE_PREFIX",
+    "DEFAULT_BACKUP_PROBE_TIMEOUT",
     "DEFAULT_BACKUP_RETENTION_DAYS",
     "BackupBucketError",
     "BackupFailure",

@@ -251,6 +251,111 @@ anteriores.
     `async`. Chame de um comando de CLI ou script de deploy; se precisar de
     dentro de código async, use `asyncio.to_thread(backup.backup)`.
 
+### Cópia fora do servidor (`BackupSettings`)
+
+Backup no mesmo disco do banco some junto com ele. Com um bucket configurado, o job
+noturno inteiro vira uma chamada: dump, pastas, envio e retenção dos dois lados.
+
+```python
+# src/core/settings.py
+from tempest_fastapi_sdk.settings import (
+    BackupSettings,
+    BaseAppSettings,
+    DatabaseSettings,
+    StorageSettings,
+)
+
+
+class Settings(DatabaseSettings, BackupSettings, StorageSettings, BaseAppSettings):
+    """Banco, backup e o storage que guarda a cópia."""
+
+
+settings: Settings = Settings()
+```
+
+```bash
+# .env
+BACKUP_ENABLED=true
+BACKUP_BUCKET=app-backups
+BACKUP_PREFIX=postgres/
+BACKUP_RETENTION_DAYS=7
+BACKUP_REMOTE_RETENTION_DAYS=90
+```
+
+```python
+# scripts/nightly_backup.py
+import asyncio
+from pathlib import Path
+
+from tempest_fastapi_sdk.db import run_scheduled_backup
+
+from src.core.settings import settings
+
+
+async def main() -> None:
+    """Roda o backup e falha o job se algum passo falhou."""
+    summary = await run_scheduled_backup(
+        settings, settings.DATABASE_URL, dirs=[Path("var/uploads")]
+    )
+    summary.raise_for_failures()
+
+
+asyncio.run(main())
+```
+
+- **`BACKUP_ENABLED` nasce `false`**: a chamada escreve uma linha de log e não faz
+  nada. Ligue só onde o backup deve rodar.
+- **O bucket usa as credenciais `STORAGE_*`**, inclusive a chave própria em
+  `STORAGE_BUCKET_CREDENTIALS`. Use um bucket só para isso, e privado: um que esteja
+  em `STORAGE_PUBLIC_BUCKETS` é recusado, porque o dump carrega hashes de senha.
+- **`BACKUP_KEEP_LOCAL=false`** apaga o arquivo local depois que o bucket confirma um
+  objeto do mesmo tamanho. Envio que falha mantém o arquivo.
+- **Um passo que falha não para os outros.** Ele sai no log como `ERROR` e em
+  `summary.failures`. Sem `raise_for_failures()`, o job termina com sucesso mesmo
+  assim.
+- **Retenção não apaga cópia antiga quando a nova falhou**: a local só roda depois de
+  um dump que deu certo, e a do bucket só quando nenhum passo anterior falhou. No
+  bucket valem as regras do `prune`: só nomes do SDK, e o mais recente de cada tipo
+  fica.
+
+!!! warning "Envio que falhou não é refeito"
+    A execução seguinte manda o dump novo, não o que ficou para trás. O antigo segue na
+    pasta local até passar de `BACKUP_RETENTION_DAYS`.
+
+Confira o bucket na subida do app, antes de descobrir na primeira madrugada:
+
+```python
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from src.core.settings import settings
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Recusa subir em produção com um bucket de backup que não recebe escrita."""
+    await settings.verify_backup_bucket()
+    yield
+```
+
+Ela grava e apaga um objeto pequeno, em até 10 segundos. Bucket inexistente ou sem
+permissão impede a subida com `ENV=production`; fora dela, só sai no log. Para saber
+se alguém de fora **lê** o bucket, use a
+[conferência de visibilidade](storage-visibility.md).
+
+Pela linha de comando:
+
+```bash
+tempest db backup --ship                # dump agora, e envia
+tempest db backups --remote             # lista as cópias do bucket
+tempest db restore --from-bucket postgres/app_20260727-104500.dump --yes
+```
+
+`--ship` envia mesmo com `BACKUP_ENABLED=false`. O dump vai sem criptografia própria:
+quem lê o bucket lê o banco.
+
 ## Graceful shutdown: drenar requests em voo
 
 No rollout, o orquestrador manda `SIGTERM` e, depois de um tempo,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import sqlite3
 import stat
@@ -288,6 +289,17 @@ class TestSettings:
         store.fail_next(OSError("s3.internal refused"))
         with pytest.raises(BackupBucketError, match="writing to it failed"):
             await _settings("production").verify_backup_bucket(store)
+
+    async def test_startup_check_does_not_wait_for_a_store_that_hangs(
+        self, store: FakeObjectStorageClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async def hang(*_args: Any, **_options: Any) -> str:
+            await asyncio.sleep(60)
+            return ""
+
+        monkeypatch.setattr(store, "put_object", hang)
+        with pytest.raises(BackupBucketError, match="TimeoutError"):
+            await _shipper(store).verify(timeout=0.01)
 
     @pytest.mark.parametrize(
         ("values", "reason"),

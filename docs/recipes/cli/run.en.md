@@ -119,6 +119,8 @@ tempest db stamp head                            # mark the DB without running m
 tempest db squash -m "init" --yes                # collapse history into 1 migration
 tempest db backup                                # dump to backups/<db>_<ts>.<ext>
 tempest db backup -o dump.sql                    # plain SQL (Postgres) by extension
+tempest db backup --ship                         # dump and upload to BACKUP_BUCKET
+tempest db backups                               # list the backups (--remote: the bucket's)
 tempest db restore dump.dump --yes               # restore (clean + recreate)
 tempest db seed                                  # runs src.db.seeds:seed
 tempest db seed --seed src.db.fixtures:demo      # custom callable
