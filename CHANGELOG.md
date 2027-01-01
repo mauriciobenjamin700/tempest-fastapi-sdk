@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.21.0] — 2027-01-01
+
 ### Added
 
 - **`tempest bundle modulo:Nome`** (#1344): o código que uma classe, task, consumer ou função alcança, em Markdown, para colar num chat de IA. Lê o fonte, sem importar. `--copy`, nele e no `bundle-route`, põe o resultado na área de transferência e estima os tokens. Receita: `docs/recipes/work-with-ai.md`. Testes: `tests/cli/test_bundle.py`.
