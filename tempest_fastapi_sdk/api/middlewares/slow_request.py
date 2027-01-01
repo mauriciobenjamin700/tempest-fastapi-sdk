@@ -65,13 +65,36 @@ from tempest_fastapi_sdk.db.pool_metrics import (
 from tempest_fastapi_sdk.db.query_counter import (
     _any_counter_attached,
     current_query_stats,
+    current_repeated_queries,
     track_queries,
 )
+from tempest_fastapi_sdk.db.query_recorder import RepeatedQuery
 from tempest_fastapi_sdk.schemas.base import BaseSchema
 
 logger: logging.Logger = logging.getLogger("tempest.slow_request")
 
 _SERVER_ERROR: Final[int] = 500
+
+
+_MAX_REPEATED: Final[int] = 10
+"""Repeated queries a sample carries, the most repeated first."""
+
+
+class SlowRequestQuery(BaseSchema):
+    """A query that ran several times from the same lines in a slow request.
+
+    Attributes:
+        statement (str): The SQL, with every value replaced by ``?``.
+        count (int): Times it ran.
+        total_ms (float): Time in the driver, added up, in milliseconds.
+        origin (list[str]): Lines of the project that ran it, innermost first,
+            as in ``"src/services/order.py:41 in list_orders"``.
+    """
+
+    statement: str
+    count: int
+    total_ms: float
+    origin: list[str] = Field(default_factory=list)
 
 
 class SlowRequestSample(BaseSchema):
@@ -112,6 +135,9 @@ class SlowRequestSample(BaseSchema):
             attached to any engine.
         query_ms (float | None): Time those statements spent in the driver,
             in milliseconds, or ``None`` alongside ``query_count``.
+        repeated_queries (list[SlowRequestQuery]): The queries that repeated,
+            at most 10, the most repeated first. Needs a ``QueryCounter`` with
+            ``warn_repeated``; empty otherwise.
         pool_wait_ms (float | None): Time the request spent waiting for a
             connection from the SQLAlchemy pool, in milliseconds, or
             ``None`` when no
@@ -136,6 +162,7 @@ class SlowRequestSample(BaseSchema):
     layers: dict[str, float] = Field(default_factory=dict)
     query_count: int | None = None
     query_ms: float | None = None
+    repeated_queries: list[SlowRequestQuery] = Field(default_factory=list)
     pool_wait_ms: float | None = None
     request_id: str | None = None
     error: str | None = None
@@ -313,6 +340,7 @@ class SlowRequestMiddleware:
         started_at: datetime,
         layers: dict[str, float],
         queries: tuple[int, float] | None,
+        repeated: list[RepeatedQuery],
         pool_wait_ms: float | None,
         request_id: str | None,
         error: str | None,
@@ -334,6 +362,7 @@ class SlowRequestMiddleware:
                 ``"<layer>_ms"``.
             queries (tuple[int, float] | None): ``(count, total_ms)``, or
                 ``None`` when no query counter is attached.
+            repeated (list[RepeatedQuery]): The queries that repeated.
             pool_wait_ms (float | None): Pool acquisition wait, or ``None``
                 when no ``PoolMetrics`` is attached.
             request_id (str | None): Correlation id read off the response
@@ -355,6 +384,15 @@ class SlowRequestMiddleware:
             "layers": layers,
             "query_count": queries[0] if queries is not None else None,
             "query_ms": round(queries[1], 3) if queries is not None else None,
+            "repeated_queries": [
+                {
+                    "statement": query.statement,
+                    "count": query.count,
+                    "total_ms": round(query.total_ms, 3),
+                    "origin": list(query.origin),
+                }
+                for query in repeated[:_MAX_REPEATED]
+            ],
             "pool_wait_ms": (
                 round(pool_wait_ms, 3) if pool_wait_ms is not None else None
             ),
@@ -456,6 +494,7 @@ class SlowRequestMiddleware:
         error: BaseException | None = None
         layers: dict[str, float] = {}
         queries: tuple[int, float] | None = None
+        repeated: list[RepeatedQuery] = []
         pool_wait_ms: float | None = None
         try:
             with query_scope, pool_scope:
@@ -465,6 +504,7 @@ class SlowRequestMiddleware:
                     if count_queries:
                         stats = current_query_stats()
                         queries = (stats.count, stats.total_ms)
+                        repeated = current_repeated_queries()
                     if measure_pool_wait:
                         pool_wait_ms = current_pool_wait_ms()
         except BaseException as exc:
@@ -488,6 +528,7 @@ class SlowRequestMiddleware:
                     started_at=started_at,
                     layers=layers,
                     queries=queries,
+                    repeated=repeated,
                     pool_wait_ms=pool_wait_ms,
                     request_id=header_request_id,
                     error=type(error).__name__ if error is not None else None,

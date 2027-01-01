@@ -295,6 +295,62 @@ falha no `gather` com o `OperationalError` acima.
     Só a sobreposição pede arquivo. Teste que abre uma sessão, comita e fecha
     antes de abrir a próxima fica no padrão em memória, que é mais rápido.
 
+### N+1 no teste: `assert_no_repeated_queries`
+
+`assert_no_repeated_queries(engine)` falha quando a mesma query roda três vezes ou mais
+a partir das mesmas linhas do seu código, e diz quais são:
+
+```python
+# tests/api/test_orders.py
+from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from tempest_fastapi_sdk.testing import assert_max_queries, assert_no_repeated_queries
+
+
+async def test_list_orders_has_no_n_plus_one(
+    client: AsyncClient, engine: AsyncEngine
+) -> None:
+    """Cenário: cinco pedidos no banco. Esperado: nenhuma query repetida."""
+    with assert_no_repeated_queries(engine):
+        response = await client.get("/api/orders")
+    assert response.status_code == 200
+
+
+async def test_list_orders_budget(client: AsyncClient, engine: AsyncEngine) -> None:
+    """Cenário: a mesma lista. Esperado: no máximo três instruções."""
+    with assert_max_queries(engine, 3):
+        await client.get("/api/orders")
+```
+
+A falha traz o SQL, a contagem e até três linhas do projeto, da mais interna para a mais
+externa:
+
+```text
+AssertionError: 1 repeated query (5 statements in the block):
+5x in 0.4 ms: SELECT users.id, users.name FROM users WHERE users.id = ?
+    at src/db/repositories/user.py:31 in get_by_id
+    at src/services/order.py:41 in list_orders
+    at src/controllers/order.py:22 in list_orders
+```
+
+!!! warning "O banco do teste precisa de várias linhas"
+    Com um pedido só, o N+1 roda a query uma vez e o teste passa. Crie pelo menos três
+    (o `min_repeats` padrão).
+
+- Valores não contam: `WHERE id = 1` e `WHERE id = 2` são a mesma query, e `IN` de
+  tamanhos diferentes também. Os valores nunca aparecem na mensagem.
+- Três chamadas escritas em três linhas não são um laço e passam.
+- `BEGIN`, `COMMIT` e `SAVEPOINT` não contam, nem no `assert_max_queries`.
+- O registro é da **engine**: tudo que a usar durante o bloco entra.
+- Num `asyncio.gather(*(repository.get(i) for i in ids))`, a repetição é detectada, mas a
+  pilha da task não tem linha do seu projeto, e a mensagem diz isso.
+
+Para olhar sem reprovar, `record_queries(engine)`, de `tempest_fastapi_sdk.db`, devolve o
+registro: `recording.count`, `recording.queries` e `recording.repeated()`. Em
+desenvolvimento, o [`QueryCounter(warn_repeated=...)`](../database/slow-queries.md#qual-query-se-repete-warn_repeated)
+avisa no log.
+
 ### Todo campo de schema documentado — `assert_schema_metadata`
 
 `assert_schema_metadata(modulo)` falha listando cada campo exportado sem

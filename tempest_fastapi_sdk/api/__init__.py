@@ -266,6 +266,9 @@ from tempest_fastapi_sdk.api.middlewares import (
     SlowRequestMiddleware as SlowRequestMiddleware,
 )
 from tempest_fastapi_sdk.api.middlewares import (
+    SlowRequestQuery as SlowRequestQuery,
+)
+from tempest_fastapi_sdk.api.middlewares import (
     SlowRequestSample as SlowRequestSample,
 )
 from tempest_fastapi_sdk.api.middlewares import (
@@ -600,6 +603,7 @@ __all__: list[str] = [
     "SlowRequestAttributes",
     "SlowRequestCallback",
     "SlowRequestMiddleware",
+    "SlowRequestQuery",
     "SlowRequestSample",
     "StaticRateLimitPolicy",
     "TempestAPIRouter",

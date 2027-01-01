@@ -74,7 +74,12 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
 ::: tempest_fastapi_sdk.db.query_counter.QueryCounter
 ::: tempest_fastapi_sdk.db.query_counter.QueryStats
 ::: tempest_fastapi_sdk.db.query_counter.current_query_stats
+::: tempest_fastapi_sdk.db.query_counter.current_repeated_queries
 ::: tempest_fastapi_sdk.db.query_counter.track_queries
+::: tempest_fastapi_sdk.db.query_recorder.QueryRecording
+::: tempest_fastapi_sdk.db.query_recorder.RecordedQuery
+::: tempest_fastapi_sdk.db.query_recorder.RepeatedQuery
+::: tempest_fastapi_sdk.db.query_recorder.record_queries
 ::: tempest_fastapi_sdk.db.pool_metrics.PoolMetrics
 ::: tempest_fastapi_sdk.db.pool_metrics.PoolSnapshot
 ::: tempest_fastapi_sdk.db.pool_metrics.current_pool_wait_ms

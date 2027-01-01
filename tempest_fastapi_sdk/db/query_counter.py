@@ -28,6 +28,9 @@ Design notes:
 * **Outside a scope nothing is counted.** A statement issued with no scope
   bound (boot, a script) costs one context-variable lookup and is dropped,
   and :func:`current_query_stats` answers zeros there.
+* **Which query repeats is opt-in.** ``warn_repeated`` reads the stack on
+  every statement to tell the line of the project that issued it, so it is
+  off by default and the counter alone never pays for it.
 * **Async engines too.** ``AsyncEngine`` is unwrapped to its
   ``.sync_engine``, like :class:`SlowQueryLogger` does.
 """
@@ -44,6 +47,12 @@ from typing import TYPE_CHECKING, Any, Final
 
 from sqlalchemy import event
 
+from tempest_fastapi_sdk.db.query_recorder import (
+    RepeatedQuery,
+    is_transaction_control,
+    normalize_statement,
+    query_origin,
+)
 from tempest_fastapi_sdk.db.slow_query import _to_sync_engine
 
 if TYPE_CHECKING:
@@ -58,6 +67,12 @@ _START_KEY: Final[str] = "_tempest_query_counter_start"
 Distinct from the key :class:`SlowQueryLogger` uses, so both can be
 attached to the same engine without clobbering each other.
 """
+
+_REPEAT_KEY: Final[str] = "_tempest_query_counter_repeat"
+"""Key under which the identity of a statement is stashed on ``conn.info``."""
+
+_QueryKey = tuple[str, tuple[str, ...]]
+"""Normalized SQL and the lines it came from."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,9 +100,12 @@ class _QueryAccumulator:
         total_ms (float): Accumulated statement time in milliseconds.
         parent (_QueryAccumulator | None): The enclosing scope, which also
             receives every statement counted here.
+        repeats (dict[_QueryKey, list[float]]): Count and milliseconds of each
+            query. Filled only by a counter with ``warn_repeated``.
+        min_repeats (int): The ``warn_repeated`` of that counter.
     """
 
-    __slots__ = ("count", "parent", "total_ms")
+    __slots__ = ("count", "min_repeats", "parent", "repeats", "total_ms")
 
     def __init__(self, parent: _QueryAccumulator | None) -> None:
         """Initialize an empty accumulator.
@@ -99,6 +117,8 @@ class _QueryAccumulator:
         self.count: int = 0
         self.total_ms: float = 0.0
         self.parent: _QueryAccumulator | None = parent
+        self.repeats: dict[_QueryKey, list[float]] = {}
+        self.min_repeats: int = 0
 
 
 _query_scope_ctx: ContextVar[_QueryAccumulator | None] = ContextVar(
@@ -179,6 +199,30 @@ def current_query_stats() -> QueryStats:
     return QueryStats(count=current.count, total_ms=current.total_ms)
 
 
+def current_repeated_queries() -> list[RepeatedQuery]:
+    """Return the queries that repeated in the current scope so far.
+
+    Needs a :class:`QueryCounter` with ``warn_repeated``; the queries returned
+    are the ones that reached it.
+
+    Returns:
+        list[RepeatedQuery]: The most repeated first. Empty when nothing
+        repeated, when no scope is bound, or without ``warn_repeated``.
+    """
+    current = _query_scope_ctx.get()
+    if current is None or not current.min_repeats:
+        return []
+    return sorted(
+        (
+            RepeatedQuery(statement, int(count), total_ms, origin)
+            for (statement, origin), (count, total_ms) in current.repeats.items()
+            if count >= current.min_repeats
+        ),
+        key=lambda query: query.count,
+        reverse=True,
+    )
+
+
 class QueryCounter:
     """Count statements and their time into the active :func:`track_queries` scope.
 
@@ -194,6 +238,8 @@ class QueryCounter:
     Attributes:
         warn_above (int | None): When set, the statement that takes a scope
             past this many queries is logged once at ``level``.
+        warn_repeated (int | None): When set, a query that runs this many times
+            from the same lines in one scope is logged once at ``level``.
         level (int): Logging level of that warning.
     """
 
@@ -202,6 +248,7 @@ class QueryCounter:
         engine: Engine | AsyncEngine,
         *,
         warn_above: int | None = None,
+        warn_repeated: int | None = None,
         level: int = logging.WARNING,
     ) -> None:
         """Initialize the counter (does not attach listeners yet).
@@ -215,15 +262,24 @@ class QueryCounter:
                 ``tempest_fastapi_sdk.db.query_counter`` logger, with the
                 count and the SQL text — the likely N+1 loop. ``None``
                 (default) never warns.
+            warn_repeated (int | None): Times a query may run from the same
+                lines of the project before it is logged, once per scope, with
+                its SQL and those lines: the N+1 itself, and not only the
+                request that has one. Costs a stack read per statement, so
+                turn it on in development. ``None`` (default) never looks.
             level (int): Logging level for that line. Defaults to
                 :data:`logging.WARNING`.
 
         Raises:
-            ValueError: If ``warn_above`` is negative.
+            ValueError: If ``warn_above`` is negative, or ``warn_repeated`` is
+                below 2.
         """
         if warn_above is not None and warn_above < 0:
             raise ValueError("warn_above must be >= 0")
+        if warn_repeated is not None and warn_repeated < 2:
+            raise ValueError("warn_repeated must be >= 2")
         self.warn_above: int | None = warn_above
+        self.warn_repeated: int | None = warn_repeated
         self.level: int = level
         self._sync_engine: Engine = _to_sync_engine(engine)
         self._attached: bool = False
@@ -302,6 +358,41 @@ class QueryCounter:
                     "query_budget": self.warn_above,
                 },
             )
+        if self.warn_repeated is not None:
+            self._count_repeat(conn, scope, statement, self.warn_repeated)
+
+    def _count_repeat(
+        self, conn: Any, scope: _QueryAccumulator, statement: str, limit: int
+    ) -> None:
+        """Count a statement by identity, and log the one that reaches the limit.
+
+        Args:
+            conn (Any): The connection, where the identity waits for
+                :meth:`_after`.
+            scope (_QueryAccumulator): The innermost scope.
+            statement (str): The SQL text.
+            limit (int): ``warn_repeated``.
+        """
+        conn.info.pop(_REPEAT_KEY, None)
+        if is_transaction_control(statement):
+            return
+        key: _QueryKey = (normalize_statement(statement), query_origin())
+        conn.info[_REPEAT_KEY] = key
+        node: _QueryAccumulator | None = scope
+        while node is not None:
+            node.min_repeats = limit
+            node.repeats.setdefault(key, [0, 0.0])[0] += 1
+            node = node.parent
+        if scope.repeats[key][0] == limit:
+            sql, origin = key
+            logger.log(
+                self.level,
+                "query repeated %d times in one scope | %s | at %s",
+                limit,
+                sql,
+                " < ".join(origin) or "a task with no line of the project",
+                extra={"query_repeats": limit, "query_origin": list(origin)},
+            )
 
     def _after(
         self,
@@ -326,9 +417,12 @@ class QueryCounter:
         if start is None:
             return
         elapsed_ms = (time.perf_counter() - start) * 1000.0
+        key = conn.info.pop(_REPEAT_KEY, None)
         node = _query_scope_ctx.get()
         while node is not None:
             node.total_ms += elapsed_ms
+            if key in node.repeats:
+                node.repeats[key][1] += elapsed_ms
             node = node.parent
 
 
@@ -336,5 +430,6 @@ __all__: list[str] = [
     "QueryCounter",
     "QueryStats",
     "current_query_stats",
+    "current_repeated_queries",
     "track_queries",
 ]

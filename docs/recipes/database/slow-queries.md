@@ -38,6 +38,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 | Parâmetro | Padrão | Para quê |
 | --- | --- | --- |
 | `threshold_ms` | `500.0` | Instruções neste tempo ou acima são logadas. |
+| `warn_repeated` | `None` | Execuções da mesma query, a partir das mesmas linhas, que disparam o aviso. Abaixo de 2 levanta `ValueError`. |
 | `level` | `logging.WARNING` | Nível das linhas de slow-query. |
 | `log_parameters` | `False` | Inclui os bind params na linha. **Só em dev** — podem carregar PII. |
 | `explain` | `False` | Roda `EXPLAIN` e anexa o plano. Custa um round-trip por query lenta. |
@@ -155,6 +156,41 @@ rodam dentro do laço. Os bind parameters nunca entram.
 | --- | --- | --- |
 | `warn_above` | `None` | Orçamento de queries por escopo; `None` nunca avisa. Negativo levanta `ValueError`. |
 | `level` | `logging.WARNING` | Nível da linha de aviso. |
+
+### Qual query se repete: `warn_repeated`
+
+O orçamento diz que houve queries demais. `warn_repeated=N` diz **qual** se repetiu e de
+onde ela saiu. Ligue em desenvolvimento:
+
+```python
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from tempest_fastapi_sdk.db import QueryCounter
+
+
+def count_queries(engine: AsyncEngine, *, debug: bool) -> None:
+    """Conta as queries; em desenvolvimento, aponta a que se repete."""
+    QueryCounter(engine, warn_above=50, warn_repeated=5 if debug else None).attach()
+```
+
+Quando uma query chega a `N` execuções a partir das mesmas linhas, sai um aviso, uma vez
+por query e por escopo:
+
+```text
+query repeated 5 times in one scope | SELECT users.id FROM users WHERE users.id = ? | at src/db/repositories/user.py:31 in get_by_id < src/services/order.py:41 in list_orders
+```
+
+- É preciso ter um escopo aberto: o `AccessLogMiddleware(include_query_count=True)`, o
+  `SlowRequestMiddleware` ou `track_queries()`.
+- `current_repeated_queries()` devolve a lista no escopo atual, e a amostra do
+  [`SlowRequestMiddleware`](../http/slow-requests.md) a traz em `repeated_queries`.
+- Nenhum valor entra no aviso: parâmetros não são lidos, e literais do SQL viram `?`.
+- No teste, [`assert_no_repeated_queries`](../testing/database.md#n1-no-teste-assert_no_repeated_queries)
+  reprova em vez de avisar.
+
+!!! note "Por que não em produção"
+    Para achar a linha, o contador lê a pilha em cada instrução. Sem `warn_repeated`, que
+    é o padrão, a pilha nunca é lida.
 
 !!! warning "Um `QueryCounter` por engine"
     Dois contadores anexados à mesma engine contam toda instrução duas

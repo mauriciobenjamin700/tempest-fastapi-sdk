@@ -118,6 +118,7 @@ Em produção, o `on_slow` enfileira em vez de imprimir — `await queue.enqueue
 | `duration_ms`, `threshold_ms`, `started_at` | A duração do request, o limite configurado e o início do request em UTC. |
 | `layers` | Milissegundos acumulados por camada pelo `@timed` / `instrument_layer`, com a chave `"<camada>_ms"` como no campo `layers` do access log. Vazio quando nada instrumentado rodou. Com `DependencyMetrics(per_name_layer=True)`, além de `dep_ms` vem um `dep.<nome>_ms` por dependência chamada ([Métricas: destinos plugáveis](../metric-sinks.md)). |
 | `query_count`, `query_ms` | As instruções SQL do request e o tempo delas no driver — `null` quando nenhum `QueryCounter` está anexado a engine nenhuma. |
+| `repeated_queries` | *(v1.20.0+)* Até 10 queries que se repetiram, com `statement`, `count`, `total_ms` e `origin` (as linhas do projeto). Precisa de um `QueryCounter` com [`warn_repeated`](../database/slow-queries.md#qual-query-se-repete-warn_repeated); senão, vazio. |
 | `pool_wait_ms` | Quanto o request esperou por uma conexão livre do pool do SQLAlchemy — `null` quando nenhum `PoolMetrics` está anexado (veja [Métricas do pool](../database/pool-metrics.md)). |
 | `request_id` | O id de correlação do `RequestIDMiddleware`, em qualquer ordem de registro. |
 | `error` | O nome da classe da exceção que escapou do app, ou `null`. |
