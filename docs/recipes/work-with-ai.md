@@ -64,8 +64,8 @@ estimativa: quatro caracteres por token. Ficou grande? `--max-depth 1` segue só
 tempest pr-prompt | claude -p
 ```
 
-O `pr-prompt` junta o template de PR do repositório, os commits e um trecho de cada arquivo
-mudado. A saída é texto: serve a qualquer assistente. Veja em
+O `pr-prompt` junta o template de PR do repositório, os commits, a lista dos arquivos mudados
+e um trecho de até dez deles (`--full` leva todos, inteiros). A saída é texto: serve a qualquer assistente. Veja em
 [Integrações, agentes e contrato OpenAPI](cli/integrations.md).
 
 ## Conferir o que a IA escreveu

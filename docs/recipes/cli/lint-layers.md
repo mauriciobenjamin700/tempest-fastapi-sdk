@@ -288,23 +288,23 @@ tests/test_orders.py:12: TST005 (warning) patching `src.core.app.config` without
 ### `REPO005`: uma query por item do laço
 
 ```python
-# src/services/orders/order.py
+# src/services/customers/customer.py
+from tempest_fastapi_sdk import BaseService
+
 from src.db.repositories import CustomerRepository
+from src.schemas import CustomerResponseSchema
 
 
-async def names_one_by_one(
-    customer_repository: CustomerRepository, ids: list[int]
-) -> list[str]:
-    """Uma query por cliente: a REPO005 acusa."""
-    return [(await customer_repository.get_by_id(item)).name for item in ids]
+class CustomerService(BaseService[CustomerRepository, CustomerResponseSchema]):
+    """Clientes."""
 
+    async def names_one_by_one(self, ids: list[int]) -> list[str]:
+        """Uma query por cliente: a REPO005 acusa."""
+        return [(await self.repository.get_by_id(item)).name for item in ids]
 
-async def names_at_once(
-    customer_repository: CustomerRepository, ids: list[int]
-) -> list[str]:
-    """Uma query só: lista no filtro vira `IN`."""
-    customers = await customer_repository.list(filters={"id": ids})
-    return [customer.name for customer in customers]
+    async def names_at_once(self, ids: list[int]) -> list[str]:
+        """Uma query só: lista no filtro vira `IN`."""
+        return [row.name for row in await self.repository.list(filters={"id": ids})]
 ```
 
 Quando o que se busca é o relacionamento da linha, `with_=["customer"]` carrega tudo junto.

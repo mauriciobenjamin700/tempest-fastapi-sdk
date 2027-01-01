@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -90,6 +91,21 @@ class TestBundle:
         result = runner.invoke(cli, ["bundle", symbol])
         assert result.exit_code == 0, result.stderr
         assert "(3 files," in result.stdout
+
+    def test_the_script_does_not_import_the_project_either(self, project: Path) -> None:
+        """``tempest`` looks for project commands first, which imports ``src``."""
+        (project / "src/__init__.py").write_text("open('IMPORTED', 'w').close()\n")
+        script = (
+            "import sys; sys.argv = ['tempest', *sys.argv[1:]];"
+            "from tempest_fastapi_sdk.cli.entrypoint import main; main()"
+        )
+        subprocess.run(
+            [sys.executable, "-c", script, "bundle", "src.services:OrderService"],
+            check=True,
+            capture_output=True,
+            timeout=60,
+        )
+        assert not Path("IMPORTED").exists()
 
     def test_max_depth(self, project: Path) -> None:
         result = runner.invoke(

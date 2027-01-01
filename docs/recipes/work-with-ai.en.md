@@ -64,8 +64,8 @@ four characters per token. Too big? `--max-depth 1` follows a single hop.
 tempest pr-prompt | claude -p
 ```
 
-`pr-prompt` gathers the repository's pull request template, the commits and an excerpt of
-each changed file. The output is text: any assistant takes it. See
+`pr-prompt` gathers the repository's pull request template, the commits, the list of changed
+files and an excerpt of up to ten of them (`--full` takes them all, whole). The output is text: any assistant takes it. See
 [Integrations, agents and the OpenAPI contract](cli/integrations.md).
 
 ## Check what the AI wrote

@@ -61,6 +61,8 @@ def test_every_read_in_a_loop(tmp_path: Path, method: str) -> None:
     ("body", "lines"),
     [
         ("rows = [await order_repository.get_by_id(i) for i in ids]", [1]),
+        ("for batch_id in ids: await order_repository.get(batch_id)", [1]),
+        ("for i in batch_ids: await order_repository.get(i)", [1]),
         ("rows = {i: await order_repository.get_by_id(i) for i in ids}", [1]),
         (
             """
@@ -80,7 +82,14 @@ def test_every_read_in_a_loop(tmp_path: Path, method: str) -> None:
             [3],
         ),
     ],
-    ids=["list", "dict", "derived-name", "nested-once"],
+    ids=[
+        "list",
+        "batch-entity",
+        "ids-of-batches",
+        "dict",
+        "derived-name",
+        "nested-once",
+    ],
 )
 def test_shapes_of_the_loop(tmp_path: Path, body: str, lines: list[int]) -> None:
     assert _lines(tmp_path, body) == lines
@@ -93,6 +102,7 @@ def test_shapes_of_the_loop(tmp_path: Path, body: str, lines: list[int]) -> None
         "rows = [row.id for row in await order_repository.list(ids)]",
         "for order in orders: await order_repository.update(order)",
         "for chunk in ids: await order_repository.list({'id': chunk})",
+        "for group in batched(ids, 9): await order_repository.list({'id': group})",
         "for at in range(0, 9, 3): await order_repository.list(ids[at:])",
         "for attempt in range(3): await order_repository.get_by_id(ids)",
         "for i in ids: await github_repo.get(i)",
@@ -105,6 +115,7 @@ def test_shapes_of_the_loop(tmp_path: Path, body: str, lines: list[int]) -> None
         "source-of-comprehension",
         "write",
         "chunks",
+        "batched",
         "stepped-range",
         "retry",
         "repository-of-something-else",

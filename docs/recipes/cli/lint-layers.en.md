@@ -290,23 +290,23 @@ tests/test_orders.py:12: TST005 (warning) patching `src.core.app.config` without
 ### `REPO005`: one query per item of the loop
 
 ```python
-# src/services/orders/order.py
+# src/services/customers/customer.py
+from tempest_fastapi_sdk import BaseService
+
 from src.db.repositories import CustomerRepository
+from src.schemas import CustomerResponseSchema
 
 
-async def names_one_by_one(
-    customer_repository: CustomerRepository, ids: list[int]
-) -> list[str]:
-    """One query per customer: REPO005 flags it."""
-    return [(await customer_repository.get_by_id(item)).name for item in ids]
+class CustomerService(BaseService[CustomerRepository, CustomerResponseSchema]):
+    """Customers."""
 
+    async def names_one_by_one(self, ids: list[int]) -> list[str]:
+        """One query per customer: REPO005 flags it."""
+        return [(await self.repository.get_by_id(item)).name for item in ids]
 
-async def names_at_once(
-    customer_repository: CustomerRepository, ids: list[int]
-) -> list[str]:
-    """A single query: a list in the filter becomes `IN`."""
-    customers = await customer_repository.list(filters={"id": ids})
-    return [customer.name for customer in customers]
+    async def names_at_once(self, ids: list[int]) -> list[str]:
+        """A single query: a list in the filter becomes `IN`."""
+        return [row.name for row in await self.repository.list(filters={"id": ids})]
 ```
 
 When what you look up is the row's relationship, `with_=["customer"]` loads it all together.

@@ -513,6 +513,10 @@ def project_import_error(exc: BaseException) -> str:
     return f"{message} Built-in commands still run."
 
 
+SOURCE_ONLY_COMMANDS: tuple[str, ...] = ("bundle",)
+"""Commands that promise not to import the project they read."""
+
+
 def main() -> None:
     """Console-script entry point.
 
@@ -523,11 +527,14 @@ def main() -> None:
     module must not brick the built-in commands that would let the user fix
     it. The report says the error is the project's and names the file and
     line it was raised from (#1094, #1097) — see :func:`project_import_error`.
+
+    :data:`SOURCE_ONLY_COMMANDS` skip the discovery, which imports the project.
     """
-    try:
-        mount_project_commands(app, modules=load_project_commands())
-    except Exception as exc:
-        typer.secho(project_import_error(exc), err=True, fg="red")
+    if sys.argv[1:2] not in [[name] for name in SOURCE_ONLY_COMMANDS]:
+        try:
+            mount_project_commands(app, modules=load_project_commands())
+        except Exception as exc:
+            typer.secho(project_import_error(exc), err=True, fg="red")
     app()
 
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 import ast
 from collections.abc import Iterator
 
+from tempest_fastapi_sdk.cli._layer_lint_layers import _call_name
 from tempest_fastapi_sdk.cli._layer_lint_repositories import _Repositories
 from tempest_fastapi_sdk.cli._layer_lint_rules import (
     BATCH_WORDS,
@@ -71,8 +72,9 @@ def _goes_in_batches(target: ast.expr, source: ast.expr) -> bool:
         source (ast.expr): What is looped over.
 
     Returns:
-        bool: True for ``range(0, n, size)`` and when either side is named
-        after a batch: ``for chunk in ...``, ``batched(ids, 500)``.
+        bool: True for ``range(0, n, size)``, a variable that is the group
+        (``for chunk in ...``) and a call that makes groups
+        (``batched(ids, 500)``). ``for batch_id in batch_ids`` walks items.
     """
     if (
         isinstance(source, ast.Call)
@@ -81,13 +83,10 @@ def _goes_in_batches(target: ast.expr, source: ast.expr) -> bool:
         and len(source.args) == 3
     ):
         return True
-    words = {
-        node.attr if isinstance(node, ast.Attribute) else node.id
-        for part in (target, source)
-        for node in ast.walk(part)
-        if isinstance(node, ast.Name | ast.Attribute)
-    }
-    return any(batch in word.lower() for word in words for batch in BATCH_WORDS)
+    if isinstance(target, ast.Name) and target.id.lower().endswith(BATCH_WORDS):
+        return True
+    called = _call_name(source) if isinstance(source, ast.Call) else None
+    return called is not None and any(word in called.lower() for word in BATCH_WORDS)
 
 
 def _loops(nodes: list[ast.AST]) -> Iterator[tuple[list[ast.AST], set[str]]]:
