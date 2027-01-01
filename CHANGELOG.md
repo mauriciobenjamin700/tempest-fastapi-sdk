@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.20.0] — 2027-01-01
+
 ### Added
 
 - **`tempest bench "GET /api/orders"`** (#1342): mediana, IQR, p95 e queries de uma rota, em processo e com o lifespan. `--save` e `--compare` reprovam a mudança que faz a rota rodar mais queries; o tempo só reprova com `--max-regression`. Método que escreve exige `--allow-writes`. Em Python, `benchmark_async` e `benchmark_route`, em `tempest_fastapi_sdk.testing`. Receita: `docs/recipes/cli/bench.md`. Testes: `tests/cli/test_bench.py`.
