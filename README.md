@@ -4317,7 +4317,10 @@ tempest db history -v                            # revisions newest → oldest, 
 tempest db stamp head                            # mark the DB without running migrations
 tempest db squash -m "init" --yes                # collapse history into 1 migration
 tempest db backup                                # dump to backups/<db>_<ts>.<ext>
+tempest db backup --ship                         # dump and upload to BACKUP_BUCKET
+tempest db backups --remote                      # list the bucket's copies
 tempest db restore dump.dump --yes               # restore (clean + recreate)
+tempest db restore --from-bucket <key> --yes     # restore a copy from the bucket
 tempest db seed                                  # run src.db.seeds:seed in one session
 tempest db seed --seed src.db.fixtures:demo      # custom seed callable
 ```
@@ -4327,6 +4330,8 @@ tempest db seed --seed src.db.fixtures:demo      # custom seed callable
 `tempest db squash` collapses an ever-growing migration history into one fresh root revision (drops the dev DB, regenerates from the models, re-applies; old revisions backed up under `versions/_squashed_<oldhead>/`). Reconcile production with `tempest db stamp head`.
 
 `tempest db backup` / `tempest db restore` snapshot a database to a file and back — PostgreSQL via `pg_dump`/`pg_restore` (custom `.dump` or plain `.sql` by extension), SQLite via file copy. **PostgreSQL needs the client tools (`pg_dump`, `pg_restore`, `psql`) installed on the system** — e.g. `apt-get install postgresql-client` (Debian/Ubuntu), `dnf install postgresql` (Fedora), `brew install libpq` (macOS), `choco install postgresql` (Windows). See the [CLI recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/cli/) for details.
+
+With `BackupSettings` and a bucket, `run_scheduled_backup(settings, settings.DATABASE_URL, dirs=[...])` (`tempest_fastapi_sdk.db`) is the whole nightly job: dump, folders, upload and retention on both sides. Off by default, and two databases of the same name sharing a bucket need a `BACKUP_PREFIX` each. See [Safe deploys](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/deploy-safety/).
 
 #### Secrets — `tempest secrets`
 

@@ -311,6 +311,16 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
+Agende o script na raiz do projeto, com `-m` para o `src` ser encontrado. No cron do
+servidor, todo dia às 3h:
+
+```text
+0 3 * * * cd /srv/app && .venv/bin/python -m scripts.nightly_backup
+```
+
+Com PostgreSQL, o `pg_dump` precisa existir onde o script roda. Se ele só existe no
+container do banco, passe `docker_container="<nome>"` a `run_scheduled_backup`.
+
 - **`BACKUP_ENABLED` nasce `false`**: a chamada escreve uma linha de log e não faz
   nada. Ligue só onde o backup deve rodar.
 - **O bucket usa as credenciais `STORAGE_*`**, inclusive a chave própria em
@@ -356,9 +366,10 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 ```
 
 Ela grava, lista, lê e apaga um objeto pequeno, em até 10 segundos: são as quatro
-permissões de que a credencial precisa. Bucket inexistente ou sem
-permissão impede a subida com `ENV=production` (do `EnvironmentSettings`); fora dela, só sai no log. Para saber
-se alguém de fora **lê** o bucket, use a
+permissões de que a credencial precisa. Bucket inexistente ou sem permissão impede a
+subida com `ENV=production`; fora dela, só sai no log. O `ENV` vem do
+`EnvironmentSettings`: sem ele no `Settings`, a subida nunca é impedida. Para saber se
+alguém de fora **lê** o bucket, use a
 [conferência de visibilidade](storage-visibility.md).
 
 O cliente S3 não interrompe uma conexão em andamento, então o processo pode
@@ -373,8 +384,16 @@ tempest db restore --from-bucket prod/app_20260727-104500.dump --yes
 ```
 
 `--ship` envia mesmo com `BACKUP_ENABLED=false`. Com `-o`, o arquivo pedido nunca é
-apagado e vai para o bucket com o nome padrão. O dump vai sem criptografia própria:
-quem lê o bucket lê o banco.
+apagado e vai para o bucket com o nome padrão.
+
+!!! danger "O dump vai sem criptografia própria"
+    Quem lê o bucket lê o banco, hashes de senha inclusive. Mantenha o bucket privado e
+    a credencial dele restrita a este serviço.
+
+**Recap:** componha `BackupSettings`, dê um bucket privado e um `BACKUP_PREFIX` a cada
+banco, agende `run_scheduled_backup` com `raise_for_failures()` e confira o bucket na
+subida. De tempos em tempos, restaure uma cópia num banco de teste com
+`tempest db restore --from-bucket`.
 
 ## Graceful shutdown: drenar requests em voo
 

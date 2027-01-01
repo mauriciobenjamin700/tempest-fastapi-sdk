@@ -250,7 +250,14 @@ tempest db backup -o snapshot.sql       # plain SQL (Postgres) pela extensão
 tempest db backup -o snap.dump --custom # força formato custom
 tempest db restore snapshot.sql --yes   # restaura (psql)
 tempest db restore snap.dump --yes      # restaura (pg_restore --clean --if-exists)
+tempest db backup --ship                # dump e envio ao bucket
+tempest db backups --remote             # lista as cópias do bucket
+tempest db restore --from-bucket prod/app_20260727-104500.dump --yes
 ```
+
+!!! tip "Cópia num bucket"
+    `--ship` e `--from-bucket` usam o `BackupSettings` do projeto. Configuração, retenção
+    e job noturno: [Deploy seguro](../deploy-safety.md).
 
 !!! danger "Restore sobrescreve o banco de destino"
     Por padrão o restore é **clean + recreate**: dropa os objetos existentes antes de recriar, então o resultado é uma cópia fiel do backup (`pg_restore --clean --if-exists`; no plain dropa/recria o schema `public`; no SQLite sobrescreve o arquivo). Por isso exige `--yes`. Use `--no-clean` para aplicar o dump por cima do schema atual.

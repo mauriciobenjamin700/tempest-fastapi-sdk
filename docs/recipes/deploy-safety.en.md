@@ -312,6 +312,16 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
+Schedule the script from the project's root, with `-m` so `src` is found. In the
+server's cron, every day at 3 am:
+
+```text
+0 3 * * * cd /srv/app && .venv/bin/python -m scripts.nightly_backup
+```
+
+With PostgreSQL, `pg_dump` has to exist where the script runs. When only the database's
+container has it, pass `docker_container="<name>"` to `run_scheduled_backup`.
+
 - **`BACKUP_ENABLED` starts `false`**: the call writes one log line and does nothing.
   Turn it on only where the backup should run.
 - **The bucket uses the `STORAGE_*` credentials**, its own key in
@@ -356,9 +366,10 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 ```
 
 It writes, lists, reads and deletes a small object, in at most 10 seconds: the four
-permissions the credential needs. A bucket that is missing
-or not writable stops the startup with `ENV=production` (from `EnvironmentSettings`); elsewhere it is only logged.
-To know whether an outsider can **read** the bucket, use the
+permissions the credential needs. A bucket that is missing or not writable stops the
+startup with `ENV=production`; elsewhere it is only logged. `ENV` comes from
+`EnvironmentSettings`: without it in `Settings`, the startup is never stopped. To know
+whether an outsider can **read** the bucket, use the
 [visibility check](storage-visibility.md).
 
 The S3 client does not interrupt a connection in progress, so the process can take
@@ -373,8 +384,16 @@ tempest db restore --from-bucket prod/app_20260727-104500.dump --yes
 ```
 
 `--ship` uploads even with `BACKUP_ENABLED=false`. With `-o`, the file you named is
-never deleted and goes to the bucket under the default name. The dump carries no encryption of
-its own: whoever reads the bucket reads the database.
+never deleted and goes to the bucket under the default name.
+
+!!! danger "The dump carries no encryption of its own"
+    Whoever reads the bucket reads the database, password hashes included. Keep the
+    bucket private and its credential restricted to this service.
+
+**Recap:** compose `BackupSettings`, give each database a private bucket and a
+`BACKUP_PREFIX`, schedule `run_scheduled_backup` with `raise_for_failures()` and check the
+bucket at startup. Now and then, restore a copy into a test database with
+`tempest db restore --from-bucket`.
 
 ## Graceful shutdown: drain in-flight requests
 

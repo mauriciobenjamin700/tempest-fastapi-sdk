@@ -249,7 +249,14 @@ tempest db backup -o snapshot.sql       # plain SQL (Postgres) by extension
 tempest db backup -o snap.dump --custom # force the custom format
 tempest db restore snapshot.sql --yes   # restore (psql)
 tempest db restore snap.dump --yes      # restore (pg_restore --clean --if-exists)
+tempest db backup --ship                # dump and upload to the bucket
+tempest db backups --remote             # list the bucket's copies
+tempest db restore --from-bucket prod/app_20260727-104500.dump --yes
 ```
+
+!!! tip "A copy in a bucket"
+    `--ship` and `--from-bucket` use the project's `BackupSettings`. Configuration,
+    retention and the nightly job: [Safe deploys](../deploy-safety.md).
 
 !!! danger "Restore overwrites the target database"
     By default the restore is **clean + recreate**: existing objects are dropped before being recreated, so the result is a faithful copy of the backup (`pg_restore --clean --if-exists`; plain drops/recreates the `public` schema; SQLite overwrites the file). That's why it requires `--yes`. Pass `--no-clean` to apply the dump on top of the current schema.
