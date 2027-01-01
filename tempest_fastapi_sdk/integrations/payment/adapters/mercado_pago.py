@@ -63,7 +63,6 @@ from tempest_integrations.payment.adapters.mercado_pago import (
 from tempest_integrations.payment.adapters.mercado_pago import (
     _as_optional_str as _as_optional_str,
 )
-from tempest_integrations.payment.adapters.mercado_pago import _cents as _cents
 from tempest_integrations.payment.adapters.mercado_pago import (
     _counted_refund_cents as _counted_refund_cents,
 )
@@ -76,7 +75,6 @@ from tempest_integrations.payment.adapters.mercado_pago import (
 from tempest_integrations.payment.adapters.mercado_pago import (
     _OrdersClient as _OrdersClient,
 )
-from tempest_integrations.payment.adapters.mercado_pago import _payer as _payer
 from tempest_integrations.payment.adapters.mercado_pago import (
     _payment_method as _payment_method,
 )

@@ -209,6 +209,7 @@ smoke: build ## Install the freshly built wheel in a clean venv and import the t
 		css = StyleSheet(rules=[Rule('.card', declarations={'padding': '16px'})]).to_css(); \
 		assert '.card' in css, 'stylesheet did not render'; \
 		print('UI layer OK ·', app_stylesheet.__name__, form_for.__name__, parse_form.__name__, UiPage.__name__)"
+	/tmp/$(PACKAGE)-smoke/bin/python -I scripts/smoke_sibling_imports.py
 	@rm -rf /tmp/$(PACKAGE)-smoke
 
 version: ## Print the version recorded in pyproject.toml and __init__.py

@@ -21,8 +21,6 @@ from tempest_integrations.payment.base import PixProvider as PixProvider
 from tempest_integrations.payment.base import PixRefund as PixRefund
 from tempest_integrations.payment.base import PixRefundProvider as PixRefundProvider
 from tempest_integrations.payment.base import PixRefundStatusEnum as PixRefundStatusEnum
-from tempest_integrations.payment.base import _EnumSafeSchema as _EnumSafeSchema
-from tempest_integrations.payment.base import _refund_reference as _refund_reference
 
 __all__: list[str] = [
     "CardCharge",

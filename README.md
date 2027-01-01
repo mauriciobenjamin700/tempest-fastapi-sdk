@@ -5158,7 +5158,7 @@ uv run mypy tempest_fastapi_sdk
 uv build
 ```
 
-There is no CI: `make check` locally is the gate, and `make test-matrix` runs the suite on 3.12, 3.13 and 3.14, one venv per version. `make smoke` installs the freshly built wheel into a clean 3.12 virtualenv (the floor) and imports the top-level surface to guard against the empty-wheel / missing-package-data class of bugs; `make publish` repeats a base-install smoke before uploading.
+There is no CI: `make check` locally is the gate, and `make test-matrix` runs the suite on 3.12, 3.13 and 3.14, one venv per version. `make smoke` installs the freshly built wheel into a clean 3.12 virtualenv (the floor) and imports the top-level surface, plus every name the SDK takes from a `tempest-*` package, to guard against the empty-wheel / missing-package-data class of bugs; `make publish` repeats a base-install smoke before uploading.
 
 ---
 
