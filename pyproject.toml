@@ -45,7 +45,7 @@ dependencies = [
     "tempest-geo>=0.3.0",
     "tempest-hostbridge>=0.1.0",
     "tempest-integrations>=0.4.0",
-    "tempest-modelops>=0.1.1",
+    "tempest-modelops>=0.1.2",
     "tempest-rooms>=0.1.1",
     "tempest-workers>=0.3.0",
     "tempestweb>=0.143.0",
@@ -280,16 +280,16 @@ genai-sound = [
 # The [modelops*] extras pass through to the tempest-modelops extra of the same
 # role, where the code that needs each library lives.
 modelops = [
-    "tempest-modelops[modelops]>=0.1.1",
+    "tempest-modelops[modelops]>=0.1.2",
 ]
 modelops-compose = [
-    "tempest-modelops[compose]>=0.1.1",
+    "tempest-modelops[compose]>=0.1.2",
 ]
 modelops-onnx = [
-    "tempest-modelops[onnx]>=0.1.1",
+    "tempest-modelops[onnx]>=0.1.2",
 ]
 modelops-sklearn = [
-    "tempest-modelops[sklearn]>=0.1.1",
+    "tempest-modelops[sklearn]>=0.1.2",
 ]
 # The framework-free geolocation core (`tempest_fastapi_sdk.geo` re-exports
 # it). Already in the base, because `tempest_fastapi_sdk.testing` imports the

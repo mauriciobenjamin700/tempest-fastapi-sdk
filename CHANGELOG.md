@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **O piso do `tempest-modelops` sobe para `0.1.2`**: `benchmark()` de `tempest_fastapi_sdk.modelops` levanta `TypeError` quando a função medida é async, em vez de relatar um tempo quase zero. Teste: `tests/modelops/test_bench.py`, no repositório do `tempest-modelops`.
+
 ## [1.21.0] — 2027-01-01
 
 ### Added
