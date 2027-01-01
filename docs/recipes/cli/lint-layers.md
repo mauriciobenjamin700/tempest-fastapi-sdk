@@ -219,6 +219,7 @@ Código que funciona e ainda assim dá a volta na arquitetura:
 | `LAY004` | `routers/`, `controllers/`, `services/` | import que pula camada: router ou controller importando `repositories` (ou um `*Repository` re-exportado por `src.db`), e service importando `controllers` ou `api`. Importar um model para anotar tipo passa, e os providers de `api/dependencies/` ficam de fora: compor as camadas é o trabalho deles. Um `controllers/` só é camada na raiz do código ou ao lado de outra camada, então `src/hardware/controllers/` passa |
 | `REPO003` | todo o código | resultado de `await <repository>.get(...)` ou `get_by_id(...)` testado contra `None` (`is None`, `not row`, `if row`). Os dois levantam exceção quando não há linha, então o ramo nunca roda. `get_or_none` passa, e também o repository que redefine o método para devolver `None` ou que não herda do SDK |
 | `REPO004` | todo o código | paginação escrita à mão: `.offset(...)` numa query, ou o envelope com `total`, `page` ou `page_size`, e `pages` calculado. Passam a contagem copiada (`pages=page.pages`), a resposta de outra API (`total=data["total"]`) e a lista ordenada em memória (`total=len(ranked)`) |
+| `REPO005` | todo o código | `await` de uma leitura de repository do SDK (`get`, `get_by_id`, `get_or_none`, `first`, `list`, `exists`, `count`) dentro de um `for` ou de uma comprehension, com argumento que muda a cada volta: o N+1 |
 
 A `REPO003`, a `REPO004` e a `REPO005` só valem num projeto que importa um `*Repository` do
 SDK: elas descrevem o que o `BaseRepository` faz. Este service cai nas duas:
@@ -286,26 +287,20 @@ tests/test_orders.py:12: TST005 (warning) patching `src.core.app.config` without
 
 ### `REPO005`: uma query por item do laço
 
-| Código | Onde | O que acusa |
-| --- | --- | --- |
-| `REPO005` | todo o código | `await` de uma leitura de repository do SDK (`get`, `get_by_id`, `get_or_none`, `first`, `list`, `exists`, `count`) dentro de um `for` ou de uma comprehension, com argumento que muda a cada volta: o N+1 |
-
 ```python
 # src/services/orders/order.py
-from uuid import UUID
-
 from src.db.repositories import CustomerRepository
 
 
 async def names_one_by_one(
-    customer_repository: CustomerRepository, ids: list[UUID]
+    customer_repository: CustomerRepository, ids: list[int]
 ) -> list[str]:
     """Uma query por cliente: a REPO005 acusa."""
     return [(await customer_repository.get_by_id(item)).name for item in ids]
 
 
 async def names_at_once(
-    customer_repository: CustomerRepository, ids: list[UUID]
+    customer_repository: CustomerRepository, ids: list[int]
 ) -> list[str]:
     """Uma query só: lista no filtro vira `IN`."""
     customers = await customer_repository.list(filters={"id": ids})
@@ -313,15 +308,13 @@ async def names_at_once(
 ```
 
 Quando o que se busca é o relacionamento da linha, `with_=["customer"]` carrega tudo junto.
-
 Passam: escrita em laço, laço de lotes (`for chunk in ...`, `batched(...)`,
 `range(0, n, tamanho)`), nova tentativa que lê sempre a mesma linha, e `while`.
 
-!!! note "O que ela não vê"
-    Um laço que chama **outro service**, ou um método seu que faz a leitura, passa em
-    silêncio: a regra lê uma função por vez. Para esses,
-    [`assert_no_repeated_queries`](../testing/database.md#n1-no-teste-assert_no_repeated_queries)
-    conta as queries com o código rodando.
+Um laço que chama **outro service**, ou um método seu que faz a leitura, passa em
+silêncio: a regra lê uma função por vez. Para esses,
+[`assert_no_repeated_queries`](../testing/database.md#n1-no-teste-assert_no_repeated_queries)
+conta as queries com o código rodando.
 
 ## O que service e controller recebem (aviso)
 
