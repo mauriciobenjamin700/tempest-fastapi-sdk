@@ -7490,3 +7490,10 @@ o de backup incluídos, e o padrão opcional enquanto não definido.
 Receita `docs/recipes/storage-visibility.md`. Testes:
 `tests/storage/test_visibility.py`, `tests/storage/test_visibility_live.py` e
 `tests/cli/test_storage_visibility.py`.
+
+## `is_production()` nas settings (#1339)
+
+`BaseAppSettings.is_production()` (padrão: `ENV == "production"`) decide todas as travas
+de produção; `settings/base.py:in_production` é a leitura interna, que ignora
+`@property`/campo de mesmo nome. Receita `docs/recipes/system-checks.md`. Testes:
+`tests/settings/test_is_production.py`.

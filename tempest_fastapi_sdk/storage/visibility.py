@@ -147,7 +147,7 @@ class StorageVisibilityError(RuntimeError):
         """
         self.reports: list[BucketVisibilityReport] = list(reports)
         super().__init__(
-            "ENV=production refuses private buckets that serve anonymous reads:\n- "
+            "production refuses private buckets that serve anonymous reads:\n- "
             + "\n- ".join(sorted(str(report) for report in self.reports))
         )
 

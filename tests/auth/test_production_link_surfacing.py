@@ -357,3 +357,12 @@ class TestAuthSettingsWithoutEnvironment:
         """Outside production a missing mailer does not answer ``503``."""
         monkeypatch.setenv("ENV", environment)
         self._service().require_mail_delivery()
+
+    def test_is_production_wins_over_the_variable(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Settings that say production refuse even with ``ENV=development``."""
+        monkeypatch.setenv("ENV", "development")
+        monkeypatch.setattr(AuthSettings, "is_production", lambda _self: True)
+        with pytest.raises(IntegrationDisabledException):
+            self._service().require_mail_delivery()

@@ -11,7 +11,7 @@ from urllib.parse import quote, urlsplit
 
 from pydantic import Field, SecretStr, ValidationInfo, field_validator
 
-from tempest_fastapi_sdk.settings.base import BaseAppSettings
+from tempest_fastapi_sdk.settings.base import BaseAppSettings, in_production
 from tempest_fastapi_sdk.settings.kwargs import (
     LocalStorageKwargs,
     StorageKwargs,
@@ -629,8 +629,8 @@ class StorageSettings(BaseAppSettings):
         that is disabled or local. Every bucket that does not answer as
         ``STORAGE_PUBLIC_BUCKETS`` declares is logged at ``ERROR``. Only a
         private bucket that served the object blocks the startup, and only
-        with ``ENV=production``: a store that did not answer is not proof of
-        exposure.
+        in production (:meth:`is_production`): a store that did not answer is
+        not proof of exposure.
 
         It is not part of :meth:`production_violations` because that runs
         while the settings are built, where there is no event loop to probe
@@ -647,8 +647,8 @@ class StorageSettings(BaseAppSettings):
             list[BucketVisibilityReport]: One report per bucket probed.
 
         Raises:
-            StorageVisibilityError: With ``ENV=production``, when a private
-                bucket serves anonymous reads.
+            StorageVisibilityError: In production (:meth:`is_production`), when
+                a private bucket serves anonymous reads.
             ImportError: For ``s3`` without the ``[s3]`` extra.
         """
         if not self.STORAGE_VERIFY_VISIBILITY:
@@ -675,7 +675,7 @@ class StorageSettings(BaseAppSettings):
         )
         log_visibility_problems(reports)
         exposed = exposed_buckets(reports)
-        if exposed and getattr(self, "ENV", None) == "production":
+        if exposed and in_production(self):
             raise StorageVisibilityError(exposed)
         return reports
 
