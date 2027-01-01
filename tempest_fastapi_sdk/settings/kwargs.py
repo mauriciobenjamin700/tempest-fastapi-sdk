@@ -585,6 +585,25 @@ class RemoteHostBridgeKwargs(TypedDict):
     default_command_timeout: int
 
 
+class VisibilityKwargs(TypedDict):
+    """Keyword arguments for the bucket visibility probe.
+
+    Returned by
+    :meth:`~tempest_fastapi_sdk.settings.StorageSettings.visibility_kwargs`, for
+    :func:`~tempest_fastapi_sdk.storage.verify_bucket_visibility` and
+    :func:`~tempest_fastapi_sdk.storage.make_bucket_visibility_check`.
+
+    Attributes:
+        buckets (list[str]): Every bucket the settings name.
+        public_buckets (list[str]): The ones expected to allow anonymous reads.
+        optional_buckets (list[str]): The ones that may not exist.
+    """
+
+    buckets: list[str]
+    public_buckets: list[str]
+    optional_buckets: list[str]
+
+
 __all__: list[str] = [
     "AnthropicKwargs",
     "BackupKwargs",
@@ -608,5 +627,6 @@ __all__: list[str] = [
     "RemoteHostBridgeKwargs",
     "StorageKwargs",
     "UploadKwargs",
+    "VisibilityKwargs",
     "WebPushKwargs",
 ]

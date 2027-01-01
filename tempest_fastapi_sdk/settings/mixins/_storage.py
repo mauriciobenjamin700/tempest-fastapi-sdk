@@ -9,12 +9,13 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar, Literal
 from urllib.parse import quote, urlsplit
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, ValidationInfo, field_validator
 
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 from tempest_fastapi_sdk.settings.kwargs import (
     LocalStorageKwargs,
     StorageKwargs,
+    VisibilityKwargs,
 )
 from tempest_fastapi_sdk.settings.mixins._shared import (
     _PRIVATE_STORAGE_NETWORKS,
@@ -136,6 +137,8 @@ class StorageSettings(BaseAppSettings):
             :meth:`verify_storage_visibility`, which the app calls in its
             lifespan to check that private buckets deny anonymous reads and
             public ones allow them. Default: ``False``.
+        STORAGE_VISIBILITY_BUCKETS (list[str]): Further buckets that check
+            covers, for the ones no other variable names. Default: ``[]``.
     """
 
     REMOVED_ENV_VARS: ClassVar[Mapping[str, str]] = {
@@ -391,13 +394,27 @@ class StorageSettings(BaseAppSettings):
         examples=[False, True],
     )
 
-    @field_validator("STORAGE_PUBLIC_BUCKETS")
+    STORAGE_VISIBILITY_BUCKETS: list[str] = Field(
+        default_factory=list,
+        title="Further buckets of the visibility check",
+        description=(
+            "JSON list of buckets the visibility check covers besides the ones "
+            "the other variables name. List here the private buckets of a "
+            "service that reaches them all with one credential: nothing else "
+            "tells the check they exist. One that is not in "
+            "``STORAGE_PUBLIC_BUCKETS`` is expected to be private."
+        ),
+        examples=[[], ["documents"]],
+    )
+
+    @field_validator("STORAGE_PUBLIC_BUCKETS", "STORAGE_VISIBILITY_BUCKETS")
     @classmethod
-    def _check_public_buckets(cls, value: list[str]) -> list[str]:
+    def _check_bucket_names(cls, value: list[str], info: ValidationInfo) -> list[str]:
         """Refuse an empty bucket name.
 
         Args:
             value (list[str]): Bucket names.
+            info (ValidationInfo): Names the field.
 
         Returns:
             list[str]: ``value`` unchanged.
@@ -406,7 +423,7 @@ class StorageSettings(BaseAppSettings):
             ValueError: When a name is empty.
         """
         if any(not bucket.strip() for bucket in value):
-            raise ValueError("STORAGE_PUBLIC_BUCKETS has an empty bucket name")
+            raise ValueError(f"{info.field_name} has an empty bucket name")
         return value
 
     @field_validator("STORAGE_BUCKET_CREDENTIALS")
@@ -554,6 +571,51 @@ class StorageSettings(BaseAppSettings):
             )
         return AsyncS3Client(**self.storage_kwargs())
 
+    def visibility_kwargs(self) -> VisibilityKwargs:
+        """Name the buckets the visibility check covers, and what is expected.
+
+        They are ``STORAGE_DEFAULT_BUCKET``, the ones in
+        ``STORAGE_BUCKET_CREDENTIALS``, ``STORAGE_PUBLIC_BUCKETS`` and
+        ``STORAGE_VISIBILITY_BUCKETS``, and ``BACKUP_BUCKET`` when the class
+        also composes ``BackupSettings`` with ``BACKUP_ENABLED`` on. The
+        backup bucket is expected private even when it is listed as public.
+
+        ``STORAGE_DEFAULT_BUCKET`` is optional while it keeps the SDK's
+        default and no other variable names it: a service that names its own
+        buckets may never have created it.
+
+        Returns:
+            VisibilityKwargs: Arguments ready to splat into
+            :func:`~tempest_fastapi_sdk.storage.verify_bucket_visibility` or
+            :func:`~tempest_fastapi_sdk.storage.make_bucket_visibility_check`.
+        """
+        backup: str | None = (
+            getattr(self, "BACKUP_BUCKET", None)
+            if getattr(self, "BACKUP_ENABLED", False)
+            else None
+        )
+        named = [
+            *sorted(self.STORAGE_BUCKET_CREDENTIALS),
+            *sorted(self.STORAGE_PUBLIC_BUCKETS),
+            *self.STORAGE_VISIBILITY_BUCKETS,
+            *([backup] if backup else []),
+        ]
+        default = self.STORAGE_DEFAULT_BUCKET
+        untouched = (
+            "STORAGE_DEFAULT_BUCKET" not in self.model_fields_set
+            and default
+            == StorageSettings.model_fields["STORAGE_DEFAULT_BUCKET"].default
+        )
+        return {
+            "buckets": list(dict.fromkeys([default, *named])),
+            "public_buckets": [
+                bucket for bucket in self.STORAGE_PUBLIC_BUCKETS if bucket != backup
+            ],
+            "optional_buckets": (
+                [default] if untouched and default not in named else []
+            ),
+        }
+
     async def verify_storage_visibility(
         self,
         client: ObjectStorageClient | None = None,
@@ -578,8 +640,8 @@ class StorageSettings(BaseAppSettings):
             client (ObjectStorageClient | None): The client the service uses.
                 ``None`` builds one with :meth:`build_storage_client`.
             buckets (Collection[str] | None): Buckets to probe. ``None``
-                probes ``STORAGE_DEFAULT_BUCKET``, the ones in
-                ``STORAGE_BUCKET_CREDENTIALS`` and the public ones.
+                probes the ones of :meth:`visibility_kwargs` and the ones
+                ``client`` was configured with.
 
         Returns:
             list[BucketVisibilityReport]: One report per bucket probed.
@@ -593,15 +655,23 @@ class StorageSettings(BaseAppSettings):
             return []
         from tempest_fastapi_sdk.storage.visibility import (
             StorageVisibilityError,
+            declared_buckets,
             exposed_buckets,
             log_visibility_problems,
             verify_bucket_visibility,
         )
 
+        store = self.build_storage_client() if client is None else client
+        expected = self.visibility_kwargs()
+        if buckets is None:
+            buckets = [*declared_buckets(store), *expected["buckets"]]
+        else:
+            expected["optional_buckets"] = []
         reports = await verify_bucket_visibility(
-            self.build_storage_client() if client is None else client,
+            store,
             buckets,
-            public_buckets=self.STORAGE_PUBLIC_BUCKETS,
+            public_buckets=expected["public_buckets"],
+            optional_buckets=expected["optional_buckets"],
         )
         log_visibility_problems(reports)
         exposed = exposed_buckets(reports)

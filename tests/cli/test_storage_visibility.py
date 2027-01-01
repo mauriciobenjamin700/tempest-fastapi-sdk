@@ -10,6 +10,7 @@ import pytest
 from typer.testing import CliRunner
 
 from tempest_fastapi_sdk.cli.main import app
+from tempest_fastapi_sdk.exceptions import StorageException
 from tests.storage._anonymous_store import AnonymousStore, serve
 
 runner = CliRunner()
@@ -135,3 +136,57 @@ def test_without_the_flags_nothing_is_written(
     code, output = check()
     assert code == 0, output
     assert store.calls == ["bucket_exists"]
+
+
+def test_covers_what_the_settings_name(
+    store: AnonymousStore, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """One credential, an unused default bucket, and the backup (#1340)."""
+    settings = tmp_path / "src" / "core" / "settings.py"
+    settings.write_text(
+        SETTINGS_SOURCE.replace("import ", "import BackupSettings, ", 1).replace(
+            "(ServerSettings", "(BackupSettings, ServerSettings"
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("STORAGE_DEFAULT_BUCKET")
+    monkeypatch.setenv("STORAGE_VISIBILITY_BUCKETS", '["documents"]')
+    monkeypatch.setenv("BACKUP_ENABLED", "true")
+    monkeypatch.setenv("BACKUP_BUCKET", "backups")
+    put = store.put_object
+
+    async def refuse_uploads(key: str, data: bytes, *, bucket: str) -> str:
+        if bucket == "uploads":
+            raise StorageException(s3_code="AccessDenied")
+        return await put(key, data, bucket=bucket)
+
+    monkeypatch.setattr(store, "put_object", refuse_uploads)
+    code, output = check("--visibility")
+    assert code == 0, output
+    for bucket in ("images", "documents", "backups"):
+        assert f"ok: bucket {bucket!r}" in output
+    assert "skip: bucket 'uploads'" in output
+
+    store.readable.add("backups")
+    assert check("--visibility")[0] == 1
+
+
+def test_bucket_is_repeatable(store: AnonymousStore) -> None:
+    code, output = check("--visibility", "-b", "images", "-b", "contracts")
+    assert code == 0, output
+    assert "'images'" in output and "'contracts'" in output
+    assert "'documents'" not in output
+    assert check("--expect-private", "-b", "documents", "-b", "images")[0] == 1
+
+
+def test_plain_check_takes_several_buckets(
+    store: AnonymousStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def list_buckets() -> list[str]:
+        return ["documents"]
+
+    monkeypatch.setattr(store, "list_buckets", list_buckets, raising=False)
+    store._bucket("documents")
+    code, output = check("-b", "documents", "-b", "absent")
+    assert code == 1
+    assert "documents exists" in output and "'absent' does not exist" in output

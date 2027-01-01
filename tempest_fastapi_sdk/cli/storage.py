@@ -30,6 +30,7 @@ from tempest_fastapi_sdk.cli._storage_store import (
     _client_kwargs,
     _local_kwargs,
     error_reason,
+    visibility_kwargs,
 )
 from tempest_fastapi_sdk.cli._storage_transfer import (
     storage_audit,
@@ -194,12 +195,13 @@ def storage_reencrypt_local(
         typer.echo(f"{name}: {count} object(s) re-encrypted")
 
 
-def _check_visibility(bucket: str, expect_public: bool | None) -> None:
+def _check_visibility(buckets: list[str], expect_public: bool | None) -> None:
     """Probe buckets for anonymous reads and print one line for each.
 
     Args:
-        bucket (str): Bucket to probe; empty for every configured one, or for
-            the default one when ``expect_public`` is given.
+        buckets (list[str]): Buckets to probe; empty for every one the
+            settings name, or for the default one when ``expect_public`` is
+            given.
         expect_public (bool | None): The visibility to require instead of
             what ``STORAGE_PUBLIC_BUCKETS`` declares.
 
@@ -207,36 +209,51 @@ def _check_visibility(bucket: str, expect_public: bool | None) -> None:
         typer.Exit: Exit code 1 when a bucket does not answer as expected,
             or could not be verified.
     """
-    from tempest_fastapi_sdk.storage import verify_bucket_visibility
+    from tempest_fastapi_sdk.storage import (
+        BucketVisibilityOutcomeEnum,
+        verify_bucket_visibility,
+    )
 
     kwargs = _client_kwargs()
-    target = bucket or (kwargs["default_bucket"] if expect_public is not None else "")
-    public: list[str] | None = None
+    expected = visibility_kwargs()
     if expect_public is not None:
-        public = [target] if expect_public else []
+        buckets = buckets or [kwargs["default_bucket"]]
+        expected["public_buckets"] = buckets if expect_public else []
+    if buckets:
+        expected["buckets"] = buckets
+        expected["optional_buckets"] = []
     reports: list[BucketVisibilityReport] = _run(
-        lambda client: verify_bucket_visibility(
-            client, [target] if target else None, public_buckets=public
-        )
+        lambda client: verify_bucket_visibility(client, **expected)
     )
     for report in reports:
-        typer.echo(
-            f"{'ok' if report.ok else 'error'}: {report}",
-            err=not report.ok,
-        )
+        label = "ok" if report.ok else "error"
+        if report.outcome is BucketVisibilityOutcomeEnum.UNUSED:
+            label = "skip"
+        typer.echo(f"{label}: {report}", err=not report.ok)
     if not all(report.ok for report in reports):
         raise typer.Exit(1)
 
 
 @storage_app.command("check")
 def storage_check(
-    bucket: str = _BUCKET_OPTION,
+    buckets: list[str] = typer.Option(
+        [],
+        "--bucket",
+        "-b",
+        help=(
+            "Bucket to check; repeat it for several. Defaults to "
+            "STORAGE_DEFAULT_BUCKET."
+        ),
+        show_default=False,
+    ),
     visibility: bool = typer.Option(
         False,
         "--visibility",
         help=(
             "Check instead that private buckets deny anonymous reads and public "
-            "ones allow them. Without --bucket, covers every configured bucket."
+            "ones allow them. Without --bucket, covers every bucket the "
+            "settings name, STORAGE_VISIBILITY_BUCKETS and the backup one "
+            "included."
         ),
     ),
     expect_public: bool | None = typer.Option(
@@ -255,25 +272,29 @@ def storage_check(
     without a signature from the public endpoint, and deletes it.
 
     Raises:
-        typer.Exit: Exit code 1 when the store answers but the bucket is
+        typer.Exit: Exit code 1 when the store answers but a bucket is
             absent, or when a bucket's visibility is not the expected one,
             so the command is usable as a deploy gate.
     """
     if visibility or expect_public is not None:
-        _check_visibility(bucket, expect_public)
+        _check_visibility(buckets, expect_public)
         return
     kwargs = _client_kwargs()
-    target = bucket or kwargs["default_bucket"]
+    targets = list(dict.fromkeys(buckets or [kwargs["default_bucket"]]))
 
-    async def _probe(client: Any) -> tuple[bool, list[str]]:
-        return (await client.bucket_exists(target), await client.list_buckets())
+    async def _probe(client: Any) -> tuple[dict[str, bool], list[str]]:
+        exists = {target: await client.bucket_exists(target) for target in targets}
+        return exists, await client.list_buckets()
 
-    exists, buckets = _run(_probe)
-    typer.echo(f"endpoint  {kwargs['endpoint']} ({len(buckets)} bucket(s))")
-    if not exists:
-        typer.echo(f"error: bucket {target!r} does not exist.", err=True)
+    exists, stored = _run(_probe)
+    typer.echo(f"endpoint  {kwargs['endpoint']} ({len(stored)} bucket(s))")
+    for target, found in exists.items():
+        if found:
+            typer.echo(f"bucket    {target} exists")
+        else:
+            typer.echo(f"error: bucket {target!r} does not exist.", err=True)
+    if not all(exists.values()):
         raise typer.Exit(1)
-    typer.echo(f"bucket    {target} exists")
 
 
 @storage_app.command("ls")

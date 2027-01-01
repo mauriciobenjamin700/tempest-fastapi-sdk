@@ -58,12 +58,21 @@ class BucketVisibilityOutcomeEnum(BaseStrEnum):
             public address did not answer, or a ``200`` came from something
             other than the store. A ``401``/``403`` from a proxy in front of
             it is not told apart from the store's own.
+        UNUSED: An optional bucket the probe could not write to because it is
+            missing, or because the credential has no access to it. A store
+            answers the second to a credential that cannot list buckets even
+            when the bucket does not exist.
     """
 
     OK = "ok"
     EXPOSED = "exposed"
     UNREADABLE = "unreadable"
     UNVERIFIED = "unverified"
+    UNUSED = "unused"
+
+
+_UNUSED_CODES: frozenset[str] = frozenset({"NoSuchBucket", "AccessDenied"})
+"""S3 codes of a write that mean an optional bucket is not in use."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,7 +85,8 @@ class BucketVisibilityReport:
         outcome (BucketVisibilityOutcomeEnum): The conclusion.
         status_code (int | None): Status of the unsigned GET, ``None`` when
             it got no answer or was never sent.
-        detail (str): Why the outcome is ``UNVERIFIED``; empty otherwise.
+        detail (str): Why the outcome is ``UNVERIFIED`` or ``UNUSED``; empty
+            otherwise.
             Carries error names and S3 codes, never a credential.
     """
 
@@ -88,12 +98,16 @@ class BucketVisibilityReport:
 
     @property
     def ok(self) -> bool:
-        """Tell whether the bucket answers as declared.
+        """Tell whether there is nothing to fix in this bucket.
 
         Returns:
-            bool: ``True`` only for the ``OK`` outcome.
+            bool: ``True`` when it answers as declared, or is optional and not
+            in use.
         """
-        return self.outcome is BucketVisibilityOutcomeEnum.OK
+        return self.outcome in {
+            BucketVisibilityOutcomeEnum.OK,
+            BucketVisibilityOutcomeEnum.UNUSED,
+        }
 
     def __str__(self) -> str:
         """Describe the result in one line, for a terminal or a log.
@@ -110,6 +124,7 @@ class BucketVisibilityReport:
             ),
             BucketVisibilityOutcomeEnum.UNREADABLE: "anonymous reads are denied",
             BucketVisibilityOutcomeEnum.UNVERIFIED: f"not verified: {self.detail}",
+            BucketVisibilityOutcomeEnum.UNUSED: f"not in use: {self.detail}",
         }[self.outcome]
         return (
             f"bucket {self.bucket!r} (declared {declared}): "
@@ -253,7 +268,12 @@ def _conclude(
 
 
 async def _probe_bucket(
-    client: ObjectStorageClient, bucket: str, *, public: bool, timeout: float
+    client: ObjectStorageClient,
+    bucket: str,
+    *,
+    public: bool,
+    optional: bool,
+    timeout: float,
 ) -> BucketVisibilityReport:
     """Write, fetch unsigned and delete one probe object.
 
@@ -266,6 +286,7 @@ async def _probe_bucket(
         client (ObjectStorageClient): The storage client.
         bucket (str): The bucket to probe.
         public (bool): Whether it is declared public.
+        optional (bool): Whether the bucket may be missing.
         timeout (float): Seconds each network step of the GET may take.
 
     Returns:
@@ -285,10 +306,17 @@ async def _probe_bucket(
             bucket, public=public, status_code=status_code, is_probe=is_probe
         )
     except (StorageError, OSError, httpx.HTTPError) as exc:
+        unused = (
+            optional and not stored and getattr(exc, "s3_code", None) in _UNUSED_CODES
+        )
         return BucketVisibilityReport(
             bucket=bucket,
             public=public,
-            outcome=BucketVisibilityOutcomeEnum.UNVERIFIED,
+            outcome=(
+                BucketVisibilityOutcomeEnum.UNUSED
+                if unused
+                else BucketVisibilityOutcomeEnum.UNVERIFIED
+            ),
             detail=(
                 f"{'the unsigned GET' if stored else 'writing the probe object'} "
                 f"failed with {_error_name(exc)}"
@@ -312,6 +340,7 @@ async def verify_bucket_visibility(
     buckets: Collection[str] | None = None,
     *,
     public_buckets: Collection[str] | None = None,
+    optional_buckets: Collection[str] = (),
     timeout: float = DEFAULT_VISIBILITY_TIMEOUT,
 ) -> list[BucketVisibilityReport]:
     """Probe buckets for anonymous reads and compare with what is declared.
@@ -329,6 +358,10 @@ async def verify_bucket_visibility(
         public_buckets (Collection[str] | None): Buckets expected to allow
             anonymous reads; every other one must deny them. ``None`` uses
             the client's own ``public_buckets``.
+        optional_buckets (Collection[str]): Buckets that may not exist. One
+            the probe cannot write to, because it is missing or the credential
+            has no access to it, is reported as ``UNUSED`` instead of
+            ``UNVERIFIED``. Names outside ``buckets`` are ignored.
         timeout (float): Seconds each network step of the GET may take.
 
     Returns:
@@ -350,7 +383,11 @@ async def verify_bucket_visibility(
         await asyncio.gather(
             *(
                 _probe_bucket(
-                    client, bucket, public=bucket in expected, timeout=timeout
+                    client,
+                    bucket,
+                    public=bucket in expected,
+                    optional=bucket in optional_buckets,
+                    timeout=timeout,
                 )
                 for bucket in targets
             )
@@ -362,6 +399,8 @@ def make_bucket_visibility_check(
     client: ObjectStorageClient,
     buckets: Collection[str] | None = None,
     *,
+    public_buckets: Collection[str] | None = None,
+    optional_buckets: Collection[str] = (),
     interval: float = DEFAULT_VISIBILITY_INTERVAL,
     timeout: float = DEFAULT_VISIBILITY_TIMEOUT,
 ) -> Callable[[], Awaitable[bool]]:
@@ -375,6 +414,12 @@ def make_bucket_visibility_check(
     Args:
         client (ObjectStorageClient): The storage client.
         buckets (Collection[str] | None): Buckets to probe, as in
+            :func:`verify_bucket_visibility`. ``None`` knows only the buckets
+            of the client; pass ``**settings.visibility_kwargs()`` to probe
+            the ones the startup check does.
+        public_buckets (Collection[str] | None): As in
+            :func:`verify_bucket_visibility`.
+        optional_buckets (Collection[str]): As in
             :func:`verify_bucket_visibility`.
         interval (float): Seconds an answer is reused, so a readiness route
             polled every few seconds does not write an object each time.
@@ -397,7 +442,11 @@ def make_bucket_visibility_check(
         async with lock:
             if time.monotonic() >= expires_at:
                 reports = await verify_bucket_visibility(
-                    client, buckets, timeout=timeout
+                    client,
+                    buckets,
+                    public_buckets=public_buckets,
+                    optional_buckets=optional_buckets,
+                    timeout=timeout,
                 )
                 log_visibility_problems(reports)
                 healthy = not exposed_buckets(reports)

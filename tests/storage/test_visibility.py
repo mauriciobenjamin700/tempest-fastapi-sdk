@@ -10,7 +10,11 @@ from typing import Any
 import pytest
 
 from tempest_fastapi_sdk.exceptions import StorageException
-from tempest_fastapi_sdk.settings import EnvironmentSettings, StorageSettings
+from tempest_fastapi_sdk.settings import (
+    BackupSettings,
+    EnvironmentSettings,
+    StorageSettings,
+)
 from tempest_fastapi_sdk.storage import (
     AsyncS3Client,
     BucketVisibilityOutcomeEnum,
@@ -220,3 +224,133 @@ class TestReadiness:
     ) -> None:
         store.readable.clear()
         assert await make_bucket_visibility_check(store)() is True
+
+
+class BackedUpSettings(EnvironmentSettings, BackupSettings, StorageSettings):
+    """Settings of a service with one credential for every bucket."""
+
+
+def single_credential(**values: Any) -> BackedUpSettings:
+    """Build the settings of #1340: nothing but lists name the buckets.
+
+    Args:
+        **values (Any): Fields to override.
+
+    Returns:
+        BackedUpSettings: The settings.
+    """
+    fields: dict[str, Any] = {
+        "ENV": "development",
+        "STORAGE_PUBLIC_BUCKETS": ["images"],
+        "STORAGE_VISIBILITY_BUCKETS": ["documents"],
+        "STORAGE_VERIFY_VISIBILITY": True,
+        "BACKUP_ENABLED": True,
+        "BACKUP_BUCKET": "backups",
+        **values,
+    }
+    return BackedUpSettings(_env_file=None, **fields)
+
+
+def refuse_uploads(
+    store: AnonymousStore, monkeypatch: pytest.MonkeyPatch, code: str
+) -> None:
+    """Make writes to ``uploads`` fail with an S3 code.
+
+    Args:
+        store (AnonymousStore): The store.
+        monkeypatch (pytest.MonkeyPatch): Patcher.
+        code (str): The S3 code.
+    """
+    put = store.put_object
+
+    async def refuse(key: str, data: bytes, *, bucket: str) -> str:
+        if bucket == "uploads":
+            raise StorageException(s3_code=code)
+        return await put(key, data, bucket=bucket)
+
+    monkeypatch.setattr(store, "put_object", refuse)
+
+
+class TestBucketsOfTheSettings:
+    """One credential serves every bucket, so no credential names them (#1340)."""
+
+    @pytest.mark.parametrize("code", ["NoSuchBucket", "AccessDenied"])
+    async def test_every_bucket_is_probed_and_an_unused_default_is_fine(
+        self,
+        store: AnonymousStore,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+        code: str,
+    ) -> None:
+        refuse_uploads(store, monkeypatch, code)
+        store.default_bucket = "uploads"
+        reports = await single_credential().verify_storage_visibility(store)
+        assert {r.bucket: str(r.outcome) for r in reports} == {
+            "uploads": "unused",
+            "images": "ok",
+            "documents": "ok",
+            "backups": "ok",
+        }
+        assert all(r.ok for r in reports)
+        assert caplog.records == []
+
+    async def test_another_failure_of_the_unused_default_is_reported(
+        self, store: AnonymousStore, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        refuse_uploads(store, monkeypatch, "InvalidAccessKeyId")
+        reports = await single_credential().verify_storage_visibility(store)
+        assert [r.bucket for r in reports if not r.ok] == ["uploads"]
+
+    async def test_an_unused_default_that_exists_is_still_probed(
+        self, store: AnonymousStore
+    ) -> None:
+        store.readable.add("uploads")
+        reports = await single_credential().verify_storage_visibility(store)
+        assert [r.bucket for r in reports if not r.ok] == ["uploads"]
+
+    async def test_named_buckets_are_never_optional(
+        self, store: AnonymousStore, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        refuse_uploads(store, monkeypatch, "NoSuchBucket")
+        settings = single_credential()
+        (report,) = await settings.verify_storage_visibility(store, buckets=["uploads"])
+        assert not report.ok
+        for values in (
+            {"STORAGE_DEFAULT_BUCKET": "uploads"},
+            {"STORAGE_VISIBILITY_BUCKETS": ["uploads"]},
+        ):
+            assert (
+                single_credential(**values).visibility_kwargs()["optional_buckets"]
+                == []
+            )
+
+    def test_a_default_set_in_the_class_is_not_optional(self) -> None:
+        class Mine(StorageSettings):
+            STORAGE_DEFAULT_BUCKET: str = "mine"
+
+        assert Mine(_env_file=None).visibility_kwargs()["optional_buckets"] == []
+
+    async def test_an_exposed_backup_is_caught_even_when_listed_public(
+        self, store: AnonymousStore
+    ) -> None:
+        store.readable.add("backups")
+        settings = single_credential(STORAGE_PUBLIC_BUCKETS=["images", "backups"])
+        reports = await settings.verify_storage_visibility(store)
+        assert [str(r.outcome) for r in reports if r.bucket == "backups"] == ["exposed"]
+
+    def test_the_backup_bucket_counts_only_while_backup_is_on(self) -> None:
+        settings = single_credential(BACKUP_ENABLED=False)
+        assert "backups" not in settings.visibility_kwargs()["buckets"]
+
+    def test_an_empty_name_is_refused(self) -> None:
+        with pytest.raises(ValueError, match="STORAGE_VISIBILITY_BUCKETS has an"):
+            single_credential(STORAGE_VISIBILITY_BUCKETS=[" "])
+
+    async def test_readiness_covers_the_same_buckets(
+        self, store: AnonymousStore
+    ) -> None:
+        kwargs = single_credential().visibility_kwargs()
+        check = make_bucket_visibility_check(store, interval=0, **kwargs)
+        assert await check() is True
+        store.readable.add("backups")
+        assert await check() is False

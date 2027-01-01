@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`STORAGE_VISIBILITY_BUCKETS`** (#1340): buckets que a conferência de visibilidade cobre além dos que as outras variáveis nomeiam. Com uma credencial só para todos os buckets, os privados ficavam de fora sem aviso. `BACKUP_BUCKET` entra sozinho com `BACKUP_ENABLED=true`, sempre esperado privado. `settings.visibility_kwargs()` devolve a lista que o startup e a CLI usam; passe-a também ao `make_bucket_visibility_check(storage, **settings.visibility_kwargs())`, que sem ela só conhece os buckets do cliente. Receita: `docs/recipes/storage-visibility.md`. Testes: `tests/storage/test_visibility.py`, `tests/cli/test_storage_visibility.py`.
+- **`tempest storage check` aceita `--bucket` repetido** (#1340), com ou sem `--visibility`.
+
+### Changed
+
+- **`STORAGE_DEFAULT_BUCKET` que o serviço nunca definiu não reprova mais a conferência de visibilidade** (#1340): quando a gravação nele responde `NoSuchBucket` ou `AccessDenied`, o resultado é o novo `BucketVisibilityOutcomeEnum.UNUSED` (`report.ok` verdadeiro, linha `skip:` na CLI, nada no log).
+
 ## [1.19.0] — 2027-01-01
 
 ### Added

@@ -20,6 +20,7 @@ import typer
 from tempest_fastapi_sdk.cli.project import load_project_settings
 
 if TYPE_CHECKING:
+    from tempest_fastapi_sdk.settings import VisibilityKwargs
     from tempest_fastapi_sdk.storage import ObjectStorageClient
 
 STORE_BACKENDS: tuple[str, ...] = ("s3", "local")
@@ -58,6 +59,29 @@ def _client_kwargs() -> dict[str, Any]:
     if bucket_credentials:
         kwargs["bucket_credentials"] = bucket_credentials
     return kwargs
+
+
+def visibility_kwargs() -> VisibilityKwargs:
+    """Read which buckets the project's settings name, and what is expected.
+
+    Returns:
+        VisibilityKwargs: The buckets the startup check probes.
+
+    Raises:
+        typer.Exit: Exit code 2 when the project composes no
+            ``StorageSettings``.
+    """
+    from tempest_fastapi_sdk.settings import StorageSettings
+
+    settings = load_project_settings()
+    if not isinstance(settings, StorageSettings):
+        typer.echo(
+            "error: this project has no object-store settings. Compose "
+            "StorageSettings into your Settings class.",
+            err=True,
+        )
+        raise typer.Exit(2)
+    return settings.visibility_kwargs()
 
 
 def _local_kwargs() -> dict[str, Any]:
@@ -251,4 +275,5 @@ __all__: list[str] = [
     "error_reason",
     "resolve_store",
     "run_storage",
+    "visibility_kwargs",
 ]
