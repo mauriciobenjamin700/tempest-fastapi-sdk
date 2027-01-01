@@ -3533,6 +3533,8 @@
       
         
       
+        
+      
     
     
     
@@ -3735,6 +3737,34 @@
     
   
     Integrações, agentes e contrato OpenAPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/cli/bench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Medir uma rota: `tempest bench`
   
 
     
@@ -10111,6 +10141,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.base.BaseAppSettings.is_production" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;is_production
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.settings.base.BaseAppSettings.production_violations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10490,6 +10531,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;RemoteHostBridgeKwargs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.kwargs.VisibilityKwargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;VisibilityKwargs
       
     </span>
   </a>
@@ -11708,6 +11760,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;build_storage_client
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.mixins.StorageSettings.visibility_kwargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;visibility_kwargs
       
     </span>
   </a>
@@ -16154,12 +16217,19 @@ with the actionable message raised by :class:<code>AppSettingsMeta</code>.</p>
   (a URL carrying a password) is echoed as is. Override it in your
   own <code>model_config</code> to get the input back.</li>
 </ul>
-<p>Four extension points live here because every mixin and service needs them:</p>
+<p>Five extension points live here because every mixin and service needs them:</p>
 <ul>
-<li>:meth:<code>production_violations</code> — the cooperative hook
+<li>
+<p>:meth:<code>is_production</code> — whether the production-only gates apply.
+  Override it in a service that marks production with something other
+  than <code>ENV</code>.</p>
+</li>
+<li>
+<p>:meth:<code>production_violations</code> — the cooperative hook
   :class:<code>~tempest_fastapi_sdk.settings.EnvironmentSettings</code> calls
-  when <code>ENV=production</code>. Each mixin overrides it, calls
-  <code>super()</code> and appends the development values it owns.</li>
+  in production. Each mixin overrides it, calls
+  <code>super()</code> and appends the development values it owns.</p>
+</li>
 <li>:meth:<code>disabled_integrations</code> — the same cooperative shape, for
   the integrations a <code>&lt;NAME&gt;_ENABLED</code> flag switched off.</li>
 <li>:attr:<code>DEPRECATED_ENV_ALIASES</code> — 1:1 old-to-new environment
@@ -16487,6 +16557,62 @@ variable or converter matched.</p>
 <div class="doc doc-object doc-function">
 
 
+<h3 id="tempest_fastapi_sdk.settings.base.BaseAppSettings.is_production" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">is_production</span>
+
+
+<a href="#tempest_fastapi_sdk.settings.base.BaseAppSettings.is_production" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">is_production</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Tell whether the production-only gates apply to these settings.</p>
+<p>Every gate of the SDK's mixins asks it: the refusal of development
+values (:meth:<code>production_violations</code>), <code>verify_storage_visibility()</code>
+and <code>verify_backup_bucket()</code>. Override it once in a service that
+marks production its own way::</p>
+<div class="language-text highlight"><pre><span></span><code>class Settings(StorageSettings, BaseAppSettings):
+    PRODUCTION: bool = False
+
+    def is_production(self) -&gt; bool:
+        return self.PRODUCTION
+</code></pre></div>
+<p>The override needs no <code>EnvironmentSettings</code>. It must be a method: a
+property or a field of this name, which a service may have had before
+this method existed, is not called, and <code>ENV</code> decides.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>bool</code></td>            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>True</code> when <code>ENV</code> is <code>"production"</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="tempest_fastapi_sdk.settings.base.BaseAppSettings.production_violations" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">production_violations</span>
 
@@ -16499,13 +16625,14 @@ variable or converter matched.</p>
 
         <p>List the development-only values this settings object holds.</p>
 <p>:class:<code>~tempest_fastapi_sdk.settings.EnvironmentSettings</code> calls
-this when <code>ENV=production</code> and refuses to build when the list
-is not empty. The base implementation contributes nothing; each
-SDK mixin overrides it <strong>cooperatively</strong> — call <code>super()</code> first,
-then append — so a composed <code>Settings</code> collects the checks of
-every mixin it lists. A service adds its own rule the same way,
-and can drop one it has deliberately accepted by filtering the
-list <code>super()</code> returns.</p>
+this when :meth:<code>is_production</code> is true and refuses to build when
+the list is not empty. A class without it that overrides
+:meth:<code>is_production</code> is refused the same way.</p>
+<p>The base implementation contributes nothing; each SDK mixin overrides
+it <strong>cooperatively</strong> — call <code>super()</code> first, then append — so a
+composed <code>Settings</code> collects the checks of every mixin it lists. A
+service adds its own rule the same way, and can drop one it has
+deliberately accepted by filtering the list <code>super()</code> returns.</p>
 <p>Every entry names the field and the reason, never the value: the
 list ends up in a boot error, and the value is often a secret.</p>
 
@@ -20276,6 +20403,105 @@ used to size the HTTP timeout (<code>HOST_COMMAND_TIMEOUT</code>).</p>
 
 </div>
 
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="tempest_fastapi_sdk.settings.kwargs.VisibilityKwargs" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">VisibilityKwargs</span>
+
+
+<a href="#tempest_fastapi_sdk.settings.kwargs.VisibilityKwargs" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+
+
+
+        <p>Keyword arguments for the bucket visibility probe.</p>
+<p>Returned by
+:meth:<code>~tempest_fastapi_sdk.settings.StorageSettings.visibility_kwargs</code>, for
+:func:<code>~tempest_fastapi_sdk.storage.verify_bucket_visibility</code> and
+:func:<code>~tempest_fastapi_sdk.storage.make_bucket_visibility_check</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.kwargs.VisibilityKwargs.buckets">buckets</span></code></td>
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Every bucket the settings name.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.kwargs.VisibilityKwargs.public_buckets">public_buckets</span></code></td>
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The ones expected to allow anonymous reads.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.kwargs.VisibilityKwargs.optional_buckets">optional_buckets</span></code></td>
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The ones that may not exist.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
 
 
 
@@ -22428,8 +22654,8 @@ bucket. An upload that fails keeps it either way. Default:
 <p>Call it in the app's lifespan. Writes one small object under the
 prefix, lists it, reads it and deletes it. Does nothing with
 <code>BACKUP_ENABLED</code> off or no <code>BACKUP_BUCKET</code>.</p>
-<p>Compose <code>EnvironmentSettings</code> too: it is where <code>ENV</code> comes from,
-and without it a problem is only logged.</p>
+<p>Compose <code>EnvironmentSettings</code>, or override :meth:<code>is_production</code>:
+without either, a problem is only logged.</p>
 <p>It is not part of :meth:<code>production_violations</code> because that runs
 while the settings are built, where there is no event loop to reach
 the store from.</p>
@@ -22515,7 +22741,7 @@ the store from.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>With <code>ENV=production</code>, when the bucket is
+                <p>In production (:meth:<code>is_production</code>), when the bucket is
 missing or not writable.</p>
               </div>
             </td>
@@ -29900,6 +30126,18 @@ public ones allow them. Default: <code>False</code>.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.StorageSettings.STORAGE_VISIBILITY_BUCKETS">STORAGE_VISIBILITY_BUCKETS</span></code></td>
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Further buckets that check
+covers, for the ones no other variable names. Default: <code>[]</code>.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -30175,6 +30413,77 @@ call site stay the same — that signs each bucket with its own key.</p>
 <div class="doc doc-object doc-function">
 
 
+<h4 id="tempest_fastapi_sdk.settings.mixins.StorageSettings.visibility_kwargs" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">visibility_kwargs</span>
+
+
+<a href="#tempest_fastapi_sdk.settings.mixins.StorageSettings.visibility_kwargs" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">visibility_kwargs</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;VisibilityKwargs&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.kwargs.VisibilityKwargs&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.kwargs.VisibilityKwargs">VisibilityKwargs</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Name the buckets the visibility check covers, and what is expected.</p>
+<p>They are <code>STORAGE_DEFAULT_BUCKET</code>, the ones in
+<code>STORAGE_BUCKET_CREDENTIALS</code>, <code>STORAGE_PUBLIC_BUCKETS</code> and
+<code>STORAGE_VISIBILITY_BUCKETS</code>, and <code>BACKUP_BUCKET</code> when the class
+also composes <code>BackupSettings</code> with <code>BACKUP_ENABLED</code> on. The
+backup bucket is expected private even when it is listed as public.</p>
+<p><code>STORAGE_DEFAULT_BUCKET</code> is optional while it keeps the SDK's
+default and no other variable names it: a service that names its own
+buckets may never have created it.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>VisibilityKwargs</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;VisibilityKwargs&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.kwargs.VisibilityKwargs&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.kwargs.VisibilityKwargs">VisibilityKwargs</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Arguments ready to splat into</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;VisibilityKwargs&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.kwargs.VisibilityKwargs&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.kwargs.VisibilityKwargs">VisibilityKwargs</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>func:<code>~tempest_fastapi_sdk.storage.verify_bucket_visibility</code> or</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;VisibilityKwargs&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.kwargs.VisibilityKwargs&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.kwargs.VisibilityKwargs">VisibilityKwargs</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>func:<code>~tempest_fastapi_sdk.storage.make_bucket_visibility_check</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h4 id="tempest_fastapi_sdk.settings.mixins.StorageSettings.verify_storage_visibility" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">verify_storage_visibility</span>
 
@@ -30202,8 +30511,8 @@ unless <code>STORAGE_VERIFY_VISIBILITY</code> is on, and nothing for a store
 that is disabled or local. Every bucket that does not answer as
 <code>STORAGE_PUBLIC_BUCKETS</code> declares is logged at <code>ERROR</code>. Only a
 private bucket that served the object blocks the startup, and only
-with <code>ENV=production</code>: a store that did not answer is not proof of
-exposure.</p>
+in production (:meth:<code>is_production</code>): a store that did not answer is
+not proof of exposure.</p>
 <p>It is not part of :meth:<code>production_violations</code> because that runs
 while the settings are built, where there is no event loop to probe
 the store from.</p>
@@ -30247,8 +30556,8 @@ the store from.</p>
             <td>
               <div class="doc-md-description">
                 <p>Buckets to probe. <code>None</code>
-probes <code>STORAGE_DEFAULT_BUCKET</code>, the ones in
-<code>STORAGE_BUCKET_CREDENTIALS</code> and the public ones.</p>
+probes the ones of :meth:<code>visibility_kwargs</code> and the ones
+<code>client</code> was configured with.</p>
               </div>
             </td>
             <td>
@@ -30302,8 +30611,8 @@ probes <code>STORAGE_DEFAULT_BUCKET</code>, the ones in
             </td>
             <td>
               <div class="doc-md-description">
-                <p>With <code>ENV=production</code>, when a private
-bucket serves anonymous reads.</p>
+                <p>In production (:meth:<code>is_production</code>), when
+a private bucket serves anonymous reads.</p>
               </div>
             </td>
           </tr>

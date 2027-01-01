@@ -3533,6 +3533,8 @@
       
         
       
+        
+      
     
     
     
@@ -3735,6 +3737,34 @@
     
   
     Integrações, agentes e contrato OpenAPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/cli/bench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Medir uma rota: `tempest bench`
   
 
     
@@ -10308,6 +10338,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;SlowRequestSample
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestQuery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;SlowRequestQuery
       
     </span>
   </a>
@@ -24478,6 +24519,19 @@ in milliseconds, or <code>None</code> alongside <code>query_count</code>.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestSample.repeated_queries">repeated_queries</span></code></td>
+            <td>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SlowRequestQuery&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestQuery&lt;/code&gt;)" href="#tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestQuery">SlowRequestQuery</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The queries that repeated,
+at most 10, the most repeated first. Needs a <code>QueryCounter</code> with
+<code>warn_repeated</code>; empty otherwise.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestSample.pool_wait_ms">pool_wait_ms</span></code></td>
             <td>
                   <code><span title="float">float</span> | None</code>
@@ -24526,6 +24580,113 @@ of the app, or <code>None</code> when it completed.</p>
                 <p>Whatever the <code>attributes</code>
 extractor returned for the request, e.g. the authenticated
 principal. Empty when no extractor was configured or it failed.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestQuery" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">SlowRequestQuery</span>
+
+
+<a href="#tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestQuery" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="../schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+
+
+
+        <p>A query that ran several times from the same lines in a slow request.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestQuery.statement">statement</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The SQL, with every value replaced by <code>?</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestQuery.count">count</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Times it ran.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestQuery.total_ms">total_ms</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Time in the driver, added up, in milliseconds.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestQuery.origin">origin</span></code></td>
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Lines of the project that ran it, innermost first,
+as in <code>"src/services/order.py:41 in list_orders"</code>.</p>
               </div>
             </td>
           </tr>

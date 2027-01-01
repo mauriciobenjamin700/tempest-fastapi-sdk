@@ -2986,6 +2986,8 @@
       
         
       
+        
+      
     
     
     
@@ -3051,6 +3053,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/bench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark a route: `tempest bench`
   
 
     
@@ -13888,24 +13918,43 @@ presigned URLs use, and deletes it, whether or not something failed on the way.<
 </tr>
 </tbody>
 </table>
+<p>The probe covers every bucket the settings name:</p>
+<ul>
+<li><code>STORAGE_DEFAULT_BUCKET</code>;</li>
+<li>the ones in <code>STORAGE_BUCKET_CREDENTIALS</code> and <code>STORAGE_PUBLIC_BUCKETS</code>;</li>
+<li>the ones in <code>STORAGE_VISIBILITY_BUCKETS</code>;</li>
+<li><code>BACKUP_BUCKET</code>, with <code>BackupSettings</code> in the same class and <code>BACKUP_ENABLED=true</code>. It
+  is always expected private.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">One credential for every bucket? List the private ones</p>
+<p>Without <code>STORAGE_BUCKET_CREDENTIALS</code>, nothing tells the SDK that the <code>documents</code>
+bucket exists, and it is left out of the check without notice. Declare it:
+<code>STORAGE_VISIBILITY_BUCKETS='["documents"]'</code>.</p>
+</div>
+<p>The default bucket is optional while you do not set it. If the service does not use
+<code>uploads</code>, and writing to it answers <code>NoSuchBucket</code> or <code>AccessDenied</code>, its line comes out
+as <code>skip</code> and does not fail. Set by you, or named in another variable, it is checked
+again like the others.</p>
 <p>A <code>200</code> with other content (a proxy's page, a SPA's <code>index.html</code>) counts as not
 verified: it was not the bucket that answered.</p>
 <h2 id="on-deploy">On deploy<a class="headerlink" href="#on-deploy" title="Permanent link">&para;</a></h2>
 <p>Use the CLI as a gate. It exits 1 if any bucket is not ok:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>tempest<span class="w"> </span>storage<span class="w"> </span>check<span class="w"> </span>--visibility<span class="w">                        </span><span class="c1"># every configured bucket</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>tempest<span class="w"> </span>storage<span class="w"> </span>check<span class="w"> </span>--visibility<span class="w"> </span>--bucket<span class="w"> </span>documents<span class="w">     </span><span class="c1"># just one</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>tempest<span class="w"> </span>storage<span class="w"> </span>check<span class="w"> </span>--visibility<span class="w">                        </span><span class="c1"># every bucket in the settings</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>tempest<span class="w"> </span>storage<span class="w"> </span>check<span class="w"> </span>--visibility<span class="w"> </span>-b<span class="w"> </span>documents<span class="w"> </span>-b<span class="w"> </span>images<span class="w"> </span><span class="c1"># just these</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>tempest<span class="w"> </span>storage<span class="w"> </span>check<span class="w"> </span>--expect-private<span class="w"> </span>--bucket<span class="w"> </span>documents<span class="w"> </span><span class="c1"># ignores STORAGE_PUBLIC_BUCKETS</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>tempest<span class="w"> </span>storage<span class="w"> </span>check<span class="w"> </span>--expect-public<span class="w"> </span>--bucket<span class="w"> </span>images
 </span></code></pre></div>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>error: bucket 'documents' (declared private): unsigned GET -&gt; 200, anyone with an object's URL can read it without a signature
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>ok: bucket 'images' (declared public): unsigned GET -&gt; 200, as declared
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>skip: bucket 'uploads' (declared private): unsigned GET -&gt; no answer, not in use: writing the probe object failed with StorageException (AccessDenied)
 </span></code></pre></div>
 <h2 id="on-startup">On startup<a class="headerlink" href="#on-startup" title="Permanent link">&para;</a></h2>
 <p>To make the service refuse to start, turn the flag on and call the check in the
 <code>lifespan</code>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">ENV</span><span class="o">=</span>production
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nv">STORAGE_DEFAULT_BUCKET</span><span class="o">=</span>documents
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nv">STORAGE_PUBLIC_BUCKETS</span><span class="o">=</span><span class="s1">'["images"]'</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nv">STORAGE_PUBLIC_BUCKETS</span><span class="o">=</span><span class="s1">'["images"]'</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nv">STORAGE_VISIBILITY_BUCKETS</span><span class="o">=</span><span class="s1">'["documents"]'</span>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nv">STORAGE_VERIFY_VISIBILITY</span><span class="o">=</span><span class="nb">true</span>
 </span></code></pre></div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncGenerator</span>
@@ -13929,17 +13978,22 @@ verified: it was not the bucket that answered.</p>
 </span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="nd">@asynccontextmanager</span>
 </span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lifespan</span><span class="p">(</span><span class="n">_</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncGenerator</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">]:</span>
 </span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="w">    </span><span class="sd">"""Check the buckets before serving traffic."""</span>
-</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>    <span class="k">await</span> <span class="n">storage</span><span class="o">.</span><span class="n">ensure_bucket</span><span class="p">()</span>
-</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>    <span class="k">await</span> <span class="n">settings</span><span class="o">.</span><span class="n">verify_storage_visibility</span><span class="p">(</span><span class="n">storage</span><span class="p">)</span>
-</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>    <span class="k">yield</span>
-</span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>
+</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>    <span class="k">await</span> <span class="n">storage</span><span class="o">.</span><span class="n">ensure_bucket</span><span class="p">(</span><span class="s2">"documents"</span><span class="p">)</span>
+</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>    <span class="k">await</span> <span class="n">storage</span><span class="o">.</span><span class="n">ensure_bucket</span><span class="p">(</span><span class="s2">"images"</span><span class="p">)</span>
+</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>    <span class="k">await</span> <span class="n">settings</span><span class="o">.</span><span class="n">verify_storage_visibility</span><span class="p">(</span><span class="n">storage</span><span class="p">)</span>
+</span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>    <span class="k">yield</span>
 </span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a>
-</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">)</span>
-</span><span id="__span-3-28"><a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="n">app</span><span class="o">.</span><span class="n">include_router</span><span class="p">(</span>
-</span><span id="__span-3-29"><a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>    <span class="n">make_health_router</span><span class="p">(</span>
-</span><span id="__span-3-30"><a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>        <span class="n">checks</span><span class="o">=</span><span class="p">{</span><span class="s2">"storage_visibility"</span><span class="p">:</span> <span class="n">make_bucket_visibility_check</span><span class="p">(</span><span class="n">storage</span><span class="p">)}</span>
-</span><span id="__span-3-31"><a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a>    <span class="p">)</span>
-</span><span id="__span-3-32"><a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a><span class="p">)</span>
+</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>
+</span><span id="__span-3-28"><a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">)</span>
+</span><span id="__span-3-29"><a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a><span class="n">app</span><span class="o">.</span><span class="n">include_router</span><span class="p">(</span>
+</span><span id="__span-3-30"><a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>    <span class="n">make_health_router</span><span class="p">(</span>
+</span><span id="__span-3-31"><a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a>        <span class="n">checks</span><span class="o">=</span><span class="p">{</span>
+</span><span id="__span-3-32"><a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a>            <span class="s2">"storage_visibility"</span><span class="p">:</span> <span class="n">make_bucket_visibility_check</span><span class="p">(</span>
+</span><span id="__span-3-33"><a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a>                <span class="n">storage</span><span class="p">,</span> <span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">visibility_kwargs</span><span class="p">()</span>
+</span><span id="__span-3-34"><a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a>            <span class="p">)</span>
+</span><span id="__span-3-35"><a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a>        <span class="p">}</span>
+</span><span id="__span-3-36"><a id="__codelineno-3-36" name="__codelineno-3-36" href="#__codelineno-3-36"></a>    <span class="p">)</span>
+</span><span id="__span-3-37"><a id="__codelineno-3-37" name="__codelineno-3-37" href="#__codelineno-3-37"></a><span class="p">)</span>
 </span></code></pre></div>
 <p>With <code>ENV=production</code>, an exposed private bucket raises <code>StorageVisibilityError</code>
 and the service does not start. The other problems are logged at <code>ERROR</code> and do
@@ -13947,7 +14001,9 @@ not block the boot: a public bucket that denies reads, and a bucket that could
 not be verified. A project created by <code>tempest new</code> with the <code>[s3]</code> extra already
 has the call.</p>
 <p>The readiness check is optional. It repeats the probe every 5 minutes
-(<code>interval=</code>) and fails only for an exposed private bucket.</p>
+(<code>interval=</code>) and fails only for an exposed private bucket. Pass
+<code>**settings.visibility_kwargs()</code>: without it the check knows only the client's buckets,
+and the ones in <code>STORAGE_VISIBILITY_BUCKETS</code> and the backup one are left out.</p>
 <div class="admonition warning">
 <p class="admonition-title">The flag alone does nothing</p>
 <p><code>STORAGE_VERIFY_VISIBILITY=true</code> only matters if the app calls
@@ -13970,6 +14026,7 @@ has the call.</p>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li>An open private bucket raises no error; only an unsigned GET shows it.</li>
+<li>With a single credential, <code>STORAGE_VISIBILITY_BUCKETS</code> says which buckets are private.</li>
 <li>On deploy, <code>tempest storage check --visibility</code> exits 1 on a mismatch.</li>
 <li>On startup, <code>STORAGE_VERIFY_VISIBILITY=true</code> plus the call in the <code>lifespan</code>
   blocks a production boot with an exposed private bucket.</li>

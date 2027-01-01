@@ -151,7 +151,44 @@ running inside the loop. Bind parameters never go in.
 | Parameter | Default | What for |
 | --- | --- | --- |
 | `warn_above` | `None` | Query budget per scope; `None` never warns. Negative raises `ValueError`. |
+| `warn_repeated` | `None` | Runs of the same query, from the same lines, that trigger the warning. Below 2 raises `ValueError`. |
 | `level` | `logging.WARNING` | Level of the warning line. |
+
+### Which query repeats: `warn_repeated`
+
+The budget says there were too many queries. `warn_repeated=N` says **which one** repeated
+and where it came from. Turn it on in development:
+
+```python
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from tempest_fastapi_sdk.db import QueryCounter
+
+
+def count_queries(engine: AsyncEngine, *, debug: bool) -> None:
+    """Count the queries; in development, point at the one that repeats."""
+    QueryCounter(engine, warn_above=50, warn_repeated=5 if debug else None).attach()
+```
+
+When a query reaches `N` runs from the same lines, one warning is logged, once per query
+and scope:
+
+```text
+query repeated 5 times in one scope | SELECT users.id FROM users WHERE users.id = ? | at src/db/repositories/user.py:31 in get_by_id < src/services/order.py:41 in list_orders
+```
+
+- A scope has to be open: `AccessLogMiddleware(include_query_count=True)`,
+  `SlowRequestMiddleware` or `track_queries()`.
+- `current_repeated_queries()` returns the list for the current scope, and the
+  [`SlowRequestMiddleware`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/http/slow-requests.md) sample carries it in
+  `repeated_queries`.
+- No value reaches the warning: parameters are not read, and literals in the SQL become `?`.
+- In a test, [`assert_no_repeated_queries`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/database.md#n1-in-a-test-assert_no_repeated_queries)
+  fails instead of warning.
+
+!!! note "Why not in production"
+    To find the line, the counter reads the stack on every statement. Without
+    `warn_repeated`, the default, the stack is never read.
 
 !!! warning "One `QueryCounter` per engine"
     Two counters attached to the same engine count every statement twice.

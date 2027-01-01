@@ -2986,6 +2986,8 @@
       
         
       
+        
+      
     
     
     
@@ -3051,6 +3053,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/bench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark a route: `tempest bench`
   
 
     
@@ -14276,7 +14306,9 @@ local folder until it is past <code>BACKUP_RETENTION_DAYS</code>.</p>
 <p>It writes, lists, reads and deletes a small object, in at most 10 seconds: the four
 permissions the credential needs. A bucket that is missing or not writable stops the
 startup with <code>ENV=production</code>; elsewhere it is only logged. <code>ENV</code> comes from
-<code>EnvironmentSettings</code>: without it in <code>Settings</code>, the startup is never stopped. To know
+<code>EnvironmentSettings</code>: without it, and without an overridden
+<a href="../system-checks/#production-marked-by-another-variable-is_production"><code>is_production()</code></a>,
+the startup is never stopped. To know
 whether an outsider can <strong>read</strong> the bucket, use the
 <a href="../storage-visibility/">visibility check</a>.</p>
 <p>The S3 client does not interrupt a connection in progress, so the process can take

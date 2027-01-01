@@ -252,6 +252,41 @@ subia com SQLite, o `JWT_SECRET` placeholder e `TOKEN_SECRET` vazio sem que
 o guard rodasse. Teste fixa o próprio valor (`os.environ["ENV"] = "test"` no
 `conftest.py`, antes de importar o app).
 
+### Produção marcada por outra variável: `is_production()`
+
+Se o serviço já marca produção de outro jeito, como um `PRODUCTION: bool`, sobrescreva
+`is_production()` uma vez. As travas do SDK perguntam a ele, e o `EnvironmentSettings`
+deixa de ser necessário:
+
+```python
+from tempest_fastapi_sdk.settings import BackupSettings, BaseAppSettings, StorageSettings
+
+
+class Settings(StorageSettings, BackupSettings, BaseAppSettings):
+    """Settings de um serviço que usa `PRODUCTION`, e não `ENV`."""
+
+    PRODUCTION: bool = False
+
+    def is_production(self) -> bool:
+        """Diz se as travas de produção valem."""
+        return self.PRODUCTION
+```
+
+Com `PRODUCTION=true`, passam a valer:
+
+- a recusa de valor de desenvolvimento, a mesma lista desta página;
+- `verify_storage_visibility()`, que impede a subida com bucket privado exposto;
+- `verify_backup_bucket()`, que impede a subida com bucket de backup sem escrita.
+
+Duas funções de desenvolvimento também são recusadas, mesmo com `ENV=development`: a
+simulação do Mercado Pago e a rota de autenticação que sobe sem envio de e-mail. Com
+`is_production()` falso, elas continuam lendo o `ENV`, e sem ele contam como produção.
+
+!!! warning "Tem que ser método"
+    Uma `@property` ou um campo chamado `is_production`, que o serviço já tivesse, não é
+    lido pelo SDK: vale o `ENV`. Troque por método para ligar as travas, e lembre de
+    chamar com parênteses: `if settings.is_production:` com um método é sempre verdadeiro.
+
 ### `ENV=test` não lê o `.env`
 
 A suíte fixa `ENV=test` justamente para não herdar o ambiente de quem

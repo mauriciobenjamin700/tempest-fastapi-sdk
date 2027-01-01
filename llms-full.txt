@@ -24254,6 +24254,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [Users and secrets](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/cli/users-secrets.md) | Use to create and manage users (MFA included) and to generate, fill in and rotate the `.env` secrets (`tempest user`, `tempest secrets`). |
 | [Queue, email, storage, flags, cache, models and doctor](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/cli/ops.md) | Use to operate the infrastructure from the command line: queue and tasks, email test, object store, feature flags, cache, models and diagnostics. |
 | [Routes, OpenAPI errors and permissions](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/cli/routes-openapi.md) | Use to list routes, bundle a route for an AI, document errors in OpenAPI and audit permission guards. |
+| [Benchmark a route: `tempest bench`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/cli/bench.md) | Use to measure a route's time and queries and fail the change that makes it run more queries. |
 | [Integrations, agents and the OpenAPI contract](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/cli/integrations.md) | Use to generate integrations and clients, simulate Mercado Pago, operate agents, export the OpenAPI contract and write a PR description with AI. |
 | [Quality gates and `tempest check`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/cli/quality.md) | Use to run the quality gates and know which SDK steps `tempest check` runs. |
 | [Layer rules: `tempest lint-layers`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/cli/lint-layers.md) | Look up every architecture rule `tempest lint-layers` enforces, with its code and how to fix it. |
@@ -24277,6 +24278,162 @@ Once the service is generated, head to the related recipes:
   extras.
 - [Safe deploys »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/deploy-safety.md) — destructive migrations and graceful
   shutdown when containerizing with the generated `Dockerfile`.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/cli/bench.md
+
+# Benchmark a route: `tempest bench`
+
+Use to know whether a change made a route slower or made it run more queries.
+
+Part of the [CLI](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/cli.md) recipe.
+
+## Measure before the change
+
+```bash
+tempest bench "GET /api/orders" --save base.json
+```
+
+```text
+GET /api/orders: 200 requests
+  median 1.443 ms, IQR 0.282 ms, p95 2.166 ms
+  2 queries per request, 0.289 ms
+In process, one request at a time: no network, no server, no concurrency.
+wrote base.json
+```
+
+The app starts inside the command, with its `lifespan`, and gets 20 discarded requests and
+200 timed ones, one at a time.
+
+| Number | What it says |
+| --- | --- |
+| `median` | The time of a typical request. |
+| `IQR` | How much the time varies. A smaller difference proves nothing. |
+| `p95` | 95% of the requests stayed below it. |
+| `queries` | SQL statements of one request, on every engine, `BEGIN` and `SAVEPOINT` left out. |
+
+Queries are counted in one extra request, after the timed ones, and only the request's own:
+the service's background loops are left out.
+
+!!! warning "It is the database of your `.env`"
+    The command uses the environment's configuration. Run it on a development database with
+    several rows: with a single order, the N+1 does not show.
+
+## Measure after it and compare
+
+```bash
+tempest bench "GET /api/orders" --compare base.json
+```
+
+```text
+GET /api/orders: 200 requests
+  median 7.964 ms, IQR 4.902 ms, p95 17.456 ms
+  21 queries per request, 13.917 ms
+  repeated 20x in 13.5 ms: SELECT ? AS customer
+    at src/services/__init__.py:11 in list_orders
+    at src/server.py:24 in orders
+In process, one request at a time: no network, no server, no concurrency.
+compared with base.json: queries 2 -> 21, median 1.443 -> 7.964 ms (+451.9%)
+error: the route runs more queries
+```
+
+The command exits with code 1, because the route went from 2 to 21 queries, and shows the
+query that repeats and the line that runs it.
+
+**Time alone does not fail.** It changes between machines, and even between two runs. To
+check the time too, on the machine that saved the baseline, say how much the median may
+grow:
+
+```bash
+tempest bench "GET /api/orders" --compare base.json --max-regression 20%
+```
+
+## Routes with parameters, login and a body
+
+```bash
+tempest bench "GET /api/orders/42?expand=items"
+tempest bench "GET /api/me" -H "Authorization: Bearer $TOKEN"
+tempest bench "POST /api/orders" --body order.json --allow-writes
+```
+
+- A real value goes in the place of `{order_id}`.
+- An answer outside 2xx stops the measurement, with the status and the start of the body.
+- A method that writes needs `--allow-writes`, and **really writes on every request**: 221 by
+  default.
+- The `--save` file holds method, path (query string included), numbers and, for each
+  repeated query, the SQL without values and the lines of the project. Headers and body are
+  left out.
+
+## Options
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `-n`, `--repetitions` | `200` | Timed requests. |
+| `--warmup` | `20` | Requests discarded first. |
+| `-H`, `--header` | — | `"Name: value"`, repeatable. |
+| `--body` | — | File sent as the body, `application/json` unless a header says otherwise. |
+| `--save` | — | Writes the result as JSON. |
+| `--compare` | — | Compares with a saved result of the same route. |
+| `--max-regression` | — | With `--compare`, also fails when the median grows more than this. |
+| `--allow-writes` | off | Accepts `POST`, `PUT`, `PATCH` and `DELETE`. |
+| `--json` | off | Only the JSON on stdout. |
+| `-a`, `--app` | — | The app, as `module:attribute`. |
+
+Exit code: `0` passed; `1` the route got worse, answered an error, raised an
+exception, or writes without `--allow-writes`; `2` invalid option, or an app that does not import.
+
+What the service prints goes to stderr, and its log below `WARNING` is silent during the
+measurement.
+
+## In Python
+
+`benchmark_async` measures any async function, and `benchmark_route` a route:
+
+```python
+import asyncio
+
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk.testing import (
+    BenchmarkResult,
+    benchmark_async,
+    benchmark_route,
+)
+
+app = FastAPI()
+
+
+@app.get("/ping")
+async def ping() -> str:
+    """Answer."""
+    return "pong"
+
+
+async def main() -> None:
+    """Measure the route and the function behind it."""
+    route: BenchmarkResult = await benchmark_route(app, "GET /ping", repetitions=50)
+    function: BenchmarkResult = await benchmark_async(ping, repetitions=50)
+    print(route.median_ms, function.median_ms, route.queries)
+
+
+asyncio.run(main())
+```
+
+For a synchronous function or a model, use
+[`benchmark()` from `modelops`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/modelops/measure.md).
+
+!!! note "It is not a load test"
+    Network, server and concurrency are left out. To know how many users the service takes,
+    use a tool such as Locust or k6 against a staging environment.
+
+## Recap
+
+- `--save` before the change, `--compare` after it.
+- More queries always fails; time, only with `--max-regression`.
+- In a test, [`assert_no_repeated_queries`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/database.md#n1-in-a-test-assert_no_repeated_queries)
+  keeps the N+1 from coming back.
 
 
 ---
@@ -36507,7 +36664,44 @@ running inside the loop. Bind parameters never go in.
 | Parameter | Default | What for |
 | --- | --- | --- |
 | `warn_above` | `None` | Query budget per scope; `None` never warns. Negative raises `ValueError`. |
+| `warn_repeated` | `None` | Runs of the same query, from the same lines, that trigger the warning. Below 2 raises `ValueError`. |
 | `level` | `logging.WARNING` | Level of the warning line. |
+
+### Which query repeats: `warn_repeated`
+
+The budget says there were too many queries. `warn_repeated=N` says **which one** repeated
+and where it came from. Turn it on in development:
+
+```python
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from tempest_fastapi_sdk.db import QueryCounter
+
+
+def count_queries(engine: AsyncEngine, *, debug: bool) -> None:
+    """Count the queries; in development, point at the one that repeats."""
+    QueryCounter(engine, warn_above=50, warn_repeated=5 if debug else None).attach()
+```
+
+When a query reaches `N` runs from the same lines, one warning is logged, once per query
+and scope:
+
+```text
+query repeated 5 times in one scope | SELECT users.id FROM users WHERE users.id = ? | at src/db/repositories/user.py:31 in get_by_id < src/services/order.py:41 in list_orders
+```
+
+- A scope has to be open: `AccessLogMiddleware(include_query_count=True)`,
+  `SlowRequestMiddleware` or `track_queries()`.
+- `current_repeated_queries()` returns the list for the current scope, and the
+  [`SlowRequestMiddleware`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/http/slow-requests.md) sample carries it in
+  `repeated_queries`.
+- No value reaches the warning: parameters are not read, and literals in the SQL become `?`.
+- In a test, [`assert_no_repeated_queries`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/database.md#n1-in-a-test-assert_no_repeated_queries)
+  fails instead of warning.
+
+!!! note "Why not in production"
+    To find the line, the counter reads the stack on every statement. Without
+    `warn_repeated`, the default, the stack is never read.
 
 !!! warning "One `QueryCounter` per engine"
     Two counters attached to the same engine count every statement twice.
@@ -51406,6 +51600,7 @@ In production, `on_slow` enqueues instead of printing — `await queue.enqueue("
 | `duration_ms`, `threshold_ms`, `started_at` | The request duration, the configured limit and the request start in UTC. |
 | `layers` | Milliseconds accumulated per layer by `@timed` / `instrument_layer`, keyed `"<layer>_ms"` like the access log's `layers` field. Empty when nothing instrumented ran. With `DependencyMetrics(per_name_layer=True)`, a `dep.<name>_ms` per dependency called comes along with `dep_ms` ([Metric sinks](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metric-sinks.md)). |
 | `query_count`, `query_ms` | The request's SQL statements and their time in the driver — `null` when no `QueryCounter` is attached to any engine. |
+| `repeated_queries` | *(v1.20.0+)* Up to 10 queries that repeated, with `statement`, `count`, `total_ms` and `origin` (the lines of the project). Needs a `QueryCounter` with [`warn_repeated`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/slow-queries.md#which-query-repeats-warn_repeated); empty otherwise. |
 | `pool_wait_ms` | How long the request waited for a free connection from the SQLAlchemy pool — `null` when no `PoolMetrics` is attached (see [Pool metrics](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/pool-metrics.md)). |
 | `request_id` | The correlation id from `RequestIDMiddleware`, in either registration order. |
 | `error` | Class name of the exception that escaped the app, or `null`. |
@@ -84727,7 +84922,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 It writes, lists, reads and deletes a small object, in at most 10 seconds: the four
 permissions the credential needs. A bucket that is missing or not writable stops the
 startup with `ENV=production`; elsewhere it is only logged. `ENV` comes from
-`EnvironmentSettings`: without it in `Settings`, the startup is never stopped. To know
+`EnvironmentSettings`: without it, and without an overridden
+[`is_production()`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/system-checks.md#production-marked-by-another-variable-is_production),
+the startup is never stopped. To know
 whether an outsider can **read** the bucket, use the
 [visibility check](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage-visibility.md).
 
@@ -93557,7 +93754,7 @@ configuration needs.
 | `SentrySettings` | `[sentry]` | `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_PROFILES_SAMPLE_RATE` (4) | — |
 | `ServerSettings` | — | `SERVER_HOST`, `SERVER_PORT`, `SERVER_RELOAD`, `TRUSTED_IP_HEADER` (7) | — |
 | `SessionSettings` | — | `SESSION_TTL_SECONDS`, `SESSION_COOKIE_NAME`, `SESSION_COOKIE_SECURE` (9) | `session_cookie_kwargs()` → `SessionCookieKwargs`, `session_cookie_delete_kwargs()` → `SessionCookieDeleteKwargs` |
-| `StorageSettings` | `[s3]` for `s3`; `local` needs none | `STORAGE_BACKEND`, `STORAGE_ENDPOINT`, `STORAGE_DEFAULT_BUCKET`, `STORAGE_LOCAL_DIR` (20) | `storage_kwargs()` → `StorageKwargs`, `local_storage_kwargs()` → `LocalStorageKwargs` |
+| `StorageSettings` | `[s3]` for `s3`; `local` needs none | `STORAGE_BACKEND`, `STORAGE_ENDPOINT`, `STORAGE_DEFAULT_BUCKET`, `STORAGE_LOCAL_DIR` (23) | `storage_kwargs()` → `StorageKwargs`, `local_storage_kwargs()` → `LocalStorageKwargs`, `visibility_kwargs()` → `VisibilityKwargs` |
 | `TaskIQSettings` | `[tasks]` or `[tasks-redis]` | `TASKIQ_BROKER_URL`, `TASKIQ_RESULT_BACKEND_URL` (7) | — |
 | `TokenSettings` | — | `TOKEN_SECRET` (1) | — |
 | `UploadSettings` | `[upload]` | `UPLOAD_DIR`, `UPLOAD_MAX_SIZE_BYTES`, `UPLOAD_ALLOWED_EXTENSIONS` (4) | `upload_kwargs()` → `UploadKwargs` |
@@ -100539,6 +100736,24 @@ presigned URLs use, and deletes it, whether or not something failed on the way.
 | private | exposed | ok | not verified |
 | in `STORAGE_PUBLIC_BUCKETS` | ok | denied | not verified |
 
+The probe covers every bucket the settings name:
+
+- `STORAGE_DEFAULT_BUCKET`;
+- the ones in `STORAGE_BUCKET_CREDENTIALS` and `STORAGE_PUBLIC_BUCKETS`;
+- the ones in `STORAGE_VISIBILITY_BUCKETS`;
+- `BACKUP_BUCKET`, with `BackupSettings` in the same class and `BACKUP_ENABLED=true`. It
+  is always expected private.
+
+!!! warning "One credential for every bucket? List the private ones"
+    Without `STORAGE_BUCKET_CREDENTIALS`, nothing tells the SDK that the `documents`
+    bucket exists, and it is left out of the check without notice. Declare it:
+    `STORAGE_VISIBILITY_BUCKETS='["documents"]'`.
+
+The default bucket is optional while you do not set it. If the service does not use
+`uploads`, and writing to it answers `NoSuchBucket` or `AccessDenied`, its line comes out
+as `skip` and does not fail. Set by you, or named in another variable, it is checked
+again like the others.
+
 A `200` with other content (a proxy's page, a SPA's `index.html`) counts as not
 verified: it was not the bucket that answered.
 
@@ -100547,8 +100762,8 @@ verified: it was not the bucket that answered.
 Use the CLI as a gate. It exits 1 if any bucket is not ok:
 
 ```bash
-tempest storage check --visibility                        # every configured bucket
-tempest storage check --visibility --bucket documents     # just one
+tempest storage check --visibility                        # every bucket in the settings
+tempest storage check --visibility -b documents -b images # just these
 tempest storage check --expect-private --bucket documents # ignores STORAGE_PUBLIC_BUCKETS
 tempest storage check --expect-public --bucket images
 ```
@@ -100556,6 +100771,7 @@ tempest storage check --expect-public --bucket images
 ```text
 error: bucket 'documents' (declared private): unsigned GET -> 200, anyone with an object's URL can read it without a signature
 ok: bucket 'images' (declared public): unsigned GET -> 200, as declared
+skip: bucket 'uploads' (declared private): unsigned GET -> no answer, not in use: writing the probe object failed with StorageException (AccessDenied)
 ```
 
 ## On startup
@@ -100565,8 +100781,8 @@ To make the service refuse to start, turn the flag on and call the check in the
 
 ```bash
 ENV=production
-STORAGE_DEFAULT_BUCKET=documents
 STORAGE_PUBLIC_BUCKETS='["images"]'
+STORAGE_VISIBILITY_BUCKETS='["documents"]'
 STORAGE_VERIFY_VISIBILITY=true
 ```
 
@@ -100592,7 +100808,8 @@ storage = settings.build_storage_client()
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
     """Check the buckets before serving traffic."""
-    await storage.ensure_bucket()
+    await storage.ensure_bucket("documents")
+    await storage.ensure_bucket("images")
     await settings.verify_storage_visibility(storage)
     yield
 
@@ -100600,7 +100817,11 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
 app = FastAPI(lifespan=lifespan)
 app.include_router(
     make_health_router(
-        checks={"storage_visibility": make_bucket_visibility_check(storage)}
+        checks={
+            "storage_visibility": make_bucket_visibility_check(
+                storage, **settings.visibility_kwargs()
+            )
+        }
     )
 )
 ```
@@ -100612,7 +100833,9 @@ not be verified. A project created by `tempest new` with the `[s3]` extra alread
 has the call.
 
 The readiness check is optional. It repeats the probe every 5 minutes
-(`interval=`) and fails only for an exposed private bucket.
+(`interval=`) and fails only for an exposed private bucket. Pass
+`**settings.visibility_kwargs()`: without it the check knows only the client's buckets,
+and the ones in `STORAGE_VISIBILITY_BUCKETS` and the backup one are left out.
 
 !!! warning "The flag alone does nothing"
     `STORAGE_VERIFY_VISIBILITY=true` only matters if the app calls
@@ -100636,6 +100859,7 @@ What the probe needs and what it cannot see:
 ## Recap
 
 - An open private bucket raises no error; only an unsigned GET shows it.
+- With a single credential, `STORAGE_VISIBILITY_BUCKETS` says which buckets are private.
 - On deploy, `tempest storage check --visibility` exits 1 on a mismatch.
 - On startup, `STORAGE_VERIFY_VISIBILITY=true` plus the call in the `lifespan`
   blocks a production boot with an exposed private bucket.
@@ -101932,6 +102156,41 @@ Up to 0.341.0 the default was `development`, and a production host without
 `TOKEN_SECRET` without the guard ever running. A test suite pins its own
 value (`os.environ["ENV"] = "test"` in `conftest.py`, before importing the
 app).
+
+### Production marked by another variable: `is_production()`
+
+If the service already marks production another way, such as a `PRODUCTION: bool`,
+override `is_production()` once. The SDK's gates ask it, and `EnvironmentSettings` is no
+longer needed:
+
+```python
+from tempest_fastapi_sdk.settings import BackupSettings, BaseAppSettings, StorageSettings
+
+
+class Settings(StorageSettings, BackupSettings, BaseAppSettings):
+    """Settings of a service that uses `PRODUCTION`, not `ENV`."""
+
+    PRODUCTION: bool = False
+
+    def is_production(self) -> bool:
+        """Tell whether the production gates apply."""
+        return self.PRODUCTION
+```
+
+With `PRODUCTION=true`, these apply:
+
+- the refusal of development values, the same list as on this page;
+- `verify_storage_visibility()`, which stops the startup on an exposed private bucket;
+- `verify_backup_bucket()`, which stops the startup on a backup bucket it cannot write.
+
+Two development features are refused too, even with `ENV=development`: the Mercado Pago
+simulation and the auth router that starts without e-mail delivery. With
+`is_production()` false they keep reading `ENV`, and without it they count as production.
+
+!!! warning "It has to be a method"
+    A `@property` or a field named `is_production` that the service already had is not
+    read by the SDK: `ENV` decides. Turn it into a method to enable the gates, and remember
+    the parentheses: `if settings.is_production:` is always true with a method.
 
 ### `ENV=test` does not read the `.env`
 
@@ -103335,6 +103594,62 @@ test fails at the `gather` with the `OperationalError` above.
     Only the overlap needs a file. A test that opens a session, commits and
     closes it before opening the next one keeps the in-memory default, which
     is faster.
+
+### N+1 in a test: `assert_no_repeated_queries`
+
+`assert_no_repeated_queries(engine)` fails when the same query runs three times or more
+from the same lines of your code, and says which lines:
+
+```python
+# tests/api/test_orders.py
+from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from tempest_fastapi_sdk.testing import assert_max_queries, assert_no_repeated_queries
+
+
+async def test_list_orders_has_no_n_plus_one(
+    client: AsyncClient, engine: AsyncEngine
+) -> None:
+    """Scenario: five orders in the database. Expected: no repeated query."""
+    with assert_no_repeated_queries(engine):
+        response = await client.get("/api/orders")
+    assert response.status_code == 200
+
+
+async def test_list_orders_budget(client: AsyncClient, engine: AsyncEngine) -> None:
+    """Scenario: the same list. Expected: at most three statements."""
+    with assert_max_queries(engine, 3):
+        await client.get("/api/orders")
+```
+
+The failure carries the SQL, the count and up to three lines of the project, innermost
+first:
+
+```text
+AssertionError: 1 repeated query (5 statements in the block):
+5x in 0.4 ms: SELECT users.id, users.name FROM users WHERE users.id = ?
+    at src/db/repositories/user.py:31 in get_by_id
+    at src/services/order.py:41 in list_orders
+    at src/controllers/order.py:22 in list_orders
+```
+
+!!! warning "The test database needs several rows"
+    With a single order, the N+1 runs its query once and the test passes. Create at least
+    three (the default `min_repeats`).
+
+- Values do not count: `WHERE id = 1` and `WHERE id = 2` are the same query, and so are
+  `IN` lists of different lengths. The values never show up in the message.
+- Three calls written on three lines are not a loop, and pass.
+- `BEGIN`, `COMMIT` and `SAVEPOINT` do not count, not even in `assert_max_queries`.
+- The recording is of the **engine**: everything using it during the block is included.
+- In `asyncio.gather(*(repository.get(i) for i in ids))` the repetition is detected, but
+  the task's stack has no line of your project, and the message says so.
+
+To look without failing, `record_queries(engine)`, from `tempest_fastapi_sdk.db`, returns
+the recording: `recording.count`, `recording.queries` and `recording.repeated()`. In
+development, [`QueryCounter(warn_repeated=...)`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/slow-queries.md#which-query-repeats-warn_repeated)
+warns in the log.
 
 ### Every schema field documented — `assert_schema_metadata`
 
@@ -119819,6 +120134,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.20.0] — 2027-01-01
+
+### Added
+
+- **`tempest bench "GET /api/orders"`** (#1342): mediana, IQR, p95 e queries de uma rota, em processo e com o lifespan. `--save` e `--compare` reprovam a mudança que faz a rota rodar mais queries; o tempo só reprova com `--max-regression`. Método que escreve exige `--allow-writes`. Em Python, `benchmark_async` e `benchmark_route`, em `tempest_fastapi_sdk.testing`. Receita: `docs/recipes/cli/bench.md`. Testes: `tests/cli/test_bench.py`.
+- **`assert_no_repeated_queries(engine)` e `assert_max_queries(engine, n)`** em `tempest_fastapi_sdk.testing` (#1341): reprovam o teste quando a mesma query roda três vezes ou mais a partir das mesmas linhas (o N+1), com o SQL, a contagem e as linhas do projeto, ou quando o bloco passa de `n` instruções. `record_queries(engine)`, em `tempest_fastapi_sdk.db`, registra sem reprovar. Nenhum valor de parâmetro aparece. Receita: `docs/recipes/testing/database.md`. Testes: `tests/testing/test_queries.py`.
+- **`QueryCounter(warn_repeated=N)`** (#1343): avisa no log qual query se repetiu no request e de que linha do projeto ela saiu. Desligado por padrão, e sem ele a pilha não é lida. `current_repeated_queries()` lê a lista, e `SlowRequestSample` ganha `repeated_queries`. Receita: `docs/recipes/database/slow-queries.md`.
+- **`STORAGE_VISIBILITY_BUCKETS`** (#1340): buckets que a conferência de visibilidade cobre além dos que as outras variáveis nomeiam. Com uma credencial só para todos os buckets, os privados ficavam de fora sem aviso. `BACKUP_BUCKET` entra sozinho com `BACKUP_ENABLED=true`, sempre esperado privado. `settings.visibility_kwargs()` devolve a lista que o startup e a CLI usam; passe-a também ao `make_bucket_visibility_check(storage, **settings.visibility_kwargs())`, que sem ela só conhece os buckets do cliente. Receita: `docs/recipes/storage-visibility.md`. Testes: `tests/storage/test_visibility.py`, `tests/cli/test_storage_visibility.py`.
+- **`is_production()` nas settings** (#1339): método de `BaseAppSettings`, por padrão `ENV == "production"`, que todas as travas de produção consultam (`production_violations()`, `verify_storage_visibility()`, `verify_backup_bucket()`). Serviço que marca produção com outra variável sobrescreve uma vez e não precisa do `EnvironmentSettings`. Com ele verdadeiro, a simulação do Mercado Pago e a autenticação sem envio de e-mail são recusadas mesmo com `ENV=development`. Uma `@property` ou um campo `is_production` que o serviço já tenha não é chamado: vale o `ENV`, como antes; o mypy passa a acusar a `@property`, por diferir do método da base. Um **método** `is_production()` que já exista passa a valer para as travas. Receita: `docs/recipes/system-checks.md`. Testes: `tests/settings/test_is_production.py`.
+- **`tempest storage check` aceita `--bucket` repetido** (#1340), com ou sem `--visibility`.
+
+### Changed
+
+- **`STORAGE_DEFAULT_BUCKET` que o serviço nunca definiu não reprova mais a conferência de visibilidade** (#1340): quando a gravação nele responde `NoSuchBucket` ou `AccessDenied`, o resultado é o novo `BucketVisibilityOutcomeEnum.UNUSED` (`report.ok` verdadeiro, linha `skip:` na CLI, nada no log).
 
 ## [1.19.0] — 2027-01-01
 

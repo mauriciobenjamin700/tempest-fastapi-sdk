@@ -364,7 +364,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 Ela grava, lista, lê e apaga um objeto pequeno, em até 10 segundos: são as quatro
 permissões de que a credencial precisa. Bucket inexistente ou sem permissão impede a
 subida com `ENV=production`; fora dela, só sai no log. O `ENV` vem do
-`EnvironmentSettings`: sem ele no `Settings`, a subida nunca é impedida. Para saber se
+`EnvironmentSettings`: sem ele, e sem
+[`is_production()`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/system-checks.md#producao-marcada-por-outra-variavel-is_production)
+sobrescrito, a subida nunca é impedida. Para saber se
 alguém de fora **lê** o bucket, use a
 [conferência de visibilidade](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/storage-visibility.md).
 

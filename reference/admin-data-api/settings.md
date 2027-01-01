@@ -8,6 +8,7 @@
 
 - [`tempest_fastapi_sdk.settings.base.BaseAppSettings`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.base.BaseAppSettings)
 - [`tempest_fastapi_sdk.settings.base.BaseAppSettings.settings_customise_sources`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.base.BaseAppSettings.settings_customise_sources)
+- [`tempest_fastapi_sdk.settings.base.BaseAppSettings.is_production`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.base.BaseAppSettings.is_production)
 - [`tempest_fastapi_sdk.settings.base.BaseAppSettings.production_violations`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.base.BaseAppSettings.production_violations)
 - [`tempest_fastapi_sdk.settings.base.BaseAppSettings.disabled_integrations`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.base.BaseAppSettings.disabled_integrations)
 - [`tempest_fastapi_sdk.settings.base.AppSettingsMeta`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.base.AppSettingsMeta)
@@ -42,6 +43,7 @@
 - [`tempest_fastapi_sdk.settings.kwargs.HTTPClientKwargs`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.kwargs.HTTPClientKwargs)
 - [`tempest_fastapi_sdk.settings.kwargs.HostBridgeKwargs`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.kwargs.HostBridgeKwargs)
 - [`tempest_fastapi_sdk.settings.kwargs.RemoteHostBridgeKwargs`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.kwargs.RemoteHostBridgeKwargs)
+- [`tempest_fastapi_sdk.settings.kwargs.VisibilityKwargs`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.kwargs.VisibilityKwargs)
 - [`tempest_fastapi_sdk.settings.mixins`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.mixins)
 - [`tempest_fastapi_sdk.settings.mixins.SessionCookieSameSite`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.mixins.SessionCookieSameSite)
 - [`tempest_fastapi_sdk.settings.mixins.AUTH_EMAIL_LINK_FIELDS`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.mixins.AUTH_EMAIL_LINK_FIELDS)
@@ -139,6 +141,7 @@
 - [`tempest_fastapi_sdk.settings.mixins.StorageSettings.decode_local_encryption_keys`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.mixins.StorageSettings.decode_local_encryption_keys)
 - [`tempest_fastapi_sdk.settings.mixins.StorageSettings.local_storage_kwargs`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.mixins.StorageSettings.local_storage_kwargs)
 - [`tempest_fastapi_sdk.settings.mixins.StorageSettings.build_storage_client`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.mixins.StorageSettings.build_storage_client)
+- [`tempest_fastapi_sdk.settings.mixins.StorageSettings.visibility_kwargs`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.mixins.StorageSettings.visibility_kwargs)
 - [`tempest_fastapi_sdk.settings.mixins.StorageSettings.verify_storage_visibility`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.mixins.StorageSettings.verify_storage_visibility)
 - [`tempest_fastapi_sdk.settings.mixins.StorageSettings.storage_public_bucket_url`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.mixins.StorageSettings.storage_public_bucket_url)
 - [`tempest_fastapi_sdk.settings.mixins.StorageSettings.build_stored_path_layout`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.mixins.StorageSettings.build_stored_path_layout)

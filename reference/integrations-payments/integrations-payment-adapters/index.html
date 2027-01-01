@@ -3533,6 +3533,8 @@
       
         
       
+        
+      
     
     
     
@@ -3735,6 +3737,34 @@
     
   
     Integrações, agentes e contrato OpenAPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/cli/bench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Medir uma rota: `tempest bench`
   
 
     
@@ -20233,7 +20263,8 @@ most recent one is meant.</p>
 <code>Settings</code> composing <code>EnvironmentSettings</code>, or the ambient read of
 :func:<code>ambient_settings</code>), else the <code>ENV</code> environment variable. Unset
 counts as production: a host that forgot <code>ENV</code> must not expose routes
-that mark orders paid.</p>
+that mark orders paid. Settings whose <code>is_production()</code> is true are
+refused whatever <code>ENV</code> says.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -20300,7 +20331,7 @@ that mark orders paid.</p>
             <td>
               <div class="doc-md-description">
                 <p>When the environment is not <code>development</code> or
-<code>test</code>.</p>
+<code>test</code>, or the settings say production.</p>
               </div>
             </td>
           </tr>

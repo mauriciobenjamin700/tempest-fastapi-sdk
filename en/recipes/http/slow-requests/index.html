@@ -2986,6 +2986,8 @@
       
         
       
+        
+      
     
     
     
@@ -3051,6 +3053,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cli/bench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark a route: `tempest bench`
   
 
     
@@ -14069,6 +14099,10 @@
 <tr>
 <td><code>query_count</code>, <code>query_ms</code></td>
 <td>The request's SQL statements and their time in the driver — <code>null</code> when no <code>QueryCounter</code> is attached to any engine.</td>
+</tr>
+<tr>
+<td><code>repeated_queries</code></td>
+<td><em>(v1.20.0+)</em> Up to 10 queries that repeated, with <code>statement</code>, <code>count</code>, <code>total_ms</code> and <code>origin</code> (the lines of the project). Needs a <code>QueryCounter</code> with <a href="../../database/slow-queries/#which-query-repeats-warn_repeated"><code>warn_repeated</code></a>; empty otherwise.</td>
 </tr>
 <tr>
 <td><code>pool_wait_ms</code></td>

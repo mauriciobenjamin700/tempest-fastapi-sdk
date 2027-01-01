@@ -2884,6 +2884,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#qual-query-se-repete-warn_repeated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Qual query se repete: warn_repeated
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3642,6 +3653,8 @@
       
         
       
+        
+      
     
     
     
@@ -3847,6 +3860,34 @@
     
   
     Integrações, agentes e contrato OpenAPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cli/bench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Medir uma rota: `tempest bench`
   
 
     
@@ -14056,12 +14097,47 @@ rodam dentro do laço. Os bind parameters nunca entram.</p>
 <td>Orçamento de queries por escopo; <code>None</code> nunca avisa. Negativo levanta <code>ValueError</code>.</td>
 </tr>
 <tr>
+<td><code>warn_repeated</code></td>
+<td><code>None</code></td>
+<td>Execuções da mesma query, a partir das mesmas linhas, que disparam o aviso. Abaixo de 2 levanta <code>ValueError</code>.</td>
+</tr>
+<tr>
 <td><code>level</code></td>
 <td><code>logging.WARNING</code></td>
 <td>Nível da linha de aviso.</td>
 </tr>
 </tbody>
 </table>
+<h3 id="qual-query-se-repete-warn_repeated">Qual query se repete: <code>warn_repeated</code><a class="headerlink" href="#qual-query-se-repete-warn_repeated" title="Permanent link">&para;</a></h3>
+<p>O orçamento diz que houve queries demais. <code>warn_repeated=N</code> diz <strong>qual</strong> se repetiu e de
+onde ela saiu. Ligue em desenvolvimento:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.ext.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncEngine</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">QueryCounter</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">count_queries</span><span class="p">(</span><span class="n">engine</span><span class="p">:</span> <span class="n">AsyncEngine</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">debug</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="sd">"""Conta as queries; em desenvolvimento, aponta a que se repete."""</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">QueryCounter</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">warn_above</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">warn_repeated</span><span class="o">=</span><span class="mi">5</span> <span class="k">if</span> <span class="n">debug</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span><span class="o">.</span><span class="n">attach</span><span class="p">()</span>
+</span></code></pre></div>
+<p>Quando uma query chega a <code>N</code> execuções a partir das mesmas linhas, sai um aviso, uma vez
+por query e por escopo:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>query repeated 5 times in one scope | SELECT users.id FROM users WHERE users.id = ? | at src/db/repositories/user.py:31 in get_by_id &lt; src/services/order.py:41 in list_orders
+</span></code></pre></div>
+<ul>
+<li>É preciso ter um escopo aberto: o <code>AccessLogMiddleware(include_query_count=True)</code>, o
+  <code>SlowRequestMiddleware</code> ou <code>track_queries()</code>.</li>
+<li><code>current_repeated_queries()</code> devolve a lista no escopo atual, e a amostra do
+  <a href="../../http/slow-requests/"><code>SlowRequestMiddleware</code></a> a traz em <code>repeated_queries</code>.</li>
+<li>Nenhum valor entra no aviso: parâmetros não são lidos, e literais do SQL viram <code>?</code>.</li>
+<li>No teste, <a href="../../testing/database/#n1-no-teste-assert_no_repeated_queries"><code>assert_no_repeated_queries</code></a>
+  reprova em vez de avisar.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Por que não em produção</p>
+<p>Para achar a linha, o contador lê a pilha em cada instrução. Sem <code>warn_repeated</code>, que
+é o padrão, a pilha nunca é lida.</p>
+</div>
 <div class="admonition warning">
 <p class="admonition-title">Um <code>QueryCounter</code> por engine</p>
 <p>Dois contadores anexados à mesma engine contam toda instrução duas

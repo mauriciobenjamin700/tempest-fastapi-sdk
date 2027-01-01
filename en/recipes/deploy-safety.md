@@ -364,7 +364,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 It writes, lists, reads and deletes a small object, in at most 10 seconds: the four
 permissions the credential needs. A bucket that is missing or not writable stops the
 startup with `ENV=production`; elsewhere it is only logged. `ENV` comes from
-`EnvironmentSettings`: without it in `Settings`, the startup is never stopped. To know
+`EnvironmentSettings`: without it, and without an overridden
+[`is_production()`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/system-checks.md#production-marked-by-another-variable-is_production),
+the startup is never stopped. To know
 whether an outsider can **read** the bucket, use the
 [visibility check](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage-visibility.md).
 

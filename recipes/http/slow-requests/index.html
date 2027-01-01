@@ -3708,6 +3708,8 @@
       
         
       
+        
+      
     
     
     
@@ -3913,6 +3915,34 @@
     
   
     Integrações, agentes e contrato OpenAPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cli/bench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Medir uma rota: `tempest bench`
   
 
     
@@ -14067,6 +14097,10 @@
 <tr>
 <td><code>query_count</code>, <code>query_ms</code></td>
 <td>As instruções SQL do request e o tempo delas no driver — <code>null</code> quando nenhum <code>QueryCounter</code> está anexado a engine nenhuma.</td>
+</tr>
+<tr>
+<td><code>repeated_queries</code></td>
+<td><em>(v1.20.0+)</em> Até 10 queries que se repetiram, com <code>statement</code>, <code>count</code>, <code>total_ms</code> e <code>origin</code> (as linhas do projeto). Precisa de um <code>QueryCounter</code> com <a href="../../database/slow-queries/#qual-query-se-repete-warn_repeated"><code>warn_repeated</code></a>; senão, vazio.</td>
 </tr>
 <tr>
 <td><code>pool_wait_ms</code></td>

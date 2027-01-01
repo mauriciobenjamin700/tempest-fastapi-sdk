@@ -2986,6 +2986,8 @@
       
         
       
+        
+      
     
     
     
@@ -3051,6 +3053,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cli/bench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark a route: `tempest bench`
   
 
     
@@ -4151,6 +4181,17 @@
     <span class="md-ellipsis">
       
         Budget warning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#which-query-repeats-warn_repeated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which query repeats: warn_repeated
       
     </span>
   </a>
@@ -14059,12 +14100,48 @@ running inside the loop. Bind parameters never go in.</p>
 <td>Query budget per scope; <code>None</code> never warns. Negative raises <code>ValueError</code>.</td>
 </tr>
 <tr>
+<td><code>warn_repeated</code></td>
+<td><code>None</code></td>
+<td>Runs of the same query, from the same lines, that trigger the warning. Below 2 raises <code>ValueError</code>.</td>
+</tr>
+<tr>
 <td><code>level</code></td>
 <td><code>logging.WARNING</code></td>
 <td>Level of the warning line.</td>
 </tr>
 </tbody>
 </table>
+<h3 id="which-query-repeats-warn_repeated">Which query repeats: <code>warn_repeated</code><a class="headerlink" href="#which-query-repeats-warn_repeated" title="Permanent link">&para;</a></h3>
+<p>The budget says there were too many queries. <code>warn_repeated=N</code> says <strong>which one</strong> repeated
+and where it came from. Turn it on in development:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.ext.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncEngine</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">QueryCounter</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">count_queries</span><span class="p">(</span><span class="n">engine</span><span class="p">:</span> <span class="n">AsyncEngine</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">debug</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="sd">"""Count the queries; in development, point at the one that repeats."""</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">QueryCounter</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">warn_above</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">warn_repeated</span><span class="o">=</span><span class="mi">5</span> <span class="k">if</span> <span class="n">debug</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span><span class="o">.</span><span class="n">attach</span><span class="p">()</span>
+</span></code></pre></div>
+<p>When a query reaches <code>N</code> runs from the same lines, one warning is logged, once per query
+and scope:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>query repeated 5 times in one scope | SELECT users.id FROM users WHERE users.id = ? | at src/db/repositories/user.py:31 in get_by_id &lt; src/services/order.py:41 in list_orders
+</span></code></pre></div>
+<ul>
+<li>A scope has to be open: <code>AccessLogMiddleware(include_query_count=True)</code>,
+  <code>SlowRequestMiddleware</code> or <code>track_queries()</code>.</li>
+<li><code>current_repeated_queries()</code> returns the list for the current scope, and the
+  <a href="../../http/slow-requests/"><code>SlowRequestMiddleware</code></a> sample carries it in
+  <code>repeated_queries</code>.</li>
+<li>No value reaches the warning: parameters are not read, and literals in the SQL become <code>?</code>.</li>
+<li>In a test, <a href="../../testing/database/#n1-in-a-test-assert_no_repeated_queries"><code>assert_no_repeated_queries</code></a>
+  fails instead of warning.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Why not in production</p>
+<p>To find the line, the counter reads the stack on every statement. Without
+<code>warn_repeated</code>, the default, the stack is never read.</p>
+</div>
 <div class="admonition warning">
 <p class="admonition-title">One <code>QueryCounter</code> per engine</p>
 <p>Two counters attached to the same engine count every statement twice.

@@ -250,6 +250,41 @@ Up to 0.341.0 the default was `development`, and a production host without
 value (`os.environ["ENV"] = "test"` in `conftest.py`, before importing the
 app).
 
+### Production marked by another variable: `is_production()`
+
+If the service already marks production another way, such as a `PRODUCTION: bool`,
+override `is_production()` once. The SDK's gates ask it, and `EnvironmentSettings` is no
+longer needed:
+
+```python
+from tempest_fastapi_sdk.settings import BackupSettings, BaseAppSettings, StorageSettings
+
+
+class Settings(StorageSettings, BackupSettings, BaseAppSettings):
+    """Settings of a service that uses `PRODUCTION`, not `ENV`."""
+
+    PRODUCTION: bool = False
+
+    def is_production(self) -> bool:
+        """Tell whether the production gates apply."""
+        return self.PRODUCTION
+```
+
+With `PRODUCTION=true`, these apply:
+
+- the refusal of development values, the same list as on this page;
+- `verify_storage_visibility()`, which stops the startup on an exposed private bucket;
+- `verify_backup_bucket()`, which stops the startup on a backup bucket it cannot write.
+
+Two development features are refused too, even with `ENV=development`: the Mercado Pago
+simulation and the auth router that starts without e-mail delivery. With
+`is_production()` false they keep reading `ENV`, and without it they count as production.
+
+!!! warning "It has to be a method"
+    A `@property` or a field named `is_production` that the service already had is not
+    read by the SDK: `ENV` decides. Turn it into a method to enable the gates, and remember
+    the parentheses: `if settings.is_production:` is always true with a method.
+
 ### `ENV=test` does not read the `.env`
 
 A suite pins `ENV=test` precisely so it does not inherit the environment of

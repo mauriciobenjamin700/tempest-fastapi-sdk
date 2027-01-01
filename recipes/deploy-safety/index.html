@@ -3545,6 +3545,8 @@
       
         
       
+        
+      
     
     
     
@@ -3750,6 +3752,34 @@
     
   
     Integrações, agentes e contrato OpenAPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/bench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Medir uma rota: `tempest bench`
   
 
     
@@ -14274,7 +14304,9 @@ pasta local até passar de <code>BACKUP_RETENTION_DAYS</code>.</p>
 <p>Ela grava, lista, lê e apaga um objeto pequeno, em até 10 segundos: são as quatro
 permissões de que a credencial precisa. Bucket inexistente ou sem permissão impede a
 subida com <code>ENV=production</code>; fora dela, só sai no log. O <code>ENV</code> vem do
-<code>EnvironmentSettings</code>: sem ele no <code>Settings</code>, a subida nunca é impedida. Para saber se
+<code>EnvironmentSettings</code>: sem ele, e sem
+<a href="../system-checks/#producao-marcada-por-outra-variavel-is_production"><code>is_production()</code></a>
+sobrescrito, a subida nunca é impedida. Para saber se
 alguém de fora <strong>lê</strong> o bucket, use a
 <a href="../storage-visibility/">conferência de visibilidade</a>.</p>
 <p>O cliente S3 não interrompe uma conexão em andamento, então o processo pode
