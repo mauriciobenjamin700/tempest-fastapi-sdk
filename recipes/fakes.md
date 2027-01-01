@@ -92,10 +92,13 @@ alguém abrindo uma disputa. Aqui é uma chamada.
 | `FakePlacesBackend` | `PlacesBackend` (Overpass) | `add_place(...)`, `add_tags(...)`, `nearby_queries`, `bbox_queries`, `tag_queries` |
 | `FakeRoutingBackend` | `RoutingBackend` (OSRM) | `add_route(...)`, `routes` |
 | `FakeWebSearchBackend` | `WebSearchBackend` (Searxng) | `add_results(...)`, `queries` |
+| `FakeInstagramClient` | `InstagramClient` (Instagram) | `published`, `containers`, `waited_seconds` |
 | `FakeLinkedInClient` | `LinkedInClient` (LinkedIn Posts API) | `published_posts`, `uploaded_images`, `deleted_posts` |
-| `FakeZapClient` | `send_text` / `get_message_media` do `ZapClient` (zap-api) | `sent`, `sent_to(to)`, `media`, `set_media(id, bytes)`, `status=`, `persistent=` |
+| `FakeWhatsAppProvider` | `WhatsAppProvider` | `sent` |
+| `FakeZapClient` | `send_text` / `send_location` / `get_message_media` do `ZapClient` (zap-api) | `sent`, `sent_to(to)`, `media`, `set_media(id, bytes)`, `status=`, `persistent=` |
 
-Todos os da tabela expõem `fail_next(erro)`. Todos menos o `FakeEmailUtils` expõem também
+Todos os da tabela, menos o `FakeWhatsAppProvider`, expõem `fail_next(erro)`. Fora ele e o
+`FakeEmailUtils`, todos expõem também
 `calls` — a lista de métodos que rodaram, em ordem; no `FakeEmailUtils` o
 registro é o próprio `outbox`, porque `send` é o único método que ele
 substitui.

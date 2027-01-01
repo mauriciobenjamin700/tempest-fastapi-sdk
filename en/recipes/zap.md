@@ -1,7 +1,7 @@
 # WhatsApp through zap-api
 
 `zap-api` is the in-house WhatsApp gateway. The SDK ships its whole client
-— 40 schemas and 34 operations — generated from the OpenAPI specification
+— 42 schemas and 35 operations — generated from the OpenAPI specification
 and checked in, so you import it and use it without running codegen in your
 own service.
 
@@ -213,6 +213,7 @@ response. Repeating with the **same** key returns the original row
 | Method | What it does |
 | --- | --- |
 | `send_text`, `send_image`, `send_video`, `send_audio`, `send_document` | Enqueue a message. All accept `reply_to` |
+| `send_location` | Enqueues a point on the map (`latitude`, `longitude`, `name`, `address`) |
 | `send_status` | Publishes a text status, seen only by `recipients` |
 | `list_groups`, `get_group`, `list_group_messages`, `list_group_senders`, `list_group_changes`, `request_group_history` | Reading the groups the number is in |
 | `upload_image`, `upload_video`, `upload_audio`, `upload_document` | Send the file in the body, as `multipart/form-data` |

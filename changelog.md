@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.22.0] — 2027-01-01
+
+### Added
+
+- **Publicar no Instagram**: `tempest_fastapi_sdk.integrations.social.instagram` traz foto, Reel, carrossel e Story (`InstagramClient`) e o login com renovação do token de 60 dias (`InstagramOAuthClient`), com `InstagramSettings`, `InstagramApiException` e subclasses traduzidas, e `FakeInstagramClient`. Receita: `docs/recipes/instagram.md`. Testes: `tests/integrations/social/test_instagram.py` e `tests/settings/test_instagram_settings.py`.
+- **Localização no cliente do zap**: `ZapClient.send_location`, com `SendLocationRequest` e `MessageLocation`, e `ZapSentLocation` no dublê.
+- **Um contrato para qualquer provedor de WhatsApp**: `tempest_fastapi_sdk.integrations.messaging.whatsapp` traz `WhatsAppProvider` e os adapters da Evolution API, da Cloud API e do zap, com `WhatsAppException` e subclasses traduzidas e `FakeWhatsAppProvider`. Receita: `docs/recipes/whatsapp-providers.md`. Teste: `tests/integrations/messaging/test_whatsapp.py`.
+
+### Changed
+
+- **O piso do `tempest-integrations` sobe para `0.7.0`.**
+
 ## [1.21.1] — 2027-01-01
 
 ### Fixed

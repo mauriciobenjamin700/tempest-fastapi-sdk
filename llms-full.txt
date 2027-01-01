@@ -168,7 +168,7 @@ Also since 1.11.0 comes [`tempest-hostbridge`](https://mauriciobenjamin700.githu
 
 It also brings [`tempest-modelops`](https://mauriciobenjamin700.github.io/tempest-modelops/en/) (only `pydantic`, `tempest-agents` and `tempest-common`), where the core of `tempest_fastapi_sdk.modelops` lives: exporting, quantizing, measuring and monitoring models. The SDK re-exports the same objects and keeps the prediction router and `tempest model`. The `[modelops]`, `[modelops-onnx]`, `[modelops-sklearn]` and `[modelops-compose]` extras install its matching extras.
 
-It also brings [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/) (only `pydantic`, `httpx` and `tempest-common`), where the payment, WhatsApp, Places, Apify, LinkedIn, Google Drive, RevenueCat and Keycloak clients live, along with their fakes, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.integrations` and `tempest_fastapi_sdk.testing.fakes` re-export the same objects from their usual paths and keep the webhook dependencies, the routers and the tables.
+It also brings [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/) (only `pydantic`, `httpx` and `tempest-common`), where the payment, WhatsApp, Places, Apify, Instagram, LinkedIn, Google Drive, RevenueCat and Keycloak clients live, along with their fakes, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.integrations` and `tempest_fastapi_sdk.testing.fakes` re-export the same objects from their usual paths and keep the webhook dependencies, the routers and the tables.
 
 Since 1.12.0 it also brings [`tempestweb`](https://mauriciobenjamin700.github.io/tempestweb/en/) (`pydantic` and `tempest-core`), where the `ui` layer lives: pages, components, layout, forms generated from a schema and typed CSS, without FastAPI. `tempest_fastapi_sdk.ui` and `tempest_fastapi_sdk.ssr` re-export the same objects and keep `parse_form`, `make_css_router`, `html_response` and the routers. The `[ssr]` extra installs the same `tempestweb`.
 
@@ -5690,6 +5690,7 @@ come back here to plug in each capability as you need it.
 | **[Idempotency »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/idempotency.md)** | `IdempotencyMiddleware`, `MemoryIdempotencyStore` / `IdempotencyStore` (Redis) — safe replay of POST/PUT/PATCH/DELETE |
 | **[Image generation (local) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/image-generation.md)** | `ImageGenerator` (local diffusers — `generate` / `edit` img2img), `ImageGenerationConfig`, `GeneratedImage` carrying the reproducing seed, `make_genai_router(image_generator=...)` → `POST /image` |
 | **[Image metadata »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/image-metadata.md)** | `strip_image_metadata` — re-encodes a user's photo in the same format without EXIF (GPS, device), XMP, IPTC, ICC and text chunks, applies the orientation first, pixel ceiling against decompression bombs, typed errors (`ImageDecodeException`, `ImageTypeMismatchException`, `ImageFormatUnsupportedException`, `ImageTooLargeException`) |
+| **[Instagram (publish and OAuth) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/instagram.md)** | `InstagramClient` (photo, Reel, carousel and Story, waiting for processing), `InstagramOAuthClient` (sign-in and renewal of the 60-day token), `InstagramSettings`, `InstagramApiException` and `FakeInstagramClient` |
 | **[Integration client (OpenAPI) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/openapi-client.md)** | `tempest openapi-client` — Pydantic schemas + a typed client from a third party's spec |
 | **[Introspection auth (resource server) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/introspection-auth.md)** | `IntrospectionAuth` — validate an opaque bearer by asking the upstream identity provider |
 | **[Jobs (long work with status) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/jobs.md)** | `BaseJobModel` + `JobStore` — one row per unit of work, `claim`/`succeed`/`fail`, `watch` for the screen, `reclaim_stale`; cooperative cancellation (`cancel` + `run_cancellable`); `StageMap` for several stages on the record itself |
@@ -5785,7 +5786,8 @@ come back here to plug in each capability as you need it.
 | **[WebAuthn / passkeys »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/webauthn.md)** | `WebAuthnService`, `make_web_authn_credential_model`, registration + passwordless login, memory/Redis challenge store |
 | **[WebSocket client (AsyncAPI) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/asyncapi-client.md)** | `tempest asyncapi-client` — a typed socket client from an AsyncAPI 3 document |
 | **[WebSocket router »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/websocket.md)** | `WebSocketHub`, `make_websocket_router`, `broadcast` / `send_to`, heartbeat, bearer auth |
-| **[WhatsApp (zap-api) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap.md)** | `ZapClient` over the in-house gateway — 34 generated operations, asynchronous send (`202` + enqueued row), one `idempotency_key` per message, session and pairing QR |
+| **[WhatsApp (zap-api) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap.md)** | `ZapClient` over the in-house gateway — 35 generated operations, asynchronous send (`202` + enqueued row), one `idempotency_key` per message, session and pairing QR |
+| **[WhatsApp: one contract, many providers »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/whatsapp-providers.md)** | `WhatsAppProvider` over Evolution API, the Cloud API and zap-api, webhook route, `WhatsAppException` and `FakeWhatsAppProvider` |
 | **[Work with AI »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/work-with-ai.md)** | Generated `CLAUDE.md` and `AGENTS.md`, `tempest bundle` / `bundle-route` with `--copy`, `tempest pr-prompt`, `llms.txt` and the button that copies the page as Markdown |
 
 ## Complete examples
@@ -41390,10 +41392,13 @@ someone opening a dispute. Here it is one call.
 | `FakePlacesBackend` | `PlacesBackend` (Overpass) | `add_place(...)`, `add_tags(...)`, `nearby_queries`, `bbox_queries`, `tag_queries` |
 | `FakeRoutingBackend` | `RoutingBackend` (OSRM) | `add_route(...)`, `routes` |
 | `FakeWebSearchBackend` | `WebSearchBackend` (Searxng) | `add_results(...)`, `queries` |
+| `FakeInstagramClient` | `InstagramClient` (Instagram) | `published`, `containers`, `waited_seconds` |
 | `FakeLinkedInClient` | `LinkedInClient` (LinkedIn Posts API) | `published_posts`, `uploaded_images`, `deleted_posts` |
-| `FakeZapClient` | `ZapClient`'s `send_text` / `get_message_media` (zap-api) | `sent`, `sent_to(to)`, `media`, `set_media(id, bytes)`, `status=`, `persistent=` |
+| `FakeWhatsAppProvider` | `WhatsAppProvider` | `sent` |
+| `FakeZapClient` | `ZapClient`'s `send_text` / `send_location` / `get_message_media` (zap-api) | `sent`, `sent_to(to)`, `media`, `set_media(id, bytes)`, `status=`, `persistent=` |
 
-All of the table's fakes expose `fail_next(error)`. All but `FakeEmailUtils` also expose
+All of the table's fakes but `FakeWhatsAppProvider` expose `fail_next(error)`. All but that one
+and `FakeEmailUtils` also expose
 `calls` — the list of methods that ran, in order; on `FakeEmailUtils` the
 record is the `outbox` itself, because `send` is the only method it
 replaces.
@@ -52929,6 +52934,200 @@ metadata at all. The function does not resize.
 
 See also: [Uploads](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md), to receive and validate the file before
 cleaning it.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/instagram.md
+
+# Instagram
+
+Publish photos, Reels, carousels and Stories on a professional Instagram account.
+No extra needed.
+
+!!! info "The client comes from `tempest-integrations`"
+    The SDK re-exports [`tempest-integrations`](https://mauriciobenjamin700.github.io/tempest-integrations/en/) and adds the settings
+    and the exceptions. The limits of each kind of post and the step-by-step flow
+    are in the [package's recipe](https://mauriciobenjamin700.github.io/tempest-integrations/en/recipes/instagram/).
+
+Before you start:
+
+- The account must be **Business or Creator**, and you need a Meta app with the
+  Instagram product.
+- The media must be at a **public HTTPS URL**, because Instagram downloads the
+  file. Photos are JPEG. A file in a private bucket goes with a
+  [signed URL](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage-visibility.md).
+
+## Configure
+
+```python
+from tempest_fastapi_sdk.integrations.social.instagram import (
+    InstagramClient,
+    InstagramOAuthClient,
+    instagram_http_client,
+)
+from tempest_fastapi_sdk.settings import (
+    BaseAppSettings,
+    EnvironmentSettings,
+    InstagramSettings,
+)
+
+
+class AppSettings(EnvironmentSettings, InstagramSettings, BaseAppSettings):
+    """The service's settings."""
+
+
+def build_oauth(settings: AppSettings) -> InstagramOAuthClient:
+    """Create the sign-in client."""
+    return InstagramOAuthClient(**settings.instagram_oauth_kwargs())
+
+
+def build_client(settings: AppSettings, access_token: str) -> InstagramClient:
+    """Create the client that publishes on the token's account."""
+    http = instagram_http_client(**settings.instagram_http_kwargs(access_token))
+    return InstagramClient(http, enabled=settings.INSTAGRAM_ENABLED)
+```
+
+| Variable | Default | What for |
+| --- | --- | --- |
+| `INSTAGRAM_CLIENT_ID`, `INSTAGRAM_CLIENT_SECRET` | empty | app credentials. Required with `ENV=production` |
+| `INSTAGRAM_ENABLED` | `true` | with `false`, every call raises `IntegrationDisabledException` (`503`) |
+| `INSTAGRAM_GRAPH_VERSION` | `v27.0` | API version |
+| `INSTAGRAM_TIMEOUT` | `30.0` | seconds per request |
+
+## Connect the account
+
+```python
+from tempest_fastapi_sdk.integrations.social.instagram import InstagramOAuthClient
+
+REDIRECT: str = "https://app.example.com/api/instagram/callback"
+
+
+def consent_url(oauth: InstagramOAuthClient, state: str) -> str:
+    """Return the page where the person authorizes the app."""
+    return oauth.authorization_url(redirect_uri=REDIRECT, state=state)
+
+
+async def finish_login(oauth: InstagramOAuthClient, code: str) -> tuple[str, str]:
+    """Trade the callback's `code` for the account id and the 60-day token."""
+    short = await oauth.exchange_code(code, redirect_uri=REDIRECT)
+    token = await oauth.exchange_long_lived_token(short.access_token)
+    profile = await oauth.get_profile(token.access_token)
+    return profile.user_id, token.access_token
+```
+
+!!! warning "Three things your service takes care of"
+    - **`state`**: generate a random value, keep it in the session and compare it
+      in the callback. Without it, a forged link connects someone else's account.
+    - **The token publishes as the account**: store it encrypted and out of the logs.
+    - **The token lasts 60 days and there is no refresh token**: renew it with
+      `refresh_long_lived_token` in a [periodic task](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/queue-tasks.md), after
+      the first 24 hours and before it expires.
+
+## Publish
+
+```python
+from tempest_fastapi_sdk.integrations.social.instagram import (
+    InstagramCarouselItemSchema,
+    InstagramPublisher,
+)
+
+CDN: str = "https://cdn.example.com"
+
+
+async def publish_launch(client: InstagramPublisher, account: str) -> str:
+    """Publish one post of each kind and return the first one's id."""
+    post = await client.publish_image_post(
+        account, f"{CDN}/photo.jpg", caption="New in", alt_text="New product"
+    )
+    await client.publish_reel(account, f"{CDN}/reel.mp4", caption="Behind the scenes")
+    await client.publish_carousel(
+        account,
+        [
+            InstagramCarouselItemSchema(image_url=f"{CDN}/1.jpg", alt_text="Front"),
+            InstagramCarouselItemSchema(video_url=f"{CDN}/2.mp4"),
+        ],
+        caption="Front and back",
+    )
+    await client.publish_image_story(account, f"{CDN}/story.jpg")
+    return post.media_id
+```
+
+`account` is the id the sign-in returned.
+
+Each `publish_*` waits for Instagram to process the media, **up to 5 minutes**.
+Call it from a [background task](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/queue-tasks.md), not from a route.
+
+## Handle errors
+
+Every refusal is an `InstagramApiException`, with pt-BR and en-US text in `default_message_catalog()`.
+
+| Situation | Exception | Your API answers |
+| --- | --- | --- |
+| invalid or expired token | `InstagramUnauthorizedException` | `502` |
+| missing permission, restricted account | `InstagramForbiddenException` | `502` |
+| call limit or daily post limit | `InstagramRateLimitException` | `503` |
+| file refused or slow | `InstagramMediaProcessingException` | `502` |
+| any other reason, or network | `InstagramApiException` | `502` |
+
+```python
+from tempest_fastapi_sdk.exceptions import (
+    InstagramMediaProcessingException,
+    InstagramUnauthorizedException,
+)
+from tempest_fastapi_sdk.integrations.social.instagram import InstagramPublisher
+
+
+async def publish_video(client: InstagramPublisher, account: str, url: str) -> str:
+    """Publish a Reel and say what to do when it fails."""
+    try:
+        return (await client.publish_reel(account, url)).media_id
+    except InstagramUnauthorizedException:
+        return "ask to connect the account again"
+    except InstagramMediaProcessingException as exc:
+        if exc.reason == "processing_timeout":
+            return f"resume container {exc.container_id}"
+        return f"file refused: {exc.reason}"
+```
+
+!!! warning "A lost answer is not a failure"
+    On a network error or a `5xx` with `exc.container_id`, the post may be out.
+    Check with `get_container_status` before repeating. That is why the task that
+    publishes should not retry automatically.
+
+## Test
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.testing.fakes import FakeInstagramClient
+
+
+async def test_publishes_the_reel() -> None:
+    """The fake waits without sleeping and keeps what was published."""
+    client = FakeInstagramClient(polls_until_ready=3)
+    await client.publish_reel("17841400000000000", "https://cdn.example.com/r.mp4")
+    assert len(client.published) == 1
+
+
+if __name__ == "__main__":
+    asyncio.run(test_publishes_the_reel())
+```
+
+`fail_next(...)` and `fail_processing_next()` simulate a refusal.
+
+!!! note "Tested with simulated answers"
+    The tests use the answers Meta's documentation shows for v27.0, without
+    calling Instagram. Publish a test post on your account before going to
+    production.
+
+## Recap
+
+- `InstagramSettings` brings the credentials and the on/off switch.
+- Sign-in takes three calls; the token lasts 60 days and can be renewed.
+- One method per kind of post, always in the background.
+- Lost answer: check before repeating.
+- [Full reference](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/reference/integrations-payments/integrations-social-instagram.md).
 
 
 ---
@@ -93795,6 +93994,7 @@ configuration needs.
 | `GooglePlacesSettings` | — | `GOOGLE_PLACES_API_KEY`, `GOOGLE_PLACES_BASE_URL`, `GOOGLE_PLACES_TIMEOUT`, `GOOGLE_PLACES_ENABLED` (4) | `google_places_http_kwargs()` → `GooglePlacesHTTPKwargs` |
 | `HostBridgeSettings` | — | `HOST_ALLOWED_BASE_PATHS`, `HOST_COMMAND_TIMEOUT` (5) | `hostbridge_kwargs()` → `HostBridgeKwargs` |
 | `HostedGenAISettings` | `[genai-hosted]` | `GENAI_PROVIDER`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY` (16) | `anthropic_kwargs()` → `AnthropicKwargs`, `openai_kwargs()` → `OpenAIKwargs`, `openai_speech_kwargs()` → `OpenAISpeechKwargs`, `deepseek_kwargs()` → `DeepSeekKwargs`, `gemini_kwargs()` → `GeminiKwargs`, `hosted_kwargs()` → `HostedGenAIKwargs` |
+| `InstagramSettings` | — | `INSTAGRAM_ENABLED`, `INSTAGRAM_CLIENT_ID`, `INSTAGRAM_CLIENT_SECRET`, `INSTAGRAM_GRAPH_VERSION`, `INSTAGRAM_TIMEOUT` (5) | `instagram_oauth_kwargs()` → `InstagramOAuthKwargs`, `instagram_http_kwargs(token)` → `InstagramHTTPKwargs` |
 | `JWTSettings` | `[auth]` | `JWT_SECRET`, `JWT_ALGORITHM`, `JWT_SECRET_SOURCE` (6) | `jwt_kwargs()` → `JWTKwargs`, `deferred_jwt_kwargs()` → `DeferredJWTKwargs` |
 | `KafkaSettings` | `[queue-kafka]` | `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_SECURITY_PROTOCOL` (10) | `kafka_kwargs()` → `KafkaKwargs` |
 | `LinkedInSettings` | — | `LINKEDIN_ENABLED`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_API_VERSION`, `LINKEDIN_TIMEOUT` (5) | `linkedin_oauth_kwargs()` → `LinkedInOAuthKwargs`, `linkedin_http_kwargs(token)` → `LinkedInHTTPKwargs` |
@@ -113277,7 +113477,7 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap
 # WhatsApp through zap-api
 
 `zap-api` is the in-house WhatsApp gateway. The SDK ships its whole client
-— 40 schemas and 34 operations — generated from the OpenAPI specification
+— 42 schemas and 35 operations — generated from the OpenAPI specification
 and checked in, so you import it and use it without running codegen in your
 own service.
 
@@ -113489,6 +113689,7 @@ response. Repeating with the **same** key returns the original row
 | Method | What it does |
 | --- | --- |
 | `send_text`, `send_image`, `send_video`, `send_audio`, `send_document` | Enqueue a message. All accept `reply_to` |
+| `send_location` | Enqueues a point on the map (`latitude`, `longitude`, `name`, `address`) |
 | `send_status` | Publishes a text status, seen only by `recipients` |
 | `list_groups`, `get_group`, `list_group_messages`, `list_group_senders`, `list_group_changes`, `request_group_history` | Reading the groups the number is in |
 | `upload_image`, `upload_video`, `upload_audio`, `upload_document` | Send the file in the body, as `multipart/form-data` |
@@ -113722,6 +113923,121 @@ from.
   [Receiving WhatsApp messages (zap-api)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap-inbound.md).
 - The client is generated in the `tempest-integrations` repository; the SDK
   re-exports it.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/whatsapp-providers.md
+
+# WhatsApp: one contract, many providers
+
+Each WhatsApp provider has its own endpoints and webhooks. With
+`WhatsAppProvider`, the service talks to a single contract: changing provider
+means building another adapter and registering the webhook there. No extra needed.
+
+| Provider | Adapter |
+| --- | --- |
+| Evolution API | `EvolutionWhatsAppProvider` |
+| Meta's Cloud API | `CloudApiWhatsAppProvider` |
+| zap-api | `ZapWhatsAppProvider` |
+
+!!! info "The contract comes from `tempest-integrations`"
+    How to build each adapter, media, location and the 24-hour window are in the
+    [package's recipe](https://mauriciobenjamin700.github.io/tempest-integrations/en/recipes/whatsapp-providers/). This page is the FastAPI part. If you only
+    use zap-api and want groups, statuses and history, use
+    [`ZapClient`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap.md).
+
+## Receive and answer
+
+```python
+from typing import Annotated
+
+from fastapi import BackgroundTasks, Depends, FastAPI, Request
+from fastapi.testclient import TestClient
+
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.integrations.messaging.whatsapp import WhatsAppProvider
+from tempest_fastapi_sdk.testing.fakes import (
+    FAKE_WEBHOOK_TOKEN_HEADER,
+    FakeWhatsAppProvider,
+    make_whatsapp_inbound,
+)
+
+app = FastAPI()
+register_exception_handlers(app)
+provider = FakeWhatsAppProvider()
+
+
+def get_provider() -> WhatsAppProvider:
+    """Return the configured provider."""
+    return provider
+
+
+@app.post("/webhooks/whatsapp")
+async def receive(
+    request: Request,
+    tasks: BackgroundTasks,
+    whatsapp: Annotated[WhatsAppProvider, Depends(get_provider)],
+) -> dict[str, int]:
+    """Check the signature, answer 200 and reply afterwards."""
+    messages = whatsapp.parse_webhook(await request.body(), dict(request.headers))
+    for message in messages:
+        if message.account == whatsapp.account:
+            tasks.add_task(whatsapp.send_text, message.sender, "Received!")
+    return {"received": len(messages)}
+
+
+def main() -> None:
+    """Deliver a signed webhook and a forged one."""
+    client = TestClient(app)
+    body = make_whatsapp_inbound(text="hi")
+    signed = {FAKE_WEBHOOK_TOKEN_HEADER: "fake-token"}
+    assert client.post("/webhooks/whatsapp", content=body, headers=signed).json() == {
+        "received": 1
+    }
+    assert provider.sent[0].text == "Received!"
+    assert client.post("/webhooks/whatsapp", content=body).status_code == 401
+
+
+if __name__ == "__main__":
+    main()
+```
+
+- Pass the **raw** body (`await request.body()`): the signature covers the bytes.
+- A webhook without a valid signature becomes a `401` on its own, through
+  `register_exception_handlers`.
+- `parse_webhook` returns `[]` for what is not a message from a contact, such as a
+  delivery receipt.
+
+!!! info "The Cloud API also needs a `GET` route"
+    Meta confirms the webhook URL before using it. Answer in plain text with what
+    `CloudApiWhatsAppProvider.verify_subscription(request.query_params)`
+    returns, or `400` when it is `None`.
+
+!!! warning "The provider may deliver the same message twice"
+    Store `message.message_id` with a unique constraint and ignore repeats,
+    otherwise the customer gets the answer twice.
+
+## Errors
+
+Every failure is a `WhatsAppException`, with pt-BR and en-US text in `default_message_catalog()`.
+
+| Situation | Exception | Your API answers |
+| --- | --- | --- |
+| recipient is not a phone number | `WhatsAppInvalidRecipientException` | `400` |
+| webhook without a valid signature | `WhatsAppWebhookSignatureException` | `401` |
+| media unavailable | `WhatsAppMediaUnavailableException` | `404` |
+| the provider lacks the operation | `WhatsAppUnsupportedException` | `501` |
+| send refused | `WhatsAppSendException` | `502` |
+| past the 24 h window (Cloud API) | `WhatsAppOutsideWindowException` | `502` |
+| failure reading status or media | `WhatsAppRequestException` | `502` |
+
+## Recap
+
+- The service is typed with `WhatsAppProvider`; the adapter is configuration.
+- The route hands the raw body and the headers to `parse_webhook`.
+- `FakeWhatsAppProvider` tests it all without a network.
+- [Full reference](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/reference/integrations-payments/integrations-messaging-whatsapp.md).
 
 
 ---
@@ -120292,6 +120608,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.22.0] — 2027-01-01
+
+### Added
+
+- **Publicar no Instagram**: `tempest_fastapi_sdk.integrations.social.instagram` traz foto, Reel, carrossel e Story (`InstagramClient`) e o login com renovação do token de 60 dias (`InstagramOAuthClient`), com `InstagramSettings`, `InstagramApiException` e subclasses traduzidas, e `FakeInstagramClient`. Receita: `docs/recipes/instagram.md`. Testes: `tests/integrations/social/test_instagram.py` e `tests/settings/test_instagram_settings.py`.
+- **Localização no cliente do zap**: `ZapClient.send_location`, com `SendLocationRequest` e `MessageLocation`, e `ZapSentLocation` no dublê.
+- **Um contrato para qualquer provedor de WhatsApp**: `tempest_fastapi_sdk.integrations.messaging.whatsapp` traz `WhatsAppProvider` e os adapters da Evolution API, da Cloud API e do zap, com `WhatsAppException` e subclasses traduzidas e `FakeWhatsAppProvider`. Receita: `docs/recipes/whatsapp-providers.md`. Teste: `tests/integrations/messaging/test_whatsapp.py`.
+
+### Changed
+
+- **O piso do `tempest-integrations` sobe para `0.7.0`.**
 
 ## [1.21.1] — 2027-01-01
 
