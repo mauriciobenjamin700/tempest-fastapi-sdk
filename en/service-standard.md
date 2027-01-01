@@ -113,7 +113,7 @@ exception contract.
 | Prose and constants out of the module that uses them | `core/constants/` + `core/constants/messages/{errors,successes}.py` | — (scaffold convention) |
 | `Protocol`, alias, `NamedTuple`, enum | `core/types/<domain>.py`, `core/enums/<domain>.py` | `LAY001` (outside the layer); `ENUM001` (suffix) |
 | Database | `db/configs/{connection,migrations,names}.py` | — (scaffold convention) |
-| Mapping and paging in the repository | `map_to_response`, `paginate` | `REPO001` (partial), `REPO003`, `REPO004` |
+| Mapping and paging in the repository | `map_to_response`, `paginate` | `REPO001` (partial), `REPO003`, `REPO004`, `REPO005` |
 | Graph assembled outside the request | `scripts/composition.py` (`build_*`) | `DI003` (`from_session`) |
 | Every schema field documented | `Field(title=..., description=..., examples=...)` | `lint-schemas` + `tests/unit/architecture/test_schemas.py` |
 | Every route declares what it raises | `@raises(...)` below the route decorator | `openapi-errors` + `tests/unit/architecture/test_openapi_errors.py` |
@@ -121,7 +121,7 @@ exception contract.
 | Guards in the suite itself | `tests/unit/architecture/` | `test_layers.py`, `test_openapi_errors.py`, `test_schemas.py` |
 | Warnings fail from the first commit | `layers_strict = true` under `[tool.tempest]` | `tempest check` |
 
-The `LAY`, `REPO002`–`REPO004`, `STR`, `IMP`, `INIT`, `SIZE`, `DI`, `RTR003`–`RTR006`, `SEC` and `TST` codes are
+The `LAY`, `REPO002`–`REPO005`, `STR`, `IMP`, `INIT`, `SIZE`, `DI`, `RTR003`–`RTR006`, `SEC` and `TST` codes are
 **warnings**: they only fail `tempest check` with `layers_strict = true`,
 which the generated `pyproject.toml` already turns on. The table of every
 code, with each one's real output, is in

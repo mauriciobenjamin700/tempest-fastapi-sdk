@@ -16,7 +16,7 @@
         <link rel="prev" href="../testing/parallel/">
       
       
-        <link rel="next" href="../transactions/">
+        <link rel="next" href="../work-with-ai/">
       
       
         
@@ -996,6 +996,8 @@
       
         
           
+        
+      
         
       
         
@@ -9180,6 +9182,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../work-with-ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trabalhar com IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../transactions/" class="md-nav__link">
         
   
@@ -13940,6 +13970,12 @@
 
 
   
+  <a href="../../recipes/typing.md" title="Copiar como Markdown" aria-label="Copiar como Markdown" class="md-content__button md-icon" data-copy-markdown="Página copiada como Markdown">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20.56 18H3.44C2.65 18 2 17.37 2 16.59V7.41C2 6.63 2.65 6 3.44 6h17.12c.79 0 1.44.63 1.44 1.41v9.18c0 .78-.65 1.41-1.44 1.41M3.44 6.94c-.26 0-.48.21-.48.47v9.19c0 .25.22.46.48.46h17.12c.26 0 .48-.21.48-.46V7.41c0-.26-.22-.47-.48-.47zm1.45 8.25V8.81h1.92l1.92 2.35 1.92-2.35h1.93v6.38h-1.93v-3.66l-1.92 2.35-1.92-2.35v3.66zm12.01 0-2.9-3.1h1.94V8.81h1.92v3.28h1.93z"/></svg>
+  </a>
+
+
+  
     <a href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/edit/main/docs/recipes/typing.md" title="Editar esta página" class="md-content__button md-icon" rel="edit">
       
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20.71 7.04c.39-.39.39-1.04 0-1.41l-2.34-2.34c-.37-.39-1.02-.39-1.41 0l-1.84 1.83 3.75 3.75M3 17.25V21h3.75L17.81 9.93l-3.75-3.75z"/></svg>
@@ -13979,7 +14015,7 @@ Em qualquer projeto gerado pelo <code>tempest new</code>, isso vem configurado n
 <code>pyproject.toml</code>:</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">[tool.ruff.lint]</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># ANN força anotar tudo. ANN401 (proibir Any) fica DESLIGADO de propósito.</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">select</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"E"</span><span class="p">,</span><span class="w"> </span><span class="s2">"W"</span><span class="p">,</span><span class="w"> </span><span class="s2">"F"</span><span class="p">,</span><span class="w"> </span><span class="s2">"I"</span><span class="p">,</span><span class="w"> </span><span class="s2">"B"</span><span class="p">,</span><span class="w"> </span><span class="s2">"C4"</span><span class="p">,</span><span class="w"> </span><span class="s2">"UP"</span><span class="p">,</span><span class="w"> </span><span class="s2">"N"</span><span class="p">,</span><span class="w"> </span><span class="s2">"SIM"</span><span class="p">,</span><span class="w"> </span><span class="s2">"RUF"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ANN"</span><span class="p">]</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">select</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"E"</span><span class="p">,</span><span class="w"> </span><span class="s2">"W"</span><span class="p">,</span><span class="w"> </span><span class="s2">"F"</span><span class="p">,</span><span class="w"> </span><span class="s2">"I"</span><span class="p">,</span><span class="w"> </span><span class="s2">"B"</span><span class="p">,</span><span class="w"> </span><span class="s2">"C4"</span><span class="p">,</span><span class="w"> </span><span class="s2">"C90"</span><span class="p">,</span><span class="w"> </span><span class="s2">"UP"</span><span class="p">,</span><span class="w"> </span><span class="s2">"N"</span><span class="p">,</span><span class="w"> </span><span class="s2">"SIM"</span><span class="p">,</span><span class="w"> </span><span class="s2">"RUF"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ANN"</span><span class="p">]</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">ignore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"B008"</span><span class="p">,</span><span class="w"> </span><span class="s2">"B006"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ANN401"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ANN002"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ANN003"</span><span class="p">]</span>
 </span></code></pre></div>
 <div class="admonition info">
@@ -14362,13 +14398,13 @@ troque por <code>repr(membro)</code> ou <code>membro.name</code>.</p>
         
         
           
-          <a href="../transactions/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Transações (commit e savepoint)">
+          <a href="../work-with-ai/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Trabalhar com IA">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Próximo
               </span>
               <div class="md-ellipsis">
-                Transações (commit e savepoint)
+                Trabalhar com IA
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -14440,6 +14476,8 @@ troque por <code>repr(membro)</code> ou <code>membro.name</code>.</p>
     
     
       <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+        <script src="../../javascripts/copy-markdown.js"></script>
       
     
   </body>

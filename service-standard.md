@@ -114,7 +114,7 @@ exceções.
 | Prosa e constante fora do módulo que usa | `core/constants/` + `core/constants/messages/{errors,successes}.py` | — (convenção do scaffold) |
 | `Protocol`, alias, `NamedTuple`, enum | `core/types/<domínio>.py`, `core/enums/<domínio>.py` | `LAY001` (fora da camada); `ENUM001` (sufixo) |
 | Banco | `db/configs/{connection,migrations,names}.py` | — (convenção do scaffold) |
-| Mapeamento e página no repository | `map_to_response`, `paginate` | `REPO001` (parcial), `REPO003`, `REPO004` |
+| Mapeamento e página no repository | `map_to_response`, `paginate` | `REPO001` (parcial), `REPO003`, `REPO004`, `REPO005` |
 | Grafo montado fora do request | `scripts/composition.py` (`build_*`) | `DI003` (`from_session`) |
 | Todo campo de schema documentado | `Field(title=..., description=..., examples=...)` | `lint-schemas` + `tests/unit/architecture/test_schemas.py` |
 | Toda rota declara o que levanta | `@raises(...)` abaixo do decorator de rota | `openapi-errors` + `tests/unit/architecture/test_openapi_errors.py` |
@@ -122,7 +122,7 @@ exceções.
 | Guards na própria suíte | `tests/unit/architecture/` | `test_layers.py`, `test_openapi_errors.py`, `test_schemas.py` |
 | Avisos falham desde o primeiro commit | `layers_strict = true` em `[tool.tempest]` | `tempest check` |
 
-Os códigos `LAY`, `REPO002`–`REPO004`, `STR`, `IMP`, `INIT`, `SIZE`, `DI`, `RTR003`–`RTR006`, `SEC` e `TST` são
+Os códigos `LAY`, `REPO002`–`REPO005`, `STR`, `IMP`, `INIT`, `SIZE`, `DI`, `RTR003`–`RTR006`, `SEC` e `TST` são
 **avisos**: só derrubam o `tempest check` com `layers_strict = true`, que o
 `pyproject.toml` gerado já liga. A tabela de todos os códigos, com a saída
 real de cada um, está em

@@ -2559,7 +2559,7 @@ exception contract.
 | Prose and constants out of the module that uses them | `core/constants/` + `core/constants/messages/{errors,successes}.py` | — (scaffold convention) |
 | `Protocol`, alias, `NamedTuple`, enum | `core/types/<domain>.py`, `core/enums/<domain>.py` | `LAY001` (outside the layer); `ENUM001` (suffix) |
 | Database | `db/configs/{connection,migrations,names}.py` | — (scaffold convention) |
-| Mapping and paging in the repository | `map_to_response`, `paginate` | `REPO001` (partial), `REPO003`, `REPO004` |
+| Mapping and paging in the repository | `map_to_response`, `paginate` | `REPO001` (partial), `REPO003`, `REPO004`, `REPO005` |
 | Graph assembled outside the request | `scripts/composition.py` (`build_*`) | `DI003` (`from_session`) |
 | Every schema field documented | `Field(title=..., description=..., examples=...)` | `lint-schemas` + `tests/unit/architecture/test_schemas.py` |
 | Every route declares what it raises | `@raises(...)` below the route decorator | `openapi-errors` + `tests/unit/architecture/test_openapi_errors.py` |
@@ -2567,7 +2567,7 @@ exception contract.
 | Guards in the suite itself | `tests/unit/architecture/` | `test_layers.py`, `test_openapi_errors.py`, `test_schemas.py` |
 | Warnings fail from the first commit | `layers_strict = true` under `[tool.tempest]` | `tempest check` |
 
-The `LAY`, `REPO002`–`REPO004`, `STR`, `IMP`, `INIT`, `SIZE`, `DI`, `RTR003`–`RTR006`, `SEC` and `TST` codes are
+The `LAY`, `REPO002`–`REPO005`, `STR`, `IMP`, `INIT`, `SIZE`, `DI`, `RTR003`–`RTR006`, `SEC` and `TST` codes are
 **warnings**: they only fail `tempest check` with `layers_strict = true`,
 which the generated `pyproject.toml` already turns on. The table of every
 code, with each one's real output, is in
@@ -5044,6 +5044,7 @@ come back here to plug in each capability as you need it.
 | **[WebSocket client (AsyncAPI) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/asyncapi-client.md)** | `tempest asyncapi-client` — a typed socket client from an AsyncAPI 3 document |
 | **[WebSocket router »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/websocket.md)** | `WebSocketHub`, `make_websocket_router`, `broadcast` / `send_to`, heartbeat, bearer auth |
 | **[WhatsApp (zap-api) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap.md)** | `ZapClient` over the in-house gateway — 34 generated operations, asynchronous send (`202` + enqueued row), one `idempotency_key` per message, session and pairing QR |
+| **[Work with AI »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/work-with-ai.md)** | Generated `CLAUDE.md` and `AGENTS.md`, `tempest bundle` / `bundle-route` with `--copy`, `tempest pr-prompt`, `llms.txt` and the button that copies the page as Markdown |
 
 ## Complete examples
 
@@ -5326,3 +5327,4 @@ If you spot a recipe that doesn't follow this shape, [open an issue](https://git
 - [WebSocket client (AsyncAPI)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/asyncapi-client.md): Use to generate a typed WebSocket client from an AsyncAPI spec; covers generation, usage, the two per-direction unions, validation and keeping it up to date.
 - [WebSocket router](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/websocket.md): Use for a bidirectional channel with `make_websocket_router` and `WebSocketHub`; covers the required extra, handshake bearer auth, a JS client, per-user and topic broadcast, and heartbeat.
 - [WhatsApp through zap-api](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap.md): Use to send WhatsApp messages through the zap-api gateway with the generated client; covers send versus delivery, idempotent retry, three media modes, `bytes` bodies and regeneration.
+- [Work with AI](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/work-with-ai.md): Use to give an AI assistant the right context of your service: `CLAUDE.md` and `AGENTS.md`, `tempest bundle`, `tempest pr-prompt` and the docs as Markdown.

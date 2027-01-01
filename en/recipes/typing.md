@@ -23,7 +23,7 @@ strict mypy. Every project scaffolded by `tempest new` ships it in
 ```toml
 [tool.ruff.lint]
 # ANN forces annotating everything. ANN401 (forbid Any) is OFF on purpose.
-select = ["E", "W", "F", "I", "B", "C4", "UP", "N", "SIM", "RUF", "ANN"]
+select = ["E", "W", "F", "I", "B", "C4", "C90", "UP", "N", "SIM", "RUF", "ANN"]
 ignore = ["B008", "B006", "ANN401", "ANN002", "ANN003"]
 ```
 

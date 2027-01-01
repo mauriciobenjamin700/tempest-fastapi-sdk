@@ -634,6 +634,7 @@ come back here to plug in each capability as you need it.
 | **[WebSocket client (AsyncAPI) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/asyncapi-client.md)** | `tempest asyncapi-client` — a typed socket client from an AsyncAPI 3 document |
 | **[WebSocket router »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/websocket.md)** | `WebSocketHub`, `make_websocket_router`, `broadcast` / `send_to`, heartbeat, bearer auth |
 | **[WhatsApp (zap-api) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap.md)** | `ZapClient` over the in-house gateway — 34 generated operations, asynchronous send (`202` + enqueued row), one `idempotency_key` per message, session and pairing QR |
+| **[Work with AI »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/work-with-ai.md)** | Generated `CLAUDE.md` and `AGENTS.md`, `tempest bundle` / `bundle-route` with `--copy`, `tempest pr-prompt`, `llms.txt` and the button that copies the page as Markdown |
 
 ## Complete examples
 

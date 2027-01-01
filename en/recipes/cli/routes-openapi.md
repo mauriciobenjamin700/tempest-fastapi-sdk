@@ -176,6 +176,7 @@ error: no route matches 'GET /health'.
 ### Options
 
 ```bash
+tempest bundle-route "GET /api/" --copy                  # goes to the clipboard
 tempest bundle-route "GET /api/" --output bug.md         # writes the file, stdout stays empty
 tempest bundle-route "GET /api/" --max-depth 0           # only the files defining the endpoint and dependencies
 tempest bundle-route "GET /api/" --app src.server:app    # app outside the conventional locations
@@ -198,6 +199,8 @@ the same `GET /api/` route drops to **3 files, 184 lines** (router,
   markdown ready to paste into an AI chat.
 - The route comes from the live app; the code is followed per symbol,
   statically, without crossing into other domains.
+- With no route involved (a service, a task, a consumer), use
+  [`tempest bundle module:Name`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/work-with-ai.md#paste-code-in-a-chat).
 - Only the project's `.py`, never `.env` or installed packages — and it is
   still your code: review it before pasting.
 

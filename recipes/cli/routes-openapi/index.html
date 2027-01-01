@@ -1298,6 +1298,8 @@
       
         
       
+        
+      
     
     
     
@@ -9158,6 +9160,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../work-with-ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trabalhar com IA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../transactions/" class="md-nav__link">
         
   
@@ -13936,6 +13966,12 @@
 
 
   
+  <a href="../../../recipes/cli/routes-openapi.md" title="Copiar como Markdown" aria-label="Copiar como Markdown" class="md-content__button md-icon" data-copy-markdown="Página copiada como Markdown">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20.56 18H3.44C2.65 18 2 17.37 2 16.59V7.41C2 6.63 2.65 6 3.44 6h17.12c.79 0 1.44.63 1.44 1.41v9.18c0 .78-.65 1.41-1.44 1.41M3.44 6.94c-.26 0-.48.21-.48.47v9.19c0 .25.22.46.48.46h17.12c.26 0 .48-.21.48-.46V7.41c0-.26-.22-.47-.48-.47zm1.45 8.25V8.81h1.92l1.92 2.35 1.92-2.35h1.93v6.38h-1.93v-3.66l-1.92 2.35-1.92-2.35v3.66zm12.01 0-2.9-3.1h1.94V8.81h1.92v3.28h1.93z"/></svg>
+  </a>
+
+
+  
     <a href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/edit/main/docs/recipes/cli/routes-openapi.md" title="Editar esta página" class="md-content__button md-icon" rel="edit">
       
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20.71 7.04c.39-.39.39-1.04 0-1.41l-2.34-2.34c-.37-.39-1.02-.39-1.41 0l-1.84 1.83 3.75 3.75M3 17.25V21h3.75L17.81 9.93l-3.75-3.75z"/></svg>
@@ -14096,9 +14132,10 @@ um só:</p>
   exemplo) não alcança nenhum arquivo do projeto e sai com código <code>1</code>.</li>
 </ul>
 <h3 id="opcoes">Opções<a class="headerlink" href="#opcoes" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>tempest<span class="w"> </span>bundle-route<span class="w"> </span><span class="s2">"GET /api/"</span><span class="w"> </span>--output<span class="w"> </span>bug.md<span class="w">         </span><span class="c1"># grava no arquivo, stdout vazio</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>tempest<span class="w"> </span>bundle-route<span class="w"> </span><span class="s2">"GET /api/"</span><span class="w"> </span>--max-depth<span class="w"> </span><span class="m">0</span><span class="w">           </span><span class="c1"># só os arquivos que definem endpoint e dependências</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>tempest<span class="w"> </span>bundle-route<span class="w"> </span><span class="s2">"GET /api/"</span><span class="w"> </span>--app<span class="w"> </span>src.server:app<span class="w">    </span><span class="c1"># app fora dos lugares convencionais</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>tempest<span class="w"> </span>bundle-route<span class="w"> </span><span class="s2">"GET /api/"</span><span class="w"> </span>--copy<span class="w">                  </span><span class="c1"># vai para a área de transferência</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>tempest<span class="w"> </span>bundle-route<span class="w"> </span><span class="s2">"GET /api/"</span><span class="w"> </span>--output<span class="w"> </span>bug.md<span class="w">         </span><span class="c1"># grava no arquivo, stdout vazio</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>tempest<span class="w"> </span>bundle-route<span class="w"> </span><span class="s2">"GET /api/"</span><span class="w"> </span>--max-depth<span class="w"> </span><span class="m">0</span><span class="w">           </span><span class="c1"># só os arquivos que definem endpoint e dependências</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>tempest<span class="w"> </span>bundle-route<span class="w"> </span><span class="s2">"GET /api/"</span><span class="w"> </span>--app<span class="w"> </span>src.server:app<span class="w">    </span><span class="c1"># app fora dos lugares convencionais</span>
 </span></code></pre></div>
 <p><code>--max-depth</code> conta os saltos a partir do endpoint e das dependências. Com
 <code>0</code>, a mesma rota <code>GET /api/</code> cai para <strong>3 arquivos, 184 linhas</strong> (router,
@@ -14117,6 +14154,8 @@ tentou e por quê, e sai com código <code>2</code>.</p>
   markdown pronto pra colar num chat de IA.</li>
 <li>A rota sai do app vivo; o código é seguido por símbolo, estaticamente,
   sem atravessar para outros domínios.</li>
+<li>Sem rota no meio (um service, uma task, um consumer), use
+  <a href="../../work-with-ai/#colar-codigo-num-chat"><code>tempest bundle modulo:Nome</code></a>.</li>
 <li>Só <code>.py</code> do projeto, nunca <code>.env</code> nem pacote instalado — e mesmo assim é o
   seu código: revise antes de colar.</li>
 </ul>
@@ -14304,6 +14343,8 @@ não conseguiu resolver (lambda, nome duplicado, definição fora do escopo).</p
     
     
       <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+        <script src="../../../javascripts/copy-markdown.js"></script>
       
     
   </body>

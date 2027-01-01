@@ -215,8 +215,9 @@ Código que funciona e ainda assim dá a volta na arquitetura:
 | `LAY004` | `routers/`, `controllers/`, `services/` | import que pula camada: router ou controller importando `repositories` (ou um `*Repository` re-exportado por `src.db`), e service importando `controllers` ou `api`. Importar um model para anotar tipo passa, e os providers de `api/dependencies/` ficam de fora: compor as camadas é o trabalho deles. Um `controllers/` só é camada na raiz do código ou ao lado de outra camada, então `src/hardware/controllers/` passa |
 | `REPO003` | todo o código | resultado de `await <repository>.get(...)` ou `get_by_id(...)` testado contra `None` (`is None`, `not row`, `if row`). Os dois levantam exceção quando não há linha, então o ramo nunca roda. `get_or_none` passa, e também o repository que redefine o método para devolver `None` ou que não herda do SDK |
 | `REPO004` | todo o código | paginação escrita à mão: `.offset(...)` numa query, ou o envelope com `total`, `page` ou `page_size`, e `pages` calculado. Passam a contagem copiada (`pages=page.pages`), a resposta de outra API (`total=data["total"]`) e a lista ordenada em memória (`total=len(ranked)`) |
+| `REPO005` | todo o código | `await` de uma leitura de repository do SDK (`get`, `get_by_id`, `get_or_none`, `first`, `list`, `exists`, `count`) dentro de um `for` ou de uma comprehension, com argumento que muda a cada volta: o N+1 |
 
-A `REPO003` e a `REPO004` só valem num projeto que importa um `*Repository` do
+A `REPO003`, a `REPO004` e a `REPO005` só valem num projeto que importa um `*Repository` do
 SDK: elas descrevem o que o `BaseRepository` faz. Este service cai nas duas:
 
 ```python
@@ -279,6 +280,37 @@ tests/test_orders.py:12: TST005 (warning) patching `src.core.app.config` without
     `.offset(...)` que pega a mediana, ou a página de uma lista ranqueada em
     memória entra no [arquivo de exceções](#aviso-erro-e-excecao-declarada), com o
     motivo.
+
+### `REPO005`: uma query por item do laço
+
+```python
+# src/services/customers/customer.py
+from tempest_fastapi_sdk import BaseService
+
+from src.db.repositories import CustomerRepository
+from src.schemas import CustomerResponseSchema
+
+
+class CustomerService(BaseService[CustomerRepository, CustomerResponseSchema]):
+    """Clientes."""
+
+    async def names_one_by_one(self, ids: list[int]) -> list[str]:
+        """Uma query por cliente: a REPO005 acusa."""
+        return [(await self.repository.get_by_id(item)).name for item in ids]
+
+    async def names_at_once(self, ids: list[int]) -> list[str]:
+        """Uma query só: lista no filtro vira `IN`."""
+        return [row.name for row in await self.repository.list(filters={"id": ids})]
+```
+
+Quando o que se busca é o relacionamento da linha, `with_=["customer"]` carrega tudo junto.
+Passam: escrita em laço, laço de lotes (`for chunk in ...`, `batched(...)`,
+`range(0, n, tamanho)`), nova tentativa que lê sempre a mesma linha, e `while`.
+
+Um laço que chama **outro service**, ou um método seu que faz a leitura, passa em
+silêncio: a regra lê uma função por vez. Para esses,
+[`assert_no_repeated_queries`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/testing/database.md#n1-no-teste-assert_no_repeated_queries)
+conta as queries com o código rodando.
 
 ## O que service e controller recebem (aviso)
 

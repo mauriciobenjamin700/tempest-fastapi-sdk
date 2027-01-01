@@ -3301,7 +3301,7 @@ exception contract.
 | Prose and constants out of the module that uses them | `core/constants/` + `core/constants/messages/{errors,successes}.py` | — (scaffold convention) |
 | `Protocol`, alias, `NamedTuple`, enum | `core/types/<domain>.py`, `core/enums/<domain>.py` | `LAY001` (outside the layer); `ENUM001` (suffix) |
 | Database | `db/configs/{connection,migrations,names}.py` | — (scaffold convention) |
-| Mapping and paging in the repository | `map_to_response`, `paginate` | `REPO001` (partial), `REPO003`, `REPO004` |
+| Mapping and paging in the repository | `map_to_response`, `paginate` | `REPO001` (partial), `REPO003`, `REPO004`, `REPO005` |
 | Graph assembled outside the request | `scripts/composition.py` (`build_*`) | `DI003` (`from_session`) |
 | Every schema field documented | `Field(title=..., description=..., examples=...)` | `lint-schemas` + `tests/unit/architecture/test_schemas.py` |
 | Every route declares what it raises | `@raises(...)` below the route decorator | `openapi-errors` + `tests/unit/architecture/test_openapi_errors.py` |
@@ -3309,7 +3309,7 @@ exception contract.
 | Guards in the suite itself | `tests/unit/architecture/` | `test_layers.py`, `test_openapi_errors.py`, `test_schemas.py` |
 | Warnings fail from the first commit | `layers_strict = true` under `[tool.tempest]` | `tempest check` |
 
-The `LAY`, `REPO002`–`REPO004`, `STR`, `IMP`, `INIT`, `SIZE`, `DI`, `RTR003`–`RTR006`, `SEC` and `TST` codes are
+The `LAY`, `REPO002`–`REPO005`, `STR`, `IMP`, `INIT`, `SIZE`, `DI`, `RTR003`–`RTR006`, `SEC` and `TST` codes are
 **warnings**: they only fail `tempest check` with `layers_strict = true`,
 which the generated `pyproject.toml` already turns on. The table of every
 code, with each one's real output, is in
@@ -5786,6 +5786,7 @@ come back here to plug in each capability as you need it.
 | **[WebSocket client (AsyncAPI) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/asyncapi-client.md)** | `tempest asyncapi-client` — a typed socket client from an AsyncAPI 3 document |
 | **[WebSocket router »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/websocket.md)** | `WebSocketHub`, `make_websocket_router`, `broadcast` / `send_to`, heartbeat, bearer auth |
 | **[WhatsApp (zap-api) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap.md)** | `ZapClient` over the in-house gateway — 34 generated operations, asynchronous send (`202` + enqueued row), one `idempotency_key` per message, session and pairing QR |
+| **[Work with AI »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/work-with-ai.md)** | Generated `CLAUDE.md` and `AGENTS.md`, `tempest bundle` / `bundle-route` with `--copy`, `tempest pr-prompt`, `llms.txt` and the button that copies the page as Markdown |
 
 ## Complete examples
 
@@ -24955,6 +24956,7 @@ my_service/
 ├── .gitignore
 ├── README.md
 ├── CLAUDE.md                # project rules for AI agents and humans
+├── AGENTS.md                # points the other AI agents at CLAUDE.md
 ├── src/
 │   ├── __init__.py          # re-exports run from .server
 │   ├── server.py            # module-level app + run() via run_server
@@ -25579,8 +25581,9 @@ Code that works and still goes around the architecture:
 | `LAY004` | `routers/`, `controllers/`, `services/` | an import that skips a layer: a router or a controller importing `repositories` (or a `*Repository` re-exported by `src.db`), and a service importing `controllers` or `api`. Importing a model to annotate a type passes, and the providers in `api/dependencies/` are left out: composing the layers is their job. A `controllers/` is a layer only at the source root or next to another layer, so `src/hardware/controllers/` passes |
 | `REPO003` | all the code | the result of `await <repository>.get(...)` or `get_by_id(...)` tested against `None` (`is None`, `not row`, `if row`). Both raise when there is no row, so the branch never runs. `get_or_none` passes, and so does a repository that overrides the method to return `None`, or that does not inherit from the SDK |
 | `REPO004` | all the code | pagination written by hand: `.offset(...)` on a query, or the envelope with `total`, `page` or `page_size`, and a computed `pages`. A copied count (`pages=page.pages`), the answer of another API (`total=data["total"]`) and a list ranked in memory (`total=len(ranked)`) pass |
+| `REPO005` | all the code | `await` of a read of an SDK repository (`get`, `get_by_id`, `get_or_none`, `first`, `list`, `exists`, `count`) inside a `for` or a comprehension, with an argument that changes at each turn: the N+1 |
 
-`REPO003` and `REPO004` only apply to a project that imports a `*Repository` from
+`REPO003`, `REPO004` and `REPO005` only apply to a project that imports a `*Repository` from
 the SDK: they describe what `BaseRepository` does. This service falls into both:
 
 ```python
@@ -25643,6 +25646,37 @@ tests/test_orders.py:12: TST005 (warning) patching `src.core.app.config` without
     `None` on purpose, an `.offset(...)` that picks the median, or the page of a
     list ranked in memory goes into the
     [exceptions file](#warning-error-and-declared-exception), with its reason.
+
+### `REPO005`: one query per item of the loop
+
+```python
+# src/services/customers/customer.py
+from tempest_fastapi_sdk import BaseService
+
+from src.db.repositories import CustomerRepository
+from src.schemas import CustomerResponseSchema
+
+
+class CustomerService(BaseService[CustomerRepository, CustomerResponseSchema]):
+    """Customers."""
+
+    async def names_one_by_one(self, ids: list[int]) -> list[str]:
+        """One query per customer: REPO005 flags it."""
+        return [(await self.repository.get_by_id(item)).name for item in ids]
+
+    async def names_at_once(self, ids: list[int]) -> list[str]:
+        """A single query: a list in the filter becomes `IN`."""
+        return [row.name for row in await self.repository.list(filters={"id": ids})]
+```
+
+When what you look up is the row's relationship, `with_=["customer"]` loads it all together.
+These pass: a write in a loop, a loop over batches (`for chunk in ...`, `batched(...)`,
+`range(0, n, size)`), a retry that reads the same row every time, and `while`.
+
+A loop that calls **another service**, or a method of yours that does the read, passes
+silently: the rule reads one function at a time. For those,
+[`assert_no_repeated_queries`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/database.md#n1-in-a-test-assert_no_repeated_queries)
+counts the queries while the code runs.
 
 ## What services and controllers receive (warning)
 
@@ -26291,6 +26325,24 @@ Every command returns the underlying tool's exit code, so `tempest check` is saf
 error: 'ruff' was not found in this project's environment, on PATH, and 'uv' is unavailable to run it. Install it with 'uv add --dev ruff' — or the whole set with 'uv add --dev "tempest-cli[tools]"' — and retry.
 ```
 
+### A function that is hard to read: `C90`
+
+The project `tempest new` creates turns on ruff's `C90` with a limit of 10: a function with
+more than ten paths fails `tempest lint`. An existing project does not change. To turn it
+on, start from the limit today's worst function needs and lower it over time:
+
+```toml
+# pyproject.toml
+[tool.ruff.lint]
+extend-select = ["C90"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+```
+
+`ruff check . --select C90` lists the functions over the limit. To reduce one, move a branch
+to a function with a name, or name the condition.
+
 ## The SDK's steps in `tempest check`
 
 `tempest check` comes from `tempest-cli`, which knows nothing about FastAPI.
@@ -26809,6 +26861,7 @@ error: no route matches 'GET /health'.
 ### Options
 
 ```bash
+tempest bundle-route "GET /api/" --copy                  # goes to the clipboard
 tempest bundle-route "GET /api/" --output bug.md         # writes the file, stdout stays empty
 tempest bundle-route "GET /api/" --max-depth 0           # only the files defining the endpoint and dependencies
 tempest bundle-route "GET /api/" --app src.server:app    # app outside the conventional locations
@@ -26831,6 +26884,8 @@ the same `GET /api/` route drops to **3 files, 184 lines** (router,
   markdown ready to paste into an AI chat.
 - The route comes from the live app; the code is followed per symbol,
   statically, without crossing into other domains.
+- With no route involved (a service, a task, a consumer), use
+  [`tempest bundle module:Name`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/work-with-ai.md#paste-code-in-a-chat).
 - Only the project's `.py`, never `.env` or installed packages — and it is
   still your code: review it before pasting.
 
@@ -106445,7 +106500,7 @@ strict mypy. Every project scaffolded by `tempest new` ships it in
 ```toml
 [tool.ruff.lint]
 # ANN forces annotating everything. ANN401 (forbid Any) is OFF on purpose.
-select = ["E", "W", "F", "I", "B", "C4", "UP", "N", "SIM", "RUF", "ANN"]
+select = ["E", "W", "F", "I", "B", "C4", "C90", "UP", "N", "SIM", "RUF", "ANN"]
 ignore = ["B008", "B006", "ANN401", "ANN002", "ANN003"]
 ```
 
@@ -113671,6 +113726,109 @@ from.
 
 ---
 
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/work-with-ai.md
+
+# Work with AI
+
+Use so an AI assistant answers about **your** code and the **current** SDK, not about what it
+remembers from training.
+
+| You want | Use |
+| --- | --- |
+| The agent to know the project's rules | [`CLAUDE.md` and `AGENTS.md`](#the-agent-reads-the-project) |
+| To paste the code of a route, a service or a task in a chat | [`tempest bundle`](#paste-code-in-a-chat) |
+| To paste a page of these docs | [Copy as Markdown](#give-the-docs-to-the-ai) |
+| The pull request description written | [`tempest pr-prompt`](#describe-the-pull-request) |
+| To know whether the AI's change made something worse | [`tempest check` and `tempest bench`](#check-what-the-ai-wrote) |
+
+## The agent reads the project
+
+`tempest new` writes two files the agent reads on its own: Claude Code reads `CLAUDE.md`;
+Codex and Cursor, `AGENTS.md`.
+
+- **`CLAUDE.md`**: the layers, the order of the steps of a feature, what not to reimplement
+  and what "done" means.
+- **`AGENTS.md`**: points at `CLAUDE.md`. There is no second copy to go stale.
+
+Did a project rule change? Change `CLAUDE.md`, and every agent reads the new one.
+
+## Paste code in a chat
+
+When the assistant has no access to the repository, send only what matters:
+
+```bash
+tempest bundle-route "GET /api/orders" --copy          # from a route
+tempest bundle src.services:OrderService --copy        # from a class
+tempest bundle src.tasks.orders:close_orders --copy    # from a task or a consumer
+tempest bundle src.services.order -o order.md          # from a whole module, to a file
+```
+
+Both commands follow what the starting point uses, inside your project, and gather the files
+in Markdown, by layer. `bundle` reads the code without importing or running it.
+
+`--copy` puts the result in the clipboard with `pbcopy` (macOS), `clip.exe` (Windows and
+WSL), `wl-copy` or `xclip` (Linux), and says how many tokens it takes. It is an estimate:
+four characters per token. Too big? `--max-depth 1` follows a single hop.
+
+!!! warning "It is your source code"
+    No `.env` goes in, but a password written in a `.py` does. Read it before pasting it in
+    a third-party service.
+
+## Give the docs to the AI
+
+- **One page:** the **Copy as Markdown** button at the top of every page of these docs.
+  Without JavaScript, it opens the file.
+- **All the docs:** give the assistant the address of
+  [`llms.txt`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/llms.txt), the index
+  with one line per page.
+  [`llms-core.txt`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/llms-core.txt)
+  has installation, architecture and tutorial in a single file.
+
+## Describe the pull request
+
+```bash
+tempest pr-prompt | claude -p
+```
+
+`pr-prompt` gathers the repository's pull request template, the commits, the list of changed
+files and an excerpt of up to ten of them (`--full` takes them all, whole). The output is text: any assistant takes it. See
+[Integrations, agents and the OpenAPI contract](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/cli/integrations.md).
+
+## Check what the AI wrote
+
+```bash
+tempest check                                          # lint, types, layers and tests
+tempest bench "GET /api/orders" --compare base.json    # fails if it runs more queries
+```
+
+The generated `CLAUDE.md` tells the agent to run `tempest check` before finishing. To keep
+the AI from bringing an N+1, use
+[`assert_no_repeated_queries`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/database.md#n1-in-a-test-assert_no_repeated_queries)
+in the route's test.
+
+## Memory and rules across projects
+
+Two third-party tools go well with this. Neither is a dependency of the SDK, and nothing here
+needs them:
+
+- **[ai-memory](https://github.com/akitaonrails/ai-memory)** keeps decisions and findings
+  across sessions and agents. If you use it, create the project with
+  `tempest new orders --agent-memory`: the command writes `.ai-memory.toml`, which says whose
+  memory it is, and the section of `CLAUDE.md` about it.
+- **[playbook](https://github.com/Hermeson69/playbook)** takes your rules and skills to every
+  Claude Code project. What the project already defines beats the playbook, so the generated
+  `CLAUDE.md` still rules. It is written in Portuguese.
+
+## Recap
+
+- `CLAUDE.md` is the source of the rules; `AGENTS.md` takes the other agents to it.
+- `tempest bundle` and `bundle-route`, with `--copy`, take the right code to a chat.
+- The page's button and `llms.txt` take the docs.
+- `tempest check` and `tempest bench` check the answer.
+
+
+---
+
 Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/learning/index.md
 
 # Learning projects
@@ -120134,6 +120292,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.21.0] — 2027-01-01
+
+### Added
+
+- **`tempest bundle modulo:Nome`** (#1344): o código que uma classe, task, consumer ou função alcança, em Markdown, para colar num chat de IA. Lê o fonte, sem importar. `--copy`, nele e no `bundle-route`, põe o resultado na área de transferência e estima os tokens. Receita: `docs/recipes/work-with-ai.md`. Testes: `tests/cli/test_bundle.py`.
+- **`AGENTS.md` no projeto do `tempest new`** (#1347), apontando para o `CLAUDE.md`, que passa a citar `bundle`, `bench`, `pr-prompt` e o teste contra N+1.
+- **Página "Trabalhar com IA" e botão "Copiar como Markdown" em cada página da docs** (#1348).
+- **`REPO005` no `tempest lint-layers`** (#1345), como aviso: leitura de repository do SDK com `await` dentro de um `for` ou de uma comprehension, com argumento que muda a cada volta (o N+1). Só reprova com `--strict` ou `layers_strict = true`, que o projeto do `tempest new` já traz. Laço que chama outro service não é visto. Receita: `docs/recipes/cli/lint-layers.md`. Testes: `tests/cli/test_layer_lint_loops.py`.
+
+### Changed
+
+- **`tempest new` só gera o `.ai-memory.toml` com `--agent-memory`** (#1347). Antes, todo projeto novo o trazia, com uma seção no `CLAUDE.md`. Projeto existente não muda.
+- **Projeto novo do `tempest new` liga o `C90` do ruff com `max-complexity = 10`** (#1346). Projeto existente não muda; `docs/recipes/cli/quality.md` mostra como ligar.
 
 ## [1.20.0] — 2027-01-01
 

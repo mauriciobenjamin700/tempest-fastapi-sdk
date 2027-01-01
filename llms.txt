@@ -281,6 +281,7 @@ Every link below is the Markdown source of a page, in English; the Portuguese or
 - [WebSocket client (AsyncAPI)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/asyncapi-client.md): Use to generate a typed WebSocket client from an AsyncAPI spec; covers generation, usage, the two per-direction unions, validation and keeping it up to date.
 - [WebSocket router](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/websocket.md): Use for a bidirectional channel with `make_websocket_router` and `WebSocketHub`; covers the required extra, handshake bearer auth, a JS client, per-user and topic broadcast, and heartbeat.
 - [WhatsApp through zap-api](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap.md): Use to send WhatsApp messages through the zap-api gateway with the generated client; covers send versus delivery, idempotent retry, three media modes, `bytes` bodies and regeneration.
+- [Work with AI](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/work-with-ai.md): Use to give an AI assistant the right context of your service: `CLAUDE.md` and `AGENTS.md`, `tempest bundle`, `tempest pr-prompt` and the docs as Markdown.
 
 ## Reference
 
