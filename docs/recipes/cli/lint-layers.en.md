@@ -221,8 +221,9 @@ Code that works and still goes around the architecture:
 | `LAY004` | `routers/`, `controllers/`, `services/` | an import that skips a layer: a router or a controller importing `repositories` (or a `*Repository` re-exported by `src.db`), and a service importing `controllers` or `api`. Importing a model to annotate a type passes, and the providers in `api/dependencies/` are left out: composing the layers is their job. A `controllers/` is a layer only at the source root or next to another layer, so `src/hardware/controllers/` passes |
 | `REPO003` | all the code | the result of `await <repository>.get(...)` or `get_by_id(...)` tested against `None` (`is None`, `not row`, `if row`). Both raise when there is no row, so the branch never runs. `get_or_none` passes, and so does a repository that overrides the method to return `None`, or that does not inherit from the SDK |
 | `REPO004` | all the code | pagination written by hand: `.offset(...)` on a query, or the envelope with `total`, `page` or `page_size`, and a computed `pages`. A copied count (`pages=page.pages`), the answer of another API (`total=data["total"]`) and a list ranked in memory (`total=len(ranked)`) pass |
+| `REPO005` | all the code | `await` of a read of an SDK repository (`get`, `get_by_id`, `get_or_none`, `first`, `list`, `exists`, `count`) inside a `for` or a comprehension, with an argument that changes at each turn: the N+1 |
 
-`REPO003` and `REPO004` only apply to a project that imports a `*Repository` from
+`REPO003`, `REPO004` and `REPO005` only apply to a project that imports a `*Repository` from
 the SDK: they describe what `BaseRepository` does. This service falls into both:
 
 ```python
@@ -285,6 +286,37 @@ tests/test_orders.py:12: TST005 (warning) patching `src.core.app.config` without
     `None` on purpose, an `.offset(...)` that picks the median, or the page of a
     list ranked in memory goes into the
     [exceptions file](#warning-error-and-declared-exception), with its reason.
+
+### `REPO005`: one query per item of the loop
+
+```python
+# src/services/customers/customer.py
+from tempest_fastapi_sdk import BaseService
+
+from src.db.repositories import CustomerRepository
+from src.schemas import CustomerResponseSchema
+
+
+class CustomerService(BaseService[CustomerRepository, CustomerResponseSchema]):
+    """Customers."""
+
+    async def names_one_by_one(self, ids: list[int]) -> list[str]:
+        """One query per customer: REPO005 flags it."""
+        return [(await self.repository.get_by_id(item)).name for item in ids]
+
+    async def names_at_once(self, ids: list[int]) -> list[str]:
+        """A single query: a list in the filter becomes `IN`."""
+        return [row.name for row in await self.repository.list(filters={"id": ids})]
+```
+
+When what you look up is the row's relationship, `with_=["customer"]` loads it all together.
+These pass: a write in a loop, a loop over batches (`for chunk in ...`, `batched(...)`,
+`range(0, n, size)`), a retry that reads the same row every time, and `while`.
+
+A loop that calls **another service**, or a method of yours that does the read, passes
+silently: the rule reads one function at a time. For those,
+[`assert_no_repeated_queries`](../testing/database.md#n1-in-a-test-assert_no_repeated_queries)
+counts the queries while the code runs.
 
 ## What services and controllers receive (warning)
 

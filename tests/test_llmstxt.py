@@ -19,9 +19,12 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
+
+from mkdocs_hooks import llmstxt
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -534,3 +537,29 @@ def test_section_check_fires_on_misplaced_pages() -> None:
         f"## Recipes\n\n{_bullet('recipes/index.md')}{_bullet('recipes/genai.md')}"
     )
     assert section_mismatches(right, nav, root) == []
+
+
+class TestCopyButton:
+    """The button that copies a page links to the ``.md`` the hook writes."""
+
+    @pytest.mark.parametrize(
+        ("src", "url", "expected"),
+        [
+            ("index.md", "", "index.md"),
+            ("recipes/ui.md", "recipes/ui/", "../../recipes/ui.md"),
+            ("recipes/index.md", "recipes/", "../recipes/index.md"),
+            ("recipes/ui.en.md", "en/recipes/ui/", "../../../en/recipes/ui.md"),
+            ("index.en.md", "en/", "../en/index.md"),
+            ("recipes/ui.md", "en/recipes/ui/", "../../../en/recipes/ui.md"),
+        ],
+    )
+    def test_url(self, src: str, url: str, expected: str) -> None:
+        page = SimpleNamespace(url=url, file=SimpleNamespace(src_uri=src))
+        context = llmstxt.on_page_context({}, page, None, None)
+        assert context["markdown_url"] == expected
+
+    def test_every_theme_language_has_the_texts(self) -> None:
+        text = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+        for key in ("copy_markdown", "copied_markdown"):
+            block = text.split(f"  {key}:\n", 1)[1].split("\n  ", 1)[0]
+            assert block.startswith("    pt: ")

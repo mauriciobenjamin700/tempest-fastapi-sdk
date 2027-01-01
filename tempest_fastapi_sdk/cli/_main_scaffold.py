@@ -74,6 +74,16 @@ def new_cmd(
             help="Overwrite the target directory if it already exists.",
         ),
     ] = False,
+    agent_memory: Annotated[
+        bool,
+        typer.Option(
+            "--agent-memory",
+            help=(
+                "Also write .ai-memory.toml and the CLAUDE.md section about it, "
+                "for those who use the ai-memory tool."
+            ),
+        ),
+    ] = False,
 ) -> None:
     """Scaffold a new layered FastAPI service using the SDK conventions."""
     new_module.scaffold(
@@ -83,6 +93,7 @@ def new_cmd(
         bind_port=bind_port,
         extras=extras,
         force=force,
+        agent_memory=agent_memory,
     )
 
 

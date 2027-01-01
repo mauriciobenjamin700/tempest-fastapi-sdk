@@ -46,6 +46,7 @@ from mkdocs.utils.meta import get_data
 
 if TYPE_CHECKING:
     from mkdocs.config.defaults import MkDocsConfig
+    from mkdocs.structure.pages import Page
 
 log: logging.Logger = logging.getLogger("mkdocs.hooks.llmstxt")
 """Under ``mkdocs.``, so a warning fails ``mkdocs build --strict``."""
@@ -601,6 +602,31 @@ def _bullet(title: str, url: str, description: str) -> str:
         str: ``- [title](url): description``.
     """
     return f"- [{title}]({url}): {description}\n"
+
+
+def on_page_context(
+    context: dict[str, object], page: Page, config: MkDocsConfig, nav: object
+) -> dict[str, object]:
+    """Give the template the address of the page's ``.md``.
+
+    Args:
+        context (dict[str, object]): The template context.
+        page (Page): The page being rendered.
+        config (MkDocsConfig): The build configuration.
+        nav (object): Unused.
+
+    Returns:
+        dict[str, object]: The context with ``markdown_url``, relative to the
+        page so it also works on ``mkdocs serve``.
+    """
+    url = page.url.strip("/")
+    path, locale = page.file.src_uri.removesuffix(".md"), DEFAULT_LOCALE
+    if url == "en" or url.startswith("en/"):
+        path, locale = path.removesuffix(".en"), "en"
+    prefix = "" if locale == DEFAULT_LOCALE else f"{locale}/"
+    depth = len(url.split("/")) if url else 0
+    context["markdown_url"] = f"{'../' * depth}{prefix}{path}.md"
+    return context
 
 
 def on_post_build(config: MkDocsConfig) -> None:

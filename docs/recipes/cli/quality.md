@@ -162,6 +162,24 @@ Todo comando retorna o exit code da ferramenta subjacente, então `tempest check
 error: 'ruff' was not found in this project's environment, on PATH, and 'uv' is unavailable to run it. Install it with 'uv add --dev ruff' — or the whole set with 'uv add --dev "tempest-cli[tools]"' — and retry.
 ```
 
+### Função difícil de ler: `C90`
+
+O projeto do `tempest new` liga o `C90` do ruff com limite 10: função com mais de dez
+caminhos reprova no `tempest lint`. Um projeto que já existe não muda. Para ligar, comece
+pelo limite que a pior função de hoje pede e baixe aos poucos:
+
+```toml
+# pyproject.toml
+[tool.ruff.lint]
+extend-select = ["C90"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+```
+
+`ruff check . --select C90` lista as funções acima do limite. Para reduzir, tire um ramo
+para uma função com nome, ou dê nome à condição.
+
 ## Os passos do SDK no `tempest check`
 
 O `tempest check` vem do `tempest-cli`, que não sabe nada de FastAPI. O SDK

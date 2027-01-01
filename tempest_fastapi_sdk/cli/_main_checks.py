@@ -383,7 +383,8 @@ def lint_layers_cmd(
     ``controllers`` / ``api``; LAY005, a constant or type alias bound in a
     layer module; REPO002, a repository importing another
     repository; REPO003, the result of ``get`` / ``get_by_id`` tested against
-    ``None``; REPO004, pagination written by hand. DI001, a service or
+    ``None``; REPO004, pagination written by hand;
+    REPO005, a repository read inside a loop. DI001, a service or
     controller ``__init__`` taking ``AsyncSession``; DI002, a service
     taking a ``*Service`` or a controller taking a ``*Controller``;
     DI003, a ``from_session`` anywhere. STR001, a function defined inside

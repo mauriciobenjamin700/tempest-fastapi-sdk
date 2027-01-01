@@ -28,7 +28,7 @@ Em qualquer projeto gerado pelo `tempest new`, isso vem configurado no
 ```toml
 [tool.ruff.lint]
 # ANN força anotar tudo. ANN401 (proibir Any) fica DESLIGADO de propósito.
-select = ["E", "W", "F", "I", "B", "C4", "UP", "N", "SIM", "RUF", "ANN"]
+select = ["E", "W", "F", "I", "B", "C4", "C90", "UP", "N", "SIM", "RUF", "ANN"]
 ignore = ["B008", "B006", "ANN401", "ANN002", "ANN003"]
 ```
 

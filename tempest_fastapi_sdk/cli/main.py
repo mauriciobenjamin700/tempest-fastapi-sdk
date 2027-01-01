@@ -40,6 +40,7 @@ from tempest_fastapi_sdk.cli._main_scaffold import generate_cmd as generate_cmd
 from tempest_fastapi_sdk.cli._main_scaffold import new_cmd as new_cmd
 from tempest_fastapi_sdk.cli.agents import agents_app
 from tempest_fastapi_sdk.cli.bench import bench_command
+from tempest_fastapi_sdk.cli.bundle import bundle_command
 from tempest_fastapi_sdk.cli.cache import cache_app
 from tempest_fastapi_sdk.cli.commands import mount_project_commands
 from tempest_fastapi_sdk.cli.config import load_project_commands
@@ -218,6 +219,7 @@ app.add_typer(hostbridge_app, name="hostbridge")
 # (`routes` next to `permissions`, `openapi-export` next to
 # `openapi-client`).
 app.command("routes")(routes_command)
+app.command("bundle")(bundle_command)
 app.command("bundle-route")(bundle_route_command)
 app.command("bench")(bench_command)
 app.command("openapi-export")(openapi_export_command)
@@ -511,6 +513,10 @@ def project_import_error(exc: BaseException) -> str:
     return f"{message} Built-in commands still run."
 
 
+SOURCE_ONLY_COMMANDS: tuple[str, ...] = ("bundle",)
+"""Commands that promise not to import the project they read."""
+
+
 def main() -> None:
     """Console-script entry point.
 
@@ -521,11 +527,14 @@ def main() -> None:
     module must not brick the built-in commands that would let the user fix
     it. The report says the error is the project's and names the file and
     line it was raised from (#1094, #1097) — see :func:`project_import_error`.
+
+    :data:`SOURCE_ONLY_COMMANDS` skip the discovery, which imports the project.
     """
-    try:
-        mount_project_commands(app, modules=load_project_commands())
-    except Exception as exc:
-        typer.secho(project_import_error(exc), err=True, fg="red")
+    if sys.argv[1:2] not in [[name] for name in SOURCE_ONLY_COMMANDS]:
+        try:
+            mount_project_commands(app, modules=load_project_commands())
+        except Exception as exc:
+            typer.secho(project_import_error(exc), err=True, fg="red")
     app()
 
 

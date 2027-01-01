@@ -110,7 +110,7 @@ The rules:
   ``user_repo``); one that overrides the lookup to return ``None``, or that
   does not descend from the SDK's, is left alone. A name
   that also holds another value (``row = None`` before a ``try``) is left
-  alone. ``REPO003`` and ``REPO004`` only run on a project that imports a
+  alone. ``REPO003``, ``REPO004`` and ``REPO005`` only run on a project that imports a
   ``*Repository`` from ``tempest_fastapi_sdk``: they describe that base.
 * ``REPO004`` (warning) — pagination written by hand: an ``.offset(...)``
   in a chain with ``select``, ``limit`` or ``order_by``, or an envelope (a
@@ -119,6 +119,11 @@ The rules:
   (``pages=page.pages``), the literal of an empty page, a total read from
   another API's answer and the ``len(...)`` of a list ranked in memory pass.
   An ``offset`` that does not build a page is a declared exception.
+* ``REPO005`` (warning) — a read of a repository (``get``, ``get_by_id``,
+  ``get_or_none``, ``first``, ``list``, ``exists``, ``count``) awaited inside
+  a ``for`` or a comprehension, with an argument the loop changes: one query
+  per item. A loop over batches, a retry that reads the same row, a ``while``
+  and writes pass. A loop that calls another service is not seen.
 * ``DI001`` (warning) — the ``__init__`` of a class in ``services/`` or
   ``controllers/`` takes a parameter annotated with ``AsyncSession``. The
   session reaches the repository; the service receives the repository.
@@ -310,6 +315,7 @@ from tempest_fastapi_sdk.cli._layer_lint_layers import (
     _check_router_returns,
     _check_services,
 )
+from tempest_fastapi_sdk.cli._layer_lint_loops import _check_looped_lookups
 from tempest_fastapi_sdk.cli._layer_lint_migrations import _check_migrations
 from tempest_fastapi_sdk.cli._layer_lint_rules import API_PREFIX as API_PREFIX
 from tempest_fastapi_sdk.cli._layer_lint_rules import (
@@ -562,6 +568,7 @@ def lint_layers(
             ),
             *_check_dead_none(sdk_repository_modules),
             *_check_manual_pages(sdk_repository_modules),
+            *_check_looped_lookups(sdk_repository_modules),
             *_check_config_mocks(test_modules),
             *_check_error_details(source_modules),
         )

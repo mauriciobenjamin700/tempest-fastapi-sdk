@@ -179,6 +179,7 @@ error: no route matches 'GET /health'.
 ### Opções
 
 ```bash
+tempest bundle-route "GET /api/" --copy                  # vai para a área de transferência
 tempest bundle-route "GET /api/" --output bug.md         # grava no arquivo, stdout vazio
 tempest bundle-route "GET /api/" --max-depth 0           # só os arquivos que definem endpoint e dependências
 tempest bundle-route "GET /api/" --app src.server:app    # app fora dos lugares convencionais
@@ -201,6 +202,8 @@ tempest bundle-route "GET /api/" --app src.server:app    # app fora dos lugares 
   markdown pronto pra colar num chat de IA.
 - A rota sai do app vivo; o código é seguido por símbolo, estaticamente,
   sem atravessar para outros domínios.
+- Sem rota no meio (um service, uma task, um consumer), use
+  [`tempest bundle modulo:Nome`](../work-with-ai.md#colar-codigo-num-chat).
 - Só `.py` do projeto, nunca `.env` nem pacote instalado — e mesmo assim é o
   seu código: revise antes de colar.
 

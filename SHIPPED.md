@@ -7512,3 +7512,19 @@ projeto, lidas também no greenlet pai da `AsyncEngine`). Usam-no `record_querie
 `cli/bench.py` sobre `testing/benchmark.py` (`benchmark_async`, `benchmark_route`), com as
 queries contadas por `db/query_recorder.py:record_task_queries` (todas as engines, só a
 task do request). Receita `docs/recipes/cli/bench.md`. Testes: `tests/cli/test_bench.py`.
+
+## `REPO005` e limite de complexidade no projeto novo (#1345, #1346)
+
+`cli/_layer_lint_loops.py`: leitura de repository dentro de laço, como aviso. O
+`pyproject.toml` do `tempest new` liga `C90` com limite 10. Receitas
+`docs/recipes/cli/lint-layers.md` e `docs/recipes/cli/quality.md`. Testes:
+`tests/cli/test_layer_lint_loops.py`.
+
+## Recursos para quem trabalha com IA (#1344, #1347, #1348)
+
+`cli/bundle.py` (`tempest bundle`), `cli/_clipboard.py` (`--copy`, também no
+`bundle-route`), `AGENTS.md` no scaffold, `tempest new --agent-memory` (o
+`.ai-memory.toml` deixou de ser padrão). Na docs, o botão que copia a página vem de
+`mkdocs_overrides/partials/actions.html`, `docs/javascripts/copy-markdown.js` e
+`mkdocs_hooks/llmstxt.py:on_page_context`. Receita `docs/recipes/work-with-ai.md`.
+Testes: `tests/cli/test_bundle.py`.

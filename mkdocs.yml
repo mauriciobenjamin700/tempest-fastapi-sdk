@@ -12,6 +12,7 @@ copyright: Copyright &copy; 2026 Mauricio Benjamin — MIT License
 
 theme:
   name: material
+  custom_dir: mkdocs_overrides
   language: pt-BR
   features:
     - announce.dismiss
@@ -372,6 +373,7 @@ plugins:
               - WebSocket client (AsyncAPI): recipes/asyncapi-client.md
               - WebSocket router: recipes/websocket.md
               - WhatsApp (zap-api): recipes/zap.md
+              - Work with AI: recipes/work-with-ai.md
             - Reference:
               - reference.md
               - "Top-level surface": reference/top.md
@@ -968,6 +970,7 @@ nav:
           - "Banco, helpers e factories": recipes/testing/database.md
           - "Suíte em paralelo": recipes/testing/parallel.md
       - "Tipagem (estático + runtime)": recipes/typing.md
+      - Trabalhar com IA: recipes/work-with-ai.md
       - "Transações (commit e savepoint)": recipes/transactions.md
       - Transições de status: recipes/status-transitions.md
       - "Trânsito da frota (GPS anônimo)": recipes/fleet-traffic.md
@@ -1115,7 +1118,17 @@ nav:
   - Contribuindo: contributing.md
   - Changelog: changelog.md
 
+extra_javascript:
+  - javascripts/copy-markdown.js
+
 extra:
+  # Por idioma do tema, para mkdocs_overrides/partials/actions.html.
+  copy_markdown:
+    pt: Copiar como Markdown
+    en: Copy as Markdown
+  copied_markdown:
+    pt: Página copiada como Markdown
+    en: Page copied as Markdown
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/mauriciobenjamin700/tempest-fastapi-sdk
