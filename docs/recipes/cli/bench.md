@@ -79,7 +79,8 @@ tempest bench "POST /api/orders" --body order.json --allow-writes
 - Resposta fora de 2xx interrompe a medição, com o status e o começo do corpo.
 - Método que escreve só roda com `--allow-writes`, e **grava de verdade em cada request**:
   221, no padrão.
-- O arquivo do `--save` guarda método, path e números. Header e corpo não entram.
+- O arquivo do `--save` guarda método, path (com a query string), números e, de cada query
+  repetida, o SQL sem valores e as linhas do projeto. Header e corpo não entram.
 
 ## Opções
 
@@ -96,8 +97,8 @@ tempest bench "POST /api/orders" --body order.json --allow-writes
 | `--json` | desligado | Só o JSON no stdout. |
 | `-a`, `--app` | — | O app, como `modulo:atributo`. |
 
-Código de saída: `0` passou; `1` a rota piorou, respondeu com erro ou escreve sem
-`--allow-writes`; `2` opção inválida ou app que não importa.
+Código de saída: `0` passou; `1` a rota piorou, respondeu com erro, levantou uma
+exceção ou escreve sem `--allow-writes`; `2` opção inválida ou app que não importa.
 
 O que o serviço imprime vai para o stderr, e o log abaixo de `WARNING` fica calado durante
 a medição.

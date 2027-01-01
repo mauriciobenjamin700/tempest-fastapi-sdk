@@ -71,6 +71,11 @@ SERVER: str = """
         return request.state.greeting
 
 
+    @app.get("/boom")
+    async def boom() -> None:
+        raise ValueError("inside the route")
+
+
     @app.get("/me")
     async def me(authorization: str = Header()) -> str:
         if authorization != "Bearer t":
@@ -161,6 +166,10 @@ class TestCommand:
         code, _, err = bench("/me", "-H", "Authorization: Bearer no")
         assert (code, "answered 401" in err, "Bearer no" in err) == (1, True, False)
         assert bench("/me", "-H", "Authorization: Bearer t")[0] == 0
+
+    def test_exception_of_the_route_is_not_invalid_usage(self, project: Path) -> None:
+        code, _, err = bench("/boom")
+        assert (code, "raised ValueError: inside the route" in err) == (1, True)
 
     def test_writes_need_the_flag(self, project: Path) -> None:
         Path("body.json").write_text('{"a": 1}')

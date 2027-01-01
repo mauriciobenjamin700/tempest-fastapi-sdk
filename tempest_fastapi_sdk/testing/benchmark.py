@@ -159,6 +159,29 @@ async def benchmark_async(
     )
 
 
+def split_route(route: str) -> tuple[str, str]:
+    """Read ``"METHOD /path?query"``.
+
+    Args:
+        route (str): The request; ``GET`` when no method is given.
+
+    Returns:
+        tuple[str, str]: Method and URL.
+
+    Raises:
+        ValueError: When there is no path, or it still has ``{parameters}``.
+    """
+    first, _, rest = route.strip().partition(" ")
+    method, url = (first.upper(), rest.strip()) if rest else ("GET", first)
+    if not url.startswith("/"):
+        raise ValueError(f"{route!r} is not 'METHOD /path'")
+    if "{" in url:
+        raise ValueError(
+            f"{url} is a template: put a real value in the place of each {{parameter}}"
+        )
+    return method, url
+
+
 async def benchmark_route(
     app: Starlette,
     route: str,
@@ -189,18 +212,12 @@ async def benchmark_route(
     Raises:
         ValueError: When ``route``, ``repetitions`` or ``warmup`` is invalid.
         RouteBenchmarkError: When the method writes and ``allow_writes`` is
-            off, or when an answer is not 2xx: timing an error says nothing.
+            off, when the route raises, or when an answer is not 2xx: timing
+            an error says nothing.
     """
     from httpx import ASGITransport, AsyncClient
 
-    first, _, rest = route.strip().partition(" ")
-    method, url = (first.upper(), rest.strip()) if rest else ("GET", first)
-    if not url.startswith("/"):
-        raise ValueError(f"{route!r} is not 'METHOD /path'")
-    if "{" in url:
-        raise ValueError(
-            f"{url} is a template: put a real value in the place of each {{parameter}}"
-        )
+    method, url = split_route(route)
     if method not in _SAFE_METHODS and not allow_writes:
         raise RouteBenchmarkError(
             f"{method} may write, and would run {warmup + repetitions + 1} times; "
@@ -227,11 +244,17 @@ async def benchmark_route(
                 """Send one request.
 
                 Raises:
-                    RouteBenchmarkError: When the answer is not 2xx.
+                    RouteBenchmarkError: When the answer is not 2xx, or the
+                        route raised.
                 """
-                response = await client.request(
-                    method, url, headers=dict(headers or {}), content=content
-                )
+                try:
+                    response = await client.request(
+                        method, url, headers=dict(headers or {}), content=content
+                    )
+                except Exception as exc:
+                    raise RouteBenchmarkError(
+                        f"{method} {url} raised {type(exc).__name__}: {exc}"
+                    ) from exc
                 if not response.is_success:
                     raise RouteBenchmarkError(
                         f"{method} {url} answered {response.status_code}: "
@@ -253,4 +276,5 @@ __all__: list[str] = [
     "RouteBenchmarkError",
     "benchmark_async",
     "benchmark_route",
+    "split_route",
 ]
