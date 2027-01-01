@@ -32,7 +32,7 @@ box.
 
 The mixins live in private submodules grouped by family (``_core``,
 ``_data``, ``_email``, ``_push``, ``_messaging``, ``_auth``, ``_storage``,
-``_session``, ``_genai``, ``_payments``, ``_hostbridge``), with the shared
+``_backup``, ``_session``, ``_genai``, ``_payments``, ``_hostbridge``), with the shared
 constants and helpers in ``_shared``. This package re-exports every public
 name the single ``mixins.py`` module defined, so
 ``from tempest_fastapi_sdk.settings.mixins import AuthSettings`` keeps
@@ -68,6 +68,7 @@ from tempest_fastapi_sdk.settings.base import (
     DeprecatedEnvAliasesSettingsSource as DeprecatedEnvAliasesSettingsSource,
 )
 from tempest_fastapi_sdk.settings.kwargs import AnthropicKwargs as AnthropicKwargs
+from tempest_fastapi_sdk.settings.kwargs import BackupKwargs as BackupKwargs
 from tempest_fastapi_sdk.settings.kwargs import DatabaseKwargs as DatabaseKwargs
 from tempest_fastapi_sdk.settings.kwargs import DeepSeekKwargs as DeepSeekKwargs
 from tempest_fastapi_sdk.settings.kwargs import DeferredJWTKwargs as DeferredJWTKwargs
@@ -94,6 +95,9 @@ from tempest_fastapi_sdk.settings.kwargs import UploadKwargs as UploadKwargs
 from tempest_fastapi_sdk.settings.kwargs import WebPushKwargs as WebPushKwargs
 from tempest_fastapi_sdk.settings.mixins._auth import AuthSettings as AuthSettings
 from tempest_fastapi_sdk.settings.mixins._auth import OAuthSettings as OAuthSettings
+from tempest_fastapi_sdk.settings.mixins._backup import (
+    BackupSettings as BackupSettings,
+)
 from tempest_fastapi_sdk.settings.mixins._core import (
     EnvironmentSettings as EnvironmentSettings,
 )
@@ -197,6 +201,7 @@ __all__: list[str] = [
     "SPOOFABLE_IP_HEADERS",
     "AppEnvironment",
     "AuthSettings",
+    "BackupSettings",
     "CORSSettings",
     "DatabaseSettings",
     "EmailSettings",

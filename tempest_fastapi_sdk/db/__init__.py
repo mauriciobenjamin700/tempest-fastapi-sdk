@@ -47,8 +47,25 @@ from tempest_fastapi_sdk.db.backup import (
     BackupToolMissingError as BackupToolMissingError,
 )
 from tempest_fastapi_sdk.db.backup import DatabaseBackup as DatabaseBackup
+from tempest_fastapi_sdk.db.backup import StoredBackup as StoredBackup
 from tempest_fastapi_sdk.db.backup import (
     UnsupportedBackupBackendError as UnsupportedBackupBackendError,
+)
+from tempest_fastapi_sdk.db.backup_shipping import (
+    BackupBucketError as BackupBucketError,
+)
+from tempest_fastapi_sdk.db.backup_shipping import BackupFailure as BackupFailure
+from tempest_fastapi_sdk.db.backup_shipping import BackupRunError as BackupRunError
+from tempest_fastapi_sdk.db.backup_shipping import BackupRunSummary as BackupRunSummary
+from tempest_fastapi_sdk.db.backup_shipping import BackupShipper as BackupShipper
+from tempest_fastapi_sdk.db.backup_shipping import BackupStepEnum as BackupStepEnum
+from tempest_fastapi_sdk.db.backup_shipping import (
+    BackupUploadError as BackupUploadError,
+)
+from tempest_fastapi_sdk.db.backup_shipping import RemotePrune as RemotePrune
+from tempest_fastapi_sdk.db.backup_shipping import run_backup as run_backup
+from tempest_fastapi_sdk.db.backup_shipping import (
+    run_scheduled_backup as run_scheduled_backup,
 )
 from tempest_fastapi_sdk.db.connection import (
     AsyncDatabaseManager as AsyncDatabaseManager,
@@ -400,7 +417,14 @@ __all__: list[str] = [
     "AuditMixin",
     "AuditRequestContext",
     "AuditRequestMixin",
+    "BackupBucketError",
+    "BackupFailure",
+    "BackupRunError",
+    "BackupRunSummary",
+    "BackupShipper",
+    "BackupStepEnum",
     "BackupToolMissingError",
+    "BackupUploadError",
     "BaseAuditLogModel",
     "BaseDeviceTokenModel",
     "BaseModel",
@@ -455,6 +479,7 @@ __all__: list[str] = [
     "QueryCounter",
     "QueryPlan",
     "QueryStats",
+    "RemotePrune",
     "RenameEnumTypeOp",
     "ReplaceEnumOp",
     "RepositoryModelProtocol",
@@ -467,6 +492,7 @@ __all__: list[str] = [
     "SignalHandler",
     "SlowQueryLogger",
     "SoftDeleteMixin",
+    "StoredBackup",
     "TempestEnum",
     "TenantScopedRepository",
     "TextSearchLanguageEnum",
@@ -532,6 +558,8 @@ __all__: list[str] = [
     "require_sqlite_foreign_keys_off",
     "resolve_service_secret",
     "run_alembic_env",
+    "run_backup",
+    "run_scheduled_backup",
     "savepoint",
     "seed_missing",
     "session_dependency_for",

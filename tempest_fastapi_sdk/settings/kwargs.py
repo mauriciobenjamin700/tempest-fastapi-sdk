@@ -281,6 +281,32 @@ class GitHubOAuthKwargs(TypedDict):
     redirect_uri: str
 
 
+class BackupKwargs(TypedDict):
+    """Keyword arguments for :func:`~tempest_fastapi_sdk.db.run_backup`.
+
+    Returned by :meth:`~tempest_fastapi_sdk.settings.BackupSettings.backup_kwargs`.
+
+    Attributes:
+        enabled (bool): Whether the scheduled backup runs (``BACKUP_ENABLED``).
+        directory (str): Local folder (``BACKUP_DIR``).
+        retention_days (int): Local retention (``BACKUP_RETENTION_DAYS``).
+        bucket (str | None): Off-site bucket (``BACKUP_BUCKET``).
+        prefix (str): Key prefix in the bucket (``BACKUP_PREFIX``).
+        remote_retention_days (int): Retention in the bucket
+            (``BACKUP_REMOTE_RETENTION_DAYS``, or the local one).
+        keep_local (bool): Keep the file after the upload
+            (``BACKUP_KEEP_LOCAL``).
+    """
+
+    enabled: bool
+    directory: str
+    retention_days: int
+    bucket: str | None
+    prefix: str
+    remote_retention_days: int
+    keep_local: bool
+
+
 class LocalStorageKwargs(TypedDict):
     """Keyword arguments for the local object storage client.
 
@@ -561,6 +587,7 @@ class RemoteHostBridgeKwargs(TypedDict):
 
 __all__: list[str] = [
     "AnthropicKwargs",
+    "BackupKwargs",
     "DatabaseKwargs",
     "DeepSeekKwargs",
     "EmailKwargs",
