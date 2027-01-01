@@ -7449,6 +7449,13 @@ outros bancos. Receita `recipes/database/deletion-impact.md`. Testes:
 `tests/db/test_deletion_impact.py` e
 `tests/db/test_deletion_impact_differential.py`.
 
+## Admin: exclusão recusada por FK (#1333)
+
+`admin/_delete_refusal.py`: FK `RESTRICT`/`NO ACTION` (adiada inclusive) e `409`
+do `repository_class` viram flash na página, no formset inline e no lote (que
+exclui as linhas livres); JSON recebe `409 ROW_STILL_REFERENCED`. Receita
+`docs/recipes/admin/list.md`.
+
 ## E-mail confirmado (#1332)
 
 - Envio: `UserMailer`, `verified_email`, `UserEmailNotificationChannel`

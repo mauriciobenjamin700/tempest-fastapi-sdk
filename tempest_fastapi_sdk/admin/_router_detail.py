@@ -70,6 +70,8 @@ class AdminRouterContext(AdminRouterFormsContext[PrincipalT]):
         | None = None,
         inline_error: str | None = None,
         status_code: int = status.HTTP_200_OK,
+        flash: str = "",
+        flash_cat: str = "success",
     ) -> HTMLResponse:
         """Render the detail view for ``instance``.
 
@@ -90,6 +92,8 @@ class AdminRouterContext(AdminRouterFormsContext[PrincipalT]):
                 re-render on error, keyed by child slug.
             inline_error (str | None): A banner message for the inline.
             status_code (int): HTTP status (``400`` on inline errors).
+            flash (str): A one-off message shown above the fields.
+            flash_cat (str): Its category: ``success``, ``warning``, ``error``.
 
         Returns:
             HTMLResponse: The rendered detail template.
@@ -247,6 +251,8 @@ class AdminRouterContext(AdminRouterFormsContext[PrincipalT]):
                 "history": history,
                 "inlines": inlines,
                 "inline_error": inline_error,
+                "flash": flash,
+                "flash_cat": flash_cat,
                 "can_edit": can_edit,
                 "can_delete": admin.can_delete
                 and await _allows(principal, admin, AdminPermissionEnum.DELETE),

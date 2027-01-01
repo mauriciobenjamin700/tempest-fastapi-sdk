@@ -22,6 +22,10 @@ from tempest_fastapi_sdk.admin._i18n_blocks import (
     BLOCKS_MESSAGES_EN,
     BLOCKS_MESSAGES_PT_BR,
 )
+from tempest_fastapi_sdk.admin._i18n_delete import (
+    DELETE_MESSAGES_EN,
+    DELETE_MESSAGES_PT_BR,
+)
 from tempest_fastapi_sdk.admin._i18n_json import JSON_MESSAGES_EN, JSON_MESSAGES_PT_BR
 from tempest_fastapi_sdk.admin._i18n_search import (
     SEARCH_MESSAGES_EN,
@@ -40,6 +44,7 @@ DEFAULT_ADMIN_LOCALE: Final[AdminLocale] = "en"
 ADMIN_MESSAGES: Final[Mapping[str, Mapping[str, str]]] = {
     "en": {
         **BLOCKS_MESSAGES_EN,
+        **DELETE_MESSAGES_EN,
         **JSON_MESSAGES_EN,
         **SEARCH_MESSAGES_EN,
         "action.rows_selected.one": "{count} row(s) selected.",
@@ -477,6 +482,7 @@ ADMIN_MESSAGES: Final[Mapping[str, Mapping[str, str]]] = {
     },
     "pt-BR": {
         **BLOCKS_MESSAGES_PT_BR,
+        **DELETE_MESSAGES_PT_BR,
         **JSON_MESSAGES_PT_BR,
         **SEARCH_MESSAGES_PT_BR,
         "action.rows_selected.one": "{count} linha selecionada.",

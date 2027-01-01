@@ -16,6 +16,7 @@ from sqlalchemy import event
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import update as sa_update
 
+from tempest_fastapi_sdk.admin._delete_refusal import refusing_referenced
 from tempest_fastapi_sdk.admin._router_base import (
     FK_OPTION_CAP,
     logger,
@@ -160,17 +161,25 @@ class AdminRouterScopeContext(AdminRouterContextBase[PrincipalT]):
 
         Returns:
             bool: Whether a row was deleted.
+
+        Raises:
+            _DeleteRefusedError: When another row still references this one,
+                or the repository refuses with a ``409``. Rolled back.
         """
         repository = admin.build_repository(db_session)
         scope = await admin.scope_for(principal)
         if scope is None:
-            await repository.delete(instance.id)
+            async with refusing_referenced(db_session, admin.model):
+                await repository.delete(instance.id)
             return True
         signals = has_handlers(
             admin.model, RepositorySignalEnum.PRE_DELETE
         ) or has_handlers(admin.model, RepositorySignalEnum.POST_DELETE)
         try:
-            async with transaction(db_session):
+            async with (
+                refusing_referenced(db_session, admin.model),
+                transaction(db_session),
+            ):
                 if signals:
                     await emit(
                         type(instance), RepositorySignalEnum.PRE_DELETE, instance

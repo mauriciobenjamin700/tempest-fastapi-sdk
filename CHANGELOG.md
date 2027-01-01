@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Admin: excluir linha ainda referenciada por FK `RESTRICT` deixa de responder `500`** (#1333): a página do registro volta com um aviso que nomeia a tabela (no Postgres; o SQLite não a informa), a exclusão em lote remove as linhas que pode e conta as que ficaram, e quem pede JSON recebe `409` com `code: "ROW_STILL_REFERENCED"`. Vale também para a exclusão no formset inline e para o `409` levantado pelo `repository_class`. O log sai como `WARNING`, sem traceback. Receita: `docs/recipes/admin/list.md`. Testes: `tests/admin/test_delete_referenced_row.py`.
 - **O compose do `[s3]` volta a subir** (#1331): `quay.io/minio/*` passou a recusar download anônimo, então o `docker-compose.yaml` gerado falhava em máquina sem a imagem em cache. O servidor e o bootstrap do bucket agora usam `cgr.dev/chainguard/minio`, fixada por digest, e o healthcheck usa `mc ready`. Projeto já gerado: rode `tempest generate --docker --force` ou troque as duas linhas `image:` e o `healthcheck` do `minio` e acrescente a ele `user: "0:0"` e, em `environment`, `MC_HOST_health: http://localhost:9000`, sem o que a imagem nova não abre o volume antigo. Teste: `tests/cli/test_docker_compose_storage_live.py`.
 
 ## [1.18.1] — 2026-12-30
