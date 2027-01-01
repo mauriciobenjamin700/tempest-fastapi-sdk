@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.0] — 2026-12-31
+
+### Added
+
+- **Conferência de visibilidade dos buckets** (#1329): `verify_bucket_visibility(client)` grava um objeto em `.tempest-probe/<uuid>`, busca sem assinatura no endereço das URLs pré-assinadas e apaga. Bucket privado que entrega o objeto sai como `exposed`; bucket de `STORAGE_PUBLIC_BUCKETS` que responde `401`/`403`, como `unreadable`; resposta que não prova nada, como `unverified`. Três usos: `tempest storage check --visibility` (ou `--expect-private` / `--expect-public`), com código de saída 1 em divergência; `STORAGE_VERIFY_VISIBILITY=true` com `await settings.verify_storage_visibility(client)` no `lifespan`, que impede o boot com `ENV=production` e bucket privado exposto (`StorageVisibilityError`) e só loga os demais casos; e `make_bucket_visibility_check(client)` no readiness. O `tempest new` com `[s3]` já gera a chamada no startup. Testes: `tests/storage/test_visibility.py`, `tests/cli/test_storage_visibility.py` e `tests/storage/test_visibility_live.py` (servidor MinIO real). Receita: `docs/recipes/storage-visibility.md`.
+
 ## [1.18.1] — 2026-12-30
 
 ### Fixed

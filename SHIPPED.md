@@ -7448,3 +7448,15 @@ contagem separada de soft delete, rótulo de exibição, trigger do usuário,
 outros bancos. Receita `recipes/database/deletion-impact.md`. Testes:
 `tests/db/test_deletion_impact.py` e
 `tests/db/test_deletion_impact_differential.py`.
+
+## Visibilidade dos buckets (#1329)
+
+`storage/visibility.py`: `verify_bucket_visibility` (sonda com GET sem
+assinatura), `make_bucket_visibility_check` (readiness, com cache) e
+`StorageSettings.verify_storage_visibility()` ligado por
+`STORAGE_VERIFY_VISIBILITY` (startup). CLI: `tempest storage check
+--visibility` / `--expect-private` / `--expect-public`. Fora: ler a bucket
+policy (muitos stores S3-compatíveis não implementam), policy que libera só um
+prefixo, backend local. Receita `docs/recipes/storage-visibility.md`. Testes:
+`tests/storage/test_visibility.py`, `tests/storage/test_visibility_live.py` e
+`tests/cli/test_storage_visibility.py`.

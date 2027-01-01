@@ -52,6 +52,12 @@ Object storage (S3 ou disco local), upload resumível (tus) e os clientes de sto
         - encrypt_existing
         - reencrypt
         - list_buckets
+::: tempest_fastapi_sdk.storage.visibility.verify_bucket_visibility
+::: tempest_fastapi_sdk.storage.visibility.make_bucket_visibility_check
+::: tempest_fastapi_sdk.storage.visibility.BucketVisibilityReport
+::: tempest_fastapi_sdk.storage.visibility.BucketVisibilityOutcomeEnum
+::: tempest_fastapi_sdk.storage.visibility.StorageVisibilityError
+::: tempest_fastapi_sdk.storage.visibility.VISIBILITY_PROBE_PREFIX
 ::: tempest_fastapi_sdk.storage.local_client.bound_purpose
 ::: tempest_fastapi_sdk.storage.presign.PresignedPost
 ::: tempest_fastapi_sdk.storage.local_client.LocalObjectNotFoundError

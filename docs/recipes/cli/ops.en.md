@@ -63,6 +63,7 @@ the mixins you use is ordinary, not broken.
 
 ```bash
 tempest storage check                       # does the endpoint answer? bucket there?
+tempest storage check --visibility          # do private buckets deny anonymous reads?
 tempest storage ls                          # keys in the default bucket
 tempest storage ls reports/ --flat          # only the immediate level
 tempest storage put ./note.pdf --key notes/2026-09.pdf
@@ -74,6 +75,10 @@ tempest storage rm notes/2026-09.pdf
 Everything goes through `AsyncS3Client(**settings.storage_kwargs())`, so the
 endpoint, credentials, region and — the one that matters most — the **public
 endpoint** used to sign URLs are the service's own.
+
+`check --visibility` exits 1 when a bucket does not answer the way
+`STORAGE_PUBLIC_BUCKETS` declares, so it works as a deploy gate. What it does is
+in [Storage: check private buckets](../storage-visibility.md).
 
 !!! warning "A URL signed with the internal endpoint is valid and useless"
     Signing against `minio:9000` produces a correct URL your user's browser
