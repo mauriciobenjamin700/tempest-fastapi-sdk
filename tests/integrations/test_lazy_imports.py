@@ -16,6 +16,7 @@ LIGHTWEIGHT_CLIENT_MODULES: tuple[str, ...] = (
     "tempest_fastapi_sdk.integrations.subscriptions.revenuecat.client",
     "tempest_fastapi_sdk.integrations.places.google_places.client",
     "tempest_fastapi_sdk.integrations.places.gmaps_scraper.client",
+    "tempest_fastapi_sdk.integrations.social.instagram.client",
     "tempest_fastapi_sdk.integrations.social.linkedin.client",
     "tempest_fastapi_sdk.integrations.storage.google_drive.client",
     "tempest_fastapi_sdk.integrations.payment.stripe.client",

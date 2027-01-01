@@ -16,6 +16,21 @@ from tempest_integrations.errors import (
 )
 
 from tempest_fastapi_sdk.exceptions.base import AppException
+from tempest_fastapi_sdk.exceptions.instagram import (
+    InstagramApiException as InstagramApiException,
+)
+from tempest_fastapi_sdk.exceptions.instagram import (
+    InstagramForbiddenException as InstagramForbiddenException,
+)
+from tempest_fastapi_sdk.exceptions.instagram import (
+    InstagramMediaProcessingException as InstagramMediaProcessingException,
+)
+from tempest_fastapi_sdk.exceptions.instagram import (
+    InstagramRateLimitException as InstagramRateLimitException,
+)
+from tempest_fastapi_sdk.exceptions.instagram import (
+    InstagramUnauthorizedException as InstagramUnauthorizedException,
+)
 from tempest_fastapi_sdk.exceptions.linkedin import (
     LinkedInApiException as LinkedInApiException,
 )
@@ -27,6 +42,30 @@ from tempest_fastapi_sdk.exceptions.linkedin import (
 )
 from tempest_fastapi_sdk.exceptions.linkedin import (
     LinkedInUnauthorizedException as LinkedInUnauthorizedException,
+)
+from tempest_fastapi_sdk.exceptions.whatsapp import (
+    WhatsAppException as WhatsAppException,
+)
+from tempest_fastapi_sdk.exceptions.whatsapp import (
+    WhatsAppInvalidRecipientException as WhatsAppInvalidRecipientException,
+)
+from tempest_fastapi_sdk.exceptions.whatsapp import (
+    WhatsAppMediaUnavailableException as WhatsAppMediaUnavailableException,
+)
+from tempest_fastapi_sdk.exceptions.whatsapp import (
+    WhatsAppOutsideWindowException as WhatsAppOutsideWindowException,
+)
+from tempest_fastapi_sdk.exceptions.whatsapp import (
+    WhatsAppRequestException as WhatsAppRequestException,
+)
+from tempest_fastapi_sdk.exceptions.whatsapp import (
+    WhatsAppSendException as WhatsAppSendException,
+)
+from tempest_fastapi_sdk.exceptions.whatsapp import (
+    WhatsAppUnsupportedException as WhatsAppUnsupportedException,
+)
+from tempest_fastapi_sdk.exceptions.whatsapp import (
+    WhatsAppWebhookSignatureException as WhatsAppWebhookSignatureException,
 )
 
 
@@ -703,10 +742,23 @@ __all__: list[str] = [
     "GoogleDriveException",
     "GoogleDriveFolderNotFoundException",
     "GooglePlacesException",
+    "InstagramApiException",
+    "InstagramForbiddenException",
+    "InstagramMediaProcessingException",
+    "InstagramRateLimitException",
+    "InstagramUnauthorizedException",
     "IntegrationDisabledException",
     "LinkedInApiException",
     "LinkedInForbiddenException",
     "LinkedInRateLimitException",
     "LinkedInUnauthorizedException",
+    "WhatsAppException",
+    "WhatsAppInvalidRecipientException",
+    "WhatsAppMediaUnavailableException",
+    "WhatsAppOutsideWindowException",
+    "WhatsAppRequestException",
+    "WhatsAppSendException",
+    "WhatsAppUnsupportedException",
+    "WhatsAppWebhookSignatureException",
     "ZapSendFailedException",
 ]

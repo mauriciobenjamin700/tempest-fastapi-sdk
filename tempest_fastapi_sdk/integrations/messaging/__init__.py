@@ -5,7 +5,9 @@ specification leaves out. The clients live in ``tempest-integrations``.
 
 Available:
 
-- **`zap`** — the in-house WhatsApp gateway over HTTP. 40 schemas, 34
+- **`whatsapp`** — one contract over Evolution API, the Cloud API and zap:
+  :class:`~tempest_fastapi_sdk.integrations.messaging.whatsapp.WhatsAppProvider`.
+- **`zap`** — the in-house WhatsApp gateway over HTTP. 42 schemas, 35
   operations, a typed client over
   :class:`~tempest_fastapi_sdk.utils.HTTPClient`.
 - **`zap_ws`** — the same gateway's WebSocket, generated from its AsyncAPI
@@ -44,10 +46,11 @@ first use, not on import.
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from tempest_fastapi_sdk.integrations.messaging import whatsapp as whatsapp
     from tempest_fastapi_sdk.integrations.messaging import zap as zap
     from tempest_fastapi_sdk.integrations.messaging import zap_ws as zap_ws
 
-_LAZY_SUBPACKAGES: frozenset[str] = frozenset({"zap", "zap_ws"})
+_LAZY_SUBPACKAGES: frozenset[str] = frozenset({"whatsapp", "zap", "zap_ws"})
 """Provider subpackages, resolved on first access."""
 
 
@@ -81,4 +84,4 @@ def __dir__() -> list[str]:
     return sorted({*globals(), *_LAZY_SUBPACKAGES})
 
 
-__all__: list[str] = ["zap"]
+__all__: list[str] = ["whatsapp", "zap"]

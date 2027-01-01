@@ -32,6 +32,9 @@ description: "`BaseAppSettings`, os mixins de settings compostos e as credenciai
 ::: tempest_fastapi_sdk.settings.sentry.SentrySettings
 ::: tempest_fastapi_sdk.settings.apify.ApifySettings
 ::: tempest_fastapi_sdk.settings.apify.ApifyHttpKwargs
+::: tempest_fastapi_sdk.settings.instagram.InstagramSettings
+::: tempest_fastapi_sdk.settings.instagram.InstagramOAuthKwargs
+::: tempest_fastapi_sdk.settings.instagram.InstagramHTTPKwargs
 ::: tempest_fastapi_sdk.settings.linkedin.LinkedInSettings
 ::: tempest_fastapi_sdk.settings.linkedin.LinkedInOAuthKwargs
 ::: tempest_fastapi_sdk.settings.linkedin.LinkedInHTTPKwargs

@@ -260,6 +260,45 @@ EXTRACTED_ERRORS: Mapping[str, Mapping[str, str]] = {
         "tempest_integrations.errors:GooglePlacesError": (
             "tempest_fastapi_sdk.exceptions.integration:GooglePlacesException"
         ),
+        "tempest_integrations.errors:InstagramApiError": (
+            "tempest_fastapi_sdk.exceptions.instagram:InstagramApiException"
+        ),
+        "tempest_integrations.errors:InstagramForbiddenError": (
+            "tempest_fastapi_sdk.exceptions.instagram:InstagramForbiddenException"
+        ),
+        "tempest_integrations.errors:InstagramMediaProcessingError": (
+            "tempest_fastapi_sdk.exceptions.instagram:InstagramMediaProcessingException"
+        ),
+        "tempest_integrations.errors:InstagramRateLimitError": (
+            "tempest_fastapi_sdk.exceptions.instagram:InstagramRateLimitException"
+        ),
+        "tempest_integrations.errors:InstagramUnauthorizedError": (
+            "tempest_fastapi_sdk.exceptions.instagram:InstagramUnauthorizedException"
+        ),
+        "tempest_integrations.errors:WhatsAppError": (
+            "tempest_fastapi_sdk.exceptions.whatsapp:WhatsAppException"
+        ),
+        "tempest_integrations.errors:WhatsAppInvalidRecipientError": (
+            "tempest_fastapi_sdk.exceptions.whatsapp:WhatsAppInvalidRecipientException"
+        ),
+        "tempest_integrations.errors:WhatsAppMediaUnavailableError": (
+            "tempest_fastapi_sdk.exceptions.whatsapp:WhatsAppMediaUnavailableException"
+        ),
+        "tempest_integrations.errors:WhatsAppSendError": (
+            "tempest_fastapi_sdk.exceptions.whatsapp:WhatsAppSendException"
+        ),
+        "tempest_integrations.errors:WhatsAppOutsideWindowError": (
+            "tempest_fastapi_sdk.exceptions.whatsapp:WhatsAppOutsideWindowException"
+        ),
+        "tempest_integrations.errors:WhatsAppRequestError": (
+            "tempest_fastapi_sdk.exceptions.whatsapp:WhatsAppRequestException"
+        ),
+        "tempest_integrations.errors:WhatsAppUnsupportedError": (
+            "tempest_fastapi_sdk.exceptions.whatsapp:WhatsAppUnsupportedException"
+        ),
+        "tempest_integrations.errors:WhatsAppWebhookSignatureError": (
+            "tempest_fastapi_sdk.exceptions.whatsapp:WhatsAppWebhookSignatureException"
+        ),
         "tempest_integrations.errors:LinkedInApiError": (
             "tempest_fastapi_sdk.exceptions.linkedin:LinkedInApiException"
         ),

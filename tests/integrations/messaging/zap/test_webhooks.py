@@ -184,6 +184,7 @@ class TestPortedConstants:
             "document",
             "reaction",
             "status",
+            "location",
         ]
 
     def test_jid_server_values(self) -> None:

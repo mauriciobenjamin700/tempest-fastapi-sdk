@@ -7528,3 +7528,21 @@ task do request). Receita `docs/recipes/cli/bench.md`. Testes: `tests/cli/test_b
 `mkdocs_overrides/partials/actions.html`, `docs/javascripts/copy-markdown.js` e
 `mkdocs_hooks/llmstxt.py:on_page_context`. Receita `docs/recipes/work-with-ai.md`.
 Testes: `tests/cli/test_bundle.py`.
+
+## Publicação no Instagram (tempest-integrations#5)
+
+Reexport de `tempest_integrations.social.instagram` (0.7.0) em
+`integrations/social/instagram/`, com `settings/instagram.py`,
+`exceptions/instagram.py` e `testing/fakes/instagram.py`. A rota de callback, a guarda
+do `state` e a tabela de contas ficam no serviço. Receita
+`docs/recipes/instagram.md`.
+
+## Contrato `WhatsAppProvider`
+
+Reexport de `tempest_integrations.messaging.whatsapp` (adapters Evolution, Cloud API e
+zap), com `exceptions/whatsapp.py` e `testing/fakes/whatsapp.py`. Sem settings próprias
+nem router de webhook: a rota chama `parse_webhook`. Receita
+`docs/recipes/whatsapp-providers.md`.
+
+A mesma versão do pacote traz a localização no `zap`: `ZapClient.send_location`,
+`SendLocationRequest`, `MessageLocation` e, no dublê, `ZapSentLocation`.

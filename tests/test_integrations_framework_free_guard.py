@@ -109,6 +109,7 @@ class TestClients:
             f"{PACKAGE}.places.google_places.client",
             f"{PACKAGE}.places.gmaps_scraper.client",
             f"{PACKAGE}.scraping.apify.client",
+            f"{PACKAGE}.social.instagram.client",
             f"{PACKAGE}.social.linkedin.client",
             f"{PACKAGE}.storage.google_drive.client",
             f"{PACKAGE}.subscriptions.revenuecat.client",

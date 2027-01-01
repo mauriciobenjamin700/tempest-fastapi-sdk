@@ -54,6 +54,8 @@ Dublês dos terceiros com que um serviço conversa.
     options:
       heading_level: 3
 ::: tempest_fastapi_sdk.testing.fakes.keycloak.KeycloakActionsEmail
+::: tempest_fastapi_sdk.testing.fakes.instagram.FakeInstagramClient
+::: tempest_fastapi_sdk.testing.fakes.instagram.PublishedInstagramMedia
 ::: tempest_fastapi_sdk.testing.fakes.linkedin.FakeLinkedInClient
 ::: tempest_fastapi_sdk.testing.fakes.linkedin.PublishedLinkedInPost
 ::: tempest_fastapi_sdk.testing.fakes.linkedin.UploadedLinkedInImage
@@ -66,6 +68,14 @@ Dublês dos terceiros com que um serviço conversa.
 ::: tempest_fastapi_sdk.testing.fakes.apify.FakeApifyClient
 ::: tempest_fastapi_sdk.testing.fakes.apify.ApifyActorCall
 ::: tempest_fastapi_sdk.testing.fakes.zap.FakeZapClient
+::: tempest_fastapi_sdk.testing.fakes.whatsapp.FAKE_WEBHOOK_TOKEN_HEADER
+::: tempest_fastapi_sdk.testing.fakes.whatsapp.FakeSentMessage
+::: tempest_fastapi_sdk.testing.fakes.whatsapp.FakeWhatsAppProvider
+::: tempest_fastapi_sdk.testing.fakes.whatsapp.make_cloud_api_webhook
+::: tempest_fastapi_sdk.testing.fakes.whatsapp.make_evolution_webhook
+::: tempest_fastapi_sdk.testing.fakes.whatsapp.make_whatsapp_inbound
+::: tempest_fastapi_sdk.testing.fakes.whatsapp.sign_cloud_api_webhook
+::: tempest_fastapi_sdk.testing.fakes.zap.ZapSentLocation
 ::: tempest_fastapi_sdk.testing.fakes.zap.ZapSentText
 ::: tempest_fastapi_sdk.testing.fakes.zap.sign_zap_webhook
 ::: tempest_fastapi_sdk.testing.fakes.zap.make_zap_inbound

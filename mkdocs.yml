@@ -237,6 +237,7 @@ plugins:
               - Idempotency: recipes/idempotency.md
               - "Image generation (local)": recipes/image-generation.md
               - Image metadata: recipes/image-metadata.md
+              - "Instagram (publish and OAuth)": recipes/instagram.md
               - Integration client (OpenAPI): recipes/openapi-client.md
               - Introspection auth (resource server): recipes/introspection-auth.md
               - Jobs (long work with status): recipes/jobs.md
@@ -373,6 +374,7 @@ plugins:
               - WebSocket client (AsyncAPI): recipes/asyncapi-client.md
               - WebSocket router: recipes/websocket.md
               - WhatsApp (zap-api): recipes/zap.md
+              - "WhatsApp: one contract, many providers": recipes/whatsapp-providers.md
               - Work with AI: recipes/work-with-ai.md
             - Reference:
               - reference.md
@@ -426,6 +428,7 @@ plugins:
                   - "app_errors": reference/integrations-payments/app-errors.md
                   - "coupons": reference/integrations-payments/coupons.md
                   - "integrations.identity.keycloak": reference/integrations-payments/integrations-identity-keycloak.md
+                  - "integrations.messaging.whatsapp": reference/integrations-payments/integrations-messaging-whatsapp.md
                   - "integrations.messaging.zap": reference/integrations-payments/integrations-messaging-zap.md
                   - "integrations.messaging.zap.inbox": reference/integrations-payments/integrations-messaging-zap-inbox.md
                   - "integrations.messaging.zap.router": reference/integrations-payments/integrations-messaging-zap-router.md
@@ -439,6 +442,7 @@ plugins:
                   - "integrations.places.gmaps_scraper": reference/integrations-payments/integrations-places-gmaps-scraper.md
                   - "integrations.places.google_places": reference/integrations-payments/integrations-places-google-places.md
                   - "integrations.scraping.apify": reference/integrations-payments/integrations-scraping-apify.md
+                  - "integrations.social.instagram": reference/integrations-payments/integrations-social-instagram.md
                   - "integrations.social.linkedin": reference/integrations-payments/integrations-social-linkedin.md
                   - "integrations.storage.google_drive": reference/integrations-payments/integrations-storage-google-drive.md
                   - "integrations.subscriptions.revenuecat": reference/integrations-payments/integrations-subscriptions-revenuecat.md
@@ -872,6 +876,7 @@ nav:
           - "Quem falou o quê: diarização": recipes/genai/diarization.md
           - "Visão multimodal (VLM local)": recipes/genai/vision.md
       - Idempotência: recipes/idempotency.md
+      - "Instagram (publicação e OAuth)": recipes/instagram.md
       - "Jobs (trabalho longo com status)": recipes/jobs.md
       - Kestra (orquestrador de workflows): recipes/kestra.md
       - "Keycloak (contas, roles e atributos)": recipes/keycloak.md
@@ -984,6 +989,7 @@ nav:
       - WebAuthn / passkeys: recipes/webauthn.md
       - WebSocket router: recipes/websocket.md
       - "WhatsApp (zap-api)": recipes/zap.md
+      - "WhatsApp: um contrato, vários provedores": recipes/whatsapp-providers.md
   - Referência:
       - reference.md
       - "Superfície de topo": reference/top.md
@@ -1040,6 +1046,7 @@ nav:
           - "app_errors": reference/integrations-payments/app-errors.md
           - "coupons": reference/integrations-payments/coupons.md
           - "integrations.identity.keycloak": reference/integrations-payments/integrations-identity-keycloak.md
+          - "integrations.messaging.whatsapp": reference/integrations-payments/integrations-messaging-whatsapp.md
           - "integrations.messaging.zap": reference/integrations-payments/integrations-messaging-zap.md
           - "integrations.messaging.zap.inbox": reference/integrations-payments/integrations-messaging-zap-inbox.md
           - "integrations.messaging.zap.router": reference/integrations-payments/integrations-messaging-zap-router.md
@@ -1053,6 +1060,7 @@ nav:
           - "integrations.places.gmaps_scraper": reference/integrations-payments/integrations-places-gmaps-scraper.md
           - "integrations.places.google_places": reference/integrations-payments/integrations-places-google-places.md
           - "integrations.scraping.apify": reference/integrations-payments/integrations-scraping-apify.md
+          - "integrations.social.instagram": reference/integrations-payments/integrations-social-instagram.md
           - "integrations.social.linkedin": reference/integrations-payments/integrations-social-linkedin.md
           - "integrations.storage.google_drive": reference/integrations-payments/integrations-storage-google-drive.md
           - "integrations.subscriptions.revenuecat": reference/integrations-payments/integrations-subscriptions-revenuecat.md

@@ -5,7 +5,7 @@ description: "Use para enviar mensagens de WhatsApp pelo gateway zap-api com o c
 # WhatsApp pela zap-api
 
 O `zap-api` é o gateway de WhatsApp da casa. O SDK ships o cliente inteiro
-dele — 40 schemas e 34 operações — gerado da especificação OpenAPI e
+dele — 42 schemas e 35 operações — gerado da especificação OpenAPI e
 commitado, então você importa e usa, sem rodar codegen no seu serviço.
 
 !!! info "O cliente vem do `tempest-integrations`"
@@ -215,6 +215,7 @@ Repetindo com a **mesma** chave, o gateway devolve a linha original
 | Método | O que faz |
 | --- | --- |
 | `send_text`, `send_image`, `send_video`, `send_audio`, `send_document` | Enfileiram uma mensagem. Todos aceitam `reply_to` |
+| `send_location` | Enfileira um ponto no mapa (`latitude`, `longitude`, `name`, `address`) |
 | `send_status` | Publica um status de texto, visto só por `recipients` |
 | `list_groups`, `get_group`, `list_group_messages`, `list_group_senders`, `list_group_changes`, `request_group_history` | Leitura dos grupos de que o número participa |
 | `upload_image`, `upload_video`, `upload_audio`, `upload_document` | Enviam o arquivo no corpo, em `multipart/form-data` |
