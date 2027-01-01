@@ -226,8 +226,8 @@ class PushNotificationChannel:
         return push_delivery_results(result)
 
 
-class EmailNotificationChannel:
-    """Send the notification as a plain-text e-mail.
+class _EmailTextChannel:
+    """What both e-mail channels share: the name and the plain-text message.
 
     Attributes:
         name (str): ``"email"``.
@@ -238,28 +238,12 @@ class EmailNotificationChannel:
     name: str = NotificationChannelEnum.EMAIL.value
     delivers_signals: bool = False
 
-    def __init__(
-        self,
-        mailer: AdminMailer,
-        address_of: Callable[[UserId], Awaitable[str | None]],
-        *,
-        base_url: str | None = None,
-    ) -> None:
-        """Initialize the channel.
+    def __init__(self, *, base_url: str | None) -> None:
+        """Keep the public address of the application.
 
         Args:
-            mailer (AdminMailer): Sends the message —
-                :class:`~tempest_fastapi_sdk.utils.EmailUtils` as is.
-            address_of (Callable[[UserId], Awaitable[str | None]]): Reads
-                the user's address. ``None`` skips the e-mail.
-            base_url (str | None): Public address of the application
-                (``https://app.example.com``). With it, a notification that
-                has a ``url`` ends with the full link; without it, only an
-                already absolute ``url`` is written, because a relative path
-                means nothing in an inbox.
+            base_url (str | None): As in :class:`EmailNotificationChannel`.
         """
-        self._mailer: AdminMailer = mailer
-        self._address_of: Callable[[UserId], Awaitable[str | None]] = address_of
         self.base_url: str | None = base_url
 
     def _compose(self, notification: NotificationMessage) -> tuple[str, str]:
@@ -295,6 +279,40 @@ class EmailNotificationChannel:
             return None
         return f"{self.base_url.rstrip('/')}/{url.lstrip('/')}"
 
+
+class EmailNotificationChannel(_EmailTextChannel):
+    """Send the notification as a plain-text e-mail.
+
+    Attributes:
+        name (str): ``"email"``.
+        delivers_signals (bool): ``False``.
+        base_url (str | None): Prefix that turns ``url`` into a link.
+    """
+
+    def __init__(
+        self,
+        mailer: AdminMailer,
+        address_of: Callable[[UserId], Awaitable[str | None]],
+        *,
+        base_url: str | None = None,
+    ) -> None:
+        """Initialize the channel.
+
+        Args:
+            mailer (AdminMailer): Sends the message —
+                :class:`~tempest_fastapi_sdk.utils.EmailUtils` as is.
+            address_of (Callable[[UserId], Awaitable[str | None]]): Reads
+                the user's address. ``None`` skips the e-mail.
+            base_url (str | None): Public address of the application
+                (``https://app.example.com``). With it, a notification that
+                has a ``url`` ends with the full link; without it, only an
+                already absolute ``url`` is written, because a relative path
+                means nothing in an inbox.
+        """
+        super().__init__(base_url=base_url)
+        self._mailer: AdminMailer = mailer
+        self._address_of: Callable[[UserId], Awaitable[str | None]] = address_of
+
     async def deliver(
         self, notification: NotificationMessage, /
     ) -> Sequence[DeliveryResult]:
@@ -320,7 +338,7 @@ class EmailNotificationChannel:
         return [DeliveryResult(outcome=DeliveryOutcomeEnum.DELIVERED)]
 
 
-class UserEmailNotificationChannel(EmailNotificationChannel):
+class UserEmailNotificationChannel(_EmailTextChannel):
     """The e-mail channel that applies the verified-address rule.
 
     It loads the user row instead of an address and sends through
@@ -348,9 +366,9 @@ class UserEmailNotificationChannel(EmailNotificationChannel):
                 Loads the user. ``None`` skips the e-mail.
             base_url (str | None): As in :class:`EmailNotificationChannel`.
         """
+        super().__init__(base_url=base_url)
         self._user_mailer: UserMailer = mailer
         self._user_of: Callable[[UserId], Awaitable[BaseUserModel | None]] = user_of
-        self.base_url = base_url
 
     async def deliver(
         self, notification: NotificationMessage, /

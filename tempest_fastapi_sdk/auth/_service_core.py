@@ -311,8 +311,8 @@ class AuthServiceCore:
         stamps ``email_verified_at``.
 
         Returns:
-            bool: ``True`` when a confirmed activation, verification or
-            e-mail-change link proves the holder reads the mailbox.
+            bool: ``True`` when a confirmed activation, verification,
+            password-reset or e-mail-change link proves the holder reads the mailbox.
         """
         if self.email is None:
             return False
@@ -323,8 +323,8 @@ class AuthServiceCore:
     def _mailed_address(self, user: BaseUserModel) -> str | None:
         """Return the token payload that binds a link to the mailbox it went to.
 
-        Activation and e-mail-verification tokens carry the address they
-        were mailed to, and only when the link travels by mail alone
+        Activation, password-reset and e-mail-verification tokens carry the
+        address they were mailed to, and only when the link travels by mail alone
         (:meth:`_links_prove_mailbox` at issue time). A link surfaced in
         the response carries ``None``, so it can never stamp
         ``email_verified_at`` later, even if the configuration changes
@@ -484,13 +484,31 @@ class AuthServiceCore:
             message_key="ACCOUNT_INACTIVE",
         )
 
+    def require_mailer_for_login_rule(self) -> None:
+        """Refuse a login rule whose way out could never be mailed.
+
+        Called by the router factories, since the mailer is a constructor
+        argument no settings check can see.
+
+        Raises:
+            RuntimeError: When ``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL`` is on
+                and the service has no ``EmailUtils``.
+        """
+        if self.auth_settings.AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL and self.email is None:
+            raise RuntimeError(
+                "AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL=True needs "
+                "UserAuthService(email=...): without a mailer no unverified "
+                "account could ever confirm its address and sign in."
+            )
+
     def require_verified_login(self, user: BaseUserModel) -> None:
         """Refuse the sign-in of an account whose address was never proven.
 
         Does nothing unless ``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL`` is on.
         Called once the credential was accepted, by :meth:`login`,
-        :meth:`refresh_tokens`, the social login and the passkey route. A
-        project with a sign-in of its own calls it at the same point.
+        :meth:`refresh_tokens`, the social login and every route of
+        ``make_auth_router`` that issues a token pair. A project with a
+        sign-in of its own calls it at the same point.
 
         Args:
             user (BaseUserModel): The account that proved its credential.

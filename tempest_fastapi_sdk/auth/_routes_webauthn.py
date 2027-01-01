@@ -215,7 +215,6 @@ def install_webauthn_routes(ctx: AuthRouterContext) -> None:
                 challenge_id=payload.challenge_id,
                 response=payload.credential,
             )
-            service.require_verified_login(user)
             access, refresh = await _issue_pair(session, user, (AMR_HARDWARE_KEY,))
             await session.commit()
             return LoginResponseSchema(

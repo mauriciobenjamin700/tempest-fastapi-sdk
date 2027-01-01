@@ -108,6 +108,9 @@ What the probe needs and what it cannot see:
 - The probe sees that prefix only. A policy that opens just `photos/*` passes.
 - The server must reach the public endpoint. If it cannot, the bucket is reported
   as not verified.
+- A `401` or `403` counts as a closed bucket, wherever it came from. If a proxy or
+  WAF in front of the storage refused the request, the bucket may be open at another
+  address: probe the direct address too.
 
 ## Recap
 

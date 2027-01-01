@@ -46,13 +46,16 @@ def make_send_email_verification_action(
 
         Returns:
             AdminActionResult: ``success`` when every link went out,
-            ``warning`` with the count of accounts left out otherwise.
+            ``warning`` with the count of accounts left out otherwise, and
+            ``error`` when this configuration cannot prove an address.
         """
         users = await ctx.repository.list(filters={"id": ctx.ids})
         sent = 0
         for user in users:
-            if await service.send_email_verification(ctx.db_session, user=user):
-                sent += 1
+            try:
+                sent += await service.send_email_verification(ctx.db_session, user=user)
+            except RuntimeError as exc:
+                return AdminActionResult(str(exc), category="error")
         left = len(users) - sent
         if left:
             return AdminActionResult(

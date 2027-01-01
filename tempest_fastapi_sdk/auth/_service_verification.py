@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, cast
 
-from sqlalchemy import exists, select, update
+from sqlalchemy import and_, exists, or_, select, update
 
 from tempest_fastapi_sdk.auth._service_recovery import AuthRecoveryFlows
 from tempest_fastapi_sdk.db._account_state import account_is_live
@@ -52,17 +52,21 @@ class AuthVerificationFlows(AuthRecoveryFlows):
         session: AsyncSession,
         *,
         limit: int,
+        after: BaseUserModel | None = None,
     ) -> list[BaseUserModel]:
         """List the accounts a verification link should still be sent to.
 
         Live accounts without ``email_verified_at``, oldest first. One that
-        already holds a verification link that is unused and not expired is
-        left out, so a batch that stopped halfway continues where it was
-        instead of mailing the same people again.
+        already holds a verification link that still works (unused, not
+        expired and mailed to the current address) is left out, so a batch
+        that stopped halfway continues where it was instead of mailing the
+        same people again.
 
         Args:
             session (AsyncSession): Active SQLAlchemy session.
             limit (int): The most accounts to return.
+            after (BaseUserModel | None): Continue after this account, so a
+                caller moves past one whose link could not be sent.
 
         Returns:
             list[BaseUserModel]: The accounts, ``[]`` when none is left.
@@ -74,10 +78,19 @@ class AuthVerificationFlows(AuthRecoveryFlows):
             token.purpose == UserTokenPurposeEnum.EMAIL_VERIFICATION.value,
             token.used_at.is_(None),
             token.expires_at > utcnow(),
+            token.payload == model.email,
         )
+        filters = [*self._unverified_filters(), ~pending]
+        if after is not None:
+            filters.append(
+                or_(
+                    model.created_at > after.created_at,
+                    and_(model.created_at == after.created_at, model.id > after.id),
+                )
+            )
         result = await session.execute(
             select(model)
-            .where(*self._unverified_filters(), ~pending)
+            .where(*filters)
             .order_by(model.created_at, model.id)
             .limit(limit)
         )

@@ -5,12 +5,16 @@ from __future__ import annotations
 import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from tempest_fastapi_sdk.auth import UserAuthService
 from tempest_fastapi_sdk.cli import _user_commands_verification as commands
 from tempest_fastapi_sdk.cli.main import app
 from tempest_fastapi_sdk.db import make_user_token_model
+from tempest_fastapi_sdk.exceptions import EmailDeliveryException
+from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
 from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils
 from tests.cli import _user_cli_support as support
 
@@ -105,6 +109,54 @@ def test_one_account_and_an_unknown_one(database: Path, mail: FakeEmailUtils) ->
     assert len(mail.outbox) == 1
     assert support.runner.invoke(app, [*command, "x@example.com"]).exit_code == 1
     assert support.runner.invoke(app, [*command, "off@example.com"]).exit_code == 1
+    assert len(mail.outbox) == 1
+
+
+def test_dead_addresses_do_not_hold_back_the_rest(
+    database: Path, mail: FakeEmailUtils, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The oldest account is refused by the server on every run."""
+    send = mail.send
+
+    async def refuse_first(to: str, *args: Any, **kwargs: Any) -> None:
+        if to == "a@example.com":
+            raise EmailDeliveryException
+        await send(to, *args, **kwargs)
+
+    monkeypatch.setattr(mail, "send", refuse_first)
+    command = ["user", "send-verification", "--all", "--delay", "0"]
+    result = support.runner.invoke(
+        app, [*command, "--limit", "1", "--max-failures", "1", *_MODEL, *_TOKEN]
+    )
+    assert "Sent 0 verification link(s); 1 not sent." in result.output
+    result = support.runner.invoke(app, [*command, "--limit", "1", *_MODEL, *_TOKEN])
+    assert "Sent 1 verification link(s); 1 not sent." in result.output
+    assert len(mail.outbox) == 1
+
+
+def test_the_project_service_keeps_its_refusals(database: Path) -> None:
+    """``--service`` applies the project's ``refuses_email_link``."""
+    mail = FakeEmailUtils()
+
+    def build() -> UserAuthService:
+        return UserAuthService(
+            user_model=support._CLIUserModel,
+            token_model=_TokenModel,
+            auth_settings=AuthSettings(_env_file=None),
+            jwt_settings=JWTSettings(_env_file=None, JWT_SECRET="x" * 48),
+            email=mail,
+            refuses_email_link=lambda user: user.email == "a@example.com",
+        )
+
+    support._module.build = build  # type: ignore[attr-defined]
+    result = support.runner.invoke(
+        app,
+        [
+            *("user", "send-verification", "--all", "--delay", "0"),
+            *("--service", "cli_user_model:build"),
+        ],
+    )
+    assert "Sent 1 verification link(s); 1 not sent." in result.output
     assert len(mail.outbox) == 1
 
 

@@ -93,8 +93,21 @@ curl -X POST localhost:8000/auth/activation/request \
 - **Não combina com `AUTH_AUTO_ACTIVATE` nem `AUTH_RETURN_TOKEN_IN_RESPONSE`.**
   Com uma delas ligada nenhum link prova o endereço e ninguém entraria, então o
   settings recusa subir.
-- **O token de acesso já emitido vale até expirar.** A regra age no login e no
-  refresh.
+- **Precisa do `EmailUtils`.** Sem ele no `UserAuthService`, os routers recusam
+  montar: nenhum link sairia.
+- **O token de acesso já emitido vale até expirar.** A regra age quando um par
+  novo seria emitido: login, refresh, troca de senha e conclusão de MFA.
+- **Link que não prova o endereço atual não abre sessão.** É o caso do link
+  enviado antes desta versão, ou antes de o e-mail da conta mudar. A senha é
+  trocada, ou a conta ativada, e a resposta é `403` `EMAIL_NOT_VERIFIED`.
+- **Login por sessão tem parâmetro próprio.** O `SessionAuth` não lê o
+  `AuthSettings`; passe
+  `SessionAuth(..., require_verified_email=settings.AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL)`.
+- **Nas [páginas HTML](../auth-pages.md)**, a regra monta
+  `GET /email-verify/{token}`. Aponte `AUTH_EMAIL_VERIFICATION_URL_TEMPLATE` para
+  ela, por exemplo `https://app.example.com/email-verify/{token}`.
+- **Não tire `ACTIVATION` nem `EMAIL_VERIFY`** com `exclude=` no
+  `make_auth_router`: são as rotas da saída acima. O router avisa no log.
 - **O login do `/admin` não muda.** Ele usa o próprio backend de autenticação.
 - **Login escrito por você** chama `service.require_verified_login(user)` depois
   de conferir a credencial.
@@ -117,10 +130,16 @@ tempest user send-verification --all --limit 100 --delay 1
 ```
 
 Rode o `--all` de novo para as próximas: quem já tem um link válido não recebe
-outro. Os templates são os do SDK; passe `--template-dir` para usar os seus.
+outro. Endereço que o servidor recusa é pulado, e o lote para depois de 100
+falhas (`--max-failures`).
+
+O comando monta um serviço próprio, com os templates do SDK e **sem** o seu
+`refuses_email_link`. Para usar o da aplicação, passe
+`--service src.services.auth:auth_service` (uma instância, ou uma função que a
+constrói).
 
 Concluir uma redefinição de senha também confirma o e-mail, quando o link só saiu
-por e-mail.
+por e-mail, para o endereço atual da conta, e foi enviado a partir desta versão.
 
 No painel, uma lente mostra quem falta e uma ação envia o link:
 
@@ -147,7 +166,8 @@ def user_admin(service: UserAuthService) -> AdminModel[UserModel]:
 
 ## Confiar numa base antiga, sem prova
 
-Se você já confia nas contas anteriores a uma data, marque todas de uma vez:
+Se você já confia nas contas anteriores a uma data, marque de uma vez as
+que estão ativas e sem confirmação:
 
 ```bash
 tempest user trust-emails --created-before 2026-01-01 --without-proof

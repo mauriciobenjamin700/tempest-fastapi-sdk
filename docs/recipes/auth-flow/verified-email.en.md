@@ -93,8 +93,23 @@ curl -X POST localhost:8000/auth/activation/request \
 - **It does not combine with `AUTH_AUTO_ACTIVATE` or `AUTH_RETURN_TOKEN_IN_RESPONSE`.**
   With either one on, no link proves the address and nobody could sign in, so the
   settings refuse to build.
-- **An access token already issued works until it expires.** The rule acts on login
-  and refresh.
+- **It needs `EmailUtils`.** Without one in `UserAuthService` the routers refuse to
+  mount: no link would ever go out.
+- **An access token already issued works until it expires.** The rule acts when a
+  new pair would be issued: login, refresh, password change and MFA completion.
+- **A link that does not prove the current address opens no session.** That is a
+  link mailed before this version, or before the account's email changed. The
+  password is changed, or the account activated, and the answer is `403`
+  `EMAIL_NOT_VERIFIED`.
+- **The session login has its own parameter.** `SessionAuth` does not read
+  `AuthSettings`; pass
+  `SessionAuth(..., require_verified_email=settings.AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL)`.
+- **On the [HTML pages](../auth-pages.md)**, the rule mounts
+  `GET /email-verify/{token}`. Point `AUTH_EMAIL_VERIFICATION_URL_TEMPLATE` at it,
+  for example `https://app.example.com/email-verify/{token}`.
+- **Do not drop `ACTIVATION` or `EMAIL_VERIFY`** with `exclude=` in
+  `make_auth_router`: they are the routes of the way out above. The router warns in
+  the log.
 - **The `/admin` login does not change.** It uses its own authentication backend.
 - **A login you wrote** calls `service.require_verified_login(user)` after checking
   the credential.
@@ -117,10 +132,16 @@ tempest user send-verification --all --limit 100 --delay 1
 ```
 
 Run `--all` again for the next ones: whoever already holds a valid link does not
-get another. The templates are the SDK's; pass `--template-dir` to use yours.
+get another. An address the server refuses is passed over, and the batch stops
+after 100 failures (`--max-failures`).
+
+The command builds a service of its own, with the SDK's templates and **without**
+your `refuses_email_link`. To use the application's, pass
+`--service src.services.auth:auth_service` (an instance, or a function that builds
+one).
 
 Completing a password reset also confirms the email, when the link only travelled
-by mail.
+by mail, to the account's current address, and was mailed from this version on.
 
 In the panel, a lens shows who is missing and an action mails the link:
 
@@ -147,7 +168,8 @@ def user_admin(service: UserAuthService) -> AdminModel[UserModel]:
 
 ## Trust an old base, without proof
 
-If you already trust the accounts created before a date, mark them all at once:
+If you already trust the accounts created before a date, mark the active,
+unconfirmed ones at once:
 
 ```bash
 tempest user trust-emails --created-before 2026-01-01 --without-proof

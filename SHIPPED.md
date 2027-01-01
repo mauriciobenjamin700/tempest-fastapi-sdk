@@ -7454,7 +7454,8 @@ outros bancos. Receita `recipes/database/deletion-impact.md`. Testes:
 - Envio: `UserMailer`, `verified_email`, `UserEmailNotificationChannel`
   (`AUTH_EMAIL_VERIFIED_ONLY`). `EmailUtils` direto não aplica a regra.
 - Login: `AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL` →
-  `UserAuthService.require_verified_login` (senha, passkey, social, refresh).
+  `UserAuthService.require_verified_login` (toda emissão de par);
+  `SessionAuth(require_verified_email=...)` no login por sessão.
 - Contas existentes: `list_unverified_users`, `send_email_verification`,
   `trust_unverified_emails`; `tempest user send-verification` / `trust-emails`;
   `make_send_email_verification_action` no admin.

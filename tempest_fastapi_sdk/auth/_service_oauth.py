@@ -166,6 +166,9 @@ class AuthOAuthFlows(AuthAccountFlows):
                 unknown and account creation is disabled.
             OAuthAccountInactiveException: When the resolved account is
                 inactive.
+            ForbiddenException: When
+                ``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL`` is on and the linked
+                account's address was never proven.
         """
         user = await self.authenticate_oauth(
             session,
@@ -227,6 +230,9 @@ class AuthOAuthFlows(AuthAccountFlows):
                 and account creation is disabled.
             OAuthAccountInactiveException: When the resolved account is
                 inactive.
+            ForbiddenException: When
+                ``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL`` is on and the linked
+                account's address was never proven.
         """
         if self.oauth_account_model is None:
             raise RuntimeError(

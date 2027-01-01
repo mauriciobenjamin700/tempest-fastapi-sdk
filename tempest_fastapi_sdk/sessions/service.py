@@ -88,6 +88,7 @@ class SessionAuth:
         settings: SessionSettings,
         passwords: PasswordUtils | None = None,
         authenticator: SessionAuthenticator | None = None,
+        require_verified_email: bool = False,
     ) -> None:
         """Initialize the service.
 
@@ -113,6 +114,11 @@ class SessionAuth:
                 for a service with no user table, used by
                 :meth:`authenticate_credentials`. See
                 :meth:`from_credentials` for the single fixed pair.
+            require_verified_email (bool): Make :meth:`authenticate` refuse
+                an account without ``email_verified_at``. Pass
+                ``settings.AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL`` to keep one
+                rule across the JSON, page and session logins; this service
+                does not read ``AuthSettings`` on its own.
 
         Raises:
             ValueError: When both or neither of ``user_model`` and
@@ -130,6 +136,7 @@ class SessionAuth:
         self.authenticator: SessionAuthenticator | None = authenticator
         self.store: SessionStore = store
         self.settings: SessionSettings = settings
+        self.require_verified_email: bool = require_verified_email
         self._passwords: PasswordUtils | None = passwords
         if passwords is None and user_model is not None:
             self._passwords = PasswordUtils()
@@ -241,6 +248,9 @@ class SessionAuth:
                 missing user, inactive user. The message is
                 deliberately generic so the response body does not
                 tell them apart.
+            EmailNotVerifiedException: When ``require_verified_email`` is on
+                and the right password opens an account whose address was
+                never proven (``403``).
             RuntimeError: When the service was built with
                 ``authenticator=`` instead of ``user_model=``.
         """
@@ -261,6 +271,10 @@ class SessionAuth:
             raise UnauthorizedException(message="invalid email or password")
         if not account_is_live(user_obj):
             raise UnauthorizedException(message="invalid email or password")
+        if self.require_verified_email and user_obj.email_verified_at is None:
+            from tempest_fastapi_sdk.auth.exceptions import EmailNotVerifiedException
+
+            raise EmailNotVerifiedException(message_key="EMAIL_NOT_VERIFIED")
         user_obj.last_login_at = utcnow()
         await session.flush()
         await session.refresh(user_obj)

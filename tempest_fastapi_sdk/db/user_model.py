@@ -69,7 +69,8 @@ class BaseUserModel(BaseModel):
             :class:`~tempest_fastapi_sdk.auth.UserAuthService` sets it only
             where the SDK itself saw the proof: confirming an activation
             or e-mail-verification link that was mailed to this very
-            address, confirming an e-mail change whose link was mailed to
+            address, completing a password reset whose link was mailed to it,
+            confirming an e-mail change whose link was mailed to
             the new address, and creating an account from a social login
             whose provider reported ``email_verified is True``. Activating
             through the admin site or ``tempest user activate``, and the

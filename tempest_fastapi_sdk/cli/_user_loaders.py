@@ -532,6 +532,33 @@ def _build_auth_service(
     )
 
 
+def _load_auth_service(dotted: str) -> UserAuthService:
+    """Import the project's own ``UserAuthService``.
+
+    Args:
+        dotted (str): ``"module.path:name"`` of an instance, or of a function
+            that builds one without arguments.
+
+    Returns:
+        UserAuthService: The service the application uses.
+
+    Raises:
+        typer.Exit: When the import fails or the name is neither.
+    """
+    from tempest_fastapi_sdk.auth import UserAuthService as _UserAuthService
+
+    found = _import_symbol(dotted, "--service")
+    service = (
+        found()
+        if callable(found) and not isinstance(found, (type, _UserAuthService))
+        else found
+    )
+    if not isinstance(service, _UserAuthService):
+        typer.echo(f"error: {dotted} is not a UserAuthService.", err=True)
+        raise typer.Exit(2)
+    return service
+
+
 def _load_user_token_model(dotted: str) -> type[BaseUserTokenModel]:
     """Import the project's single-use token model via dotted spec.
 

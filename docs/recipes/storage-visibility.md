@@ -106,6 +106,9 @@ O que a sonda exige e o que ela não vê:
 - A sonda vê só esse prefixo. Policy que libera apenas `fotos/*` passa.
 - O servidor precisa alcançar o endpoint público. Se não alcança, o bucket sai
   como não verificado.
+- Um `401` ou `403` conta como bucket fechado, venha de onde vier. Se um proxy ou
+  WAF na frente do storage recusou o pedido, o bucket pode estar aberto por outro
+  endereço: sonde também o endereço direto.
 
 ## Recap
 
