@@ -133,6 +133,7 @@ from tempest_fastapi_sdk.settings import (
     StorageSettings,
     UploadKwargs,
     UploadSettings,
+    VisibilityKwargs,
     WebPushKwargs,
     WebPushSettings,
     ZapHttpKwargs,
@@ -142,6 +143,8 @@ from tempest_fastapi_sdk.storage import (
     AsyncS3Client,
     BucketRoutedS3Client,
     LocalObjectStorageClient,
+    make_bucket_visibility_check,
+    verify_bucket_visibility,
 )
 from tempest_fastapi_sdk.utils import (
     DeferredJWTUtils,
@@ -181,6 +184,10 @@ KWARGS_TARGETS: dict[
     (DatabaseSettings, "database_kwargs"): (
         DatabaseKwargs,
         (AsyncDatabaseManager.__init__,),
+    ),
+    (StorageSettings, "visibility_kwargs"): (
+        VisibilityKwargs,
+        (verify_bucket_visibility, make_bucket_visibility_check),
     ),
     (BackupSettings, "backup_kwargs"): (BackupKwargs, (run_backup,)),
     (RedisSettings, "redis_kwargs"): (RedisKwargs, (AsyncRedisManager.__init__,)),

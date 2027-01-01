@@ -98,5 +98,9 @@ async def test_the_bucket_policy_decides(endpoint: str) -> None:
     (missing,) = await verify_bucket_visibility(client, ["absent"])
     assert missing.outcome is BucketVisibilityOutcomeEnum.UNVERIFIED
     assert "NoSuchBucket" in missing.detail
+    (unused,) = await verify_bucket_visibility(
+        client, ["absent"], optional_buckets=["absent"]
+    )
+    assert unused.outcome is BucketVisibilityOutcomeEnum.UNUSED
     for bucket in ("documents", "images"):
         assert await client.list_objects(bucket=bucket) == []

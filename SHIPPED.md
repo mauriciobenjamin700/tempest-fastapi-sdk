@@ -7484,6 +7484,9 @@ assinatura), `make_bucket_visibility_check` (readiness, com cache) e
 `STORAGE_VERIFY_VISIBILITY` (startup). CLI: `tempest storage check
 --visibility` / `--expect-private` / `--expect-public`. Fora: ler a bucket
 policy (muitos stores S3-compatíveis não implementam), policy que libera só um
-prefixo, backend local. Receita `docs/recipes/storage-visibility.md`. Testes:
+prefixo, backend local. Os buckets sondados vêm
+de `StorageSettings.visibility_kwargs()` (#1340): os de `STORAGE_VISIBILITY_BUCKETS` e
+o de backup incluídos, e o padrão opcional enquanto não definido.
+Receita `docs/recipes/storage-visibility.md`. Testes:
 `tests/storage/test_visibility.py`, `tests/storage/test_visibility_live.py` e
 `tests/cli/test_storage_visibility.py`.

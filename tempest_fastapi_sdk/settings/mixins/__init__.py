@@ -92,6 +92,7 @@ from tempest_fastapi_sdk.settings.kwargs import (
 )
 from tempest_fastapi_sdk.settings.kwargs import StorageKwargs as StorageKwargs
 from tempest_fastapi_sdk.settings.kwargs import UploadKwargs as UploadKwargs
+from tempest_fastapi_sdk.settings.kwargs import VisibilityKwargs as VisibilityKwargs
 from tempest_fastapi_sdk.settings.kwargs import WebPushKwargs as WebPushKwargs
 from tempest_fastapi_sdk.settings.mixins._auth import AuthSettings as AuthSettings
 from tempest_fastapi_sdk.settings.mixins._auth import OAuthSettings as OAuthSettings
