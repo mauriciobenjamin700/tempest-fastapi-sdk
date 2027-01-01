@@ -714,6 +714,7 @@ fails the gate. The suite runs the same checks too, in
 | `REPO002` | warning | a repository importing another repository (or module from `repositories/`) |
 | `REPO003` | warning | the result of `get` / `get_by_id`, which raise on a miss, tested against `None` |
 | `REPO004` | warning | `.offset(...)` or a computed `pages` instead of `BaseRepository.paginate` |
+| `REPO005` | warning | `await repository.get(...)` (or another read) inside a loop: one query per item |
 | `DI001` | warning | `AsyncSession` in a service or controller `__init__` |
 | `DI002` | warning | a service taking a `*Service`, or a controller taking a `*Controller` |
 | `DI003` | warning | a `from_session` anywhere |

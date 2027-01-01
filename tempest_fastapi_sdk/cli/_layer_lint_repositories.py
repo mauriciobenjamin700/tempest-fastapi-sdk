@@ -149,6 +149,27 @@ class _Repositories:
             name in sdk or self._raises(name, lookup) is True for name in candidates
         )
 
+    def inherits(self, parsed: _ParsedModule, receiver: ast.expr) -> bool:
+        """Tell whether an expression is a repository of the SDK's base.
+
+        Args:
+            parsed (_ParsedModule): The module the expression is in.
+            receiver (ast.expr): The expression.
+
+        Returns:
+            bool: False for a class that only shares the name, such as the
+            client of another API.
+        """
+        sdk = {
+            local
+            for local, name in _sdk_imports(parsed.tree).items()
+            if name.endswith(REPOSITORY_SUFFIX)
+        }
+        candidates = self._candidates(parsed, receiver, sdk)
+        return candidates is None or any(
+            name in sdk or name in self.known for name in candidates
+        )
+
     def _candidates(
         self, parsed: _ParsedModule, receiver: ast.expr, sdk: set[str]
     ) -> list[str] | None:

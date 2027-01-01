@@ -272,6 +272,16 @@ RAISING_LOOKUPS: frozenset[str] = frozenset({"get", "get_by_id"})
 """``BaseRepository`` lookups that raise instead of returning ``None``."""
 
 
+LOOPED_LOOKUPS: frozenset[str] = frozenset(
+    {"count", "exists", "first", "get", "get_by_id", "get_or_none", "list"}
+)
+"""``BaseRepository`` reads that ``REPO005`` does not want in a loop."""
+
+
+BATCH_WORDS: tuple[str, ...] = ("batch", "chunk")
+"""What names a loop that already reads in groups (``REPO005``)."""
+
+
 REPOSITORY_ALIASES: tuple[str, ...] = ("repository", "repo")
 """What the name of a variable holding a repository ends in (``REPO003``)."""
 
@@ -492,6 +502,7 @@ RULES: dict[str, LayerRule] = {
         LayerRule("REPO002", "warning", "repository importing another repository"),
         LayerRule("REPO003", "warning", "None test on a lookup that raises"),
         LayerRule("REPO004", "warning", "pagination written by hand"),
+        LayerRule("REPO005", "warning", "one query per item of a loop"),
         LayerRule("DI001", "warning", "AsyncSession in a service or controller"),
         LayerRule("DI002", "warning", "collaborator of the same layer injected"),
         LayerRule("DI003", "warning", "from_session self-assembly"),

@@ -52,9 +52,13 @@ src = ["src", "tests"]
 # ANN forces every function/method to be annotated. ANN401 (forbid
 # ``Any``) stays off -- ``Any`` is a valid annotation; the point is that
 # things ARE annotated, not that they avoid ``Any``. ANN002/ANN003 skip
-# ``*args`` / ``**kwargs`` noise.
-select = ["E", "W", "F", "I", "B", "C4", "UP", "N", "SIM", "RUF", "ANN"]
+# ``*args`` / ``**kwargs`` noise. C90 refuses a function with more paths
+# than ``max-complexity`` below: split it, or name its conditions.
+select = ["E", "W", "F", "I", "B", "C4", "C90", "UP", "N", "SIM", "RUF", "ANN"]
 ignore = ["B008", "B006", "ANN401", "ANN002", "ANN003"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
 
 [tool.ruff.lint.isort]
 # ``src`` is the first-party namespace (src-layout). Without this, ruff

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`REPO005` no `tempest lint-layers`** (#1345), como aviso: leitura de repository do SDK com `await` dentro de um `for` ou de uma comprehension, com argumento que muda a cada volta (o N+1). Só reprova com `--strict`. Laço que chama outro service não é visto. Receita: `docs/recipes/cli/lint-layers.md`. Testes: `tests/cli/test_layer_lint_loops.py`.
+
+### Changed
+
+- **Projeto novo do `tempest new` liga o `C90` do ruff com `max-complexity = 10`** (#1346). Projeto existente não muda; `docs/recipes/cli/quality.md` mostra como ligar.
+
 ## [1.20.0] — 2027-01-01
 
 ### Added
