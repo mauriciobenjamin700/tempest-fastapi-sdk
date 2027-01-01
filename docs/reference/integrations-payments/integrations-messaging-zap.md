@@ -23,6 +23,8 @@ modelo.
 ::: tempest_fastapi_sdk.integrations.messaging.zap.schemas.AcceptedResponseStatus
 ::: tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendTextRequest
 ::: tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendImageRequest
+::: tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendLocationRequest
+::: tempest_fastapi_sdk.integrations.messaging.zap.schemas.MessageLocation
 ::: tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendVideoRequest
 ::: tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendAudioRequest
 ::: tempest_fastapi_sdk.integrations.messaging.zap.schemas.SendDocumentRequest

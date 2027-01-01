@@ -257,6 +257,7 @@ configuration needs.
 | `GooglePlacesSettings` | — | `GOOGLE_PLACES_API_KEY`, `GOOGLE_PLACES_BASE_URL`, `GOOGLE_PLACES_TIMEOUT`, `GOOGLE_PLACES_ENABLED` (4) | `google_places_http_kwargs()` → `GooglePlacesHTTPKwargs` |
 | `HostBridgeSettings` | — | `HOST_ALLOWED_BASE_PATHS`, `HOST_COMMAND_TIMEOUT` (5) | `hostbridge_kwargs()` → `HostBridgeKwargs` |
 | `HostedGenAISettings` | `[genai-hosted]` | `GENAI_PROVIDER`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY` (16) | `anthropic_kwargs()` → `AnthropicKwargs`, `openai_kwargs()` → `OpenAIKwargs`, `openai_speech_kwargs()` → `OpenAISpeechKwargs`, `deepseek_kwargs()` → `DeepSeekKwargs`, `gemini_kwargs()` → `GeminiKwargs`, `hosted_kwargs()` → `HostedGenAIKwargs` |
+| `InstagramSettings` | — | `INSTAGRAM_ENABLED`, `INSTAGRAM_CLIENT_ID`, `INSTAGRAM_CLIENT_SECRET`, `INSTAGRAM_GRAPH_VERSION`, `INSTAGRAM_TIMEOUT` (5) | `instagram_oauth_kwargs()` → `InstagramOAuthKwargs`, `instagram_http_kwargs(token)` → `InstagramHTTPKwargs` |
 | `JWTSettings` | `[auth]` | `JWT_SECRET`, `JWT_ALGORITHM`, `JWT_SECRET_SOURCE` (6) | `jwt_kwargs()` → `JWTKwargs`, `deferred_jwt_kwargs()` → `DeferredJWTKwargs` |
 | `KafkaSettings` | `[queue-kafka]` | `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_SECURITY_PROTOCOL` (10) | `kafka_kwargs()` → `KafkaKwargs` |
 | `LinkedInSettings` | — | `LINKEDIN_ENABLED`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_API_VERSION`, `LINKEDIN_TIMEOUT` (5) | `linkedin_oauth_kwargs()` → `LinkedInOAuthKwargs`, `linkedin_http_kwargs(token)` → `LinkedInHTTPKwargs` |

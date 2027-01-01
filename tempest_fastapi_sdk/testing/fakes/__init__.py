@@ -64,6 +64,12 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.testing.fakes.gmaps_scraper import (
         FakeGmapsScraperClient as FakeGmapsScraperClient,
     )
+    from tempest_fastapi_sdk.testing.fakes.instagram import (
+        FakeInstagramClient as FakeInstagramClient,
+    )
+    from tempest_fastapi_sdk.testing.fakes.instagram import (
+        PublishedInstagramMedia as PublishedInstagramMedia,
+    )
     from tempest_fastapi_sdk.testing.fakes.keycloak import (
         FakeKeycloakServer as FakeKeycloakServer,
     )
@@ -119,8 +125,32 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.testing.fakes.subscriptions import (
         FakeRevenueCatClient as FakeRevenueCatClient,
     )
+    from tempest_fastapi_sdk.testing.fakes.whatsapp import (
+        FAKE_WEBHOOK_TOKEN_HEADER as FAKE_WEBHOOK_TOKEN_HEADER,
+    )
+    from tempest_fastapi_sdk.testing.fakes.whatsapp import (
+        FakeSentMessage as FakeSentMessage,
+    )
+    from tempest_fastapi_sdk.testing.fakes.whatsapp import (
+        FakeWhatsAppProvider as FakeWhatsAppProvider,
+    )
+    from tempest_fastapi_sdk.testing.fakes.whatsapp import (
+        make_cloud_api_webhook as make_cloud_api_webhook,
+    )
+    from tempest_fastapi_sdk.testing.fakes.whatsapp import (
+        make_evolution_webhook as make_evolution_webhook,
+    )
+    from tempest_fastapi_sdk.testing.fakes.whatsapp import (
+        make_whatsapp_inbound as make_whatsapp_inbound,
+    )
+    from tempest_fastapi_sdk.testing.fakes.whatsapp import (
+        sign_cloud_api_webhook as sign_cloud_api_webhook,
+    )
     from tempest_fastapi_sdk.testing.fakes.zap import (
         FakeZapClient as FakeZapClient,
+    )
+    from tempest_fastapi_sdk.testing.fakes.zap import (
+        ZapSentLocation as ZapSentLocation,
     )
     from tempest_fastapi_sdk.testing.fakes.zap import (
         ZapSentStatus as ZapSentStatus,
@@ -150,6 +180,7 @@ _EXPORTS: dict[str, str] = {
     "FakeGeocodingBackend": "geo",
     "FakeGmapsScraperClient": "gmaps_scraper",
     "FakeKeycloakServer": "keycloak",
+    "FakeInstagramClient": "instagram",
     "FakeLinkedInClient": "linkedin",
     "FakeMercadoPagoOrdersAPI": "mercado_pago",
     "FakeModerationBackend": "genai",
@@ -170,11 +201,20 @@ _EXPORTS: dict[str, str] = {
     "MercadoPagoDelivery": "mercado_pago",
     "ProductMetricKind": "product_metrics",
     "ProductMetricSetKind": "product_metrics",
+    "PublishedInstagramMedia": "instagram",
     "PublishedLinkedInPost": "linkedin",
     "SentEmail": "email",
     "SentPush": "push",
     "StructuredRequest": "genai",
     "UploadedLinkedInImage": "linkedin",
+    "FAKE_WEBHOOK_TOKEN_HEADER": "whatsapp",
+    "FakeSentMessage": "whatsapp",
+    "FakeWhatsAppProvider": "whatsapp",
+    "make_cloud_api_webhook": "whatsapp",
+    "make_evolution_webhook": "whatsapp",
+    "make_whatsapp_inbound": "whatsapp",
+    "sign_cloud_api_webhook": "whatsapp",
+    "ZapSentLocation": "zap",
     "ZapSentStatus": "zap",
     "ZapSentText": "zap",
     "build_mercado_pago_delivery": "mercado_pago",

@@ -23,6 +23,11 @@ from tempest_fastapi_sdk.exceptions import (
     GoogleDriveAuthRevokedException,
     GoogleDriveException,
     GooglePlacesException,
+    InstagramApiException,
+    InstagramForbiddenException,
+    InstagramMediaProcessingException,
+    InstagramRateLimitException,
+    InstagramUnauthorizedException,
     LinkedInApiException,
     LinkedInForbiddenException,
     LinkedInRateLimitException,
@@ -36,6 +41,13 @@ from tempest_fastapi_sdk.exceptions import (
     PixCreateUncertainException,
     PixRefundExceedsBalanceException,
     PixRefundReferenceConflictException,
+    WhatsAppInvalidRecipientException,
+    WhatsAppMediaUnavailableException,
+    WhatsAppOutsideWindowException,
+    WhatsAppRequestException,
+    WhatsAppSendException,
+    WhatsAppUnsupportedException,
+    WhatsAppWebhookSignatureException,
 )
 
 CASES: list[Any] = [
@@ -84,6 +96,291 @@ CASES: list[Any] = [
         "GOOGLE_DRIVE_AUTH_REVOKED",
         {"upstream_status": 400, "reason": "invalid_grant"},
         id="google-drive-revoked",
+    ),
+    pytest.param(
+        lambda: errors.InstagramApiError.build(
+            upstream_status=400,
+            reason="r",
+            error_code=9,
+            error_subcode=2207042,
+            fbtrace_id="t",
+            retry_after=3.0,
+            container_id="5",
+        ),
+        lambda: InstagramApiException(
+            upstream_status=400,
+            reason="r",
+            error_code=9,
+            error_subcode=2207042,
+            fbtrace_id="t",
+            retry_after=3.0,
+            container_id="5",
+        ),
+        502,
+        "INSTAGRAM_API_ERROR",
+        {
+            "upstream_status": 400,
+            "reason": "r",
+            "error_code": 9,
+            "error_subcode": 2207042,
+            "fbtrace_id": "t",
+            "retry_after": 3.0,
+            "container_id": "5",
+        },
+        id="instagram",
+    ),
+    pytest.param(
+        lambda: errors.InstagramForbiddenError.build(
+            upstream_status=400,
+            reason="r",
+            error_code=9,
+            error_subcode=2207042,
+            fbtrace_id="t",
+            retry_after=3.0,
+            container_id="5",
+        ),
+        lambda: InstagramForbiddenException(
+            upstream_status=400,
+            reason="r",
+            error_code=9,
+            error_subcode=2207042,
+            fbtrace_id="t",
+            retry_after=3.0,
+            container_id="5",
+        ),
+        502,
+        "INSTAGRAM_FORBIDDEN",
+        {
+            "upstream_status": 400,
+            "reason": "r",
+            "error_code": 9,
+            "error_subcode": 2207042,
+            "fbtrace_id": "t",
+            "retry_after": 3.0,
+            "container_id": "5",
+        },
+        id="instagram-forbidden",
+    ),
+    pytest.param(
+        lambda: errors.InstagramMediaProcessingError.build(
+            upstream_status=400,
+            reason="r",
+            error_code=9,
+            error_subcode=2207042,
+            fbtrace_id="t",
+            retry_after=3.0,
+            container_id="5",
+        ),
+        lambda: InstagramMediaProcessingException(
+            upstream_status=400,
+            reason="r",
+            error_code=9,
+            error_subcode=2207042,
+            fbtrace_id="t",
+            retry_after=3.0,
+            container_id="5",
+        ),
+        502,
+        "INSTAGRAM_MEDIA_PROCESSING_ERROR",
+        {
+            "upstream_status": 400,
+            "reason": "r",
+            "error_code": 9,
+            "error_subcode": 2207042,
+            "fbtrace_id": "t",
+            "retry_after": 3.0,
+            "container_id": "5",
+        },
+        id="instagram-media",
+    ),
+    pytest.param(
+        lambda: errors.InstagramRateLimitError.build(
+            upstream_status=400,
+            reason="r",
+            error_code=9,
+            error_subcode=2207042,
+            fbtrace_id="t",
+            retry_after=3.0,
+            container_id="5",
+        ),
+        lambda: InstagramRateLimitException(
+            upstream_status=400,
+            reason="r",
+            error_code=9,
+            error_subcode=2207042,
+            fbtrace_id="t",
+            retry_after=3.0,
+            container_id="5",
+        ),
+        503,
+        "INSTAGRAM_RATE_LIMITED",
+        {
+            "upstream_status": 400,
+            "reason": "r",
+            "error_code": 9,
+            "error_subcode": 2207042,
+            "fbtrace_id": "t",
+            "retry_after": 3.0,
+            "container_id": "5",
+        },
+        id="instagram-rate-limit",
+    ),
+    pytest.param(
+        lambda: errors.InstagramUnauthorizedError.build(
+            upstream_status=400,
+            reason="r",
+            error_code=9,
+            error_subcode=2207042,
+            fbtrace_id="t",
+            retry_after=3.0,
+            container_id="5",
+        ),
+        lambda: InstagramUnauthorizedException(
+            upstream_status=400,
+            reason="r",
+            error_code=9,
+            error_subcode=2207042,
+            fbtrace_id="t",
+            retry_after=3.0,
+            container_id="5",
+        ),
+        502,
+        "INSTAGRAM_UNAUTHORIZED",
+        {
+            "upstream_status": 400,
+            "reason": "r",
+            "error_code": 9,
+            "error_subcode": 2207042,
+            "fbtrace_id": "t",
+            "retry_after": 3.0,
+            "container_id": "5",
+        },
+        id="instagram-unauthorized",
+    ),
+    pytest.param(
+        lambda: errors.WhatsAppInvalidRecipientError.build(
+            **{"provider": "zap", "account": "a", "to": "x"}
+        ),
+        lambda: WhatsAppInvalidRecipientException(
+            details={"provider": "zap", "account": "a", "to": "x"}
+        ),
+        400,
+        "WHATSAPP_INVALID_RECIPIENT",
+        {"provider": "zap", "account": "a", "to": "x"},
+        id="whatsapp_invalid_recipient",
+    ),
+    pytest.param(
+        lambda: errors.WhatsAppMediaUnavailableError.build(
+            **{"provider": "zap", "account": "a", "message_id": "m"}
+        ),
+        lambda: WhatsAppMediaUnavailableException(
+            details={"provider": "zap", "account": "a", "message_id": "m"}
+        ),
+        404,
+        "WHATSAPP_MEDIA_UNAVAILABLE",
+        {"provider": "zap", "account": "a", "message_id": "m"},
+        id="whatsapp_media_unavailable",
+    ),
+    pytest.param(
+        lambda: errors.WhatsAppSendError.build(
+            **{
+                "provider": "zap",
+                "account": "a",
+                "upstream_status": 400,
+                "provider_code": "1",
+                "reason": "r",
+            }
+        ),
+        lambda: WhatsAppSendException(
+            details={
+                "provider": "zap",
+                "account": "a",
+                "upstream_status": 400,
+                "provider_code": "1",
+                "reason": "r",
+            }
+        ),
+        502,
+        "WHATSAPP_SEND_FAILED",
+        {
+            "provider": "zap",
+            "account": "a",
+            "upstream_status": 400,
+            "provider_code": "1",
+            "reason": "r",
+        },
+        id="whatsapp_send_failed",
+    ),
+    pytest.param(
+        lambda: errors.WhatsAppOutsideWindowError.build(
+            **{
+                "provider": "zap",
+                "account": "a",
+                "upstream_status": 400,
+                "provider_code": "131047",
+                "reason": "",
+            }
+        ),
+        lambda: WhatsAppOutsideWindowException(
+            details={
+                "provider": "zap",
+                "account": "a",
+                "upstream_status": 400,
+                "provider_code": "131047",
+                "reason": "",
+            }
+        ),
+        502,
+        "WHATSAPP_OUTSIDE_WINDOW",
+        {
+            "provider": "zap",
+            "account": "a",
+            "upstream_status": 400,
+            "provider_code": "131047",
+            "reason": "",
+        },
+        id="whatsapp_outside_window",
+    ),
+    pytest.param(
+        lambda: errors.WhatsAppRequestError.build(
+            **{"provider": "zap", "account": "a", "upstream_status": 500, "reason": "r"}
+        ),
+        lambda: WhatsAppRequestException(
+            details={
+                "provider": "zap",
+                "account": "a",
+                "upstream_status": 500,
+                "reason": "r",
+            }
+        ),
+        502,
+        "WHATSAPP_REQUEST_FAILED",
+        {"provider": "zap", "account": "a", "upstream_status": 500, "reason": "r"},
+        id="whatsapp_request_failed",
+    ),
+    pytest.param(
+        lambda: errors.WhatsAppUnsupportedError.build(
+            **{"provider": "zap", "account": "a", "capability": "c"}
+        ),
+        lambda: WhatsAppUnsupportedException(
+            details={"provider": "zap", "account": "a", "capability": "c"}
+        ),
+        501,
+        "WHATSAPP_UNSUPPORTED",
+        {"provider": "zap", "account": "a", "capability": "c"},
+        id="whatsapp_unsupported",
+    ),
+    pytest.param(
+        lambda: errors.WhatsAppWebhookSignatureError.build(
+            **{"provider": "zap", "account": "a"}
+        ),
+        lambda: WhatsAppWebhookSignatureException(
+            details={"provider": "zap", "account": "a"}
+        ),
+        401,
+        "WHATSAPP_WEBHOOK_SIGNATURE",
+        {"provider": "zap", "account": "a"},
+        id="whatsapp_webhook_signature",
     ),
     pytest.param(
         lambda: errors.LinkedInApiError.build(
@@ -252,6 +549,6 @@ def test_every_registered_error_is_covered() -> None:
         base.__name__
         for case in CASES
         for base in type(case.values[0]()).__mro__
-        if base.__module__ == "tempest_integrations.errors"
+        if base.__module__.startswith("tempest_integrations.errors")
     }
     assert names <= covered

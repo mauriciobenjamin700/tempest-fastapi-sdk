@@ -542,6 +542,7 @@ come back here to plug in each capability as you need it.
 | **[Idempotency »](idempotency.md)** | `IdempotencyMiddleware`, `MemoryIdempotencyStore` / `IdempotencyStore` (Redis) — safe replay of POST/PUT/PATCH/DELETE |
 | **[Image generation (local) »](image-generation.md)** | `ImageGenerator` (local diffusers — `generate` / `edit` img2img), `ImageGenerationConfig`, `GeneratedImage` carrying the reproducing seed, `make_genai_router(image_generator=...)` → `POST /image` |
 | **[Image metadata »](image-metadata.md)** | `strip_image_metadata` — re-encodes a user's photo in the same format without EXIF (GPS, device), XMP, IPTC, ICC and text chunks, applies the orientation first, pixel ceiling against decompression bombs, typed errors (`ImageDecodeException`, `ImageTypeMismatchException`, `ImageFormatUnsupportedException`, `ImageTooLargeException`) |
+| **[Instagram (publish and OAuth) »](instagram.md)** | `InstagramClient` (photo, Reel, carousel and Story, waiting for processing), `InstagramOAuthClient` (sign-in and renewal of the 60-day token), `InstagramSettings`, `InstagramApiException` and `FakeInstagramClient` |
 | **[Integration client (OpenAPI) »](openapi-client.md)** | `tempest openapi-client` — Pydantic schemas + a typed client from a third party's spec |
 | **[Introspection auth (resource server) »](introspection-auth.md)** | `IntrospectionAuth` — validate an opaque bearer by asking the upstream identity provider |
 | **[Jobs (long work with status) »](jobs.md)** | `BaseJobModel` + `JobStore` — one row per unit of work, `claim`/`succeed`/`fail`, `watch` for the screen, `reclaim_stale`; cooperative cancellation (`cancel` + `run_cancellable`); `StageMap` for several stages on the record itself |
@@ -637,7 +638,8 @@ come back here to plug in each capability as you need it.
 | **[WebAuthn / passkeys »](webauthn.md)** | `WebAuthnService`, `make_web_authn_credential_model`, registration + passwordless login, memory/Redis challenge store |
 | **[WebSocket client (AsyncAPI) »](asyncapi-client.md)** | `tempest asyncapi-client` — a typed socket client from an AsyncAPI 3 document |
 | **[WebSocket router »](websocket.md)** | `WebSocketHub`, `make_websocket_router`, `broadcast` / `send_to`, heartbeat, bearer auth |
-| **[WhatsApp (zap-api) »](zap.md)** | `ZapClient` over the in-house gateway — 34 generated operations, asynchronous send (`202` + enqueued row), one `idempotency_key` per message, session and pairing QR |
+| **[WhatsApp (zap-api) »](zap.md)** | `ZapClient` over the in-house gateway — 35 generated operations, asynchronous send (`202` + enqueued row), one `idempotency_key` per message, session and pairing QR |
+| **[WhatsApp: one contract, many providers »](whatsapp-providers.md)** | `WhatsAppProvider` over Evolution API, the Cloud API and zap-api, webhook route, `WhatsAppException` and `FakeWhatsAppProvider` |
 | **[Work with AI »](work-with-ai.md)** | Generated `CLAUDE.md` and `AGENTS.md`, `tempest bundle` / `bundle-route` with `--copy`, `tempest pr-prompt`, `llms.txt` and the button that copies the page as Markdown |
 
 ## Complete examples

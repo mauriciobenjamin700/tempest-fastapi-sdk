@@ -20,6 +20,7 @@ Uma página por módulo; cada uma renderiza a API pública dele a partir das doc
 | [`app_errors`](integrations-payments/app-errors.md) | Erros que o app cliente reporta de volta ao serviço: schema, model e router. |
 | [`coupons`](integrations-payments/coupons.md) | Cupom de desconto: tabelas, consulta, resgate com a linha travada e devolução. |
 | [`integrations.identity.keycloak`](integrations-payments/integrations-identity-keycloak.md) | Keycloak: contas, roles de realm e atributos pela API administrativa, com compensação. |
+| [`integrations.messaging.whatsapp`](integrations-payments/integrations-messaging-whatsapp.md) | Um contrato de WhatsApp sobre Evolution API, Cloud API e zap-api. |
 | [`integrations.messaging.zap`](integrations-payments/integrations-messaging-zap.md) | zap-api, o gateway de WhatsApp da casa: cliente, schemas e receiver de webhook. |
 | [`integrations.messaging.zap.inbox`](integrations-payments/integrations-messaging-zap-inbox.md) | A camada de serviço que todo consumidor do zap-api escreve: reivindicar, acompanhar e enviar. |
 | [`integrations.messaging.zap.router`](integrations-payments/integrations-messaging-zap-router.md) | O router opcional do FastAPI que recebe o webhook do zap-api. |
@@ -33,6 +34,7 @@ Uma página por módulo; cada uma renderiza a API pública dele a partir das doc
 | [`integrations.places.gmaps_scraper`](integrations-payments/integrations-places-gmaps-scraper.md) | Cliente assíncrono endurecido e parser CSV para o sidecar `gosom/google-maps-scraper`. |
 | [`integrations.places.google_places`](integrations-payments/integrations-places-google-places.md) | Google Places API (New) v1: busca por raio, detalhes e site sobre `PlacesBackend`. |
 | [`integrations.scraping.apify`](integrations-payments/integrations-scraping-apify.md) | Apify REST API v2: cliente assíncrono para actors síncronos, adapter e helpers de scraping de Instagram. |
+| [`integrations.social.instagram`](integrations-payments/integrations-social-instagram.md) | Instagram: login OAuth e publicação de foto, Reel, carrossel e Story. |
 | [`integrations.social.linkedin`](integrations-payments/integrations-social-linkedin.md) | LinkedIn: OAuth 2.0 com escopos separados e cliente assíncrono da Posts API e Images API. |
 | [`integrations.storage.google_drive`](integrations-payments/integrations-storage-google-drive.md) | Google Drive como backend de `UploadUtils`: upload para uma pasta compartilhada. |
 | [`integrations.subscriptions.revenuecat`](integrations-payments/integrations-subscriptions-revenuecat.md) | RevenueCat: assinaturas in-app da App Store e do Google Play. |

@@ -97,6 +97,21 @@ from tempest_fastapi_sdk.exceptions.integration import (
     GooglePlacesException as GooglePlacesException,
 )
 from tempest_fastapi_sdk.exceptions.integration import (
+    InstagramApiException as InstagramApiException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    InstagramForbiddenException as InstagramForbiddenException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    InstagramMediaProcessingException as InstagramMediaProcessingException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    InstagramRateLimitException as InstagramRateLimitException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    InstagramUnauthorizedException as InstagramUnauthorizedException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
     IntegrationDisabledException as IntegrationDisabledException,
 )
 from tempest_fastapi_sdk.exceptions.integration import (
@@ -110,6 +125,30 @@ from tempest_fastapi_sdk.exceptions.integration import (
 )
 from tempest_fastapi_sdk.exceptions.integration import (
     LinkedInUnauthorizedException as LinkedInUnauthorizedException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    WhatsAppException as WhatsAppException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    WhatsAppInvalidRecipientException as WhatsAppInvalidRecipientException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    WhatsAppMediaUnavailableException as WhatsAppMediaUnavailableException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    WhatsAppOutsideWindowException as WhatsAppOutsideWindowException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    WhatsAppRequestException as WhatsAppRequestException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    WhatsAppSendException as WhatsAppSendException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    WhatsAppUnsupportedException as WhatsAppUnsupportedException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    WhatsAppWebhookSignatureException as WhatsAppWebhookSignatureException,
 )
 from tempest_fastapi_sdk.exceptions.integration import (
     ZapSendFailedException as ZapSendFailedException,
@@ -397,6 +436,11 @@ __all__: list[str] = [
     "ImageTooLargeException",
     "ImageTypeMismatchException",
     "InheritedErrorCodeWarning",
+    "InstagramApiException",
+    "InstagramForbiddenException",
+    "InstagramMediaProcessingException",
+    "InstagramRateLimitException",
+    "InstagramUnauthorizedException",
     "InsufficientBalanceException",
     "IntegrationDisabledException",
     "InvalidFileTypeException",
@@ -483,6 +527,14 @@ __all__: list[str] = [
     "UploadTooLargeException",
     "ValidationException",
     "ValidationValueError",
+    "WhatsAppException",
+    "WhatsAppInvalidRecipientException",
+    "WhatsAppMediaUnavailableException",
+    "WhatsAppOutsideWindowException",
+    "WhatsAppRequestException",
+    "WhatsAppSendException",
+    "WhatsAppUnsupportedException",
+    "WhatsAppWebhookSignatureException",
     "WrongExpectedVersionException",
     "ZapSendFailedException",
     "conflict_exception",

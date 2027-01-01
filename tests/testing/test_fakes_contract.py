@@ -26,6 +26,7 @@ from tempest_fastapi_sdk.genai.tool_streaming import ToolStreamingBackend
 from tempest_fastapi_sdk.geo.geocoding import GeocodingBackend
 from tempest_fastapi_sdk.geo.places import OverpassPlacesBackend, PlacesBackend
 from tempest_fastapi_sdk.geo.routing import RoutingBackend
+from tempest_fastapi_sdk.integrations.messaging.whatsapp import WhatsAppProvider
 from tempest_fastapi_sdk.integrations.messaging.zap import ZapClient
 from tempest_fastapi_sdk.integrations.payment import (
     CardProvider,
@@ -35,6 +36,7 @@ from tempest_fastapi_sdk.integrations.payment import (
 )
 from tempest_fastapi_sdk.integrations.places.gmaps_scraper import GmapsScraperClient
 from tempest_fastapi_sdk.integrations.scraping.apify import ApifyClient
+from tempest_fastapi_sdk.integrations.social.instagram import InstagramClient
 from tempest_fastapi_sdk.integrations.social.linkedin import LinkedInClient
 from tempest_fastapi_sdk.integrations.subscriptions.revenuecat import RevenueCatClient
 from tempest_fastapi_sdk.metrics.redis_latency import LatencyRedisClient
@@ -47,6 +49,7 @@ from tempest_fastapi_sdk.testing.fakes import (
     FakeEmailUtils,
     FakeGeocodingBackend,
     FakeGmapsScraperClient,
+    FakeInstagramClient,
     FakeLinkedInClient,
     FakeModerationBackend,
     FakeObjectStorageClient,
@@ -61,6 +64,7 @@ from tempest_fastapi_sdk.testing.fakes import (
     FakeTextBackend,
     FakeToolStreamingBackend,
     FakeWebSearchBackend,
+    FakeWhatsAppProvider,
     FakeZapClient,
 )
 from tempest_fastapi_sdk.utils.email import EmailUtils
@@ -83,6 +87,8 @@ SEAMS: list[tuple[type[Any], type[Any]]] = [
     (FakeRevenueCatClient, RevenueCatClient),
     (FakeGmapsScraperClient, GmapsScraperClient),
     (FakeApifyClient, ApifyClient),
+    (FakeWhatsAppProvider, WhatsAppProvider),
+    (FakeInstagramClient, InstagramClient),
     (FakeLinkedInClient, LinkedInClient),
     (FakeProductMetricsRedis, LatencyRedisClient),
 ]
@@ -100,6 +106,9 @@ There is no protocol to compare signatures against: what such a fake has to
 match is the API the real adapter calls. Each one is covered instead by the
 file named here, which runs the **real** adapter over it.
 """
+
+FAKE_RECORDS: frozenset[str] = frozenset({"FakeSentMessage"})
+"""What a fake records, named ``Fake*`` by the package: it stands in for nothing."""
 
 METHOD_SEAMS: list[tuple[type[Any], type[Any], tuple[str, ...]]] = [
     (
@@ -150,7 +159,9 @@ def test_every_exported_fake_has_a_seam() -> None:
     Without this, the file below silently stops covering the package the day
     someone adds the ninth fake.
     """
-    exported = {name for name in fakes.__all__ if name.startswith("Fake")}
+    exported = {
+        name for name in fakes.__all__ if name.startswith("Fake")
+    } - FAKE_RECORDS
     covered = (
         {fake.__name__ for fake, _ in SEAMS}
         | set(HTTP_API_FAKES)

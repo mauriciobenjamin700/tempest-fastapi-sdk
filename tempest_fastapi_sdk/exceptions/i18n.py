@@ -271,6 +271,27 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "MFA_NOT_ENROLLED": "O MFA não está ativo para esta conta",
         "MFA_REQUIRED": "Esta operação exige uma sessão que passou pelo MFA",
+        "INSTAGRAM_API_ERROR": "O Instagram recusou a requisição",
+        "INSTAGRAM_FORBIDDEN": (
+            "O Instagram negou a requisição por falta de permissões"
+        ),
+        "INSTAGRAM_MEDIA_PROCESSING_ERROR": (
+            "O Instagram não conseguiu processar a mídia"
+        ),
+        "INSTAGRAM_RATE_LIMITED": "O limite do Instagram foi atingido",
+        "INSTAGRAM_UNAUTHORIZED": "O Instagram recusou ou expirou o token de acesso",
+        "WHATSAPP_ERROR": ("A operação no WhatsApp falhou"),
+        "WHATSAPP_SEND_FAILED": ("Não foi possível enviar a mensagem de WhatsApp"),
+        "WHATSAPP_OUTSIDE_WINDOW": ("A janela de 24 horas do WhatsApp está fechada"),
+        "WHATSAPP_REQUEST_FAILED": ("A consulta ao provedor de WhatsApp falhou"),
+        "WHATSAPP_UNSUPPORTED": ("O provedor de WhatsApp não tem esta operação"),
+        "WHATSAPP_INVALID_RECIPIENT": ("O destinatário do WhatsApp não é um telefone"),
+        "WHATSAPP_WEBHOOK_SIGNATURE": (
+            "A assinatura do webhook do WhatsApp falta ou é inválida"
+        ),
+        "WHATSAPP_MEDIA_UNAVAILABLE": (
+            "A mídia da mensagem de WhatsApp não está disponível"
+        ),
         "INTEGRATION_DISABLED": (
             "A integração {integration} está desligada neste ambiente"
         ),
@@ -501,6 +522,27 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "MFA_NOT_ENROLLED": "MFA is not active for this account",
         "MFA_REQUIRED": "This operation requires a session that passed MFA",
+        "INSTAGRAM_API_ERROR": "Instagram refused the request",
+        "INSTAGRAM_FORBIDDEN": (
+            "Instagram denied the request due to missing permissions"
+        ),
+        "INSTAGRAM_MEDIA_PROCESSING_ERROR": "Instagram could not process the media",
+        "INSTAGRAM_RATE_LIMITED": "Instagram's limit was reached",
+        "INSTAGRAM_UNAUTHORIZED": "Instagram rejected or expired the access token",
+        "WHATSAPP_ERROR": ("The WhatsApp operation failed"),
+        "WHATSAPP_INVALID_RECIPIENT": ("The WhatsApp recipient is not a phone number"),
+        "WHATSAPP_MEDIA_UNAVAILABLE": (
+            "The media of the WhatsApp message is not available"
+        ),
+        "WHATSAPP_SEND_FAILED": ("The WhatsApp message could not be sent"),
+        "WHATSAPP_OUTSIDE_WINDOW": ("The 24-hour WhatsApp messaging window is closed"),
+        "WHATSAPP_REQUEST_FAILED": ("The WhatsApp provider request failed"),
+        "WHATSAPP_UNSUPPORTED": (
+            "The WhatsApp provider does not support this operation"
+        ),
+        "WHATSAPP_WEBHOOK_SIGNATURE": (
+            "The WhatsApp webhook signature is missing or invalid"
+        ),
         "INTEGRATION_DISABLED": (
             "The {integration} integration is disabled in this environment"
         ),

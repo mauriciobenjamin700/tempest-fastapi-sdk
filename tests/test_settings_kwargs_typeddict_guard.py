@@ -67,6 +67,10 @@ from tempest_fastapi_sdk.integrations.places.google_places import (
     google_places_http_client,
 )
 from tempest_fastapi_sdk.integrations.scraping.apify import apify_http_client
+from tempest_fastapi_sdk.integrations.social.instagram import (
+    InstagramOAuthClient,
+    instagram_http_client,
+)
 from tempest_fastapi_sdk.integrations.social.linkedin import (
     LinkedInOAuthClient,
     linkedin_http_client,
@@ -107,6 +111,9 @@ from tempest_fastapi_sdk.settings import (
     HostedGenAIKwargs,
     HostedGenAISettings,
     HTTPClientKwargs,
+    InstagramHTTPKwargs,
+    InstagramOAuthKwargs,
+    InstagramSettings,
     JWTKwargs,
     JWTSettings,
     KafkaKwargs,
@@ -230,6 +237,14 @@ KWARGS_TARGETS: dict[
     (ApifySettings, "apify_http_kwargs"): (
         ApifyHttpKwargs,
         (apify_http_client,),
+    ),
+    (InstagramSettings, "instagram_oauth_kwargs"): (
+        InstagramOAuthKwargs,
+        (InstagramOAuthClient.__init__,),
+    ),
+    (InstagramSettings, "instagram_http_kwargs"): (
+        InstagramHTTPKwargs,
+        (instagram_http_client,),
     ),
     (LinkedInSettings, "linkedin_oauth_kwargs"): (
         LinkedInOAuthKwargs,
@@ -637,6 +652,10 @@ from tempest_fastapi_sdk.alerts import (
     static_recipients,
 )
 from tempest_fastapi_sdk.integrations.scraping.apify import apify_http_client
+from tempest_fastapi_sdk.integrations.social.instagram import (
+    InstagramOAuthClient,
+    instagram_http_client,
+)
 from tempest_fastapi_sdk.integrations.social.linkedin import (
     LinkedInOAuthClient,
     linkedin_http_client,
@@ -658,6 +677,7 @@ from tempest_fastapi_sdk.settings import (
     HostedGenAISettings,
     JWTSettings,
     KafkaSettings,
+    InstagramSettings,
     LinkedInSettings,
     LogSettings,
     MercadoPagoSettings,
@@ -710,6 +730,7 @@ def check_all(
     gp_s: GooglePlacesSettings,
     apify_s: ApifySettings,
     zap_s: ZapSettings,
+    ig_s: InstagramSettings,
     li_s: LinkedInSettings,
     alert_s: AlertSettings,
     creds: dict[str, StorageBucketCredential],
@@ -749,6 +770,8 @@ def check_all(
     google_places_http_client(**gp_s.google_places_http_kwargs())
     apify_http_client(**apify_s.apify_http_kwargs())
     zap_http_client(**zap_s.zap_http_kwargs())
+    InstagramOAuthClient(**ig_s.instagram_oauth_kwargs())
+    instagram_http_client(**ig_s.instagram_http_kwargs("tok"))
     LinkedInOAuthClient(**li_s.linkedin_oauth_kwargs())
     linkedin_http_client(**li_s.linkedin_http_kwargs("tok"))
     AlertNotifier(

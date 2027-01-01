@@ -9,7 +9,7 @@ modules. What keeps that honest:
   ``==``), except the ones listed in :data:`EDGE_NAMES`. An ``except`` or an
   ``isinstance`` written against one path has to match what the other raises
   or returns;
-* no module drops a name its twin exports, except the four LinkedIn errors the
+* no module drops a name its twin exports, except the LinkedIn and Instagram errors the
   SDK exports under their ``*Exception`` name (:data:`RENAMED`);
 * no module defines a class or a function under a name its twin exports, so a
   divergent copy cannot come back next to the re-export;
@@ -105,6 +105,13 @@ EDGE_NAMES: dict[str, frozenset[str]] = {
 """
 
 RENAMED: dict[str, dict[str, str]] = {
+    f"{INTEGRATIONS}.social.instagram": {
+        "InstagramApiError": "InstagramApiException",
+        "InstagramForbiddenError": "InstagramForbiddenException",
+        "InstagramMediaProcessingError": "InstagramMediaProcessingException",
+        "InstagramRateLimitError": "InstagramRateLimitException",
+        "InstagramUnauthorizedError": "InstagramUnauthorizedException",
+    },
     f"{INTEGRATIONS}.social.linkedin": {
         "LinkedInApiError": "LinkedInApiException",
         "LinkedInForbiddenError": "LinkedInForbiddenException",

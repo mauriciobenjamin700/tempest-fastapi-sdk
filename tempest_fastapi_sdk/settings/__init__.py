@@ -48,6 +48,15 @@ from tempest_fastapi_sdk.settings.google_places import (
 from tempest_fastapi_sdk.settings.google_places import (
     GooglePlacesSettings as GooglePlacesSettings,
 )
+from tempest_fastapi_sdk.settings.instagram import (
+    InstagramHTTPKwargs as InstagramHTTPKwargs,
+)
+from tempest_fastapi_sdk.settings.instagram import (
+    InstagramOAuthKwargs as InstagramOAuthKwargs,
+)
+from tempest_fastapi_sdk.settings.instagram import (
+    InstagramSettings as InstagramSettings,
+)
 from tempest_fastapi_sdk.settings.kwargs import AnthropicKwargs as AnthropicKwargs
 from tempest_fastapi_sdk.settings.kwargs import BackupKwargs as BackupKwargs
 from tempest_fastapi_sdk.settings.kwargs import DatabaseKwargs as DatabaseKwargs
@@ -194,6 +203,9 @@ __all__: list[str] = [
     "HostBridgeSettings",
     "HostedGenAIKwargs",
     "HostedGenAISettings",
+    "InstagramHTTPKwargs",
+    "InstagramOAuthKwargs",
+    "InstagramSettings",
     "JWTKwargs",
     "JWTSettings",
     "KafkaKwargs",

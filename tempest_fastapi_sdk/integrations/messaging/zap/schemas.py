@@ -49,6 +49,9 @@ from tempest_integrations.messaging.zap.schemas import (
 from tempest_integrations.messaging.zap.schemas import (
     HistoryResponse as HistoryResponse,
 )
+from tempest_integrations.messaging.zap.schemas import (
+    MessageLocation as MessageLocation,
+)
 from tempest_integrations.messaging.zap.schemas import QrResponse as QrResponse
 from tempest_integrations.messaging.zap.schemas import (
     ReactionRequest as ReactionRequest,
@@ -71,6 +74,9 @@ from tempest_integrations.messaging.zap.schemas import (
 )
 from tempest_integrations.messaging.zap.schemas import (
     SendImageRequest as SendImageRequest,
+)
+from tempest_integrations.messaging.zap.schemas import (
+    SendLocationRequest as SendLocationRequest,
 )
 from tempest_integrations.messaging.zap.schemas import (
     SendStatusRequest as SendStatusRequest,
@@ -129,6 +135,7 @@ __all__: list[str] = [
     "HistoryMessage",
     "HistoryMessageDirection",
     "HistoryResponse",
+    "MessageLocation",
     "QrResponse",
     "ReactionRequest",
     "ReadRequest",
@@ -138,6 +145,7 @@ __all__: list[str] = [
     "SendDocumentRequest",
     "SendImageBase64Request",
     "SendImageRequest",
+    "SendLocationRequest",
     "SendStatusRequest",
     "SendTextRequest",
     "SendVideoBase64Request",
