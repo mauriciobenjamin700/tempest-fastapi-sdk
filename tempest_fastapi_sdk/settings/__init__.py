@@ -49,6 +49,7 @@ from tempest_fastapi_sdk.settings.google_places import (
     GooglePlacesSettings as GooglePlacesSettings,
 )
 from tempest_fastapi_sdk.settings.kwargs import AnthropicKwargs as AnthropicKwargs
+from tempest_fastapi_sdk.settings.kwargs import BackupKwargs as BackupKwargs
 from tempest_fastapi_sdk.settings.kwargs import DatabaseKwargs as DatabaseKwargs
 from tempest_fastapi_sdk.settings.kwargs import DeepSeekKwargs as DeepSeekKwargs
 from tempest_fastapi_sdk.settings.kwargs import DeferredJWTKwargs as DeferredJWTKwargs
@@ -87,6 +88,7 @@ from tempest_fastapi_sdk.settings.mixins import (
 )
 from tempest_fastapi_sdk.settings.mixins import AppEnvironment as AppEnvironment
 from tempest_fastapi_sdk.settings.mixins import AuthSettings as AuthSettings
+from tempest_fastapi_sdk.settings.mixins import BackupSettings as BackupSettings
 from tempest_fastapi_sdk.settings.mixins import CORSSettings as CORSSettings
 from tempest_fastapi_sdk.settings.mixins import DatabaseSettings as DatabaseSettings
 from tempest_fastapi_sdk.settings.mixins import EmailSettings as EmailSettings
@@ -159,6 +161,8 @@ __all__: list[str] = [
     "AppEnvironment",
     "AppSettingsMeta",
     "AuthSettings",
+    "BackupKwargs",
+    "BackupSettings",
     "BaseAppSettings",
     "CORSSettings",
     "DatabaseKwargs",

@@ -50,7 +50,7 @@ from tempest_fastapi_sdk.api import GitHubOAuthClient, GoogleOAuthClient
 from tempest_fastapi_sdk.auth import FirebaseAuth
 from tempest_fastapi_sdk.cache.redis_manager import AsyncRedisManager
 from tempest_fastapi_sdk.core.logging import configure_logging
-from tempest_fastapi_sdk.db import AsyncDatabaseManager
+from tempest_fastapi_sdk.db import AsyncDatabaseManager, run_backup
 from tempest_fastapi_sdk.genai import (
     AnthropicGenerator,
     OpenAICompatGenerator,
@@ -80,6 +80,8 @@ from tempest_fastapi_sdk.settings import (
     AnthropicKwargs,
     ApifyHttpKwargs,
     ApifySettings,
+    BackupKwargs,
+    BackupSettings,
     BaseAppSettings,
     DatabaseKwargs,
     DatabaseSettings,
@@ -180,6 +182,7 @@ KWARGS_TARGETS: dict[
         DatabaseKwargs,
         (AsyncDatabaseManager.__init__,),
     ),
+    (BackupSettings, "backup_kwargs"): (BackupKwargs, (run_backup,)),
     (RedisSettings, "redis_kwargs"): (RedisKwargs, (AsyncRedisManager.__init__,)),
     (JWTSettings, "jwt_kwargs"): (JWTKwargs, (JWTUtils.__init__,)),
     (JWTSettings, "deferred_jwt_kwargs"): (

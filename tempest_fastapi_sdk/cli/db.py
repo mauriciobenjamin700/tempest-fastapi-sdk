@@ -45,6 +45,7 @@ from typing import TYPE_CHECKING, Any, NoReturn, cast
 
 import typer
 
+from tempest_fastapi_sdk.cli._db_backup import db_backup, db_backups, db_restore
 from tempest_fastapi_sdk.utils._settings_discovery import project_database_url
 
 if TYPE_CHECKING:
@@ -595,90 +596,9 @@ def db_stamp(
     typer.echo(f"Stamped database at {revision}.")
 
 
-@db_app.command("backup")
-def db_backup(
-    output: Path | None = typer.Option(
-        None,
-        "--output",
-        "-o",
-        help=(
-            "Destination file. Defaults to backups/<db>_<timestamp>.<ext>. "
-            "For Postgres the format is inferred from the extension: "
-            ".dump → custom (pg_dump -Fc), .sql → plain."
-        ),
-    ),
-    plain: bool | None = typer.Option(
-        None,
-        "--plain/--custom",
-        help=(
-            "Force the Postgres dump format instead of inferring from the "
-            "extension. Ignored for SQLite."
-        ),
-    ),
-    database_url: str | None = typer.Option(
-        None,
-        "--database-url",
-        help="Override DATABASE_URL for this run.",
-    ),
-) -> None:
-    """Dump the database to a file.
-
-    PostgreSQL is dumped via ``pg_dump`` (custom ``-Fc`` by default, or
-    plain ``.sql``); SQLite is copied. The written path is printed.
-    """
-    url = _resolve_database_url(database_url)
-    if url is None:
-        _fail_no_database_url()
-    from tempest_fastapi_sdk.db.backup import DatabaseBackup
-
-    written = DatabaseBackup(url).backup(output, plain=plain)
-    typer.echo(f"Backed up to {written}.")
-
-
-@db_app.command("restore")
-def db_restore(
-    source: Path = typer.Argument(
-        ...,
-        help="Backup file to restore from (.dump → pg_restore, .sql → psql).",
-    ),
-    yes: bool = typer.Option(
-        False,
-        "--yes",
-        "-y",
-        help="Confirm: drops existing objects in the target DB before restoring.",
-    ),
-    no_clean: bool = typer.Option(
-        False,
-        "--no-clean",
-        help="Apply the dump without dropping existing objects first.",
-    ),
-    database_url: str | None = typer.Option(
-        None,
-        "--database-url",
-        help="Override DATABASE_URL for this run.",
-    ),
-) -> None:
-    """Restore the database from a backup file.
-
-    By default this is a clean restore — existing objects are dropped
-    and recreated so the result is a faithful copy of the backup. Pass
-    ``--no-clean`` to apply the dump on top of the current schema.
-    """
-    if not yes:
-        typer.echo(
-            "error: `db restore` overwrites the target database. Re-run with "
-            "--yes once you have confirmed DATABASE_URL points at the right "
-            "database.",
-            err=True,
-        )
-        raise typer.Exit(2)
-    url = _resolve_database_url(database_url)
-    if url is None:
-        _fail_no_database_url()
-    from tempest_fastapi_sdk.db.backup import DatabaseBackup
-
-    DatabaseBackup(url).restore(source, clean=not no_clean)
-    typer.echo(f"Restored from {source}.")
+db_app.command("backup")(db_backup)
+db_app.command("backups")(db_backups)
+db_app.command("restore")(db_restore)
 
 
 @db_app.command("seed")

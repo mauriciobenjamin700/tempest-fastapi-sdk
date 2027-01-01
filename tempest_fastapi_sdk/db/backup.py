@@ -70,21 +70,53 @@ _STAMPED_NAME: re.Pattern[str] = re.compile(
 
 
 @dataclass(frozen=True, order=True)
-class _StoredBackup:
-    """One of a database's own files in the backup directory.
+class StoredBackup:
+    """One of a database's own backups, in the directory or in a bucket.
 
     Attributes:
         taken_at (datetime): The UTC time in the name.
-        path (Path): The file.
+        name (str): The file name, which is also how its object key ends.
         kind (str): What it is a copy of: the database, or one folder.
         complete (bool): Whether it can be the last good copy. ``False`` for
             an empty file and for one a run never finished.
     """
 
     taken_at: datetime
-    path: Path
+    name: str
     kind: str
     complete: bool
+
+
+def expired_backups(
+    stored: list[StoredBackup], retention_days: int
+) -> list[StoredBackup]:
+    """Pick the backups past their retention, keeping the last good copies.
+
+    Args:
+        stored (list[StoredBackup]): Every backup of one place.
+        retention_days (int): Age, in days, up to which backups stay.
+
+    Returns:
+        list[StoredBackup]: The ones to delete, oldest first. The newest
+        complete backup of each kind is never among them, and an incomplete
+        one only is after :data:`PARTIAL_GRACE`.
+
+    Raises:
+        ValueError: When ``retention_days`` is negative.
+    """
+    if retention_days < 0:
+        raise ValueError("retention_days must be >= 0")
+    ordered = sorted(stored)
+    latest = {backup.kind: backup for backup in ordered if backup.complete}
+    now = utcnow()
+    cutoff = now - timedelta(days=retention_days)
+    return [
+        backup
+        for backup in ordered
+        if backup.taken_at < cutoff
+        and backup is not latest.get(backup.kind)
+        and (backup.complete or backup.taken_at < now - PARTIAL_GRACE)
+    ]
 
 
 def _label_in_name(label: str) -> str:
@@ -311,6 +343,8 @@ class DatabaseBackup:
         url (str): The sync-flavored database URL (async driver stripped).
         backend (str): The detected backend (``"postgresql"`` /
             ``"sqlite"``).
+        docker_container (str | None): The container the Postgres tools run in.
+        directory (Path): Where backups without an explicit output go.
     """
 
     def __init__(
@@ -318,6 +352,7 @@ class DatabaseBackup:
         database_url: str,
         *,
         docker_container: str | None = None,
+        directory: Path | None = None,
     ) -> None:
         """Initialize from a (possibly async) database URL.
 
@@ -332,10 +367,16 @@ class DatabaseBackup:
                 ``postgresql-client`` pinned to a compatible version just
                 for a nightly job. Ignored for SQLite, which is a file
                 copy either way.
+            directory (Path | None): Where backups without an explicit
+                output go, and what :meth:`prune` reads by default. ``None``
+                is ``backups/`` in the working directory.
         """
         self.url: str = _strip_async_driver(database_url)
         self.backend: str = make_url(self.url).get_backend_name()
         self.docker_container: str | None = docker_container
+        self.directory: Path = (
+            directory if directory is not None else Path(BACKUP_DIRECTORY)
+        )
 
     def _pg_conn(
         self,
@@ -382,7 +423,7 @@ class DatabaseBackup:
         return Path(database).stem if self.backend == "sqlite" else database
 
     def _default_output(self, plain: bool) -> Path:
-        """Compute the default ``backups/<db>_<timestamp>.<ext>`` path.
+        """Compute the default ``<directory>/<db>_<timestamp>.<ext>`` path.
 
         Args:
             plain (bool): Whether a plain ``.sql`` dump is being written
@@ -396,14 +437,14 @@ class DatabaseBackup:
         if self.backend == "sqlite":
             ext = "sqlite"
         stamp = utcnow().strftime(BACKUP_STAMP_FORMAT)
-        return Path(BACKUP_DIRECTORY) / f"{self._stem()}_{stamp}.{ext}"
+        return self.directory / f"{self._stem()}_{stamp}.{ext}"
 
     def backup(self, output: Path | None = None, *, plain: bool | None = None) -> Path:
         """Dump the database to ``output`` and return the written path.
 
         Args:
             output (Path | None): Destination file. When ``None``, a
-                timestamped path under ``backups/`` is used. The parent
+                timestamped path under :attr:`directory` is used. The parent
                 directory is created if missing.
             plain (bool | None): Postgres format override. ``True`` forces
                 a plain ``.sql`` dump, ``False`` forces custom ``-Fc``.
@@ -425,7 +466,7 @@ class DatabaseBackup:
         Notes:
             The dialect, the required tooling and the source are validated
             **before** the destination directory is created, so a failed
-            backup never leaves an empty ``backups/`` behind for someone to
+            backup never leaves an empty directory behind for someone to
             mistake for a successful run. The dump is written to
             ``<output>.partial`` and renamed once complete, unless ``output``
             already exists, which is written in place. A failure removes the
@@ -471,7 +512,7 @@ class DatabaseBackup:
         Args:
             path (Path): The folder to archive.
             output (Path | None): Destination file. When ``None``, it is
-                ``backups/<db>.<label>_<timestamp>.tar.gz``: the database's
+                ``<directory>/<db>.<label>_<timestamp>.tar.gz``: the database's
                 name goes first so that :meth:`prune` recognizes its own
                 archives in a directory several services share.
             label (str | None): What tells this folder from the others in the
@@ -502,9 +543,7 @@ class DatabaseBackup:
             raise ValueError("label must not be blank")
         kind = _label_in_name(label if label is not None else name)
         stamp = utcnow().strftime(BACKUP_STAMP_FORMAT)
-        dest = output or (
-            Path(BACKUP_DIRECTORY) / f"{self._stem()}.{kind}_{stamp}.tar.gz"
-        )
+        dest = output or (self.directory / f"{self._stem()}.{kind}_{stamp}.tar.gz")
         source = path.resolve()
         if dest.resolve().is_relative_to(source):
             raise ValueError(f"{dest} is inside {path}, the folder being archived")
@@ -544,7 +583,7 @@ class DatabaseBackup:
             retention_days (int): Age, in days, up to which backups stay.
                 ``0`` keeps only the most recent of each kind.
             directory (Path | None): Where the backups are. ``None`` is
-                ``backups/``; a directory that does not exist has nothing to
+                :attr:`directory`; one that does not exist has nothing to
                 prune. Subdirectories are not searched.
 
         Returns:
@@ -555,41 +594,52 @@ class DatabaseBackup:
         """
         if retention_days < 0:
             raise ValueError("retention_days must be >= 0")
-        folder = directory if directory is not None else Path(BACKUP_DIRECTORY)
-        if not folder.is_dir():
-            return []
-        stored = sorted(
-            backup
-            for backup in (self._own_backup(file) for file in folder.iterdir())
-            if backup is not None
-        )
-        latest = {backup.kind: backup for backup in stored if backup.complete}
-        now = utcnow()
-        cutoff = now - timedelta(days=retention_days)
+        folder = directory if directory is not None else self.directory
         expired = [
-            backup.path
-            for backup in stored
-            if backup.taken_at < cutoff
-            and backup is not latest.get(backup.kind)
-            and (backup.complete or backup.taken_at < now - PARTIAL_GRACE)
+            folder / backup.name
+            for backup in expired_backups(self.stored(folder), retention_days)
         ]
         for file in expired:
             file.unlink(missing_ok=True)
         return expired
 
-    def _own_backup(self, file: Path) -> _StoredBackup | None:
-        """Read a file of the backup directory, when it is this database's.
+    def stored(self, directory: Path | None = None) -> list[StoredBackup]:
+        """List this database's own backups in a directory.
 
         Args:
-            file (Path): A file in the backup directory.
+            directory (Path | None): Where to look. ``None`` is
+                :attr:`directory`.
 
         Returns:
-            _StoredBackup | None: What its name says, or ``None`` when it is
-            not a file this class would have written by default for this
+            list[StoredBackup]: What :meth:`prune` considers, oldest first.
+            Empty when the directory does not exist.
+        """
+        folder = directory if directory is not None else self.directory
+        if not folder.is_dir():
+            return []
+        return sorted(
+            backup
+            for file in folder.iterdir()
+            if self.read_name(file.name, size=1) is not None
+            and file.is_file()
+            and (backup := self.read_name(file.name, size=file.stat().st_size))
+            is not None
+        )
+
+    def read_name(self, name: str, *, size: int) -> StoredBackup | None:
+        """Read a file name, when it is one of this database's backups.
+
+        Args:
+            name (str): The file name, or the last part of an object key.
+            size (int): Its size in bytes; an empty one is not complete.
+
+        Returns:
+            StoredBackup | None: What the name says, or ``None`` when it is
+            not one this class would have written by default for this
             database.
         """
-        match = _STAMPED_NAME.fullmatch(file.name)
-        if match is None or not file.is_file():
+        match = _STAMPED_NAME.fullmatch(name)
+        if match is None:
             return None
         database = kind = match["stem"]
         if match["ext"] == "tar.gz":
@@ -600,11 +650,11 @@ class DatabaseBackup:
             taken_at = datetime.strptime(match["stamp"], BACKUP_STAMP_FORMAT)
         except ValueError:
             return None
-        return _StoredBackup(
+        return StoredBackup(
             taken_at=taken_at.replace(tzinfo=UTC),
-            path=file,
+            name=name,
             kind=kind,
-            complete=match["partial"] is None and file.stat().st_size > 0,
+            complete=match["partial"] is None and size > 0,
         )
 
     def restore(self, source: Path, *, clean: bool = True) -> None:
@@ -775,5 +825,7 @@ class DatabaseBackup:
 __all__: list[str] = [
     "BackupToolMissingError",
     "DatabaseBackup",
+    "StoredBackup",
     "UnsupportedBackupBackendError",
+    "expired_backups",
 ]

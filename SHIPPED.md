@@ -7449,11 +7449,20 @@ outros bancos. Receita `recipes/database/deletion-impact.md`. Testes:
 `tests/db/test_deletion_impact.py` e
 `tests/db/test_deletion_impact_differential.py`.
 
+## Backup externo (#1335)
+
+`db/backup_shipping.py`: `BackupShipper`, `run_backup`, `run_scheduled_backup`;
+`BackupSettings` (+ `verify_backup_bucket`); `tempest db backup --ship`,
+`backups`, `restore --from-bucket`. Fora: criptografia do dump antes do envio e
+reenvio do que falhou numa execução anterior. Receita
+`docs/recipes/deploy-safety.md`.
+
 ## Admin: exclusão recusada por FK (#1333)
 
 `admin/_delete_refusal.py`: FK `RESTRICT`/`NO ACTION` (adiada inclusive) e `409`
-do `repository_class` viram flash na página, no formset inline e no lote (que
-exclui as linhas livres); JSON recebe `409 ROW_STILL_REFERENCED`. Receita
+do `repository_class` viram flash na página e no lote (que exclui as linhas
+livres), e `400` com o motivo no formset inline; JSON recebe
+`409 ROW_STILL_REFERENCED` na página e no lote. Receita
 `docs/recipes/admin/list.md`.
 
 ## E-mail confirmado (#1332)
