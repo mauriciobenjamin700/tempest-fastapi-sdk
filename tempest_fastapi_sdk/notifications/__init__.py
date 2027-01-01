@@ -44,6 +44,9 @@ from tempest_fastapi_sdk.notifications.channels import (
 from tempest_fastapi_sdk.notifications.channels import (
     SSENotificationChannel as SSENotificationChannel,
 )
+from tempest_fastapi_sdk.notifications.channels import (
+    UserEmailNotificationChannel as UserEmailNotificationChannel,
+)
 from tempest_fastapi_sdk.notifications.delivery_log import (
     NotificationDeliveryLog as NotificationDeliveryLog,
 )
@@ -168,6 +171,7 @@ __all__: list[str] = [
     "PushNotificationChannel",
     "SSENotificationChannel",
     "UnreadCountSchema",
+    "UserEmailNotificationChannel",
     "UserNotifier",
     "make_notification_delivery_model",
     "make_notification_model",

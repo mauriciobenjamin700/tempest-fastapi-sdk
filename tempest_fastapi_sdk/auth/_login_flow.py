@@ -13,7 +13,7 @@ from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
 from tempest_fastapi_sdk.auth.exceptions import LoginThrottledException
-from tempest_fastapi_sdk.exceptions import UnauthorizedException
+from tempest_fastapi_sdk.exceptions import ForbiddenException, UnauthorizedException
 from tempest_fastapi_sdk.utils.throttle import login_throttle_key
 
 if TYPE_CHECKING:
@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 
     from tempest_fastapi_sdk.auth.service import UserAuthService
     from tempest_fastapi_sdk.db.user_model import BaseUserModel
+    from tempest_fastapi_sdk.exceptions import AppException
     from tempest_fastapi_sdk.utils.throttle import AttemptThrottle
 
 
@@ -39,6 +40,10 @@ async def throttled_password_check[UserT](
     check is not :meth:`UserAuthService.login` — the JSON login of
     :func:`~tempest_fastapi_sdk.sessions.make_session_router` runs
     :meth:`~tempest_fastapi_sdk.sessions.SessionAuth.authenticate`.
+
+    A :class:`ForbiddenException` means the password was right and the account
+    may not sign in (unverified e-mail, inactive account revealed to its
+    owner), so it gives the e-mail its budget back like a login does.
 
     Args:
         check (Callable[[], Awaitable[UserT]]): Verifies the password and
@@ -79,6 +84,10 @@ async def throttled_password_check[UserT](
             user = await check()
         except UnauthorizedException:
             failed = True
+            raise
+        except ForbiddenException:
+            if login_throttle is not None:
+                await login_throttle.reset(email_key)
             raise
     finally:
         if login_ip_throttle is not None and not failed:
@@ -150,4 +159,47 @@ async def throttled_login(
     )
 
 
-__all__: list[str] = ["throttled_login", "throttled_password_check"]
+def _retry_after(exc: AppException) -> str:
+    """Read the cooldown a throttle exception carries, for ``Retry-After``.
+
+    Args:
+        exc (AppException): A ``429`` raised by a throttle.
+
+    Returns:
+        str: Whole seconds, at least ``1``.
+    """
+    seconds = (exc.details or {}).get("retry_after_seconds", 1)
+    return str(max(int(seconds), 1))
+
+
+async def require_verified_after_link(
+    service: UserAuthService, session: AsyncSession, user: BaseUserModel
+) -> None:
+    """Keep what a mailed link did, but open no session for an unproven address.
+
+    An activation or password-reset link may not prove the current address: it
+    was mailed before the SDK recorded where links go, or the address changed
+    after it was sent. Under ``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL`` such a link
+    still activates or changes the password, which is committed here, and only
+    the sign-in is refused.
+
+    Args:
+        service (UserAuthService): Holds the rule.
+        session (AsyncSession): The session the link was spent on.
+        user (BaseUserModel): The account behind the link.
+
+    Raises:
+        ForbiddenException: ``exceptions.email_not_verified``, after the commit.
+    """
+    try:
+        service.require_verified_login(user)
+    except ForbiddenException:
+        await session.commit()
+        raise
+
+
+__all__: list[str] = [
+    "require_verified_after_link",
+    "throttled_login",
+    "throttled_password_check",
+]

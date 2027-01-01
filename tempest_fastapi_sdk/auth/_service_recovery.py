@@ -113,6 +113,7 @@ class AuthRecoveryFlows(AuthOAuthFlows):
             ttl_seconds=self.auth_settings.AUTH_PASSWORD_RESET_TTL_SECONDS,
             url_template=self.auth_settings.AUTH_PASSWORD_RESET_URL_TEMPLATE,
             mail=self._maybe_send_password_reset_email,
+            payload=self._mailed_address(user),
         )
         if reset is None:
             return None
@@ -158,6 +159,9 @@ class AuthRecoveryFlows(AuthOAuthFlows):
         authenticated :meth:`change_password` keeps them — its caller just
         proved the current password.
 
+        ``email_verified_at`` is stamped when the link proved the mailbox of
+        the current address — see :meth:`_record_email_proof`.
+
         Args:
             session (AsyncSession): Active SQLAlchemy session.
             token (str): Plaintext token from the reset URL.
@@ -198,6 +202,7 @@ class AuthRecoveryFlows(AuthOAuthFlows):
         if self.email_link_refused(user):
             await self._refuse_email_link(session)
         user.hashed_password = await self.passwords.hash_async(new_password)
+        self._record_email_proof(user, record)
         await session.flush()
         await self._spend_recovery_links(
             session, user_id=user.id, purposes=CREDENTIAL_CHANGE_SPENT_PURPOSES

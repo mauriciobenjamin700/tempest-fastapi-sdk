@@ -31,7 +31,14 @@ from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from tempest_fastapi_sdk.api.dependencies._session import session_provider_for
-from tempest_fastapi_sdk.auth._login_flow import throttled_login
+from tempest_fastapi_sdk.auth._login_flow import (
+    _retry_after,
+    require_verified_after_link,
+    throttled_login,
+)
+from tempest_fastapi_sdk.auth._pages_email_verification import (
+    install_email_verification_page,
+)
 from tempest_fastapi_sdk.auth._pages_signup import (
     _BASE_SIGNUP_FIELDS as _BASE_SIGNUP_FIELDS,
 )
@@ -176,19 +183,6 @@ def _register_page_blocks(
     )
 
 
-def _retry_after(exc: AppException) -> str:
-    """Read the cooldown a throttle exception carries, for ``Retry-After``.
-
-    Args:
-        exc (AppException): A ``429`` raised by a throttle.
-
-    Returns:
-        str: Whole seconds, at least ``1``.
-    """
-    seconds = (exc.details or {}).get("retry_after_seconds", 1)
-    return str(max(int(seconds), 1))
-
-
 def make_auth_pages_router(
     service: UserAuthService,
     session_factory: Callable[..., AsyncIterator[AsyncSession]],
@@ -280,6 +274,7 @@ def make_auth_pages_router(
             does not subclass :class:`SignupSchema`.
     """
     _require_jinja2()
+    service.require_mailer_for_login_rule()
     settings = service.auth_settings
     if settings.AUTH_MFA_ENABLED and recovery_code_model is None:
         raise RuntimeError(
@@ -818,6 +813,15 @@ def make_auth_pages_router(
         )
     )
 
+    install_email_verification_page(
+        router,
+        service,
+        session_provider=session_provider_for(session_factory),
+        page=_page,
+        locale=_locale,
+        login_path=login_path,
+    )
+
     @router.get("/activate/{token}", response_class=HTMLResponse)
     async def activate(
         request: Request,
@@ -839,22 +843,19 @@ def make_auth_pages_router(
         locale = _locale(request)
         try:
             user = await service.activate(session, token=token)
-        except InvalidTokenException as exc:
+            await require_verified_after_link(service, session, user)
+        except (
+            InvalidTokenException,
+            service.exceptions.email_link_forbidden,
+            service.exceptions.email_not_verified,
+        ) as exc:
             await session.rollback()
+            invalid = isinstance(exc, InvalidTokenException)
             return _page(
                 request,
                 settings.AUTH_ACTIVATION_ERROR_TEMPLATE,
                 {"reason": exc.message, "login_url": login_path},
-                status_code=status.HTTP_400_BAD_REQUEST,
-                locale=locale,
-            )
-        except service.exceptions.email_link_forbidden as exc:
-            await session.rollback()
-            return _page(
-                request,
-                settings.AUTH_ACTIVATION_ERROR_TEMPLATE,
-                {"reason": exc.message, "login_url": login_path},
-                status_code=exc.status_code,
+                status_code=status.HTTP_400_BAD_REQUEST if invalid else exc.status_code,
                 locale=locale,
             )
         response = await _finish_login(request, user, (AMR_EMAIL_LINK,), "")

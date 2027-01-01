@@ -148,6 +148,7 @@ plugins:
                   - "Five operating modes and local SMTP": recipes/auth-flow/modes.md
                   - "Get the `current_user` from the request": recipes/auth-flow/current-user.md
                   - "Language of emails, pages and `/docs`": recipes/auth-flow/i18n.md
+                  - "Mail only confirmed addresses": recipes/auth-flow/verified-email.md
                   - "Minimum setup and `UserTokenModel`": recipes/auth-flow/setup.md
                   - "Re-send activation and recover a password": recipes/auth-flow/recovery.md
                   - "Settings: environment variables": recipes/auth-flow/settings.md
@@ -742,6 +743,7 @@ nav:
           - "E-mails: anatomia, marca e templates": recipes/auth-flow/emails.md
           - "Endpoints": recipes/auth-flow/endpoints.md
           - "Entrega de token: bearer, cookie ou os dois": recipes/auth-flow/token-delivery.md
+          - "Enviar só para e-mail confirmado": recipes/auth-flow/verified-email.md
           - "Idioma dos e-mails, páginas e `/docs`": recipes/auth-flow/i18n.md
           - "Pegar o `current_user` da requisição": recipes/auth-flow/current-user.md
           - "Reenviar ativação e recuperar senha": recipes/auth-flow/recovery.md

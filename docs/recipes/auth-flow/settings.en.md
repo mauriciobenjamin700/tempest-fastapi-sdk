@@ -265,5 +265,15 @@ which negotiates pt-BR here; without a catalog, `detail` is `account is not acti
     `tests/auth/test_refusal_codes.py`: exactly one verification per refused
     login, in all three branches, with the flag on and off.
 
+## Group 13 — Confirmed email (`AuthSettings`) *(v1.19.0+)*
+
+| Env var | Type | Default | What it does |
+|---------|------|---------|--------------|
+| `AUTH_EMAIL_VERIFIED_ONLY` | `bool` | `false` | `true` = `UserMailer` and `UserEmailNotificationChannel` skip an account without `email_verified_at`. |
+| `AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL` | `bool` | `false` | `true` = an account without `email_verified_at` gets `403` `EMAIL_NOT_VERIFIED` on login and refresh. Needs `AUTH_AUTO_ACTIVATE` and `AUTH_RETURN_TOKEN_IN_RESPONSE` off. |
+| `AUTH_ALLOW_UNPROVEN_EMAIL_VERIFICATION` | `bool` | `false` | `true` = `tempest user trust-emails` marks old accounts as confirmed without asking for `--without-proof`. |
+
+How to use each one: [Mail only confirmed addresses](verified-email.md).
+
 !!! note "MFA / TOTP has its own vars"
     When `AUTH_MFA_ENABLED=true`, `AuthSettings` also exposes `AUTH_MFA_ISSUER`, `AUTH_MFA_RECOVERY_CODES_COUNT`, `AUTH_MFA_TOKEN_TTL_SECONDS`, `AUTH_MFA_VERIFY_WINDOW` and `AUTH_MFA_ENROLL_REQUIRES_PASSWORD`. They're out of scope for this recipe (signup/activate/login/reset) — covered in the MFA recipe.

@@ -324,7 +324,12 @@ class AuthRouterContext:
             tuple[str, str]: ``(access_token, refresh_token)``. Without
             ``amr`` support in an ``issue_token_pair`` override, the pair
             carries the override's own default, which never claims MFA.
+
+        Raises:
+            ForbiddenException: When ``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL`` is
+                on and the address was never proven.
         """
+        self.service.require_verified_login(user)
         if self.forward_amr:
             return await self.service.issue_token_pair(session, user, amr=amr)
         return await self.service.issue_token_pair(session, user)

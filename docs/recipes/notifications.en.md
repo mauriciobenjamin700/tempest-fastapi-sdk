@@ -231,7 +231,7 @@ def build_channels(broker: SSEBroker, mailer: EmailUtils) -> list[NotificationCh
 | --- | --- | --- |
 | `SSENotificationChannel` | a `notification` event on the user's stream | publishes on the channel [`make_sse_router`](sse.md) uses by default: the user's id |
 | `PushNotificationChannel` | a push on each registered device | `data.url` is never empty: without a `url`, a click opens `/` |
-| `EmailNotificationChannel` | a plain-text e-mail | a relative `url` only becomes a link with `base_url` |
+| `EmailNotificationChannel` | a plain-text e-mail | a relative `url` only becomes a link with `base_url`. `UserEmailNotificationChannel` is the version that [mails only confirmed addresses](auth-flow/verified-email.md) |
 
 To use only some of them, pass `channels=["push"]`. Asking for a channel the
 service does not have is not an error: it is recorded as skipped.
@@ -381,7 +381,7 @@ channel, the outcome, the reason and what triggered it:
 | `delivered` | the channel accepted it | `message_id`, when the provider gives one |
 | `failed` | the provider refused or the channel broke | `error_code`, `status_code` |
 | `pruned` | the provider disowned the device, which was deleted | `status_code` |
-| `skipped` | nothing was sent | `error_code`: `NO_DEVICE`, `OPTED_OUT`, `NO_ADDRESS`, `NO_TRANSPORT`, `CHANNEL_NOT_CONFIGURED`, `INTEGRATION_DISABLED` |
+| `skipped` | nothing was sent | `error_code`: `NO_DEVICE`, `OPTED_OUT`, `NO_ADDRESS`, `EMAIL_UNVERIFIED`, `NO_TRANSPORT`, `CHANNEL_NOT_CONFIGURED`, `INTEGRATION_DISABLED` |
 
 ```python
 from datetime import timedelta

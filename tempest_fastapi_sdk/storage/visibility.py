@@ -55,8 +55,9 @@ class BucketVisibilityOutcomeEnum(BaseStrEnum):
         EXPOSED: A private bucket served the object to an unsigned GET.
         UNREADABLE: A public bucket refused the unsigned GET (401/403).
         UNVERIFIED: No conclusion: the store could not be written, the
-            public address did not answer, or the answer came from something
-            other than the store.
+            public address did not answer, or a ``200`` came from something
+            other than the store. A ``401``/``403`` from a proxy in front of
+            it is not told apart from the store's own.
     """
 
     OK = "ok"

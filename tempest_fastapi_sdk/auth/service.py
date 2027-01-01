@@ -25,7 +25,7 @@ from tempest_fastapi_sdk.auth._service_core import (
 from tempest_fastapi_sdk.auth._service_core import (
     revoke_user_refresh_tokens as revoke_user_refresh_tokens,
 )
-from tempest_fastapi_sdk.auth._service_recovery import AuthRecoveryFlows
+from tempest_fastapi_sdk.auth._service_verification import AuthVerificationFlows
 from tempest_fastapi_sdk.auth.schemas import ActivationToken as ActivationToken
 from tempest_fastapi_sdk.auth.schemas import EmailChangeToken as EmailChangeToken
 from tempest_fastapi_sdk.auth.schemas import (
@@ -34,7 +34,7 @@ from tempest_fastapi_sdk.auth.schemas import (
 from tempest_fastapi_sdk.auth.schemas import PasswordResetToken as PasswordResetToken
 
 
-class UserAuthService(AuthRecoveryFlows):
+class UserAuthService(AuthVerificationFlows):
     """Compose ``UserModel`` + ``UserTokenModel`` into a full auth flow.
 
     Example:

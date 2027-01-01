@@ -300,12 +300,15 @@ class AuthSessionFlows(AuthMailFlows):
                 expired, revoked, reused, or not a refresh token
                 (HTTP 401).
             NotFoundException: When the subject references no user.
-            ForbiddenException: When the resolved user is inactive.
+            ForbiddenException: When the resolved user is inactive, or
+                when ``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL`` is on and its
+                address was never proven.
         """
         if self.refresh_token_model is None:
             claims = self._decode_refresh_claims(refresh_token)
             user = await self.get_user(claims["sub"], session)
             require_active(user, exception=self.inactive_account_error)
+            self.require_verified_login(user)
             if accepts_keyword(self.issue_jwt_pair, "amr"):
                 access, refresh = self.issue_jwt_pair(user, amr=token_amr(claims))
             else:
@@ -317,6 +320,7 @@ class AuthSessionFlows(AuthMailFlows):
         family_amr = tuple(record.amr.split()) if record.amr else None
         user = await self.get_user(record.user_id, session)
         require_active(user, exception=self.inactive_account_error)
+        self.require_verified_login(user)
         access, refresh = await self._issue_pair_with_amr(
             session, user, family_id=family_id, amr=family_amr
         )

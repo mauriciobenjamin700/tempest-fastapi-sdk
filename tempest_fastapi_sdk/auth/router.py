@@ -476,6 +476,17 @@ def make_auth_router(
     signup_enabled = (
         auth_settings.AUTH_SIGNUP_ENABLED if allow_signup is None else allow_signup
     )
+    service.require_mailer_for_login_rule()
+    if auth_settings.AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL:
+        for flow in (AuthFlowEnum.ACTIVATION, AuthFlowEnum.EMAIL_VERIFY):
+            if flow in excluded_flows:
+                logger.warning(
+                    "exclude drops %s while AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL="
+                    "True: an unverified account asks for its link at "
+                    "/activation/request and opens it at /email-verify/confirm. "
+                    "Serve that step yourself, or keep the flow.",
+                    flow.name,
+                )
     if (
         signup_enabled
         and not auth_settings.AUTH_AUTO_ACTIVATE

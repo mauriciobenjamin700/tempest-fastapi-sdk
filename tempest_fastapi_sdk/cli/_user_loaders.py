@@ -24,8 +24,10 @@ if TYPE_CHECKING:
         BaseUserModel,
         BaseUserRecoveryCodeModel,
         BaseUserRefreshTokenModel,
+        BaseUserTokenModel,
         BaseWebAuthnCredentialModel,
     )
+    from tempest_fastapi_sdk.utils import EmailUtils
 
 
 _OWN_FLAG_COLUMNS: dict[str, str] = {
@@ -474,6 +476,9 @@ def _build_auth_service(
     user_model: type[BaseUserModel],
     refresh_token_model: type[BaseUserRefreshTokenModel] | None,
     webauthn_credential_model: type[BaseWebAuthnCredentialModel] | None = None,
+    *,
+    token_model: type[BaseUserTokenModel] | None = None,
+    email: EmailUtils | None = None,
 ) -> UserAuthService:
     """Build the ``UserAuthService`` the MFA paths of the CLI run through.
 
@@ -485,8 +490,8 @@ def _build_auth_service(
     from the environment on its own, which is where ``AUTH_MFA_ENABLED`` and
     ``AUTH_MFA_ISSUER`` live in a project that never composed them.
 
-    ``token_model`` is the abstract :class:`BaseUserTokenModel`: the service
-    requires one, and none of the methods the CLI calls (``mfa_enroll``,
+    ``token_model`` defaults to the abstract :class:`BaseUserTokenModel`: the service
+    requires one, and none of the methods the MFA paths call (``mfa_enroll``,
     ``mfa_confirm``, ``is_mfa_enrolled``, ``change_password_with_mfa``,
     ``mfa_reset``) reads the single-use-link table. So the pending
     password-reset and email-change links that the HTTP recovery flows
@@ -499,6 +504,9 @@ def _build_auth_service(
             project's refresh-token table, or ``None``.
         webauthn_credential_model (type[BaseWebAuthnCredentialModel] | None):
             The project's passkey table, or ``None``.
+        token_model (type[BaseUserTokenModel] | None): The project's
+            single-use-link table, for a command that issues one.
+        email (EmailUtils | None): The mailer, for a command that sends.
 
     Returns:
         UserAuthService: The service wired for the CLI.
@@ -515,12 +523,97 @@ def _build_auth_service(
     jwt_settings = settings if isinstance(settings, JWTSettings) else JWTSettings()
     return UserAuthService(
         user_model=user_model,
-        token_model=BaseUserTokenModel,
+        token_model=token_model or BaseUserTokenModel,
         auth_settings=auth_settings,
         jwt_settings=jwt_settings,
         refresh_token_model=refresh_token_model,
         webauthn_credential_model=webauthn_credential_model,
+        email=email,
     )
+
+
+def _load_auth_service(dotted: str) -> UserAuthService:
+    """Import the project's own ``UserAuthService``.
+
+    Args:
+        dotted (str): ``"module.path:name"`` of an instance, or of a function
+            that builds one without arguments.
+
+    Returns:
+        UserAuthService: The service the application uses.
+
+    Raises:
+        typer.Exit: When the import fails or the name is neither.
+    """
+    from tempest_fastapi_sdk.auth import UserAuthService as _UserAuthService
+
+    found = _import_symbol(dotted, "--service")
+    service = (
+        found()
+        if callable(found) and not isinstance(found, (type, _UserAuthService))
+        else found
+    )
+    if not isinstance(service, _UserAuthService):
+        typer.echo(f"error: {dotted} is not a UserAuthService.", err=True)
+        raise typer.Exit(2)
+    return service
+
+
+def _load_user_token_model(dotted: str) -> type[BaseUserTokenModel]:
+    """Import the project's single-use token model via dotted spec.
+
+    Args:
+        dotted (str): ``"module.path:ClassName"`` of the table passed as
+            ``token_model=`` to :class:`~tempest_fastapi_sdk.auth.UserAuthService`.
+
+    Returns:
+        type[BaseUserTokenModel]: The concrete model class.
+
+    Raises:
+        typer.Exit: When the import fails or the class is not a
+            :class:`BaseUserTokenModel` subclass.
+    """
+    from tempest_fastapi_sdk.db import BaseUserTokenModel as _BaseUserTokenModel
+
+    model = _import_symbol(dotted, "--token-model")
+    if not isinstance(model, type) or not issubclass(model, _BaseUserTokenModel):
+        typer.echo(f"error: {dotted} is not a BaseUserTokenModel subclass.", err=True)
+        raise typer.Exit(2)
+    return model
+
+
+def _build_mailer(template_dir: Path | None) -> EmailUtils:
+    """Build the mailer from the project's SMTP settings.
+
+    Args:
+        template_dir (Path | None): The project's e-mail templates.
+
+    Returns:
+        EmailUtils: The mailer.
+
+    Raises:
+        typer.Exit: Code 2 when the project composes no ``EmailSettings`` or
+            the ``[email]`` extra is missing.
+    """
+    settings = _load_project_settings()
+    if settings is None or not hasattr(settings, "email_kwargs"):
+        typer.echo(
+            "error: this project has no SMTP settings. Compose EmailSettings "
+            "into your Settings class.",
+            err=True,
+        )
+        raise typer.Exit(2)
+    try:
+        from tempest_fastapi_sdk.utils import EmailUtils
+
+        return EmailUtils(**settings.email_kwargs(), template_dir=template_dir)
+    except ImportError as exc:
+        typer.echo(
+            "error: sending email needs the [email] extra. Install it: "
+            'uv add "tempest-fastapi-sdk[email]".',
+            err=True,
+        )
+        raise typer.Exit(2) from exc
 
 
 async def _read_mfa_code(attempt: Callable[[str], Awaitable[bool]]) -> bool:

@@ -63,6 +63,8 @@ class DeliverySkipReasonEnum(StrEnum):
     Attributes:
         CHANNEL_NOT_CONFIGURED: The sender asked for a channel this service
             does not have.
+        EMAIL_UNVERIFIED: The user never confirmed the e-mail address and
+            the service mails only confirmed ones.
         INTEGRATION_DISABLED: The provider is switched off in this
             deployment.
         NO_ADDRESS: The user has no address on the channel.
@@ -74,6 +76,7 @@ class DeliverySkipReasonEnum(StrEnum):
     """
 
     CHANNEL_NOT_CONFIGURED = "CHANNEL_NOT_CONFIGURED"
+    EMAIL_UNVERIFIED = "EMAIL_UNVERIFIED"
     INTEGRATION_DISABLED = "INTEGRATION_DISABLED"
     NO_ADDRESS = "NO_ADDRESS"
     NO_DEVICE = "NO_DEVICE"

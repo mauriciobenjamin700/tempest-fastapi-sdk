@@ -71,12 +71,14 @@ que voltou na resposta — e nenhum desses caminhos passou pela caixa de entrada
 O SDK carimba a coluna só ao confirmar um link de ativação ou de verificação
 que foi **enviado por e-mail para aquele endereço** (com
 `AUTH_RETURN_TOKEN_IN_RESPONSE=false`, `AUTH_AUTO_ACTIVATE=false` e
-`EmailUtils` ligado), ao confirmar uma troca de e-mail nas mesmas condições, e
+`EmailUtils` ligado), ao confirmar uma troca de e-mail ou concluir uma
+redefinição de senha nas mesmas condições, e
 ao criar conta pelo [login social](../oauth.md) com `email_verified is True`.
 Mudar o `email` por qualquer outro caminho do ORM (admin, script) limpa a
 coluna; um `UPDATE` em massa não passa pelo ORM e precisa limpá-la ele mesmo.
-Quem lê a coluna hoje é a ligação por e-mail do login social
-(`AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL`).
+Quem lê a coluna são a ligação por e-mail do login social
+(`AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL`) e as regras opcionais de
+[envio e de login](verified-email.md).
 
 ## Recuperação de e-mail
 

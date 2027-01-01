@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import Depends, Request, Response, status
 
+from tempest_fastapi_sdk.auth._login_flow import require_verified_after_link
 from tempest_fastapi_sdk.auth._router_context import AuthRouterContext
 from tempest_fastapi_sdk.auth._router_support import (
     SIGNUP_THROTTLED_MESSAGE,
@@ -245,6 +246,7 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
             TOTP enrolled.
         """
         user = await service.activate(session, token=token)
+        await require_verified_after_link(service, session, user)
         if service.is_mfa_enrolled(user):
             mfa_token = _challenge(user, (AMR_EMAIL_LINK,))
             await session.commit()
@@ -368,6 +370,7 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
             token=payload.token,
             new_password=payload.new_password,
         )
+        await require_verified_after_link(service, session, user)
         if service.is_mfa_enrolled(user):
             mfa_token = _challenge(user, (AMR_EMAIL_LINK,))
             await session.commit()

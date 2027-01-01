@@ -148,6 +148,7 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "ACCOUNT_INACTIVE": (
             "Esta conta está desativada — reative-a pelo link de ativação"
         ),
+        "EMAIL_NOT_VERIFIED": "Confirme seu e-mail antes de entrar",
         "EMAIL_LINK_FORBIDDEN": "Esta conta não aceita links por e-mail",
         "IMPERSONATED_SESSION": (
             "Uma sessão de impersonação não pode mudar como a conta entra"
@@ -397,6 +398,7 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "ACCOUNT_INACTIVE": (
             "This account is deactivated — reactivate it through the activation link"
         ),
+        "EMAIL_NOT_VERIFIED": "Confirm your e-mail address before signing in",
         "EMAIL_LINK_FORBIDDEN": "This account does not accept email links",
         "IMPERSONATED_SESSION": (
             "An impersonated session cannot change how the account signs in"

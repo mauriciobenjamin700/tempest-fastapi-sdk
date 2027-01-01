@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 from tempest_fastapi_sdk.settings.kwargs import (
@@ -150,6 +150,12 @@ class AuthSettings(_AuthSettingsBase):
         AUTH_REVEAL_INACTIVE_ACCOUNT (bool): Answer the right password on
             a deactivated account with ``403`` ``ACCOUNT_INACTIVE`` instead
             of the wrong-password ``401``. Default: ``False``.
+        AUTH_EMAIL_VERIFIED_ONLY (bool): ``UserMailer`` and the user
+            e-mail channel skip unverified accounts. Default: ``False``.
+        AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL (bool): Refuse the sign-in of an
+            unverified account. Default: ``False``.
+        AUTH_ALLOW_UNPROVEN_EMAIL_VERIFICATION (bool): Allow marking
+            accounts as verified without proof. Default: ``False``.
         AUTH_SEND_EMAILS_IN_BACKGROUND (bool): Send the auth e-mails from
             the request's ``BackgroundTasks`` instead of inline.
             Default: ``False``.
@@ -200,6 +206,29 @@ class AuthSettings(_AuthSettingsBase):
         AUTH_REFRESH_COOKIE_NAME (str): Cookie carrying the refresh token.
             Default: ``"refresh_token"``.
     """
+
+    @model_validator(mode="after")
+    def _require_provable_login_email(self) -> Self:
+        """Refuse a login rule that no account could ever satisfy.
+
+        Returns:
+            Self: The validated settings.
+
+        Raises:
+            ValueError: When ``AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL`` is on
+                together with a flag under which a confirmed link does not
+                set ``email_verified_at``.
+        """
+        if not self.AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL:
+            return self
+        for name in ("AUTH_AUTO_ACTIVATE", "AUTH_RETURN_TOKEN_IN_RESPONSE"):
+            if getattr(self, name):
+                raise ValueError(
+                    f"AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL needs {name}=false: "
+                    "with it on, no link proves the address and nobody could "
+                    "sign in."
+                )
+        return self
 
     def production_violations(self) -> list[str]:
         """Refuse e-mailed links that a real user could not open.

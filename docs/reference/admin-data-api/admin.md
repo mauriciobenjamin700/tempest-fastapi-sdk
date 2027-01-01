@@ -84,6 +84,10 @@ O painel admin estilo Django: site, model admin, ações, políticas de acesso, 
 ::: tempest_fastapi_sdk.admin.actions.AdminCreateHandler
 ::: tempest_fastapi_sdk.admin.actions.CreateHandlerFunc
 ::: tempest_fastapi_sdk.admin.manual_payout.manual_payout_admin
+::: tempest_fastapi_sdk.admin.email_verification.make_send_email_verification_action
+
+::: tempest_fastapi_sdk.admin.email_verification.SEND_EMAIL_VERIFICATION_ACTION
+
 ::: tempest_fastapi_sdk.admin.manual_payout.make_mark_paid_action
 ::: tempest_fastapi_sdk.admin.manual_payout.make_reject_action
 ::: tempest_fastapi_sdk.admin.manual_payout.MARK_PAID_ACTION
