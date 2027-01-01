@@ -21,6 +21,13 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import update as sa_update
 from sqlalchemy.exc import IntegrityError
 
+from tempest_fastapi_sdk.admin._delete_refusal import (
+    _DeleteRefusedError,
+    bulk_refusal_text,
+    refusal_json,
+    refusing_referenced,
+    wants_json,
+)
 from tempest_fastapi_sdk.admin._router_detail import AdminRouterContext
 from tempest_fastapi_sdk.admin._router_queries import (
     _identity_value,
@@ -335,6 +342,60 @@ def install_bulk_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
+    async def _bulk_delete(
+        admin: AdminModel[Any],
+        db_session: AsyncSession,
+        ids: list[Any],
+        scope: ColumnElement[bool] | None,
+    ) -> tuple[int, list[_DeleteRefusedError]]:
+        """Delete the selected rows, leaving only the ones refused.
+
+        The whole selection goes in one statement. When a row is still
+        referenced that statement deletes nothing, and the rows are then
+        deleted one by one, each in its own commit, through the same
+        repository method: a deferred foreign key only refuses at ``COMMIT``,
+        where a savepoint would not catch it.
+
+        Args:
+            admin (AdminModel[Any]): The rows' admin.
+            db_session (AsyncSession): The DB session.
+            ids (list[Any]): The selected primary keys.
+            scope (ColumnElement[bool] | None): The principal's scope.
+
+        Returns:
+            tuple[int, list[_DeleteRefusedError]]: How many rows were deleted,
+            and one refusal per row that stayed.
+        """
+        repository = admin.build_repository(db_session)
+
+        async def _delete(keys: list[Any]) -> int:
+            """Delete ``keys`` in one statement.
+
+            Args:
+                keys (list[Any]): Primary keys.
+
+            Returns:
+                int: How many rows were deleted.
+            """
+            async with refusing_referenced(db_session, admin.model):
+                if scope is None:
+                    return await repository.delete_batch(keys)
+                return await repository.delete_many({"id": keys}, where=scope)
+
+        try:
+            return await _delete(ids), []
+        except _DeleteRefusedError as exc:
+            if len(ids) == 1:
+                return 0, [exc]
+        deleted = 0
+        refusals: list[_DeleteRefusedError] = []
+        for key in ids:
+            try:
+                deleted += await _delete([key])
+            except _DeleteRefusedError as exc:
+                refusals.append(exc)
+        return deleted, refusals
+
     @router.post("/m/{slug}/bulk", name="admin_bulk")
     async def bulk_action(
         request: Request,
@@ -505,10 +566,17 @@ def install_bulk_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
             if action == "delete":
                 if not admin.can_delete:
                     raise HTTPException(status.HTTP_400_BAD_REQUEST, "delete disabled")
-                if scope is None:
-                    await repository.delete_batch(ids)
-                else:
-                    await repository.delete_many({"id": ids}, where=scope)
+                deleted, refusals = await _bulk_delete(admin, db_session, ids, scope)
+                if refusals:
+                    text = bulk_refusal_text(site.locale, deleted, refusals)
+                    if wants_json(request):
+                        return refusal_json(text, deleted=deleted, refusals=refusals)
+                    redirect_url += "?" + urlencode(
+                        {
+                            "flash": text,
+                            "flash_cat": "warning" if deleted else "error",
+                        }
+                    )
             elif action in ("activate", "deactivate"):
                 if not admin.can_edit or not admin.can_toggle_active:
                     raise HTTPException(

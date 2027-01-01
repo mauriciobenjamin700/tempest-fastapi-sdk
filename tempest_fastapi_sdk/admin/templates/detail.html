@@ -20,6 +20,9 @@
       {% endif %}
     </div>
   </header>
+  {% if flash %}
+  <div class="tempest-admin-flash tempest-admin-flash--{{ flash_cat }}" role="status">{{ flash }}</div>
+  {% endif %}
   <dl class="tempest-admin-detail__fields">
     {% for column, value in fields %}
     <dt>{{ column | field_label(admin) }}</dt>

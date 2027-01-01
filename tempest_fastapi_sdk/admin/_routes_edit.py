@@ -9,6 +9,7 @@ import asyncio
 from datetime import datetime
 from functools import partial
 from typing import TYPE_CHECKING, Any, cast
+from urllib.parse import urlencode
 from uuid import UUID
 
 from fastapi import (
@@ -22,6 +23,11 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import select
 from sqlalchemy import update as sa_update
 
+from tempest_fastapi_sdk.admin._delete_refusal import (
+    _DeleteRefusedError,
+    refusal_json,
+    wants_json,
+)
 from tempest_fastapi_sdk.admin._form_defaults import checked_by_default, is_untouched
 from tempest_fastapi_sdk.admin._router_detail import AdminRouterContext
 from tempest_fastapi_sdk.admin._router_queries import (
@@ -537,7 +543,13 @@ def install_edit_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
             if not is_new and can_delete and key in to_delete:
                 existing = await _owned(key)
                 if existing is not None:
-                    await _delete_scoped(child_admin, db_session, principal, existing)
+                    try:
+                        await _delete_scoped(
+                            child_admin, db_session, principal, existing
+                        )
+                    except _DeleteRefusedError as exc:
+                        form_error = exc.text(site.locale)
+                        error_rows.append((key, values, {}))
                 continue
             if is_new and is_untouched(values, checked):
                 continue
@@ -630,7 +642,9 @@ def install_edit_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
             session (AdminSession): The validated session.
 
         Returns:
-            Response: Redirect to the list view.
+            Response: Redirect to the list view. When another row still
+            references this one, redirect back to its page with an error
+            flash, or ``409`` for a JSON caller.
 
         Raises:
             HTTPException: ``404`` for unknown admin, disabled deletion,
@@ -643,7 +657,18 @@ def install_edit_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
         instance = await _get_scoped(admin, db_session, principal, identity)
         if instance is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "record not found")
-        if not await _delete_scoped(admin, db_session, principal, instance):
+        try:
+            deleted = await _delete_scoped(admin, db_session, principal, instance)
+        except _DeleteRefusedError as exc:
+            text = exc.text(site.locale)
+            if wants_json(request):
+                return refusal_json(text, deleted=0, refusals=[exc])
+            query = urlencode({"flash": text, "flash_cat": "error"})
+            return RedirectResponse(
+                url=f"{prefix}/m/{slug}/{identity}?{query}",
+                status_code=status.HTTP_303_SEE_OTHER,
+            )
+        if not deleted:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "record not found")
         return RedirectResponse(
             url=f"{prefix}/m/{slug}/",
