@@ -29,6 +29,7 @@ from pathlib import Path
 import pytest
 from fastapi import UploadFile
 
+from tempest_fastapi_sdk.cli.docker_compose import MINIO_IMAGE
 from tempest_fastapi_sdk.exceptions import StorageException, StorageIntegrityException
 from tempest_fastapi_sdk.storage import (
     AsyncS3Client,
@@ -42,7 +43,7 @@ from tempest_fastapi_sdk.utils import FileStoreUtils
 from tests.storage.tus.test_restart import free_port
 
 SERVERS: tuple[tuple[str, int, tuple[str, ...]], ...] = (
-    ("minio/minio:RELEASE.2025-04-22T22-12-26Z", 9000, ("server", "/data")),
+    (MINIO_IMAGE, 9000, ("server", "/data")),
     ("chrislusf/seaweedfs:latest", 8333, ("server", "-s3")),
 )
 """Image, S3 port and command of each server tried, in order."""
@@ -158,9 +159,9 @@ def endpoint() -> Iterator[str]:
             if started.returncode == 0:
                 break
         else:
-            pytest.skip("no S3 server image could be started")
+            pytest.fail("no S3 server image could be started")
         if not _wait_ready(f"127.0.0.1:{port}"):
-            pytest.skip("the S3 server never became ready")
+            pytest.fail("the S3 server never became ready")
         yield f"127.0.0.1:{port}"
     finally:
         subprocess.run(["docker", "rm", "-f", CONTAINER], capture_output=True)

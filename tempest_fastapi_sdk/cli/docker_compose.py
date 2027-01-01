@@ -29,14 +29,11 @@ The image tags are pinned to versions known to work with the SDK
 at release time — bump intentionally, not by accident. Bumping any
 of them should go through the smoke suite first.
 
-The MinIO images are pulled from ``quay.io``, not Docker Hub. MinIO
-deleted ``minio/minio`` and ``minio/mc`` from Docker Hub on
-2026-09-11, so the unqualified names fail at ``docker compose pull``
-with ``pull access denied``. The same release tags are still served
-by ``quay.io/minio/*`` as multi-arch manifest lists. This is a
-stopgap: the upstream repository is archived, so these images get
-no security fixes, and the registry can be withdrawn the same way.
-The replacement is an S3-compatible image we publish ourselves.
+The MinIO server and its ``mc`` client come from one image,
+``cgr.dev/chainguard/minio``. MinIO deleted its own images from Docker Hub
+on 2026-09-11, and by 2026-12-31 ``quay.io/minio/*`` refused anonymous
+pulls with ``unauthorized``. Chainguard keeps only ``latest`` tagged for
+anonymous users, so the image is pinned by digest.
 """
 
 from __future__ import annotations
@@ -44,8 +41,15 @@ from __future__ import annotations
 POSTGRES_IMAGE: str = "postgres:18-alpine"
 REDIS_IMAGE: str = "redis:8-alpine"
 RABBITMQ_IMAGE: str = "rabbitmq:4-management-alpine"
-MINIO_IMAGE: str = "quay.io/minio/minio:RELEASE.2024-12-13T22-19-12Z"
-MINIO_MC_IMAGE: str = "quay.io/minio/mc:RELEASE.2024-11-21T17-21-54Z"
+MINIO_IMAGE: str = (
+    "cgr.dev/chainguard/minio@sha256:"
+    "a1f7191ae87839319e54a7f33964f803c10fe3ebfeadec5215110edd05106678"
+)
+"""MinIO server RELEASE.2026-12-21T00-09-29Z, for amd64 and arm64."""
+
+MINIO_MC_IMAGE: str = MINIO_IMAGE
+"""Image of the bucket bootstrap: the server's own, which ships ``mc``."""
+
 MAILHOG_IMAGE: str = "mailhog/mailhog:v1.0.1"
 
 REDIS_EXTRAS: frozenset[str] = frozenset({"cache", "tasks-redis"})
@@ -188,19 +192,24 @@ def _minio_blocks(project_name: str) -> str:
   minio:
     image: {MINIO_IMAGE}
     container_name: {project_name}-minio
+    # The image defaults to an unprivileged user, which cannot open a
+    # volume written by the root MinIO of an older compose file.
+    user: "0:0"
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
       # Read from .env (see .env.example); :-default keeps dev bootable.
       MINIO_ROOT_USER: ${{MINIO_ROOT_USER:-minioadmin}}
       MINIO_ROOT_PASSWORD: ${{MINIO_ROOT_PASSWORD:-minioadmin}}
+      # Alias the healthcheck reads; readiness needs no credential.
+      MC_HOST_health: http://localhost:9000
     ports:
       - "127.0.0.1:9000:9000"   # S3 API
       - "127.0.0.1:9001:9001"   # Web console — http://localhost:9001
     volumes:
       - minio-data:/data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      test: ["CMD", "mc", "ready", "health"]
       interval: 5s
       timeout: 5s
       retries: 10

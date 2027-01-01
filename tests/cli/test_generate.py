@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -85,19 +86,15 @@ class TestGenerateDocker:
         assert '- "9090:9090"' in compose
         assert "http://127.0.0.1:9090/health/readiness" in compose
 
-    def test_minio_bumps_use_pinned_release_tags(self, tmp_path: Path) -> None:
-        _seed_project(tmp_path, name="svc", extras="s3")
-        runner.invoke(app, ["generate", "--docker", "--path", str(tmp_path)])
-        compose = (tmp_path / "docker-compose.yaml").read_text()
-        assert "minio/minio:RELEASE" in compose
+    def test_minio_image_is_pinned_and_pullable_without_login(
+        self, tmp_path: Path
+    ) -> None:
+        """Both storage containers use one image, pinned by digest.
 
-    def test_minio_images_are_pulled_from_quay(self, tmp_path: Path) -> None:
-        """Pin the registry of both MinIO images to ``quay.io``.
-
-        MinIO deleted ``minio/minio`` and ``minio/mc`` from Docker Hub on
-        2026-09-11, so an unqualified image name fails at pull time. A
-        revert to the Docker Hub name would still pass every other test
-        here, which only look at the tag.
+        MinIO deleted its images from Docker Hub on 2026-09-11, and by
+        2026-12-31 ``quay.io/minio`` refused anonymous pulls (#1331). A
+        revert to either would still pass the tests that look only at the
+        service names.
         """
         _seed_project(tmp_path, name="svc", extras="s3")
         runner.invoke(app, ["generate", "--docker", "--path", str(tmp_path)])
@@ -107,10 +104,9 @@ class TestGenerateDocker:
             for line in compose.splitlines()
             if line.strip().startswith("image:") and "minio" in line
         ]
-        assert images == [
-            "quay.io/minio/minio:RELEASE.2024-12-13T22-19-12Z",
-            "quay.io/minio/mc:RELEASE.2024-11-21T17-21-54Z",
-        ]
+        assert len(images) == 2
+        for image in images:
+            assert re.fullmatch(r"cgr\.dev/chainguard/minio@sha256:[0-9a-f]{64}", image)
 
     def test_refuses_overwrite_without_force(self, tmp_path: Path) -> None:
         _seed_project(tmp_path, name="svc", extras="auth")
