@@ -20,6 +20,7 @@ from tempest_fastapi_sdk.core.logging import (
 from tempest_fastapi_sdk.settings.base import (
     BaseAppSettings,
     DeprecatedEnvAliasesSettingsSource,
+    refuse_production_violations,
 )
 from tempest_fastapi_sdk.settings.kwargs import LoggingKwargs
 from tempest_fastapi_sdk.settings.mixins._shared import (
@@ -163,18 +164,11 @@ class EnvironmentSettings(BaseAppSettings):
             Self: The validated settings, unchanged.
 
         Raises:
-            ValueError: When ``ENV`` is ``"production"`` and
+            ValueError: When :meth:`is_production` is true and
                 :meth:`production_violations` returns entries. Pydantic
                 wraps it in a ``ValidationError``.
         """
-        if self.ENV != "production":
-            return self
-        violations: list[str] = self.production_violations()
-        if violations:
-            raise ValueError(
-                "ENV=production refuses development values:\n- "
-                + "\n- ".join(sorted(violations))
-            )
+        refuse_production_violations(self)
         return self
 
 

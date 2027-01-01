@@ -9,9 +9,10 @@ import uuid
 import warnings
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Self
 
 from dotenv import dotenv_values
+from pydantic import model_validator
 from pydantic._internal._model_construction import ModelMetaclass
 from pydantic_settings import (
     BaseSettings,
@@ -244,6 +245,57 @@ class AppSettingsMeta(ModelMetaclass):
         return super().__new__(mcs, name, bases, namespace, **kwargs)
 
 
+def env_is_production(settings: object) -> bool:
+    """Tell whether an object's ``ENV`` says production.
+
+    Args:
+        settings (object): The settings.
+
+    Returns:
+        bool: ``True`` when it has an ``ENV`` equal to ``"production"``.
+    """
+    return getattr(settings, "ENV", None) == "production"
+
+
+def in_production(settings: object) -> bool:
+    """Ask a settings object whether production gates apply.
+
+    Calls ``is_production()`` when it is callable. A service may have named a
+    property or a field ``is_production`` before the SDK had the method, and
+    calling its ``bool`` would stop the boot, so ``ENV`` answers then.
+
+    Args:
+        settings (object): The settings, of any class.
+
+    Returns:
+        bool: Whether the gates apply.
+    """
+    answer = getattr(settings, "is_production", None)
+    return bool(answer()) if callable(answer) else env_is_production(settings)
+
+
+def refuse_production_violations(settings: BaseAppSettings) -> None:
+    """Refuse settings that hold development values in production.
+
+    Args:
+        settings (BaseAppSettings): The settings being built.
+
+    Raises:
+        ValueError: When :func:`in_production` is true and
+            ``production_violations()`` returns entries. Pydantic wraps it in
+            a ``ValidationError``.
+    """
+    if not in_production(settings):
+        return
+    violations = settings.production_violations()
+    if violations:
+        source = "ENV=production" if env_is_production(settings) else "production"
+        raise ValueError(
+            f"{source} refuses development values:\n- "
+            + "\n- ".join(sorted(violations))
+        )
+
+
 class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
     """Shared configuration for ``Settings`` classes across projects.
 
@@ -285,11 +337,15 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
       (a URL carrying a password) is echoed as is. Override it in your
       own ``model_config`` to get the input back.
 
-    Four extension points live here because every mixin and service needs them:
+    Five extension points live here because every mixin and service needs them:
+
+    * :meth:`is_production` — whether the production-only gates apply.
+      Override it in a service that marks production with something other
+      than ``ENV``.
 
     * :meth:`production_violations` — the cooperative hook
       :class:`~tempest_fastapi_sdk.settings.EnvironmentSettings` calls
-      when ``ENV=production``. Each mixin overrides it, calls
+      in production. Each mixin overrides it, calls
       ``super()`` and appends the development values it owns.
     * :meth:`disabled_integrations` — the same cooperative shape, for
       the integrations a ``<NAME>_ENABLED`` flag switched off.
@@ -415,17 +471,61 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
             file_secret_settings,
         )
 
+    def is_production(self) -> bool:
+        """Tell whether the production-only gates apply to these settings.
+
+        Every gate of the SDK's mixins asks it: the refusal of development
+        values (:meth:`production_violations`), ``verify_storage_visibility()``
+        and ``verify_backup_bucket()``. Override it once in a service that
+        marks production its own way::
+
+            class Settings(StorageSettings, BaseAppSettings):
+                PRODUCTION: bool = False
+
+                def is_production(self) -> bool:
+                    return self.PRODUCTION
+
+        The override needs no ``EnvironmentSettings``. It must be a method: a
+        property or a field of this name, which a service may have had before
+        this method existed, is not called, and ``ENV`` decides.
+
+        Returns:
+            bool: ``True`` when ``ENV`` is ``"production"``.
+        """
+        return env_is_production(self)
+
+    @model_validator(mode="after")
+    def _enforce_overridden_production(self) -> Self:
+        """Run the production refusal for a class that overrides the answer.
+
+        ``EnvironmentSettings`` runs it for the classes that compose it. This
+        covers the others, and only when they override :meth:`is_production`:
+        a class with an ``ENV`` field of its own was never refused.
+
+        Returns:
+            Self: The validated settings, unchanged.
+
+        Raises:
+            ValueError: When :meth:`production_violations` returns entries.
+        """
+        overridden = type(self).is_production is not BaseAppSettings.is_production
+        if overridden and callable(self.is_production):
+            refuse_production_violations(self)
+        return self
+
     def production_violations(self) -> list[str]:
         """List the development-only values this settings object holds.
 
         :class:`~tempest_fastapi_sdk.settings.EnvironmentSettings` calls
-        this when ``ENV=production`` and refuses to build when the list
-        is not empty. The base implementation contributes nothing; each
-        SDK mixin overrides it **cooperatively** — call ``super()`` first,
-        then append — so a composed ``Settings`` collects the checks of
-        every mixin it lists. A service adds its own rule the same way,
-        and can drop one it has deliberately accepted by filtering the
-        list ``super()`` returns.
+        this when :meth:`is_production` is true and refuses to build when
+        the list is not empty. A class without it that overrides
+        :meth:`is_production` is refused the same way.
+
+        The base implementation contributes nothing; each SDK mixin overrides
+        it **cooperatively** — call ``super()`` first, then append — so a
+        composed ``Settings`` collects the checks of every mixin it lists. A
+        service adds its own rule the same way, and can drop one it has
+        deliberately accepted by filtering the list ``super()`` returns.
 
         Every entry names the field and the reason, never the value: the
         list ends up in a boot error, and the value is often a secret.

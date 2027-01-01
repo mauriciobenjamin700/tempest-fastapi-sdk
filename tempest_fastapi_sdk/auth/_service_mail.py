@@ -34,6 +34,7 @@ from tempest_fastapi_sdk.exceptions import (
     IntegrationDisabledException,
     NotFoundException,
 )
+from tempest_fastapi_sdk.settings.base import in_production
 from tempest_fastapi_sdk.utils.datetime import utcnow
 from tempest_fastapi_sdk.utils.opaque_token import (
     generate_opaque_token,
@@ -540,7 +541,8 @@ class AuthMailFlows(AuthServiceCore):
         settings compose :class:`~tempest_fastapi_sdk.settings.EnvironmentSettings`,
         and from the ``ENV`` environment variable otherwise. Neither set
         counts as production: a host that forgot ``ENV`` must not hand a
-        reset link to whoever typed the address.
+        reset link to whoever typed the address. Settings whose
+        ``is_production()`` is true count as production whatever ``ENV`` says.
 
         Returns:
             bool: ``True`` when the environment is not ``development`` or
@@ -548,7 +550,9 @@ class AuthMailFlows(AuthServiceCore):
             wired, or ``AUTH_RETURN_TOKEN_IN_RESPONSE`` on.
         """
         environment = getattr(self.auth_settings, "ENV", None) or os.environ.get("ENV")
-        if environment in {"development", "test"}:
+        if environment in {"development", "test"} and not in_production(
+            self.auth_settings
+        ):
             return False
         return self.email is None or self.auth_settings.AUTH_RETURN_TOKEN_IN_RESPONSE
 

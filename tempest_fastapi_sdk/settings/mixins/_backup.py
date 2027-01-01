@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import Field
 
-from tempest_fastapi_sdk.settings.base import BaseAppSettings
+from tempest_fastapi_sdk.settings.base import BaseAppSettings, in_production
 from tempest_fastapi_sdk.settings.kwargs import BackupKwargs
 
 if TYPE_CHECKING:
@@ -157,8 +157,8 @@ class BackupSettings(BaseAppSettings):
         prefix, lists it, reads it and deletes it. Does nothing with
         ``BACKUP_ENABLED`` off or no ``BACKUP_BUCKET``.
 
-        Compose ``EnvironmentSettings`` too: it is where ``ENV`` comes from,
-        and without it a problem is only logged.
+        Compose ``EnvironmentSettings``, or override :meth:`is_production`:
+        without either, a problem is only logged.
 
         It is not part of :meth:`production_violations` because that runs
         while the settings are built, where there is no event loop to reach
@@ -173,7 +173,7 @@ class BackupSettings(BaseAppSettings):
             production, where the problem is logged at ``ERROR``.
 
         Raises:
-            BackupBucketError: With ``ENV=production``, when the bucket is
+            BackupBucketError: In production (:meth:`is_production`), when the bucket is
                 missing or not writable.
             ValueError: When the bucket is a public one.
             RuntimeError: When the settings compose no ``StorageSettings``.
@@ -195,7 +195,7 @@ class BackupSettings(BaseAppSettings):
         try:
             await shipper.verify()
         except BackupBucketError as exc:
-            if getattr(self, "ENV", None) == "production":
+            if in_production(self):
                 raise
             logger.error("%s", exc)
             return False

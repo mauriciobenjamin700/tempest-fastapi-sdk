@@ -41,6 +41,7 @@ from tempest_integrations.payment.adapters.mercado_pago import (
 )
 
 from tempest_fastapi_sdk.schemas import BaseSchema
+from tempest_fastapi_sdk.settings.base import in_production
 from tempest_fastapi_sdk.settings.mixins import MercadoPagoSettings
 from tempest_fastapi_sdk.utils.http_client import HTTPClient
 
@@ -99,7 +100,8 @@ def ensure_simulation_allowed(settings: MercadoPagoSettings | None, what: str) -
     ``Settings`` composing ``EnvironmentSettings``, or the ambient read of
     :func:`ambient_settings`), else the ``ENV`` environment variable. Unset
     counts as production: a host that forgot ``ENV`` must not expose routes
-    that mark orders paid.
+    that mark orders paid. Settings whose ``is_production()`` is true are
+    refused whatever ``ENV`` says.
 
     Args:
         settings (MercadoPagoSettings | None): The service's settings.
@@ -108,11 +110,16 @@ def ensure_simulation_allowed(settings: MercadoPagoSettings | None, what: str) -
 
     Raises:
         RuntimeError: When the environment is not ``development`` or
-            ``test``.
+            ``test``, or the settings say production.
     """
     environment = getattr(ambient_settings(settings), "ENV", None) or os.environ.get(
         "ENV"
     )
+    if in_production(settings) and environment in SIMULATION_ENVIRONMENTS:
+        raise RuntimeError(
+            f"{what} is refused: is_production() is true in these settings, and "
+            "the simulation routes mark orders paid."
+        )
     if environment not in SIMULATION_ENVIRONMENTS:
         raise RuntimeError(
             f"{what} needs ENV=development or ENV=test "
