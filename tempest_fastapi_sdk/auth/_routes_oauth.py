@@ -13,6 +13,7 @@ from fastapi import Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
 
 from tempest_fastapi_sdk.api.cookies import clear_cookie, set_cookie
+from tempest_fastapi_sdk.api.dependencies._refuse_head import NO_HEAD
 from tempest_fastapi_sdk.api.oauth import (
     OAuthAudienceVerifier,
     OAuthClient,
@@ -179,6 +180,7 @@ def install_oauth_routes(ctx: AuthRouterContext) -> None:
 
         @router.get(
             "/oauth/{provider}/callback",
+            dependencies=NO_HEAD,
             response_model=LoginResponseSchema,
             summary=route_docs.summary("auth.oauth_callback"),
             description=route_docs.description("auth.oauth_callback"),

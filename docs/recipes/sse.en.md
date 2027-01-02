@@ -87,8 +87,8 @@ async def events() -> StreamingResponse:
 !!! warning "Always tie the producer to the connection"
     SSE streams are long-lived. If the client disconnects mid-stream you
     don't want the producer running forever. Pass `on_disconnect=` to
-    `EventStream.response` (or `sse_response`) — it runs in the response
-    generator's `finally`, the one place that fires on disconnect.
+    `EventStream.response` (or `sse_response`) — it runs once, when the response ends, even if
+    no frame was read, a case a `finally` in your generator misses.
 
 Start the API and watch the raw frames in your terminal — `curl -N`
 disables buffering and prints each frame as it arrives:

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from fastapi import Request
 from fastapi.responses import HTMLResponse
 
+from tempest_fastapi_sdk.api.dependencies._refuse_head import NO_HEAD
 from tempest_fastapi_sdk.auth._router_context import AuthRouterContext
 from tempest_fastapi_sdk.auth._router_support import (
     _read_form_fields,
@@ -69,6 +70,7 @@ def install_backend_link_routes(ctx: AuthRouterContext) -> None:
             router.get(
                 "/activate/{token}",
                 response_class=HTMLResponse,
+                dependencies=NO_HEAD,
                 include_in_schema=False,
                 summary="Activate an account from the emailed link (HTML page)",
                 description=(
@@ -304,6 +306,7 @@ def install_backend_link_routes(ctx: AuthRouterContext) -> None:
             router.get(
                 "/email-change/{token}",
                 response_class=HTMLResponse,
+                dependencies=NO_HEAD,
                 include_in_schema=False,
                 summary="Confirm an email change from the emailed link (HTML page)",
                 description=(
@@ -353,6 +356,7 @@ def install_backend_link_routes(ctx: AuthRouterContext) -> None:
             router.get(
                 "/email-verify/{token}",
                 response_class=HTMLResponse,
+                dependencies=NO_HEAD,
                 include_in_schema=False,
                 summary="Verify your current email from the emailed link (HTML page)",
                 description=(

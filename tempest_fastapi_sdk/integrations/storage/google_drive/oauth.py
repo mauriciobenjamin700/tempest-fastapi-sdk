@@ -41,6 +41,7 @@ from tempest_integrations.storage.google_drive.auth import (
 )
 
 from tempest_fastapi_sdk.api.cookies import clear_cookie, set_cookie
+from tempest_fastapi_sdk.api.dependencies._refuse_head import NO_HEAD
 from tempest_fastapi_sdk.api.oauth import (
     GoogleOAuthClient,
     OAuthTokens,
@@ -425,7 +426,11 @@ def make_google_drive_connect_router(
         )
         return redirect
 
-    @router.get("/callback", response_model=GoogleDriveConnectResponseSchema)
+    @router.get(
+        "/callback",
+        response_model=GoogleDriveConnectResponseSchema,
+        dependencies=NO_HEAD,
+    )
     async def google_drive_callback(
         request: Request,
         response: Response,
