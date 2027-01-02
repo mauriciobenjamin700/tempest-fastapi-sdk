@@ -20,7 +20,7 @@ This page shows what you see when you use a deprecated name, how to turn the war
 !!! warning "Recorded exceptions: 1.14.0 and 1.24.0"
     1.14.0 changed the behaviour of queues and tasks in a minor release, with no warning period, when their code was swapped for the `tempest-workers` package. No name left and no import changes. The reason and the steps are in [Migration 1.14](migration/1-14.md).
 
-    1.24.0 closed the types the settings `*_kwargs()` return. Only the type checker of code that subclasses them complains; nothing changes at runtime. See [Migration 1.24](migration/1-24.md).
+    1.24.0 closed the types the settings `*_kwargs()` return. Only the type checker complains, in code that subclasses them or swaps them for a type of its own. See [Migration 1.24](migration/1-24.md).
 
 !!! info "1.0.0 removed everything 0.x deprecated"
     During 0.x nothing left: every removal version was 1.0.0. 1.0.0 deleted at once the root names outside the core, the `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP` aliases, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` and the `MINIO_*` variables. In the same release it renamed the MinIO names to S3 (`AsyncMinIOClient` → `AsyncS3Client`, `[minio]` → `[s3]` and the rest) with no alias — table in [MinIO → S3](migration/1-0.md#minio-s3). What to change in each case is in the [1.0 migration guide](migration/1-0.md). What is deprecated today is [in the table below](#deprecated-today).

@@ -227,8 +227,8 @@ What the plugin does:
 
 ## Pyrefly and the settings `*_kwargs()`
 
-Since 1.24.0, unpacking what a `*_kwargs()` returns passes in every Pyrefly preset, `strict`
-and `all` included (checked with `pyrefly check`, version 1.5.3):
+Since 1.24.0, Pyrefly does not report `open-unpacking` when you unpack what a `*_kwargs()`
+returns, not even in the `strict` and `all` presets (checked with `pyrefly check`, version 1.5.3):
 
 ```python
 from tempest_fastapi_sdk.core import configure_logging
@@ -241,8 +241,8 @@ configure_logging(**settings.logging_kwargs())
 The returned types are closed (`closed=True`, PEP 728): they take no subclass with a new key.
 Need more keys? Declare your own type, as [Migration 1.24](../migration/1-24.md) shows.
 
-On 1.23.1 or earlier, Pyrefly reports `open-unpacking` on that line. Upgrade, or turn off that
-rule alone in `pyproject.toml`:
+On 1.23.1 or earlier, with the `strict` or `all` preset, Pyrefly reports that line. Upgrade, or
+turn off that rule alone in `pyproject.toml`:
 
 ```toml
 [tool.pyrefly.errors]

@@ -224,7 +224,7 @@ class TestAgentFiles:
         marker = (project / ".ai-memory.toml").read_text(encoding="utf-8")
         assert 'project = "svc"' in marker
         scope = tomllib.loads(marker)
-        assert scope["briefing"] == {"on_session_start": True}
+        assert scope["briefing"] == {"inject_on_session_start": True}
         assert ".env" in scope["capture"]["ignore_paths"]
         claude = (project / "CLAUDE.md").read_text(encoding="utf-8")
         for section in ("Business rules", "Known pitfalls", "Project memory"):

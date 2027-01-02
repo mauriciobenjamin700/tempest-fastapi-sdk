@@ -15,8 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Os tipos dos `*_kwargs()` das settings são fechados** (`closed=True`, PEP 728), e o Pyrefly nos presets `strict` e `all` deixa de acusar `open-unpacking` em `configure_logging(**settings.logging_kwargs())` (#1363). **Quebra de tipo** para quem herda de um desses tipos com chave nova, devolve um tipo mais largo num `*_kwargs()` sobrescrito ou atribui a ele um `TypedDict` próprio: o type-checker passa a acusar. Em execução nada muda. É uma exceção à regra de só quebrar em major.
-  **Migração:** declare um `TypedDict` seu com todas as chaves, e num método de outro nome. Passo a passo em `docs/migration/1-24.md`.
+- **Os tipos dos `*_kwargs()` das settings são fechados** (`closed=True`, PEP 728), e o Pyrefly nos presets `strict` e `all` deixa de acusar `open-unpacking` em `configure_logging(**settings.logging_kwargs())` (#1363). **Quebra de tipo** para quem herda de um desses tipos com chave nova, devolve um `TypedDict` próprio num `*_kwargs()` sobrescrito, atribui um a esses tipos ou passa `SessionCookieKwargs` onde anotou `SessionCookieDeleteKwargs`: o type-checker passa a acusar. Em execução os valores são os mesmos. É uma exceção à regra de só quebrar em major.
+  **Migração:** declare um `TypedDict` seu, devolvido por um método de outro nome. Passo a passo em `docs/migration/1-24.md`.
 - **Piso `tempestweb>=0.144.0`:** o Modo C compila os `tempestweb.presets`, e argumento por nome ou construtor por posição deixa de perder o valor.
 
 ## [1.23.1] — 2027-01-02

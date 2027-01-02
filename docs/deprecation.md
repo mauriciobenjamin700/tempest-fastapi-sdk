@@ -20,7 +20,7 @@ Esta página mostra o que você vê quando usa um nome depreciado, como transfor
 !!! warning "Exceções registradas: a 1.14.0 e a 1.24.0"
     A 1.14.0 mudou o comportamento de filas e tarefas numa minor, sem período de aviso, ao trocar o código delas pelo pacote `tempest-workers`. Nenhum nome saiu e nenhum import muda. O motivo e o passo a passo estão na [Migração 1.14](migration/1-14.md).
 
-    A 1.24.0 fechou os tipos devolvidos pelos `*_kwargs()` das settings. Só o type-checker de quem herda deles acusa; em execução nada muda. Veja a [Migração 1.24](migration/1-24.md).
+    A 1.24.0 fechou os tipos devolvidos pelos `*_kwargs()` das settings. Só o type-checker acusa, em quem herda deles ou os troca por um tipo próprio. Veja a [Migração 1.24](migration/1-24.md).
 
 !!! info "A 1.0.0 removeu tudo que a 0.x depreciou"
     Durante a 0.x nada saiu: toda versão de remoção era a 1.0.0. A 1.0.0 apagou de uma vez os nomes da raiz fora do núcleo, os apelidos `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP`, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` e as variáveis `MINIO_*`. Na mesma release ela renomeou os nomes MinIO para S3 (`AsyncMinIOClient` → `AsyncS3Client`, `[minio]` → `[s3]` e os outros) sem apelido — tabela em [MinIO → S3](migration/1-0.md#minio-s3). O que trocar em cada caso está no [Guia de migração 1.0](migration/1-0.md). O que está depreciado hoje está [na tabela abaixo](#depreciado-hoje).
