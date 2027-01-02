@@ -85,6 +85,8 @@ itens pode rodar mais queries sem que o código tenha mudado.
   request. Valores diferentes comparam.
 - Base gravada antes da 1.23.0 não tem a rota e continua comparando só com a mesma URL.
   Grave de novo.
+- Quando um middleware responde no lugar da rota, a rota não é conhecida, e a base também só
+  compara com a mesma URL.
 
 ## App com rate limit
 
@@ -96,7 +98,8 @@ Nenhum cliente consegue pedir isso pela rede: a marca fica no escopo ASGI, que s
 dentro do processo escreve.
 
 - Para medir o limite junto com a rota, use `--with-rate-limit`.
-- Rate limit que não é do SDK continua valendo. Nesse caso, monte um app sem ele e passe
+- Os outros limites continuam valendo: os do `make_auth_router` (login, cadastro) e os que
+  não são do SDK. Nesse caso, monte um app sem ele e passe
   `--app src.bench:app`.
 
 ## Rotas com parâmetro, login e corpo

@@ -86,6 +86,8 @@ with more items may run more queries with no change in the code.
   is another request. Different values compare.
 - A baseline saved before 1.23.0 has no route and still compares only with the same URL. Save
   it again.
+- When a middleware answers in the route's place, the route is unknown, and the baseline also
+  compares only with the same URL.
 
 ## An app with a rate limit
 
@@ -97,7 +99,8 @@ No client can ask for this over the network: the mark sits in the ASGI scope, wh
 inside the process writes.
 
 - To measure the limit together with the route, use `--with-rate-limit`.
-- A rate limit that is not the SDK's still applies. In that case, build an app without it and
+- The other limits still apply: the ones in `make_auth_router` (login, signup) and the ones
+  that are not the SDK's. In that case, build an app without it and
   pass `--app src.bench:app`.
 
 ## Routes with parameters, login and a body
