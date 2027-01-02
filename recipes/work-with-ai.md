@@ -78,16 +78,25 @@ no teste da rota.
 
 ## Memória e regras entre projetos
 
-Duas ferramentas de terceiros combinam com isso. Nenhuma é dependência do SDK, e nada aqui
-precisa delas:
+O `tempest new` já deixa o projeto pronto para duas ferramentas de terceiros. Nenhuma é
+dependência do SDK: sem elas, os arquivos não fazem nada.
 
 - **[ai-memory](https://github.com/akitaonrails/ai-memory)** guarda decisões e descobertas
-  entre sessões e entre agentes. Se você a usa, crie o projeto com
-  `tempest new pedidos --agent-memory`: o comando escreve o `.ai-memory.toml`, que diz de
-  qual projeto é a memória, e a seção do `CLAUDE.md` sobre ela.
+  entre sessões e entre agentes. O `.ai-memory.toml` gerado diz de qual projeto é a memória,
+  liga o resumo ao abrir a sessão e deixa o `.env` fora da captura.
 - **[playbook](https://github.com/Hermeson69/playbook)** leva regras e skills suas a todos os
-  projetos do Claude Code. O que o projeto já define vence o playbook, então o `CLAUDE.md`
-  gerado continua mandando.
+  projetos do Claude Code. As skills `lembrar`, `handoff` e `aprender` usam o ai-memory quando
+  ele está conectado. O que o projeto já define vence o playbook, então o `CLAUDE.md` gerado
+  continua mandando.
+
+No `CLAUDE.md` há três seções para isso: **Business rules** e **Known pitfalls**, que você
+preenche conforme o projeto anda, e **Project memory**, que diz ao agente como usar a memória.
+
+!!! note "O ai-memory captura o que você faz na sessão"
+    Se você o instalou no modo `allowlist`, é o `.ai-memory.toml` que autoriza a captura neste
+    projeto. Não quer? Crie com `tempest new pedidos --no-agent-memory`, ou apague o arquivo.
+
+Projeto que já existe: rode `ai-memory project init` na raiz dele.
 
 ## Recap
 

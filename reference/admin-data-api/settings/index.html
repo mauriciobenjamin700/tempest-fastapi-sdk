@@ -15769,6 +15769,8 @@
       
         
       
+        
+      
     
     
     
@@ -15831,6 +15833,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.24
   
 
     
@@ -17694,6 +17724,10 @@ into (for example <code>EmailUtils(**settings.email_kwargs())</code>). Keeping
 these definitions in a dedicated module with zero heavy runtime imports
 lets <code>tempest_fastapi_sdk.settings</code> stay free of optional extras while
 giving mypy and basedpyright full checking on every <code>**</code> unpack.</p>
+<p>Every one is <code>closed=True</code> (PEP 728): the mapper returns these keys and no
+others, so a checker that distrusts an open <code>TypedDict</code> (Pyrefly's
+<code>open-unpacking</code>) accepts the unpack. A closed type cannot gain keys in a
+subclass.</p>
 
 
 
@@ -17727,7 +17761,7 @@ giving mypy and basedpyright full checking on every <code>**</code> unpack.</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -17883,7 +17917,7 @@ size-based rotation (<code>LOG_ROTATE_WHEN</code>).</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -18037,7 +18071,7 @@ size-based rotation (<code>LOG_ROTATE_WHEN</code>).</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -18114,7 +18148,7 @@ production.</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -18200,7 +18234,7 @@ production.</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -18308,7 +18342,7 @@ production.</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -18407,7 +18441,7 @@ same as :class:<code>JWTKwargs</code> without the key, which arrives in <code>bi
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -18583,7 +18617,7 @@ same as :class:<code>JWTKwargs</code> without the key, which arrives in <code>bi
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -18693,7 +18727,7 @@ same as :class:<code>JWTKwargs</code> without the key, which arrives in <code>bi
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -18792,7 +18826,7 @@ same as :class:<code>JWTKwargs</code> without the key, which arrives in <code>bi
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -18904,7 +18938,7 @@ forwarded as empty strings, and disabling the integration yields only
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -18991,7 +19025,7 @@ the chosen protocol/mechanism, or <code>None</code> under <code>PLAINTEXT</code>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -19100,7 +19134,7 @@ the chosen protocol/mechanism, or <code>None</code> under <code>PLAINTEXT</code>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -19197,7 +19231,7 @@ the chosen protocol/mechanism, or <code>None</code> under <code>PLAINTEXT</code>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -19339,7 +19373,7 @@ the chosen protocol/mechanism, or <code>None</code> under <code>PLAINTEXT</code>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -19524,7 +19558,7 @@ may be read alongside encrypted ones, present only when
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -19726,7 +19760,7 @@ URLs (<code>STORAGE_PUBLIC_SECURE</code>).</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -19823,7 +19857,7 @@ URLs (<code>STORAGE_PUBLIC_SECURE</code>).</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -19954,7 +19988,7 @@ output wire mode (<code>"json_schema"</code>).</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -20062,7 +20096,7 @@ output wire mode (<code>"json_schema"</code>).</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -20205,7 +20239,7 @@ output wire mode (<code>"json_object"</code>).</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -20349,7 +20383,7 @@ Gemini <code>reasoning_effort</code> values.</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -20456,7 +20490,7 @@ Gemini <code>reasoning_effort</code> values.</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -20544,7 +20578,7 @@ provider's authentication format.</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -20667,7 +20701,7 @@ surface may access (<code>HOST_ALLOWED_BASE_PATHS</code>).</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -20765,7 +20799,7 @@ used to size the HTTP timeout (<code>HOST_COMMAND_TIMEOUT</code>).</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -21122,7 +21156,7 @@ leftmost content is whatever the client sent.</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -29591,7 +29625,7 @@ to the dispatcher, so it is intentionally omitted here.</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -29726,7 +29760,7 @@ to the dispatcher, so it is intentionally omitted here.</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionCookieDeleteKwargs&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.mixins._session.SessionCookieDeleteKwargs&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.mixins.SessionCookieDeleteKwargs">SessionCookieDeleteKwargs</a></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -29745,6 +29779,78 @@ of :class:<code>SessionCookieDeleteKwargs</code> plus the lifetime.</p>
         </tr>
       </thead>
       <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.SessionCookieKwargs.key">key</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Cookie name (<code>SESSION_COOKIE_NAME</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.SessionCookieKwargs.path">path</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Cookie <code>Path</code> (<code>SESSION_COOKIE_PATH</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.SessionCookieKwargs.domain">domain</span></code></td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Cookie <code>Domain</code> (<code>SESSION_COOKIE_DOMAIN</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.SessionCookieKwargs.secure">secure</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>Secure</code> flag (<code>SESSION_COOKIE_SECURE</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.SessionCookieKwargs.httponly">httponly</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>HttpOnly</code> flag (<code>SESSION_COOKIE_HTTPONLY</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.SessionCookieKwargs.samesite">samesite</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;SessionCookieSameSite&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.mixins._session.SessionCookieSameSite&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.mixins.SessionCookieSameSite">SessionCookieSameSite</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>SameSite</code> policy
+(<code>SESSION_COOKIE_SAMESITE</code>).</p>
+              </div>
+            </td>
+          </tr>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.SessionCookieKwargs.max_age">max_age</span></code></td>
             <td>
@@ -32290,7 +32396,7 @@ rejects values under 180 seconds. Default: <code>180</code>.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -32722,7 +32828,7 @@ factory's own handling in place::</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -32833,7 +32939,7 @@ unset.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -33226,7 +33332,7 @@ Must be positive and finite. Default: <code>10.0</code>.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -33609,7 +33715,7 @@ severity that alerts. Default: <code>fatal</code>.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -33707,7 +33813,7 @@ not settings.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -34208,7 +34314,7 @@ synchronous actor runs. Default: <code>120.0</code>.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -34672,7 +34778,7 @@ client = InstagramClient(http, enabled=settings.INSTAGRAM_ENABLED)
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -34789,7 +34895,7 @@ client = InstagramClient(http, enabled=settings.INSTAGRAM_ENABLED)
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -35252,7 +35358,7 @@ or organization administrator.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -35360,7 +35466,7 @@ splat is checked against the client's signature.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
@@ -35881,7 +35987,7 @@ gateway calls. Default: <code>10.0</code>.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 

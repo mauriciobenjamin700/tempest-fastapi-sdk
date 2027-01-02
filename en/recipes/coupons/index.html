@@ -13466,6 +13466,8 @@
       
         
       
+        
+      
     
     
     
@@ -13528,6 +13530,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.24
   
 
     
@@ -14650,7 +14680,8 @@ models:</p>
 <div class="admonition tip">
 <p class="admonition-title">Integer keys</p>
 <p>If your user's <code>id</code> is an integer, pass <code>user_id_type=int</code> to
-<code>make_coupon_redemption_model</code>.</p>
+<code>make_coupon_redemption_model</code>. Writing the class by hand, subclass
+<code>BaseIntCouponRedemptionModel</code>, or <code>BaseUUIDCouponRedemptionModel</code> with a UUID key.</p>
 </div>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>

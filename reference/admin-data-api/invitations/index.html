@@ -10212,6 +10212,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.invitations.models.BaseIntInvitationModel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;BaseIntInvitationModel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.invitations.models.BaseUUIDInvitationModel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;BaseUUIDInvitationModel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.invitations.models.InvitationStatusEnum" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13518,6 +13540,8 @@
       
         
       
+        
+      
     
     
     
@@ -13580,6 +13604,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.24
   
 
     
@@ -15592,6 +15644,156 @@ in <code>public_payload_keys</code>.</p>
     </div>
 
 </div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.invitations.models.BaseIntInvitationModel" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">BaseIntInvitationModel</span>
+
+
+<a href="#tempest_fastapi_sdk.invitations.models.BaseIntInvitationModel" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseInvitationModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.invitations.models.BaseInvitationModel&lt;/code&gt;)" href="#tempest_fastapi_sdk.invitations.models.BaseInvitationModel">BaseInvitationModel</a></code></p>
+
+
+
+        <p>:class:<code>BaseInvitationModel</code> for a user table keyed by <code>int</code>.</p>
+<p>Subclass it to declare <code>invited_by: Mapped[int | None]</code> without a type checker
+reporting that the column narrows the base's <code>UUID | int</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.invitations.models.BaseIntInvitationModel.invited_by">invited_by</span></code></td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Who invited (FK set by subclass).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.invitations.models.BaseUUIDInvitationModel" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">BaseUUIDInvitationModel</span>
+
+
+<a href="#tempest_fastapi_sdk.invitations.models.BaseUUIDInvitationModel" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseInvitationModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.invitations.models.BaseInvitationModel&lt;/code&gt;)" href="#tempest_fastapi_sdk.invitations.models.BaseInvitationModel">BaseInvitationModel</a></code></p>
+
+
+
+        <p>:class:<code>BaseInvitationModel</code> for a user table keyed by <code>UUID</code>.</p>
+<p>Subclass it to declare <code>invited_by: Mapped[UUID | None]</code> without a type checker
+reporting that the column narrows the base's <code>UUID | int</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.invitations.models.BaseUUIDInvitationModel.invited_by">invited_by</span></code></td>
+            <td>
+                  <code><span title="uuid.UUID">UUID</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Who invited (FK set by subclass).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
 
 
 

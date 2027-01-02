@@ -346,6 +346,8 @@ def downgrade() -> None:
 
 !!! tip "Chave inteira"
     Se o `id` do seu usuário é inteiro, passe `user_id_type=int` à fábrica.
+    Escrevendo a classe à mão, herde de `BaseIntLegalAcceptanceModel`, ou de
+    `BaseUUIDLegalAcceptanceModel` com chave UUID.
 
 ## Recap
 

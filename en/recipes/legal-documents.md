@@ -347,6 +347,8 @@ def downgrade() -> None:
 
 !!! tip "Integer keys"
     If your user's `id` is an integer, pass `user_id_type=int` to the factory.
+    Writing the class by hand, subclass `BaseIntLegalAcceptanceModel`, or
+    `BaseUUIDLegalAcceptanceModel` with a UUID key.
 
 ## Recap
 

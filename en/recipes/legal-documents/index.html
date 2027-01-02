@@ -13443,6 +13443,8 @@
       
         
       
+        
+      
     
     
     
@@ -13505,6 +13507,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.24
   
 
     
@@ -14409,7 +14439,9 @@ table for reading only:</p>
 </span></code></pre></div>
 <div class="admonition tip">
 <p class="admonition-title">Integer keys</p>
-<p>If your user's <code>id</code> is an integer, pass <code>user_id_type=int</code> to the factory.</p>
+<p>If your user's <code>id</code> is an integer, pass <code>user_id_type=int</code> to the factory.
+Writing the class by hand, subclass <code>BaseIntLegalAcceptanceModel</code>, or
+<code>BaseUUIDLegalAcceptanceModel</code> with a UUID key.</p>
 </div>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>

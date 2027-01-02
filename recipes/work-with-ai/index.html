@@ -13430,6 +13430,8 @@
       
         
       
+        
+      
     
     
     
@@ -13492,6 +13494,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.24
   
 
     
@@ -14157,17 +14187,25 @@ trazer um N+1, use
 <a href="../testing/database/#n1-no-teste-assert_no_repeated_queries"><code>assert_no_repeated_queries</code></a>
 no teste da rota.</p>
 <h2 id="memoria-e-regras-entre-projetos">Memória e regras entre projetos<a class="headerlink" href="#memoria-e-regras-entre-projetos" title="Permanent link">&para;</a></h2>
-<p>Duas ferramentas de terceiros combinam com isso. Nenhuma é dependência do SDK, e nada aqui
-precisa delas:</p>
+<p>O <code>tempest new</code> já deixa o projeto pronto para duas ferramentas de terceiros. Nenhuma é
+dependência do SDK: sem elas, os arquivos não fazem nada.</p>
 <ul>
 <li><strong><a href="https://github.com/akitaonrails/ai-memory">ai-memory</a></strong> guarda decisões e descobertas
-  entre sessões e entre agentes. Se você a usa, crie o projeto com
-  <code>tempest new pedidos --agent-memory</code>: o comando escreve o <code>.ai-memory.toml</code>, que diz de
-  qual projeto é a memória, e a seção do <code>CLAUDE.md</code> sobre ela.</li>
+  entre sessões e entre agentes. O <code>.ai-memory.toml</code> gerado diz de qual projeto é a memória,
+  liga o resumo ao abrir a sessão e deixa o <code>.env</code> fora da captura.</li>
 <li><strong><a href="https://github.com/Hermeson69/playbook">playbook</a></strong> leva regras e skills suas a todos os
-  projetos do Claude Code. O que o projeto já define vence o playbook, então o <code>CLAUDE.md</code>
-  gerado continua mandando.</li>
+  projetos do Claude Code. As skills <code>lembrar</code>, <code>handoff</code> e <code>aprender</code> usam o ai-memory quando
+  ele está conectado. O que o projeto já define vence o playbook, então o <code>CLAUDE.md</code> gerado
+  continua mandando.</li>
 </ul>
+<p>No <code>CLAUDE.md</code> há três seções para isso: <strong>Business rules</strong> e <strong>Known pitfalls</strong>, que você
+preenche conforme o projeto anda, e <strong>Project memory</strong>, que diz ao agente como usar a memória.</p>
+<div class="admonition note">
+<p class="admonition-title">O ai-memory captura o que você faz na sessão</p>
+<p>Se você o instalou no modo <code>allowlist</code>, é o <code>.ai-memory.toml</code> que autoriza a captura neste
+projeto. Não quer? Crie com <code>tempest new pedidos --no-agent-memory</code>, ou apague o arquivo.</p>
+</div>
+<p>Projeto que já existe: rode <code>ai-memory project init</code> na raiz dele.</p>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>CLAUDE.md</code> é a fonte das regras; <code>AGENTS.md</code> leva os outros agentes até ela.</li>

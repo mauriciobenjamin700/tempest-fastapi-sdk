@@ -25004,6 +25004,7 @@ my_service/
 ├── README.md
 ├── CLAUDE.md                # project rules for AI agents and humans
 ├── AGENTS.md                # points the other AI agents at CLAUDE.md
+├── .ai-memory.toml          # memory for AI agents (left out with --no-agent-memory)
 ├── src/
 │   ├── __init__.py          # re-exports run from .server
 │   ├── server.py            # module-level app + run() via run_server
@@ -38444,7 +38445,8 @@ def downgrade() -> None:
 
 !!! tip "Integer keys"
     If your user's `id` is an integer, pass `user_id_type=int` to
-    `make_coupon_redemption_model`.
+    `make_coupon_redemption_model`. Writing the class by hand, subclass
+    `BaseIntCouponRedemptionModel`, or `BaseUUIDCouponRedemptionModel` with a UUID key.
 
 ## Recap
 
@@ -58277,6 +58279,8 @@ def downgrade() -> None:
 
 !!! tip "Integer keys"
     If your user's `id` is an integer, pass `user_id_type=int` to the factory.
+    Writing the class by hand, subclass `BaseIntLegalAcceptanceModel`, or
+    `BaseUUIDLegalAcceptanceModel` with a UUID key.
 
 ## Recap
 
@@ -71160,9 +71164,9 @@ With `track_receipts=True`, the delivery table gets one more column. On an exist
 one, that is `op.add_column("notification_deliveries", sa.Column("received_at",
 UtcDateTime(timezone=True), nullable=True))`.
 
-!!! tip "Integer keys"
-    If your user's `id` is an integer, pass `user_id_type=int` to both factories:
-    the column becomes `BigInteger` and the rest of the module takes either.
+!!! tip "Integer keys, and a class written by hand"
+    If your user's `id` is an integer, pass `user_id_type=int` to both factories: the column comes out as `BigInteger` and the rest of the module takes both.
+    In a class of yours, subclass `BaseUUIDNotificationModel` or `BaseIntNotificationModel` (and `BaseUUIDNotificationDeliveryModel` or `BaseIntNotificationDeliveryModel`): with the base that takes both, pyright and Pyrefly report `user_id: Mapped[UUID]`.
 
 ## Recap
 
@@ -106986,8 +106990,8 @@ What the plugin does:
 
 ## Pyrefly and the settings `*_kwargs()`
 
-With the `strict` or `all` preset, Pyrefly reports `open-unpacking` when you unpack what a
-`*_kwargs()` returns:
+Since 1.24.0, Pyrefly does not report `open-unpacking` when you unpack what a `*_kwargs()`
+returns, not even in the `strict` and `all` presets (checked with `pyrefly check`, version 1.5.3):
 
 ```python
 from tempest_fastapi_sdk.core import configure_logging
@@ -106997,19 +107001,16 @@ settings: LogSettings = LogSettings()
 configure_logging(**settings.logging_kwargs())
 ```
 
-Your code is right. A plain `TypedDict` may have a subclass with more keys, and the rule
-assumes they exist. Pyrefly's `basic` and `default` presets leave the rule off, and mypy,
-pyright and basedpyright accept the call.
+The returned types are closed (`closed=True`, PEP 728): they take no subclass with a new key.
+Need more keys? Declare your own type, as [Migration 1.24](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-24.md) shows.
 
-Turn off that rule alone in `pyproject.toml`:
+On 1.23.1 or earlier, with the `strict` or `all` preset, Pyrefly reports that line. Upgrade, or
+turn off that rule alone in `pyproject.toml`:
 
 ```toml
 [tool.pyrefly.errors]
 open-unpacking = false
 ```
-
-Everything else is still checked: `configure_logging(nope=1)` is still reported as
-`unexpected-keyword` (checked with `pyrefly check`, version 1.5.3).
 
 ## Configure typing strictness (`[tool.tempest]`)
 
@@ -108698,7 +108699,7 @@ from tempest_fastapi_sdk import (
 from tempest_fastapi_sdk.core import BaseStrEnum
 from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.invitations import (
-    BaseInvitationModel,
+    BaseUUIDInvitationModel,
     InvitationPreviewSchema,
     InvitationService,
     InvitationStatusEnum,
@@ -108725,7 +108726,7 @@ class UserModel(BaseUserModel):
     role: Mapped[str] = mapped_column(String(20), default=RoleEnum.MEMBER.value)
 
 
-class InvitationModel(BaseInvitationModel):
+class InvitationModel(BaseUUIDInvitationModel):
     __tablename__ = "invitations"
 
     invited_by: Mapped[UUID | None] = mapped_column(
@@ -109021,7 +109022,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from tempest_fastapi_sdk import BaseModel, BaseRepository, ForbiddenException
 from tempest_fastapi_sdk.db import BaseUserModel
-from tempest_fastapi_sdk.invitations import BaseInvitationModel, InvitationService
+from tempest_fastapi_sdk.invitations import BaseUUIDInvitationModel, InvitationService
 
 
 class MembershipModel(BaseModel):
@@ -109037,12 +109038,12 @@ class InvitationForAnotherAccountException(ForbiddenException):
 
 
 async def join_team(
-    invitations: InvitationService[BaseInvitationModel],
+    invitations: InvitationService[BaseUUIDInvitationModel],
     token: str,
     user: BaseUserModel,
 ) -> UUID:
     async def add_membership(
-        session: AsyncSession, invitation: BaseInvitationModel
+        session: AsyncSession, invitation: BaseUUIDInvitationModel
     ) -> UUID:
         if invitation.email != user.email:
             raise InvitationForAnotherAccountException()
@@ -109149,7 +109150,7 @@ def downgrade() -> None:
 
 !!! tip "Without a class of your own"
     `make_invitation_model()` builds the same table. If your user's `id` is an integer,
-    pass `user_id_type=int`.
+    pass `user_id_type=int`; in a class of yours, subclass `BaseIntInvitationModel`.
 
 ## Recap
 
@@ -114237,16 +114238,26 @@ in the route's test.
 
 ## Memory and rules across projects
 
-Two third-party tools go well with this. Neither is a dependency of the SDK, and nothing here
-needs them:
+`tempest new` leaves the project ready for two third-party tools. Neither is a dependency of
+the SDK: without them, the files do nothing.
 
 - **[ai-memory](https://github.com/akitaonrails/ai-memory)** keeps decisions and findings
-  across sessions and agents. If you use it, create the project with
-  `tempest new orders --agent-memory`: the command writes `.ai-memory.toml`, which says whose
-  memory it is, and the section of `CLAUDE.md` about it.
+  across sessions and agents. The generated `.ai-memory.toml` says whose memory it is, turns on
+  the summary when a session opens and keeps `.env` out of the capture.
 - **[playbook](https://github.com/Hermeson69/playbook)** takes your rules and skills to every
-  Claude Code project. What the project already defines beats the playbook, so the generated
-  `CLAUDE.md` still rules. It is written in Portuguese.
+  Claude Code project. Its `lembrar`, `handoff` and `aprender` skills use ai-memory when it is
+  connected. What the project already defines beats the playbook, so the generated `CLAUDE.md`
+  still rules. It is written in Portuguese.
+
+`CLAUDE.md` has three sections for this: **Business rules** and **Known pitfalls**, which you
+fill in as the project grows, and **Project memory**, which tells the agent how to use it.
+
+!!! note "ai-memory captures what you do in the session"
+    If you installed it in `allowlist` mode, `.ai-memory.toml` is what allows the capture in
+    this project. Don't want it? Create with `tempest new orders --no-agent-memory`, or delete
+    the file.
+
+An existing project: run `ai-memory project init` at its root.
 
 ## Recap
 
@@ -116129,8 +116140,10 @@ This page shows what you see when you use a deprecated name, how to turn the war
 - The removal happens in the announced version. The SDK's suite fails when the current version reaches it and the name is still there.
 - Every CHANGELOG entry that breaks compatibility (prose marked **Quebra**) carries a **Migração:** line saying what to change in your code.
 
-!!! warning "A recorded exception: 1.14.0"
+!!! warning "Recorded exceptions: 1.14.0 and 1.24.0"
     1.14.0 changed the behaviour of queues and tasks in a minor release, with no warning period, when their code was swapped for the `tempest-workers` package. No name left and no import changes. The reason and the steps are in [Migration 1.14](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md).
+
+    1.24.0 closed the types the settings `*_kwargs()` return. Only the type checker complains, in code that subclasses them or swaps them for a type of its own. See [Migration 1.24](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-24.md).
 
 !!! info "1.0.0 removed everything 0.x deprecated"
     During 0.x nothing left: every removal version was 1.0.0. 1.0.0 deleted at once the root names outside the core, the `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP` aliases, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` and the `MINIO_*` variables. In the same release it renamed the MinIO names to S3 (`AsyncMinIOClient` → `AsyncS3Client`, `[minio]` → `[s3]` and the rest) with no alias — table in [MinIO → S3](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md#minio-s3). What to change in each case is in the [1.0 migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md). What is deprecated today is [in the table below](#deprecated-today).
@@ -116233,6 +116246,7 @@ One subpage per minor-version range, newest first.
 
 | Subpage | What it solves |
 | --- | --- |
+| [Migration 1.24](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-24.md) | Use when upgrading from 1.23.1 or earlier, if you subclass a settings `*Kwargs` type or override a `*_kwargs()`. |
 | [Migration 1.14](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md) | Use when upgrading from 1.13.0 or earlier, if the service uses queues or tasks. |
 | [Migration 1.0](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md) | Use when upgrading from any 0.x to 1.0.0. |
 | [Migration 0.38x](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-38x.md) | Use when upgrading from a version older than this release: 0.386.0. |
@@ -116253,6 +116267,7 @@ One subpage per minor-version range, newest first.
 
 Use this list to find a change by name; each item opens the section on its range's subpage.
 
+- [1.24.0 — closed settings `*Kwargs` types](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-24.md#closed-kwargs-types)
 - [1.14.0 — the concurrent copy waits, instead of raising `ConcurrentDeliveryError`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md#deduplication-the-copy-waits)
 - [1.14.0 — `dead_letter()` on queues](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md#dead_letter-on-queues)
 - [1.14.0 — `dead_letter()` and metrics on tasks](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md#dead_letter-and-metrics-on-tasks)
@@ -116356,6 +116371,85 @@ Use this list to find a change by name; each item opens the section on its range
 - [0.92.0 — `payload` column on the user token](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-8-0-17x.md#0920-payload-column-on-the-user-token)
 - [0.63.0 — authenticated user loaded on the request session](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-8-0-17x.md#0630-authenticated-user-loaded-on-the-request-session)
 - [0.8.0 — `ServerSettings` rename](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-8-0-17x.md#080-serversettings-rename)
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-24.md
+
+# Migration 1.24
+
+Use when upgrading from 1.23.1 or earlier to 1.24.0, if your code **subclasses** a `*Kwargs` type from `tempest_fastapi_sdk.settings` **overrides** a `*_kwargs()` method or annotates with `SessionCookieDeleteKwargs`. If you only call `configure_logging(**settings.logging_kwargs())`, there is nothing to change.
+
+Part of the [Migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration.md).
+
+!!! warning "A minor release that breaks type checking"
+    The SDK's rule is [to break only in a major](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/deprecation.md). 1.24.0 is an **exception**, made on purpose. The error shows up in the type checker; at runtime the values are the same. Only `typing.is_typeddict()` now answers `False` for them: use the one from `typing_extensions`.
+
+    The types were open `TypedDict`s: a subclass could have more keys, which is why Pyrefly, in the `strict` and `all` presets, refused `**settings.logging_kwargs()`. Now they are closed (`closed=True`, [PEP 728](https://peps.python.org/pep-0728/)) and the call passes with no configuration.
+
+## Closed `*Kwargs` types
+
+Search your code:
+
+```bash
+grep -rnE "class \w+\([^)]*Kwargs\b|def \w+_kwargs\(|SessionCookieDeleteKwargs" src app
+```
+
+The type checker points at the rest: run it after upgrading. A subclass with a new key is now an error. In mypy 2.2.0 or newer (2.1.0 and earlier accept it):
+
+```text
+error: Cannot extend closed base class "LoggingKwargs" with new field "service"
+```
+
+Declare your own type with each key your code needs, and return it from a method with another name:
+
+```python
+from typing_extensions import TypedDict
+
+from tempest_fastapi_sdk.settings import LogSettings
+
+
+class ServiceLoggingKwargs(TypedDict, closed=True):
+    level: str
+    json_output: bool
+    service: str
+
+
+class Settings(LogSettings):
+    def service_logging_kwargs(self) -> ServiceLoggingKwargs:
+        return {
+            "level": self.LOG_LEVEL,
+            "json_output": self.LOG_JSON,
+            "service": "orders",
+        }
+```
+
+The new method does not replace `logging_kwargs()` in the call to `configure_logging`, which takes no `service`.
+
+Assigning a plain `TypedDict` of yours to one of these types is refused too. Annotate the variable with the SDK's type, or pass the arguments by name.
+
+## Session cookie
+
+`SessionCookieKwargs` is no longer accepted where your code asks for `SessionCookieDeleteKwargs`, because it has one more key (`max_age`). To delete the cookie, pass what the right method returns:
+
+```python
+from starlette.responses import Response
+
+from tempest_fastapi_sdk.settings import SessionSettings
+
+
+def expire_session(response: Response, settings: SessionSettings) -> None:
+    response.delete_cookie(**settings.session_cookie_delete_kwargs())
+```
+
+## What does not break
+
+- Calling `*_kwargs()` and unpacking the result.
+- Overriding the method and returning the same type with other values.
+- Using `dict(settings.logging_kwargs())` to build a bigger dictionary.
+
+If you turned Pyrefly's `open-unpacking` off only because of the SDK, you can turn it back on.
 
 
 ---
@@ -120721,6 +120815,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.24.0] — 2027-01-02
+
+### Added
+
+- **O projeto do `tempest new` já vem pronto para o [ai-memory](https://github.com/akitaonrails/ai-memory) e o [playbook](https://github.com/Hermeson69/playbook).** Por padrão ele traz o `.ai-memory.toml`, com o resumo ao abrir a sessão ligado e o `.env` fora da captura, e um `CLAUDE.md` com as seções de regras de negócio, armadilhas e memória. Nenhuma das duas ferramentas é obrigatória. `--no-agent-memory` deixa tudo isso de fora; antes (1.21.0 a 1.23.1) era preciso pedir com `--agent-memory`, que continua aceito. Projeto existente não muda. Receita: `docs/recipes/work-with-ai.md`. Teste: `tests/cli/test_bundle.py`.
+- **Bases por tipo de chave para as tabelas ligadas a um usuário** (#1364): `BaseUUIDNotificationModel` e `BaseIntNotificationModel`, e os pares de `BaseNotificationDeliveryModel`, `BaseCouponRedemptionModel`, `BaseLegalAcceptanceModel` e `BaseInvitationModel`. Herdando delas, `user_id: Mapped[UUID]` deixa de ser acusado pelo pyright e pelo Pyrefly. As bases atuais e as fábricas `make_*_model` não mudam. Teste: `tests/db/test_user_id_bases.py`.
+
+### Changed
+
+- **Os tipos dos `*_kwargs()` das settings são fechados** (`closed=True`, PEP 728), e o Pyrefly nos presets `strict` e `all` deixa de acusar `open-unpacking` em `configure_logging(**settings.logging_kwargs())` (#1363). **Quebra de tipo** para quem herda de um desses tipos com chave nova, devolve um `TypedDict` próprio num `*_kwargs()` sobrescrito, atribui um a esses tipos ou passa `SessionCookieKwargs` onde anotou `SessionCookieDeleteKwargs`: o type-checker passa a acusar. Em execução os valores são os mesmos. É uma exceção à regra de só quebrar em major.
+  **Migração:** declare um `TypedDict` seu, devolvido por um método de outro nome. Passo a passo em `docs/migration/1-24.md`.
+- **Piso `tempestweb>=0.144.0`:** o Modo C compila os `tempestweb.presets`, e argumento por nome ou construtor por posição deixa de perder o valor.
 
 ## [1.23.1] — 2027-01-02
 

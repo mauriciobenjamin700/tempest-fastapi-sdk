@@ -10566,6 +10566,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.legal.models.BaseIntLegalAcceptanceModel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;BaseIntLegalAcceptanceModel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.legal.models.BaseUUIDLegalAcceptanceModel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;BaseUUIDLegalAcceptanceModel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.legal.models.make_legal_acceptance_model" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13568,6 +13590,8 @@
       
         
       
+        
+      
     
     
     
@@ -13630,6 +13654,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.24
   
 
     
@@ -15707,6 +15759,156 @@ ties the row to the text even if the file changes later.</p>
               <div class="doc-md-description">
                 <p>What with, cut to
 :data:<code>USER_AGENT_MAX_LENGTH</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.legal.models.BaseIntLegalAcceptanceModel" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">BaseIntLegalAcceptanceModel</span>
+
+
+<a href="#tempest_fastapi_sdk.legal.models.BaseIntLegalAcceptanceModel" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseLegalAcceptanceModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.legal.models.BaseLegalAcceptanceModel&lt;/code&gt;)" href="#tempest_fastapi_sdk.legal.models.BaseLegalAcceptanceModel">BaseLegalAcceptanceModel</a></code></p>
+
+
+
+        <p>:class:<code>BaseLegalAcceptanceModel</code> for a user table keyed by <code>int</code>.</p>
+<p>Subclass it to declare <code>user_id: Mapped[int]</code> without a type checker
+reporting that the column narrows the base's <code>UUID | int</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.legal.models.BaseIntLegalAcceptanceModel.user_id">user_id</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>FK to who accepted (set by subclass).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.legal.models.BaseUUIDLegalAcceptanceModel" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">BaseUUIDLegalAcceptanceModel</span>
+
+
+<a href="#tempest_fastapi_sdk.legal.models.BaseUUIDLegalAcceptanceModel" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseLegalAcceptanceModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.legal.models.BaseLegalAcceptanceModel&lt;/code&gt;)" href="#tempest_fastapi_sdk.legal.models.BaseLegalAcceptanceModel">BaseLegalAcceptanceModel</a></code></p>
+
+
+
+        <p>:class:<code>BaseLegalAcceptanceModel</code> for a user table keyed by <code>UUID</code>.</p>
+<p>Subclass it to declare <code>user_id: Mapped[UUID]</code> without a type checker
+reporting that the column narrows the base's <code>UUID | int</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.legal.models.BaseUUIDLegalAcceptanceModel.user_id">user_id</span></code></td>
+            <td>
+                  <code><span title="uuid.UUID">UUID</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>FK to who accepted (set by subclass).</p>
               </div>
             </td>
           </tr>

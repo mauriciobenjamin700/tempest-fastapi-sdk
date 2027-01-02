@@ -779,9 +779,9 @@ Com `track_receipts=True`, a tabela de entregas ganha mais uma coluna. Numa que 
 existe, é `op.add_column("notification_deliveries", sa.Column("received_at",
 UtcDateTime(timezone=True), nullable=True))`.
 
-!!! tip "Chave inteira"
-    Se o `id` do seu usuário é inteiro, passe `user_id_type=int` nas duas
-    fábricas: a coluna sai `BigInteger` e o resto do módulo aceita os dois.
+!!! tip "Chave inteira, e classe escrita à mão"
+    Com `id` inteiro, passe `user_id_type=int` nas duas fábricas: a coluna sai `BigInteger` e o resto do módulo aceita os dois.
+    Numa classe sua, herde de `BaseUUIDNotificationModel` ou `BaseIntNotificationModel` (e de `BaseUUIDNotificationDeliveryModel` ou `BaseIntNotificationDeliveryModel`): com a base que aceita os dois, o pyright e o Pyrefly acusam `user_id: Mapped[UUID]`.
 
 ## Recap
 

@@ -13405,6 +13405,8 @@
       
         
       
+        
+      
     
     
     
@@ -13467,6 +13469,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.24
   
 
     
@@ -14021,8 +14051,9 @@
 <li>Toda entrada do CHANGELOG que quebra compatibilidade (prosa marcada com <strong>Quebra</strong>) traz uma linha <strong>Migração:</strong> dizendo o que trocar no seu código.</li>
 </ul>
 <div class="admonition warning">
-<p class="admonition-title">Exceção registrada: a 1.14.0</p>
+<p class="admonition-title">Exceções registradas: a 1.14.0 e a 1.24.0</p>
 <p>A 1.14.0 mudou o comportamento de filas e tarefas numa minor, sem período de aviso, ao trocar o código delas pelo pacote <code>tempest-workers</code>. Nenhum nome saiu e nenhum import muda. O motivo e o passo a passo estão na <a href="../migration/1-14/">Migração 1.14</a>.</p>
+<p>A 1.24.0 fechou os tipos devolvidos pelos <code>*_kwargs()</code> das settings. Só o type-checker acusa, em quem herda deles ou os troca por um tipo próprio. Veja a <a href="../migration/1-24/">Migração 1.24</a>.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">A 1.0.0 removeu tudo que a 0.x depreciou</p>

@@ -125,6 +125,7 @@ my_service/
 ├── README.md
 ├── CLAUDE.md                # project rules for AI agents and humans
 ├── AGENTS.md                # points the other AI agents at CLAUDE.md
+├── .ai-memory.toml          # memory for AI agents (left out with --no-agent-memory)
 ├── src/
 │   ├── __init__.py          # re-exports run from .server
 │   ├── server.py            # module-level app + run() via run_server

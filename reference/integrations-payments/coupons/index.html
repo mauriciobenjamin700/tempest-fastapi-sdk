@@ -11489,6 +11489,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.coupons.models.BaseIntCouponRedemptionModel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;BaseIntCouponRedemptionModel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.coupons.models.BaseUUIDCouponRedemptionModel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;BaseUUIDCouponRedemptionModel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.coupons.models.CouponDiscountKindEnum" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13562,6 +13584,8 @@
       
         
       
+        
+      
     
     
     
@@ -13624,6 +13648,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.24
   
 
     
@@ -15580,6 +15632,156 @@ over the rows that were not released. The released ones stay as history.</p>
             <td>
               <div class="doc-md-description">
                 <p>When the use was given back.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.coupons.models.BaseIntCouponRedemptionModel" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">BaseIntCouponRedemptionModel</span>
+
+
+<a href="#tempest_fastapi_sdk.coupons.models.BaseIntCouponRedemptionModel" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseCouponRedemptionModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.coupons.models.BaseCouponRedemptionModel&lt;/code&gt;)" href="#tempest_fastapi_sdk.coupons.models.BaseCouponRedemptionModel">BaseCouponRedemptionModel</a></code></p>
+
+
+
+        <p>:class:<code>BaseCouponRedemptionModel</code> for a user table keyed by <code>int</code>.</p>
+<p>Subclass it to declare <code>user_id: Mapped[int]</code> without a type checker
+reporting that the column narrows the base's <code>UUID | int</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.coupons.models.BaseIntCouponRedemptionModel.user_id">user_id</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>FK to who used it (set by subclass).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.coupons.models.BaseUUIDCouponRedemptionModel" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">BaseUUIDCouponRedemptionModel</span>
+
+
+<a href="#tempest_fastapi_sdk.coupons.models.BaseUUIDCouponRedemptionModel" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseCouponRedemptionModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.coupons.models.BaseCouponRedemptionModel&lt;/code&gt;)" href="#tempest_fastapi_sdk.coupons.models.BaseCouponRedemptionModel">BaseCouponRedemptionModel</a></code></p>
+
+
+
+        <p>:class:<code>BaseCouponRedemptionModel</code> for a user table keyed by <code>UUID</code>.</p>
+<p>Subclass it to declare <code>user_id: Mapped[UUID]</code> without a type checker
+reporting that the column narrows the base's <code>UUID | int</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.coupons.models.BaseUUIDCouponRedemptionModel.user_id">user_id</span></code></td>
+            <td>
+                  <code><span title="uuid.UUID">UUID</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>FK to who used it (set by subclass).</p>
               </div>
             </td>
           </tr>

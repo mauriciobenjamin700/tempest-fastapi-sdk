@@ -13480,6 +13480,8 @@
       
         
       
+        
+      
     
     
     
@@ -13542,6 +13544,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.24
   
 
     
@@ -14315,23 +14345,22 @@ nome para o mypy oferecer hook: converta no call site
 (<code>StatusEnum(valor)</code>), que o Pydantic também aceita.</p>
 </div>
 <h2 id="pyrefly-e-os-_kwargs-das-settings">Pyrefly e os <code>*_kwargs()</code> das settings<a class="headerlink" href="#pyrefly-e-os-_kwargs-das-settings" title="Permanent link">&para;</a></h2>
-<p>Com o preset <code>strict</code> ou <code>all</code>, o Pyrefly acusa <code>open-unpacking</code> ao desempacotar o retorno
-de um <code>*_kwargs()</code>:</p>
+<p>Desde a 1.24.0, o Pyrefly não acusa <code>open-unpacking</code> ao desempacotar o retorno de um
+<code>*_kwargs()</code>, nem nos presets <code>strict</code> e <code>all</code> (conferido com <code>pyrefly check</code>, versão 1.5.3):</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure_logging</span>
 </span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogSettings</span>
 </span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>
 </span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="n">settings</span><span class="p">:</span> <span class="n">LogSettings</span> <span class="o">=</span> <span class="n">LogSettings</span><span class="p">()</span>
 </span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="n">configure_logging</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">logging_kwargs</span><span class="p">())</span>
 </span></code></pre></div>
-<p>Seu código está certo. Um <code>TypedDict</code> comum pode ter subclasse com chaves a mais, e a regra
-supõe que elas existam. Os presets <code>basic</code> e <code>default</code> do Pyrefly não ligam essa regra, e o
-mypy, o pyright e o basedpyright aceitam a chamada.</p>
-<p>Desligue só essa regra no <code>pyproject.toml</code>:</p>
+<p>Os tipos devolvidos são fechados (<code>closed=True</code>, PEP 728): não aceitam subclasse com chave
+nova. Precisa de mais chaves? Declare um tipo seu, como mostra a
+<a href="../../migration/1-24/">Migração 1.24</a>.</p>
+<p>Na 1.23.1 ou anterior, com o preset <code>strict</code> ou <code>all</code>, o Pyrefly acusa essa linha. Atualize,
+ou desligue só essa regra no <code>pyproject.toml</code>:</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="k">[tool.pyrefly.errors]</span>
 </span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">open-unpacking</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
 </span></code></pre></div>
-<p>O resto da checagem continua: <code>configure_logging(nope=1)</code> ainda é acusado como
-<code>unexpected-keyword</code> (conferido com <code>pyrefly check</code>, versão 1.5.3).</p>
 <h2 id="configurar-o-rigor-da-tipagem-tooltempest">Configurar o rigor da tipagem (<code>[tool.tempest]</code>)<a class="headerlink" href="#configurar-o-rigor-da-tipagem-tooltempest" title="Permanent link">&para;</a></h2>
 <p>Quão rigorosos os gates são é um knob no <code>pyproject.toml</code>. Um único
 campo controla as regras ANN do ruff <strong>e</strong> as flags do mypy que o

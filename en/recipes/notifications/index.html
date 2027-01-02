@@ -13527,6 +13527,8 @@
       
         
       
+        
+      
     
     
     
@@ -13589,6 +13591,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.24
   
 
     
@@ -14934,9 +14964,9 @@ equivalent of this from your models:</p>
 one, that is <code>op.add_column("notification_deliveries", sa.Column("received_at",
 UtcDateTime(timezone=True), nullable=True))</code>.</p>
 <div class="admonition tip">
-<p class="admonition-title">Integer keys</p>
-<p>If your user's <code>id</code> is an integer, pass <code>user_id_type=int</code> to both factories:
-the column becomes <code>BigInteger</code> and the rest of the module takes either.</p>
+<p class="admonition-title">Integer keys, and a class written by hand</p>
+<p>If your user's <code>id</code> is an integer, pass <code>user_id_type=int</code> to both factories: the column comes out as <code>BigInteger</code> and the rest of the module takes both.
+In a class of yours, subclass <code>BaseUUIDNotificationModel</code> or <code>BaseIntNotificationModel</code> (and <code>BaseUUIDNotificationDeliveryModel</code> or <code>BaseIntNotificationDeliveryModel</code>): with the base that takes both, pyright and Pyrefly report <code>user_id: Mapped[UUID]</code>.</p>
 </div>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>

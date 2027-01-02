@@ -13432,6 +13432,8 @@
       
         
       
+        
+      
     
     
     
@@ -13494,6 +13496,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.24
   
 
     
@@ -14159,17 +14189,26 @@ the AI from bringing an N+1, use
 <a href="../testing/database/#n1-in-a-test-assert_no_repeated_queries"><code>assert_no_repeated_queries</code></a>
 in the route's test.</p>
 <h2 id="memory-and-rules-across-projects">Memory and rules across projects<a class="headerlink" href="#memory-and-rules-across-projects" title="Permanent link">&para;</a></h2>
-<p>Two third-party tools go well with this. Neither is a dependency of the SDK, and nothing here
-needs them:</p>
+<p><code>tempest new</code> leaves the project ready for two third-party tools. Neither is a dependency of
+the SDK: without them, the files do nothing.</p>
 <ul>
 <li><strong><a href="https://github.com/akitaonrails/ai-memory">ai-memory</a></strong> keeps decisions and findings
-  across sessions and agents. If you use it, create the project with
-  <code>tempest new orders --agent-memory</code>: the command writes <code>.ai-memory.toml</code>, which says whose
-  memory it is, and the section of <code>CLAUDE.md</code> about it.</li>
+  across sessions and agents. The generated <code>.ai-memory.toml</code> says whose memory it is, turns on
+  the summary when a session opens and keeps <code>.env</code> out of the capture.</li>
 <li><strong><a href="https://github.com/Hermeson69/playbook">playbook</a></strong> takes your rules and skills to every
-  Claude Code project. What the project already defines beats the playbook, so the generated
-  <code>CLAUDE.md</code> still rules. It is written in Portuguese.</li>
+  Claude Code project. Its <code>lembrar</code>, <code>handoff</code> and <code>aprender</code> skills use ai-memory when it is
+  connected. What the project already defines beats the playbook, so the generated <code>CLAUDE.md</code>
+  still rules. It is written in Portuguese.</li>
 </ul>
+<p><code>CLAUDE.md</code> has three sections for this: <strong>Business rules</strong> and <strong>Known pitfalls</strong>, which you
+fill in as the project grows, and <strong>Project memory</strong>, which tells the agent how to use it.</p>
+<div class="admonition note">
+<p class="admonition-title">ai-memory captures what you do in the session</p>
+<p>If you installed it in <code>allowlist</code> mode, <code>.ai-memory.toml</code> is what allows the capture in
+this project. Don't want it? Create with <code>tempest new orders --no-agent-memory</code>, or delete
+the file.</p>
+</div>
+<p>An existing project: run <code>ai-memory project init</code> at its root.</p>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>CLAUDE.md</code> is the source of the rules; <code>AGENTS.md</code> takes the other agents to it.</li>

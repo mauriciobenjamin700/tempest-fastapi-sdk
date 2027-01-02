@@ -12869,10 +12869,54 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.notifications.models.BaseIntNotificationDeliveryModel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;BaseIntNotificationDeliveryModel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.notifications.models.BaseUUIDNotificationDeliveryModel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;BaseUUIDNotificationDeliveryModel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.notifications.models.BaseNotificationModel" class="md-nav__link">
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;BaseNotificationModel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.notifications.models.BaseIntNotificationModel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;BaseIntNotificationModel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.notifications.models.BaseUUIDNotificationModel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;BaseUUIDNotificationModel
       
     </span>
   </a>
@@ -14218,6 +14262,8 @@
       
         
       
+        
+      
     
     
     
@@ -14280,6 +14326,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-24/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.24
   
 
     
@@ -21197,6 +21271,156 @@ application's words (<code>{"order_id": "..."}</code>).</p>
 
 
 
+<h2 id="tempest_fastapi_sdk.notifications.models.BaseIntNotificationDeliveryModel" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">BaseIntNotificationDeliveryModel</span>
+
+
+<a href="#tempest_fastapi_sdk.notifications.models.BaseIntNotificationDeliveryModel" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseNotificationDeliveryModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.notifications.models.BaseNotificationDeliveryModel&lt;/code&gt;)" href="#tempest_fastapi_sdk.notifications.models.BaseNotificationDeliveryModel">BaseNotificationDeliveryModel</a></code></p>
+
+
+
+        <p>:class:<code>BaseNotificationDeliveryModel</code> for a user table keyed by <code>int</code>.</p>
+<p>Subclass it to declare <code>user_id: Mapped[int]</code> without a type checker
+reporting that the column narrows the base's <code>UUID | int</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.notifications.models.BaseIntNotificationDeliveryModel.user_id">user_id</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>FK to the recipient (set by subclass).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.notifications.models.BaseUUIDNotificationDeliveryModel" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">BaseUUIDNotificationDeliveryModel</span>
+
+
+<a href="#tempest_fastapi_sdk.notifications.models.BaseUUIDNotificationDeliveryModel" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseNotificationDeliveryModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.notifications.models.BaseNotificationDeliveryModel&lt;/code&gt;)" href="#tempest_fastapi_sdk.notifications.models.BaseNotificationDeliveryModel">BaseNotificationDeliveryModel</a></code></p>
+
+
+
+        <p>:class:<code>BaseNotificationDeliveryModel</code> for a user table keyed by <code>UUID</code>.</p>
+<p>Subclass it to declare <code>user_id: Mapped[UUID]</code> without a type checker
+reporting that the column narrows the base's <code>UUID | int</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.notifications.models.BaseUUIDNotificationDeliveryModel.user_id">user_id</span></code></td>
+            <td>
+                  <code><span title="uuid.UUID">UUID</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>FK to the recipient (set by subclass).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
 <h2 id="tempest_fastapi_sdk.notifications.models.BaseNotificationModel" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">BaseNotificationModel</span>
 
@@ -21316,6 +21540,156 @@ unread.</p>
 deliveries to itself. Bookkeeping of the
 :class:<code>~tempest_fastapi_sdk.notifications.NotificationProcessor</code>,
 <code>None</code> once it finishes.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.notifications.models.BaseIntNotificationModel" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">BaseIntNotificationModel</span>
+
+
+<a href="#tempest_fastapi_sdk.notifications.models.BaseIntNotificationModel" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseNotificationModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.notifications.models.BaseNotificationModel&lt;/code&gt;)" href="#tempest_fastapi_sdk.notifications.models.BaseNotificationModel">BaseNotificationModel</a></code></p>
+
+
+
+        <p>:class:<code>BaseNotificationModel</code> for a user table keyed by <code>int</code>.</p>
+<p>Subclass it to declare <code>user_id: Mapped[int]</code> without a type checker
+reporting that the column narrows the base's <code>UUID | int</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.notifications.models.BaseIntNotificationModel.user_id">user_id</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>FK to the recipient (set by subclass).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.notifications.models.BaseUUIDNotificationModel" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">BaseUUIDNotificationModel</span>
+
+
+<a href="#tempest_fastapi_sdk.notifications.models.BaseUUIDNotificationModel" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseNotificationModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.notifications.models.BaseNotificationModel&lt;/code&gt;)" href="#tempest_fastapi_sdk.notifications.models.BaseNotificationModel">BaseNotificationModel</a></code></p>
+
+
+
+        <p>:class:<code>BaseNotificationModel</code> for a user table keyed by <code>UUID</code>.</p>
+<p>Subclass it to declare <code>user_id: Mapped[UUID]</code> without a type checker
+reporting that the column narrows the base's <code>UUID | int</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.notifications.models.BaseUUIDNotificationModel.user_id">user_id</span></code></td>
+            <td>
+                  <code><span title="uuid.UUID">UUID</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>FK to the recipient (set by subclass).</p>
               </div>
             </td>
           </tr>
