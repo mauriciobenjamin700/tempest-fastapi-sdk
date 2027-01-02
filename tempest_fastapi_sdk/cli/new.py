@@ -9,7 +9,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -358,13 +357,40 @@ BASELINE_MESSAGE: str = "baseline"
 """Message of the first revision ``tempest new`` writes."""
 
 _BASELINE_SCRIPT: str = """\
+import pathlib
 import sys
+import types
+
+from sqlalchemy import create_engine
 
 from tempest_fastapi_sdk.db import AlembicHelper
 
-AlembicHelper("alembic.ini", db_url=sys.argv[1]).revision(sys.argv[2])
+package = types.ModuleType("src")
+package.__path__ = [str(pathlib.Path.cwd() / "src")]
+sys.modules["src"] = package
+
+connection = create_engine("sqlite://").connect()
+
+
+class BaselineHelper(AlembicHelper):
+    @property
+    def config(self):
+        config = super().config
+        config.attributes["connection"] = connection
+        return config
+
+
+with connection:
+    BaselineHelper("alembic.ini", db_url="sqlite://").revision(sys.argv[1])
 """
-"""Autogenerates the baseline revision inside the new project."""
+"""Autogenerates the baseline revision inside the new project.
+
+It needs nothing beyond the CLI extra. The comparison runs on the standard
+library's SQLite, over an open connection, so no async driver is imported.
+``src`` is registered as a bare package, so reading ``src.db.models`` does not
+run ``src/__init__.py``, which imports the whole application and with it the
+libraries of every extra the project pins (``jinja2`` with ``[admin]``).
+"""
 
 
 def _init_migrations(target: Path) -> list[Path]:
@@ -375,7 +401,7 @@ def _init_migrations(target: Path) -> list[Path]:
     which does nothing on a tree without revisions. So the scaffold
     autogenerates one — the tables of the models the extras brought (the
     ``users`` table with ``[auth]``, an empty ``upgrade()`` without) —
-    against a throwaway SQLite file outside the project.
+    against an empty in-memory SQLite.
 
     The revision runs in a child interpreter because autogenerate imports
     the project's ``src.db.models``: in this process that would register
@@ -416,17 +442,15 @@ def _init_migrations(target: Path) -> list[Path]:
     env.pop("DATABASE_URL", None)
     env["ENV"] = "development"
     env["PATH"] = f"{Path(sys.executable).parent}{os.pathsep}{env.get('PATH', '')}"
-    with tempfile.TemporaryDirectory() as scratch:
-        url = f"sqlite+aiosqlite:///{Path(scratch) / 'baseline.db'}"
-        completed = subprocess.run(
-            [sys.executable, "-c", _BASELINE_SCRIPT, url, BASELINE_MESSAGE],
-            cwd=target,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=300,
-            check=False,
-        )
+    completed = subprocess.run(
+        [sys.executable, "-c", _BASELINE_SCRIPT, BASELINE_MESSAGE],
+        cwd=target,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
     if completed.returncode != 0:
         typer.echo(completed.stdout + completed.stderr, err=True)
         typer.echo(
