@@ -7561,3 +7561,11 @@ A mesma versão do pacote traz a localização no `zap`: `ZapClient.send_locatio
 token ou código de OAuth. `_GuardedSSEResponse`, em `sse/event_stream.py`, roda o
 `on_disconnect` mesmo sem corpo lido. Testes: `tests/api/test_head_on_get.py` e
 `tests/test_get_side_effect_guard.py`.
+
+## `EndpointDoc` só com documentação, e fechado (1.25.0)
+
+Chaves: `summary` e `description` obrigatórias; `deprecated`, `operation_id`,
+`response_description`, `tags` e `include_in_schema` opcionais. As de comportamento
+(`status_code`, `response_model`, `dependencies`, `responses`) ficam de fora porque o
+type-checker acusa argumento repetido em toda rota que já as escreve no decorator, e
+porque o `openapi-errors` lê o decorator. Testes: `tests/api/test_endpoint_doc.py`.

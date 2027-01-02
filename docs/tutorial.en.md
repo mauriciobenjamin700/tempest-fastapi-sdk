@@ -893,7 +893,7 @@ Routers receive controllers via FastAPI `Depends` — no inline construction, no
 The text Swagger shows does not stay in the router. It lives in
 `src/api/docs/users.py`, one `EndpointDoc` per handler, and the router
 spreads it into the decorator (`**user_docs.CREATE_USER`). `EndpointDoc` is
-the `summary` + `description` `TypedDict` that ships in the SDK
+the SDK's `TypedDict` where only `summary` and `description` are required
 (`tempest_fastapi_sdk.api`) — the why is in
 [Service standard › OpenAPI text out of the router](service-standard.md#openapi-text-out-of-the-router):
 

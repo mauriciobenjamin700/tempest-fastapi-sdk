@@ -18,14 +18,27 @@ handler name.
 """
 
 from collections.abc import Mapping
-from typing import NotRequired, TypedDict
+from enum import Enum
+from typing import NotRequired
 
 from fastapi import APIRouter
 from fastapi.routing import APIRoute, iter_route_contexts
+from typing_extensions import TypedDict
 
 
-class EndpointDoc(TypedDict):
+class EndpointDoc(TypedDict, closed=True):
     """Summary, description and documentation metadata of one endpoint.
+
+    Only documentation lives here. What the route does stays in the
+    decorator: ``status_code``, ``response_model``, ``dependencies`` and
+    ``responses``. ``tempest openapi-errors`` reads the route's errors there,
+    from ``responses``, ``dependencies`` and
+    :func:`~tempest_fastapi_sdk.api.raises`. A key of this type cannot also
+    be written in the decorator: a type checker reports the repeated
+    argument even when the constant leaves the key out.
+
+    The type is closed (PEP 728): it has no key beyond these, so strict type
+    checkers accept the spread, and a subclass cannot add one.
 
     It is the dictionary spread into the route decorator. Every key is the
     keyword of the same name of ``APIRouter.get`` / ``post`` / ``put`` /
@@ -49,6 +62,10 @@ class EndpointDoc(TypedDict):
         response_description (str): Optional. The description of the
             success response (FastAPI defaults it to
             ``"Successful Response"``).
+        tags (list[str | Enum]): Optional. Groups the operation in Swagger,
+            added to the tags of the router.
+        include_in_schema (bool): Optional. ``False`` leaves the operation
+            out of the OpenAPI document; the route keeps working.
     """
 
     summary: str
@@ -56,6 +73,8 @@ class EndpointDoc(TypedDict):
     deprecated: NotRequired[bool]
     operation_id: NotRequired[str]
     response_description: NotRequired[str]
+    tags: NotRequired[list[str | Enum]]
+    include_in_schema: NotRequired[bool]
 
 
 def apply_endpoint_docs(router: APIRouter, docs: Mapping[str, EndpointDoc]) -> None:
@@ -74,6 +93,7 @@ def apply_endpoint_docs(router: APIRouter, docs: Mapping[str, EndpointDoc]) -> N
         router (APIRouter): The router, as the factory returned it.
         docs (Mapping[str, EndpointDoc]): Handler name to its text. Keys
             absent from an :class:`EndpointDoc` keep the route's value.
+            ``tags`` replaces the tags the factory gave the route.
 
     Raises:
         KeyError: When a name matches no HTTP route of ``router`` — a typo,
@@ -114,6 +134,10 @@ def apply_endpoint_docs(router: APIRouter, docs: Mapping[str, EndpointDoc]) -> N
                 route.operation_id = doc["operation_id"]
             if "response_description" in doc:
                 route.response_description = doc["response_description"]
+            if "tags" in doc:
+                route.tags = list(doc["tags"])
+            if "include_in_schema" in doc:
+                route.include_in_schema = doc["include_in_schema"]
 
 
 __all__: list[str] = ["EndpointDoc", "apply_endpoint_docs"]

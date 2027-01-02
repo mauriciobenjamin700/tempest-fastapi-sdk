@@ -515,12 +515,13 @@ async def index(
     return await controller.describe()
 ```
 
-`summary` e `description` são obrigatórias; `deprecated`,
-`operation_id` e `response_description` são opcionais. Cada chave é o
-parâmetro de mesmo nome de `APIRouter.get`/`post`/`put`/`patch`/`delete`,
-então o mypy confere o espalhamento: chave desconhecida ou valor de tipo
-errado é erro de tipo (`tests/api/test_endpoint_doc.py` roda o mypy sobre
-os dois casos).
+`summary` e `description` são obrigatórias; `deprecated`, `operation_id`,
+`response_description` e, desde a 1.25.0, `tags` (somadas às do router) e
+`include_in_schema` são opcionais. Chave desconhecida ou valor de tipo errado é
+erro de tipo (`tests/api/test_endpoint_doc.py` roda o mypy sobre os dois casos).
+
+`status_code`, `response_model`, `dependencies` e `responses` ficam no decorator.
+O `tempest openapi-errors` lê os erros da rota dos dois últimos e do `@raises`.
 
 Router montado por uma factory do SDK não tem decorator seu para receber o
 espalhamento. Passe os mesmos textos por nome de handler, logo depois da factory
