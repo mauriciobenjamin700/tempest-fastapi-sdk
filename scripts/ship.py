@@ -28,15 +28,13 @@ import subprocess
 import sys
 import tempfile
 import time
-import urllib.error
-import urllib.request
 from collections.abc import Sequence
 
 import publish
 
 ROOT: pathlib.Path = pathlib.Path(__file__).resolve().parent.parent
 INDEX_ATTEMPTS: int = 30
-"""How many times to ask PyPI for the new version."""
+"""How many times to try installing the new version from PyPI."""
 
 INDEX_DELAY_SECONDS: float = 10.0
 """Wait between two of those attempts."""
@@ -109,29 +107,32 @@ def upload_and_deploy(version: str, token: str) -> None:
         raise ShipError(" ".join(problems))
 
 
-def wait_for_index(version: str) -> None:
-    """Wait until PyPI's simple index lists the wheel.
+def install_published(version: str, python: str) -> None:
+    """Install the version from PyPI, retrying while the index catches up.
+
+    The install itself is what gets retried, not a look at the index page:
+    PyPI caches the HTML and the JSON forms of that page apart, so the HTML
+    can list a version the JSON, which ``uv`` reads, does not have yet.
 
     Args:
         version (str): The version being shipped.
+        python (str): The interpreter of the venv that receives it.
 
     Raises:
-        ShipError: If it is still absent after :data:`INDEX_ATTEMPTS`.
+        ShipError: If it still fails after :data:`INDEX_ATTEMPTS`.
     """
-    wheel = f"{publish.DIST_NAME.replace('-', '_')}-{version}-py3-none-any.whl"
-    request = urllib.request.Request(
-        f"https://pypi.org/simple/{publish.DIST_NAME}/",
-        headers={"Cache-Control": "no-cache"},
-    )
-    for _ in range(INDEX_ATTEMPTS):
+    argv = ["uv", "pip", "install", "--quiet", "--no-cache", "--python", python]
+    argv += ["--index-url", "https://pypi.org/simple"]
+    argv.append(f"{publish.DIST_NAME}=={version}")
+    for attempt in range(1, INDEX_ATTEMPTS + 1):
         try:
-            with urllib.request.urlopen(request, timeout=30) as response:
-                if wheel in response.read().decode("utf-8"):
-                    return
-        except urllib.error.URLError as error:
-            print(f"  PyPI did not answer: {error}", flush=True)
+            run(argv)
+            return
+        except ShipError:
+            if attempt == INDEX_ATTEMPTS:
+                raise
+        print(f"  not installable yet ({attempt}/{INDEX_ATTEMPTS})", flush=True)
         time.sleep(INDEX_DELAY_SECONDS)
-    raise ShipError(f"{wheel} was uploaded but the index does not list it yet.")
 
 
 def verify(version: str) -> None:
@@ -140,25 +141,11 @@ def verify(version: str) -> None:
     Args:
         version (str): The version being shipped.
     """
-    wait_for_index(version)
     with tempfile.TemporaryDirectory(prefix="tempest-ship-") as scratch:
         venv = pathlib.Path(scratch) / "venv"
         python = str(venv / "bin" / "python")
         run(["uv", "venv", "--quiet", "--python", publish.SMOKE_PYTHON, str(venv)])
-        run(
-            [
-                "uv",
-                "pip",
-                "install",
-                "--quiet",
-                "--no-cache",
-                "--python",
-                python,
-                "--index-url",
-                "https://pypi.org/simple",
-                f"{publish.DIST_NAME}=={version}",
-            ]
-        )
+        install_published(version, python)
         check = (
             "import tempest_fastapi_sdk as sdk; "
             f"assert sdk.__version__ == {version!r}, sdk.__version__"
