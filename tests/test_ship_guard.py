@@ -85,7 +85,7 @@ def install(
     """
     monkeypatch.setattr(ship, "run", commands.run)
     monkeypatch.setattr(ship, "tags_at_head", lambda: tags)
-    monkeypatch.setattr(ship, "wait_for_index", lambda version: None)
+    monkeypatch.setattr(ship.time, "sleep", lambda seconds: None)
     monkeypatch.setattr(subprocess, "Popen", Docs)
 
 
@@ -143,3 +143,48 @@ def test_a_failed_site_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with pytest.raises(ship.ShipError, match="docs-deploy"):
         ship.ship("9.9.9", "x", TOKEN)
+
+
+@pytest.mark.parametrize("refusals", [0, 3])
+def test_the_install_is_retried_until_the_index_catches_up(
+    monkeypatch: pytest.MonkeyPatch, refusals: int
+) -> None:
+    """Cenário: o índice ainda não serve a versão recém-publicada ao ``uv``.
+
+    Esperado: a instalação se repete até passar, e o ``ship`` termina bem.
+    """
+    commands = Commands()
+    install(monkeypatch, commands, [])
+    tries: list[str] = []
+
+    def run(argv: Sequence[str], *, stdin: str | None = None) -> None:
+        """Refuse the first installs, and record everything else."""
+        if list(argv[:3]) == ["uv", "pip", "install"]:
+            tries.append(argv[-1])
+            if len(tries) <= refusals:
+                raise ship.ShipError("no version of tempest-fastapi-sdk==9.9.9")
+        commands.run(argv, stdin=stdin)
+
+    monkeypatch.setattr(ship, "run", run)
+
+    ship.ship("9.9.9", "x", TOKEN)
+
+    assert tries == ["tempest-fastapi-sdk==9.9.9"] * (refusals + 1)
+    assert "-I -c" in commands.asked[-1]
+
+
+def test_an_install_that_never_works_stops_the_ship(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Cenário: a versão publicada não instala de jeito nenhum.
+
+    Esperado: o ``ship`` desiste depois de ``INDEX_ATTEMPTS`` e falha.
+    """
+    commands = Commands("uv pip install")
+    install(monkeypatch, commands, [])
+
+    with pytest.raises(ship.ShipError, match="uv pip install"):
+        ship.ship("9.9.9", "x", TOKEN)
+
+    installs = [c for c in commands.asked if c.startswith("uv pip install")]
+    assert len(installs) == ship.INDEX_ATTEMPTS
