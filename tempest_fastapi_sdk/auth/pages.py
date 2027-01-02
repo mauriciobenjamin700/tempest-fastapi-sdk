@@ -30,6 +30,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
+from tempest_fastapi_sdk.api.dependencies._refuse_head import NO_HEAD
 from tempest_fastapi_sdk.api.dependencies._session import session_provider_for
 from tempest_fastapi_sdk.auth._login_flow import (
     _retry_after,
@@ -822,7 +823,7 @@ def make_auth_pages_router(
         login_path=login_path,
     )
 
-    @router.get("/activate/{token}", response_class=HTMLResponse)
+    @router.get("/activate/{token}", response_class=HTMLResponse, dependencies=NO_HEAD)
     async def activate(
         request: Request,
         token: str,

@@ -167,7 +167,7 @@ class TestBuilderOnEveryPath:
             response = client.post("/http404")
 
         assert response.status_code == 405
-        assert response.headers["allow"] == "GET"
+        assert response.headers["allow"].split(", ")[0] == "GET"
         assert response.json()["code"] == "HTTP_405"
         assert response.json()["has_error"] is True
 

@@ -10,6 +10,7 @@ import re
 from collections.abc import (
     AsyncIterable,
     AsyncIterator,
+    Awaitable,
     Callable,
     Mapping,
     Sequence,
@@ -18,6 +19,7 @@ from dataclasses import dataclass
 from typing import Any, Literal, TypeAlias
 
 from starlette.responses import StreamingResponse
+from starlette.types import Receive, Scope, Send
 
 OverflowPolicy = Literal["drop_oldest", "drop_newest", "block"]
 """How :class:`EventStream` reacts when its bounded queue is full.
@@ -443,9 +445,9 @@ class EventStream:
 
         Args:
             on_disconnect (Callable[[], object] | None): Called (awaited
-                if it returns an awaitable) when the response generator
-                closes — i.e. the client disconnected or the stream
-                ended. Cancel the producer task here. Whatever it
+                if it returns an awaitable) once, when the response ends:
+                the client disconnected or the stream finished, even if no
+                frame was read. Cancel the producer task here. Whatever it
                 returns is discarded, so a callback with a return value
                 of its own — ``task.cancel``, which returns ``bool`` —
                 is as valid as one returning ``None``.
@@ -506,20 +508,79 @@ class EventStream:
             yield event.encode().encode("utf-8")
 
 
+class _GuardedSSEResponse(StreamingResponse):
+    """An SSE response that always runs ``on_disconnect``, and only once.
+
+    The callback cannot live in the generator of the body: a generator that
+    never started has no ``finally`` to run. That is the case of a ``HEAD``,
+    which FastAPI 0.170.0 and later answer without reading the body, and of a
+    client that left before the first frame.
+    """
+
+    def __init__(
+        self,
+        body: AsyncIterable[bytes],
+        *,
+        on_disconnect: Callable[[], object],
+        status_code: int,
+        headers: dict[str, str],
+        media_type: str,
+    ) -> None:
+        """Initialize the response.
+
+        Args:
+            body (AsyncIterable[bytes]): The byte stream.
+            on_disconnect (Callable[[], object]): Cleanup callback, awaited
+                when it returns an awaitable and discarded otherwise.
+            status_code (int): HTTP status code.
+            headers (dict[str, str]): Response headers.
+            media_type (str): Content type.
+        """
+        super().__init__(
+            _guard_stream(body, self._disconnect),
+            status_code=status_code,
+            headers=headers,
+            media_type=media_type,
+        )
+        self._on_disconnect: list[Callable[[], object]] = [on_disconnect]
+
+    async def _disconnect(self) -> None:
+        """Run the callback, unless it already ran.
+
+        The list is shared with the copy of the response FastAPI makes for a
+        ``HEAD``.
+        """
+        if not self._on_disconnect:
+            return
+        result = self._on_disconnect.pop()()
+        if inspect.isawaitable(result):
+            await result
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Send the response and run the callback.
+
+        Args:
+            scope (Scope): The ASGI scope.
+            receive (Receive): The ASGI receive channel.
+            send (Send): The ASGI send channel.
+        """
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            await self._disconnect()
+
+
 async def _guard_stream(
     stream: AsyncIterable[bytes],
-    on_disconnect: Callable[[], object] | None,
+    disconnect: Callable[[], Awaitable[None]],
 ) -> AsyncIterator[bytes]:
-    """Relay ``stream`` and run ``on_disconnect`` once it finishes.
+    """Relay ``stream`` and run ``disconnect`` once it finishes.
 
-    Starlette closes this generator when the client disconnects (or the
-    inner stream ends), so the ``finally`` is the single place a bound
-    producer / channel registration is guaranteed to be torn down.
+    For a body iterated outside the response, such as in a test.
 
     Args:
         stream (AsyncIterable[bytes]): The wrapped byte stream.
-        on_disconnect (Callable[[], object] | None): Cleanup callback,
-            awaited when it returns an awaitable and discarded otherwise.
+        disconnect (Callable[[], Awaitable[None]]): The cleanup.
 
     Yields:
         bytes: Each frame produced by ``stream``.
@@ -528,10 +589,7 @@ async def _guard_stream(
         async for chunk in stream:
             yield chunk
     finally:
-        if on_disconnect is not None:
-            result = on_disconnect()
-            if inspect.isawaitable(result):
-                await result
+        await disconnect()
 
 
 def sse_response(
@@ -554,11 +612,10 @@ def sse_response(
     ``Cache-Control: no-cache``, which would let a proxy honor the
     caller's ``max-age`` and cache the stream.
 
-    Pass ``on_disconnect`` to run cleanup when the client goes away —
-    the response generator's ``finally`` is the one place guaranteed to
-    fire on disconnect, so this is where you cancel a bound producer
-    task or call :meth:`SSEBroker.unregister`. It removes the
-    hand-rolled ``try/finally`` wrapper the recipe used to require.
+    Pass ``on_disconnect`` to run cleanup when the client goes away: cancel
+    a bound producer task there, or call :meth:`SSEBroker.unregister`. It
+    runs once, and also when the body is never read, as in the answer to a
+    ``HEAD``, which a ``finally`` in your own generator would miss.
 
     Args:
         stream (AsyncIterable[bytes]): The byte stream produced by
@@ -579,11 +636,16 @@ def sse_response(
         if name.lower() not in reserved
     }
     merged.update(_SSE_HEADERS)
-    body: AsyncIterable[bytes] = (
-        stream if on_disconnect is None else _guard_stream(stream, on_disconnect)
-    )
+    if on_disconnect is not None:
+        return _GuardedSSEResponse(
+            stream,
+            on_disconnect=on_disconnect,
+            status_code=status_code,
+            headers=merged,
+            media_type="text/event-stream",
+        )
     return StreamingResponse(
-        body,
+        stream,
         media_type="text/event-stream",
         status_code=status_code,
         headers=merged,

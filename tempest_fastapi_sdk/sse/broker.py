@@ -245,8 +245,10 @@ class SSEBroker:
     def unregister(self, channel: str, stream: EventStream) -> None:
         """Drop a closed stream from ``channel``.
 
-        Call this from the response generator's ``finally`` so a
-        disconnected client is forgotten.
+        :meth:`response` calls it. With a response of your own, pass it as the
+        ``on_disconnect`` of :func:`~tempest_fastapi_sdk.sse.sse_response`: the
+        ``finally`` of a generator never runs when the body is not read, as in
+        the answer to a ``HEAD``, and the client would stay subscribed.
 
         Args:
             channel (str): The channel the stream was registered under.

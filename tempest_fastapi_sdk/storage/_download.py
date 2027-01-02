@@ -124,7 +124,8 @@ async def object_download_response(
         key (str): Object key.
         request (Request | None): The incoming request, whose ``Range``,
             ``If-Range``, ``If-None-Match`` and ``If-Modified-Since`` headers
-            are honoured. ``None`` always serves the whole object.
+            are honoured. A ``HEAD`` gets the headers without opening the
+            object. ``None`` always serves the whole object.
         bucket (str | None): Override source bucket.
         filename (str | None): Name presented to the client. Defaults to the
             key's basename.
@@ -205,9 +206,17 @@ async def object_download_response(
     response_headers["content-disposition"] = build_content_disposition(
         download_name, as_attachment=as_attachment, media_type=resolved_media_type
     )
+    headers_only = request is not None and request.method == "HEAD"
     if byte_range is not None:
         response_headers["content-range"] = byte_range.content_range()
         response_headers["content-length"] = str(byte_range.length)
+        if headers_only:
+            return StreamingResponse(
+                content=iter(()),
+                status_code=206,
+                media_type=resolved_media_type,
+                headers=response_headers,
+            )
         partial = await store.stream_object(
             key,
             bucket=bucket,
@@ -223,6 +232,12 @@ async def object_download_response(
         )
     if stat.size:
         response_headers["content-length"] = str(stat.size)
+    if headers_only:
+        return StreamingResponse(
+            content=iter(()),
+            media_type=resolved_media_type,
+            headers=response_headers,
+        )
     body = await store.stream_object(key, bucket=bucket, chunk_size=chunk_size)
     return StreamingResponse(
         content=body,

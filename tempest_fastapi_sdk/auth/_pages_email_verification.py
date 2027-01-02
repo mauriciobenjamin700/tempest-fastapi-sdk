@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tempest_fastapi_sdk.api.dependencies._refuse_head import NO_HEAD
 from tempest_fastapi_sdk.exceptions.jwt import InvalidTokenException
 
 if TYPE_CHECKING:
@@ -48,7 +49,9 @@ def install_email_verification_page(
     if not settings.AUTH_LOGIN_REQUIRES_VERIFIED_EMAIL:
         return
 
-    @router.get("/email-verify/{token}", response_class=HTMLResponse)
+    @router.get(
+        "/email-verify/{token}", response_class=HTMLResponse, dependencies=NO_HEAD
+    )
     async def email_verify(
         request: Request,
         token: str,

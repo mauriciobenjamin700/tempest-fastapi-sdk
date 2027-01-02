@@ -248,9 +248,13 @@ def test_title_template_changes_the_error_title() -> None:
 
 
 def test_head_on_html_route_is_treated_as_a_read() -> None:
-    """FastAPI answers HEAD on a GET route with 405; the answer is a page."""
+    """The refusal is a page, never the redirect of a write.
+
+    FastAPI answers ``HEAD`` on a ``GET`` route with ``405`` up to 0.169 and runs
+    the endpoint, which answers ``404`` here, from 0.170.0 on.
+    """
     with TestClient(_app(prefixes=["/admin"]), follow_redirects=False) as client:
         response = client.head("/admin/buckets/a")
-    assert response.status_code == 405
+    assert response.status_code in {404, 405}
     assert "location" not in response.headers
     assert response.headers["content-type"].startswith("text/html")

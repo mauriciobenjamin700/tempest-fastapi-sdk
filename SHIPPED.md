@@ -7551,3 +7551,10 @@ nem router de webhook: a rota chama `parse_webhook`. Receita
 
 A mesma versão do pacote traz a localização no `zap`: `ZapClient.send_location`,
 `SendLocationRequest`, `MessageLocation` e, no dublê, `ZapSentLocation`.
+
+## `HEAD` nas rotas `GET` (1.23.1)
+
+`api/dependencies/_refuse_head.py` (`NO_HEAD`) mantém o `405` nas rotas `GET` que gastam
+token ou código de OAuth. `_GuardedSSEResponse`, em `sse/event_stream.py`, roda o
+`on_disconnect` mesmo sem corpo lido. Testes: `tests/api/test_head_on_get.py` e
+`tests/test_get_side_effect_guard.py`.
