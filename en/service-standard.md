@@ -517,11 +517,14 @@ async def index(
     return await controller.describe()
 ```
 
-`summary` and `description` are required; `deprecated`, `operation_id`
-and `response_description` are optional. Each key is the parameter of the
-same name of `APIRouter.get`/`post`/`put`/`patch`/`delete`, so mypy checks
-the spread: an unknown key or a wrongly typed value is a type error
-(`tests/api/test_endpoint_doc.py` runs mypy over both cases).
+`summary` and `description` are required; `deprecated`, `operation_id`,
+`response_description` and, since 1.25.0, `tags` (added to the router's) and
+`include_in_schema` are optional. An unknown key or a wrongly typed value is a
+type error (`tests/api/test_endpoint_doc.py` runs mypy over both cases).
+
+`status_code`, `response_model`, `dependencies` and `responses` stay in the
+decorator. `tempest openapi-errors` reads the route's errors from the last two
+and from `@raises`.
 
 A router built by an SDK factory has no decorator of yours to spread into. Pass
 the same texts by handler name, right after the factory *(v1.10.0+)*:

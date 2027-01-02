@@ -8,6 +8,7 @@ One subpage per minor-version range, newest first.
 
 | Subpage | What it solves |
 | --- | --- |
+| [Migration 1.25](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-25.md) | Use when upgrading from 1.24.1 or earlier, if you subclass `EndpointDoc` or write `tags=` or `include_in_schema=` next to `**docs`. |
 | [Migration 1.24](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-24.md) | Use when upgrading from 1.23.1 or earlier, if you subclass a settings `*Kwargs` type or override a `*_kwargs()`. |
 | [Migration 1.14](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md) | Use when upgrading from 1.13.0 or earlier, if the service uses queues or tasks. |
 | [Migration 1.0](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md) | Use when upgrading from any 0.x to 1.0.0. |
@@ -29,6 +30,7 @@ One subpage per minor-version range, newest first.
 
 Use this list to find a change by name; each item opens the section on its range's subpage.
 
+- [1.25.0 — closed `EndpointDoc`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-25.md#closed-endpointdoc)
 - [1.24.0 — closed settings `*Kwargs` types](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-24.md#closed-kwargs-types)
 - [1.14.0 — the concurrent copy waits, instead of raising `ConcurrentDeliveryError`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md#deduplication-the-copy-waits)
 - [1.14.0 — `dead_letter()` on queues](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md#dead_letter-on-queues)

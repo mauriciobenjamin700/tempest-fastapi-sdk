@@ -16568,6 +16568,8 @@
       
         
       
+        
+      
     
     
     
@@ -16630,6 +16632,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-25/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.25
   
 
     
@@ -20159,11 +20189,20 @@ takes precedence for its status code.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+              Bases: <code><span title="typing_extensions.TypedDict">TypedDict</span></code></p>
 
 
 
         <p>Summary, description and documentation metadata of one endpoint.</p>
+<p>Only documentation lives here. What the route does stays in the
+decorator: <code>status_code</code>, <code>response_model</code>, <code>dependencies</code> and
+<code>responses</code>. <code>tempest openapi-errors</code> reads the route's errors there,
+from <code>responses</code>, <code>dependencies</code> and
+:func:<code>~tempest_fastapi_sdk.api.raises</code>. A key of this type cannot also
+be written in the decorator: a type checker reports the repeated
+argument even when the constant leaves the key out.</p>
+<p>The type is closed (PEP 728): it has no key beyond these, so strict type
+checkers accept the spread, and a subclass cannot add one.</p>
 <p>It is the dictionary spread into the route decorator. Every key is the
 keyword of the same name of <code>APIRouter.get</code> / <code>post</code> / <code>put</code> /
 <code>patch</code> / <code>delete</code> (and of :class:<code>TempestAPIRouter</code>, which
@@ -20243,6 +20282,30 @@ unique across the API.</p>
                 <p>Optional. The description of the
 success response (FastAPI defaults it to
 <code>"Successful Response"</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.api.endpoint_doc.EndpointDoc.tags">tags</span></code></td>
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span> | <span title="enum.Enum">Enum</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Optional. Groups the operation in Swagger,
+added to the tags of the router.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.api.endpoint_doc.EndpointDoc.include_in_schema">include_in_schema</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Optional. <code>False</code> leaves the operation
+out of the OpenAPI document; the route keeps working.</p>
               </div>
             </td>
           </tr>
@@ -20338,7 +20401,8 @@ OpenAPI document or serves a request: FastAPI caches both.</p>
             <td>
               <div class="doc-md-description">
                 <p>Handler name to its text. Keys
-absent from an :class:<code>EndpointDoc</code> keep the route's value.</p>
+absent from an :class:<code>EndpointDoc</code> keep the route's value.
+<code>tags</code> replaces the tags the factory gave the route.</p>
               </div>
             </td>
             <td>

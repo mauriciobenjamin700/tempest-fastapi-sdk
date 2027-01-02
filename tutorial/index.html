@@ -13485,6 +13485,8 @@
       
         
       
+        
+      
     
     
     
@@ -13547,6 +13549,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-25/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.25
   
 
     
@@ -14918,7 +14948,7 @@ migrado (aplica só o que falta). O porquê de cada caminho está em
 <p>O texto que o Swagger mostra não fica no router. Ele mora em
 <code>src/api/docs/users.py</code>, um <code>EndpointDoc</code> por handler, e o router o espalha
 no decorator (<code>**user_docs.CREATE_USER</code>). O <code>EndpointDoc</code> é o <code>TypedDict</code>
-de <code>summary</code> + <code>description</code> que vem do SDK
+do SDK em que só <code>summary</code> e <code>description</code> são obrigatórias
 (<code>tempest_fastapi_sdk.api</code>) — o porquê está em
 <a href="../service-standard/#texto-do-openapi-fora-do-router">Padrão de serviço › Texto do OpenAPI fora do router</a>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-33-1"><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="c1"># src/api/docs/users.py</span>

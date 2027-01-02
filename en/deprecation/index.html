@@ -13409,6 +13409,8 @@
       
         
       
+        
+      
     
     
     
@@ -13471,6 +13473,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-25/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.25
   
 
     
@@ -14053,9 +14083,10 @@
 <li>Every CHANGELOG entry that breaks compatibility (prose marked <strong>Quebra</strong>) carries a <strong>Migração:</strong> line saying what to change in your code.</li>
 </ul>
 <div class="admonition warning">
-<p class="admonition-title">Recorded exceptions: 1.14.0 and 1.24.0</p>
+<p class="admonition-title">Recorded exceptions: 1.14.0, 1.24.0 and 1.25.0</p>
 <p>1.14.0 changed the behaviour of queues and tasks in a minor release, with no warning period, when their code was swapped for the <code>tempest-workers</code> package. No name left and no import changes. The reason and the steps are in <a href="../migration/1-14/">Migration 1.14</a>.</p>
 <p>1.24.0 closed the types the settings <code>*_kwargs()</code> return. Only the type checker complains, in code that subclasses them or swaps them for a type of its own. See <a href="../migration/1-24/">Migration 1.24</a>.</p>
+<p>1.25.0 closed <code>EndpointDoc</code> and gave it the <code>tags</code> and <code>include_in_schema</code> keys. Only the type checker complains. See <a href="../migration/1-25/">Migration 1.25</a>.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">1.0.0 removed everything 0.x deprecated</p>

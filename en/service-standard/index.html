@@ -13473,6 +13473,8 @@
       
         
       
+        
+      
     
     
     
@@ -13535,6 +13537,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-25/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.25
   
 
     
@@ -14726,11 +14756,13 @@ type:</p>
 </span><span id="__span-15-24"><a id="__codelineno-15-24" name="__codelineno-15-24" href="#__codelineno-15-24"></a><span class="sd">    """</span>
 </span><span id="__span-15-25"><a id="__codelineno-15-25" name="__codelineno-15-25" href="#__codelineno-15-25"></a>    <span class="k">return</span> <span class="k">await</span> <span class="n">controller</span><span class="o">.</span><span class="n">describe</span><span class="p">()</span>
 </span></code></pre></div>
-<p><code>summary</code> and <code>description</code> are required; <code>deprecated</code>, <code>operation_id</code>
-and <code>response_description</code> are optional. Each key is the parameter of the
-same name of <code>APIRouter.get</code>/<code>post</code>/<code>put</code>/<code>patch</code>/<code>delete</code>, so mypy checks
-the spread: an unknown key or a wrongly typed value is a type error
-(<code>tests/api/test_endpoint_doc.py</code> runs mypy over both cases).</p>
+<p><code>summary</code> and <code>description</code> are required; <code>deprecated</code>, <code>operation_id</code>,
+<code>response_description</code> and, since 1.25.0, <code>tags</code> (added to the router's) and
+<code>include_in_schema</code> are optional. An unknown key or a wrongly typed value is a
+type error (<code>tests/api/test_endpoint_doc.py</code> runs mypy over both cases).</p>
+<p><code>status_code</code>, <code>response_model</code>, <code>dependencies</code> and <code>responses</code> stay in the
+decorator. <code>tempest openapi-errors</code> reads the route's errors from the last two
+and from <code>@raises</code>.</p>
 <p>A router built by an SDK factory has no decorator of yours to spread into. Pass
 the same texts by handler name, right after the factory <em>(v1.10.0+)</em>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="c1"># src/api/routers/health.py</span>

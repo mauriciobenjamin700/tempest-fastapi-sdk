@@ -3705,11 +3705,14 @@ async def index(
     return await controller.describe()
 ```
 
-`summary` and `description` are required; `deprecated`, `operation_id`
-and `response_description` are optional. Each key is the parameter of the
-same name of `APIRouter.get`/`post`/`put`/`patch`/`delete`, so mypy checks
-the spread: an unknown key or a wrongly typed value is a type error
-(`tests/api/test_endpoint_doc.py` runs mypy over both cases).
+`summary` and `description` are required; `deprecated`, `operation_id`,
+`response_description` and, since 1.25.0, `tags` (added to the router's) and
+`include_in_schema` are optional. An unknown key or a wrongly typed value is a
+type error (`tests/api/test_endpoint_doc.py` runs mypy over both cases).
+
+`status_code`, `response_model`, `dependencies` and `responses` stay in the
+decorator. `tempest openapi-errors` reads the route's errors from the last two
+and from `@raises`.
 
 A router built by an SDK factory has no decorator of yours to spread into. Pass
 the same texts by handler name, right after the factory *(v1.10.0+)*:
@@ -4913,7 +4916,7 @@ Routers receive controllers via FastAPI `Depends` — no inline construction, no
 The text Swagger shows does not stay in the router. It lives in
 `src/api/docs/users.py`, one `EndpointDoc` per handler, and the router
 spreads it into the decorator (`**user_docs.CREATE_USER`). `EndpointDoc` is
-the `summary` + `description` `TypedDict` that ships in the SDK
+the SDK's `TypedDict` where only `summary` and `description` are required
 (`tempest_fastapi_sdk.api`) — the why is in
 [Service standard › OpenAPI text out of the router](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/service-standard.md#openapi-text-out-of-the-router):
 
@@ -116140,10 +116143,12 @@ This page shows what you see when you use a deprecated name, how to turn the war
 - The removal happens in the announced version. The SDK's suite fails when the current version reaches it and the name is still there.
 - Every CHANGELOG entry that breaks compatibility (prose marked **Quebra**) carries a **Migração:** line saying what to change in your code.
 
-!!! warning "Recorded exceptions: 1.14.0 and 1.24.0"
+!!! warning "Recorded exceptions: 1.14.0, 1.24.0 and 1.25.0"
     1.14.0 changed the behaviour of queues and tasks in a minor release, with no warning period, when their code was swapped for the `tempest-workers` package. No name left and no import changes. The reason and the steps are in [Migration 1.14](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md).
 
     1.24.0 closed the types the settings `*_kwargs()` return. Only the type checker complains, in code that subclasses them or swaps them for a type of its own. See [Migration 1.24](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-24.md).
+
+    1.25.0 closed `EndpointDoc` and gave it the `tags` and `include_in_schema` keys. Only the type checker complains. See [Migration 1.25](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-25.md).
 
 !!! info "1.0.0 removed everything 0.x deprecated"
     During 0.x nothing left: every removal version was 1.0.0. 1.0.0 deleted at once the root names outside the core, the `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP` aliases, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` and the `MINIO_*` variables. In the same release it renamed the MinIO names to S3 (`AsyncMinIOClient` → `AsyncS3Client`, `[minio]` → `[s3]` and the rest) with no alias — table in [MinIO → S3](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md#minio-s3). What to change in each case is in the [1.0 migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md). What is deprecated today is [in the table below](#deprecated-today).
@@ -116246,6 +116251,7 @@ One subpage per minor-version range, newest first.
 
 | Subpage | What it solves |
 | --- | --- |
+| [Migration 1.25](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-25.md) | Use when upgrading from 1.24.1 or earlier, if you subclass `EndpointDoc` or write `tags=` or `include_in_schema=` next to `**docs`. |
 | [Migration 1.24](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-24.md) | Use when upgrading from 1.23.1 or earlier, if you subclass a settings `*Kwargs` type or override a `*_kwargs()`. |
 | [Migration 1.14](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md) | Use when upgrading from 1.13.0 or earlier, if the service uses queues or tasks. |
 | [Migration 1.0](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md) | Use when upgrading from any 0.x to 1.0.0. |
@@ -116267,6 +116273,7 @@ One subpage per minor-version range, newest first.
 
 Use this list to find a change by name; each item opens the section on its range's subpage.
 
+- [1.25.0 — closed `EndpointDoc`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-25.md#closed-endpointdoc)
 - [1.24.0 — closed settings `*Kwargs` types](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-24.md#closed-kwargs-types)
 - [1.14.0 — the concurrent copy waits, instead of raising `ConcurrentDeliveryError`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md#deduplication-the-copy-waits)
 - [1.14.0 — `dead_letter()` on queues](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-14.md#dead_letter-on-queues)
@@ -116371,6 +116378,61 @@ Use this list to find a change by name; each item opens the section on its range
 - [0.92.0 — `payload` column on the user token](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-8-0-17x.md#0920-payload-column-on-the-user-token)
 - [0.63.0 — authenticated user loaded on the request session](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-8-0-17x.md#0630-authenticated-user-loaded-on-the-request-session)
 - [0.8.0 — `ServerSettings` rename](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-8-0-17x.md#080-serversettings-rename)
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-25.md
+
+# Migration 1.25
+
+Use when upgrading from 1.24.1 or earlier to 1.25.0, if your code **subclasses** `EndpointDoc` or writes `tags=` or `include_in_schema=` **in the same decorator** that takes `**docs.X`. Otherwise there is nothing to change.
+
+Part of the [Migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration.md).
+
+!!! warning "A minor that breaks type checking"
+    The SDK's rule is [to break only in a major](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/deprecation.md). 1.25.0 is a deliberate **exception**. The error shows up only in the type checker; at runtime your code behaves as before.
+
+    `EndpointDoc` is now closed (`closed=True`, [PEP 728](https://peps.python.org/pep-0728/)), and Pyrefly, in the `strict` and `all` presets, stops refusing `@router.get("/", **docs.INDEX)`. It also gained the optional keys `tags` and `include_in_schema`.
+
+## Closed `EndpointDoc`
+
+Search your code:
+
+```bash
+grep -rnE "class \w+\(EndpointDoc\)" src app
+```
+
+A subclass with a key of its own is now an error. If the key was `tags` or `include_in_schema`, delete the subclass and use `EndpointDoc`. If it was `status_code`, `response_model`, `dependencies` or `responses`, write it in the decorator.
+
+## `tags=` and `include_in_schema=` next to `**docs`
+
+The type checker reports the repeated argument, even when the constant leaves the key out. Move the value into the constant:
+
+```python
+from fastapi import APIRouter
+
+from tempest_fastapi_sdk.api import EndpointDoc
+
+LIST_ORDERS: EndpointDoc = {
+    "summary": "List orders",
+    "description": "Returns the orders of the account.",
+    "tags": ["orders"],
+}
+
+router: APIRouter = APIRouter()
+
+
+@router.get("/orders", status_code=200, **LIST_ORDERS)
+async def list_orders() -> list[str]:
+    return []
+```
+
+## What does not break
+
+- `status_code=`, `response_model=`, `dependencies=` and `responses=` in the decorator, next to `**docs`.
+- `@raises`, `TempestAPIRouter` and `tempest openapi-errors`.
+- The `tags` of `APIRouter(...)` and `include_router(...)`.
 
 
 ---
@@ -120815,6 +120877,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.25.0] — 2027-01-02
+
+### Added
+
+- **O `EndpointDoc` ganhou `tags` e `include_in_schema`**, opcionais. Ele guarda só documentação: `status_code`, `response_model`, `dependencies` e `responses` continuam no decorator, e nada muda nos erros da rota (`@raises`, `responses` e `tempest openapi-errors`). O `apply_endpoint_docs` aplica as duas chaves novas. Teste: `tests/api/test_endpoint_doc.py`.
+
+### Changed
+
+- **O `EndpointDoc` é fechado** (`closed=True`, PEP 728), e o Pyrefly nos presets `strict` e `all` deixa de acusar `open-unpacking` em `@router.get("/", **docs.INDEX)`. **Quebra de tipo** para quem herda dele com chave nova ou escreve `tags=` ou `include_in_schema=` no decorator que recebe o `**docs`. Em execução nada muda. É uma exceção à regra de só quebrar em major.
+  **Migração:** mova `tags` e `include_in_schema` para a constante. Passo a passo em `docs/migration/1-25.md`.
 
 ## [1.24.1] — 2027-01-02
 

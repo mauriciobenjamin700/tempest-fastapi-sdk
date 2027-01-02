@@ -13471,6 +13471,8 @@
       
         
       
+        
+      
     
     
     
@@ -13533,6 +13535,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-25/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.25
   
 
     
@@ -14718,12 +14748,12 @@ decorator ela some no diff da fiação. O <code>api/docs/&lt;router&gt;.py</code
 </span><span id="__span-15-24"><a id="__codelineno-15-24" name="__codelineno-15-24" href="#__codelineno-15-24"></a><span class="sd">    """</span>
 </span><span id="__span-15-25"><a id="__codelineno-15-25" name="__codelineno-15-25" href="#__codelineno-15-25"></a>    <span class="k">return</span> <span class="k">await</span> <span class="n">controller</span><span class="o">.</span><span class="n">describe</span><span class="p">()</span>
 </span></code></pre></div>
-<p><code>summary</code> e <code>description</code> são obrigatórias; <code>deprecated</code>,
-<code>operation_id</code> e <code>response_description</code> são opcionais. Cada chave é o
-parâmetro de mesmo nome de <code>APIRouter.get</code>/<code>post</code>/<code>put</code>/<code>patch</code>/<code>delete</code>,
-então o mypy confere o espalhamento: chave desconhecida ou valor de tipo
-errado é erro de tipo (<code>tests/api/test_endpoint_doc.py</code> roda o mypy sobre
-os dois casos).</p>
+<p><code>summary</code> e <code>description</code> são obrigatórias; <code>deprecated</code>, <code>operation_id</code>,
+<code>response_description</code> e, desde a 1.25.0, <code>tags</code> (somadas às do router) e
+<code>include_in_schema</code> são opcionais. Chave desconhecida ou valor de tipo errado é
+erro de tipo (<code>tests/api/test_endpoint_doc.py</code> roda o mypy sobre os dois casos).</p>
+<p><code>status_code</code>, <code>response_model</code>, <code>dependencies</code> e <code>responses</code> ficam no decorator.
+O <code>tempest openapi-errors</code> lê os erros da rota dos dois últimos e do <code>@raises</code>.</p>
 <p>Router montado por uma factory do SDK não tem decorator seu para receber o
 espalhamento. Passe os mesmos textos por nome de handler, logo depois da factory
 <em>(v1.10.0+)</em>:</p>

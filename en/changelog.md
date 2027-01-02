@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.25.0] — 2027-01-02
+
+### Added
+
+- **O `EndpointDoc` ganhou `tags` e `include_in_schema`**, opcionais. Ele guarda só documentação: `status_code`, `response_model`, `dependencies` e `responses` continuam no decorator, e nada muda nos erros da rota (`@raises`, `responses` e `tempest openapi-errors`). O `apply_endpoint_docs` aplica as duas chaves novas. Teste: `tests/api/test_endpoint_doc.py`.
+
+### Changed
+
+- **O `EndpointDoc` é fechado** (`closed=True`, PEP 728), e o Pyrefly nos presets `strict` e `all` deixa de acusar `open-unpacking` em `@router.get("/", **docs.INDEX)`. **Quebra de tipo** para quem herda dele com chave nova ou escreve `tags=` ou `include_in_schema=` no decorator que recebe o `**docs`. Em execução nada muda. É uma exceção à regra de só quebrar em major.
+  **Migração:** mova `tags` e `include_in_schema` para a constante. Passo a passo em `docs/migration/1-25.md`.
+
 ## [1.24.1] — 2027-01-02
 
 ### Fixed
