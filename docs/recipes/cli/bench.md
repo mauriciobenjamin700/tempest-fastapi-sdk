@@ -77,7 +77,7 @@ tempest bench "GET /api/orders/42" --save base.json
 tempest bench "GET /api/orders/97" --compare base.json
 ```
 
-Quando os valores mudam, o comando avisa no stderr qual URL a base mediu: um pedido com mais
+Quando os valores mudam, o comando avisa no stderr de qual URL a base veio: um pedido com mais
 itens pode rodar mais queries sem que o código tenha mudado.
 
 - Outra rota é recusada, com código 2.

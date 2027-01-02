@@ -78,7 +78,7 @@ tempest bench "GET /api/orders/42" --save base.json
 tempest bench "GET /api/orders/97" --compare base.json
 ```
 
-When the values change, the command says on stderr which URL the baseline measured: an order
+When the values change, the command says on stderr which URL the baseline came from: an order
 with more items may run more queries with no change in the code.
 
 - Another route is refused, with code 2.
