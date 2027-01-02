@@ -14308,8 +14308,8 @@ produtor para.</p>
 <p class="admonition-title">Sempre amarre o produtor à conexão</p>
 <p>Stream SSE é longo. Se o cliente desconecta no meio, você não quer o
 produtor rodando pra sempre. Passe <code>on_disconnect=</code> pro
-<code>EventStream.response</code> (ou pro <code>sse_response</code>) — ele roda no <code>finally</code>
-do gerador da resposta, o único ponto que dispara na desconexão.</p>
+<code>EventStream.response</code> (ou pro <code>sse_response</code>) — ele roda uma vez, quando a resposta termina,
+mesmo sem frame lido, caso que um <code>finally</code> no seu gerador não cobre.</p>
 </div>
 <p>Suba a API e veja os frames crus no terminal — <code>curl -N</code> desliga o buffer
 e imprime cada frame assim que chega:</p>
@@ -14612,8 +14612,8 @@ e devolve o stream. Uma linha resolve tudo: <code>broker.response(canal)</code>.
 </ol>
 <div class="admonition tip">
 <p class="admonition-title">Por que <code>broker.response()</code> não vaza stream</p>
-<p>Os três passos (register → stream → unregister) ficam amarrados numa chamada. O <code>unregister</code> roda no <code>finally</code> do gerador da resposta —
-o único ponto que dispara na desconexão — então não tem <code>try/finally</code> pra você esquecer: cada cliente que sai limpa o próprio registro.
+<p>Os três passos (register → stream → unregister) ficam amarrados numa chamada. O <code>unregister</code> roda uma vez, quando a resposta
+termina, mesmo sem frame lido, então não tem <code>try/finally</code> pra você esquecer: cada cliente que sai limpa o próprio registro.
 E <code>SSEBroker(max_queue=..., overflow=...)</code> aplica a mesma política de backpressure (veja acima) a todo stream que o broker abre. Em
 <code>block</code>, o broker enche os streams em paralelo e, se um não abre vaga em <code>publish_timeout</code> segundos (default <code>5.0</code>; <code>None</code> desliga), ele
 sai do canal e é encerrado: a fila dele é descartada (conta em <code>dropped_events</code>) e o stream termina, o que pela spec faz um

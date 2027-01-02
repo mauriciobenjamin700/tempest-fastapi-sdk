@@ -14650,8 +14650,8 @@ with the same <code>secret_key</code> and the <code>UserModelAuthBackend</code> 
 <li><strong>stream</strong> — returns the <code>StreamingResponse</code> with the SSE headers already
    set (the panel starts receiving right away);</li>
 <li><strong>unregister</strong> — wires an <code>on_disconnect</code> that removes this stream from
-   the channel when the panel closes. It runs in the response generator's
-   <code>finally</code> — the one spot that fires on disconnect — so there's no
+   the channel when the panel closes. It runs once, when the response
+   ends, even if no frame was read, so there's no
    <code>try/finally</code> for you to forget.</li>
 </ul>
 </li>

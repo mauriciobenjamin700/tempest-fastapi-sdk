@@ -539,8 +539,8 @@ O endpoint em si é uma linha. Passo a passo de cada
      - **stream** — devolve o `StreamingResponse` com os headers de SSE já
        prontos (o painel começa a receber na hora);
      - **unregister** — amarra um `on_disconnect` que remove esse stream do canal
-       quando o painel fecha. Roda no `finally` do gerador da resposta, o único
-       ponto que dispara na desconexão — então não tem `try/finally` pra você
+       quando o painel fecha. Roda uma vez, quando a resposta termina, mesmo
+       sem frame lido, então não tem `try/finally` pra você
        esquecer.
 
 !!! info "Canal compartilhado — todo admin no mesmo `\"staff\"`"

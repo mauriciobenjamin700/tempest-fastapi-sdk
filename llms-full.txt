@@ -17551,6 +17551,14 @@ password, so nobody learns that the email has an account.
 Pick **one** of the two paths. The token is single-use, so the second use
 answers an error.
 
+!!! info "A `HEAD` on the link does not spend the token"
+    Some mail filters send a `HEAD` to check the link before the click. The SDK's `GET` routes
+    that spend a token answer it with `405`, without touching the database (test:
+    `tests/api/test_head_on_get.py`).
+
+    Since FastAPI 0.170.0, a `HEAD` **runs** the function of any `GET` route. If you have a
+    `GET` route of your own that writes, turn it into a form with `POST`.
+
 !!! info "Single-use under concurrency too"
     Redemption is a single `UPDATE ... WHERE used_at IS NULL RETURNING`, and
     the database picks the winner. Eight simultaneous password resets with
@@ -29345,8 +29353,8 @@ The endpoint itself is one line. Step by step, on every
      - **stream** — returns the `StreamingResponse` with the SSE headers already
        set (the panel starts receiving right away);
      - **unregister** — wires an `on_disconnect` that removes this stream from
-       the channel when the panel closes. It runs in the response generator's
-       `finally` — the one spot that fires on disconnect — so there's no
+       the channel when the panel closes. It runs once, when the response
+       ends, even if no frame was read, so there's no
        `try/finally` for you to forget.
 
 !!! info "Shared channel — every admin on the same `\"staff\"`"
@@ -91929,8 +91937,8 @@ async def events() -> StreamingResponse:
 !!! warning "Always tie the producer to the connection"
     SSE streams are long-lived. If the client disconnects mid-stream you
     don't want the producer running forever. Pass `on_disconnect=` to
-    `EventStream.response` (or `sse_response`) — it runs in the response
-    generator's `finally`, the one place that fires on disconnect.
+    `EventStream.response` (or `sse_response`) — it runs once, when the response ends, even if
+    no frame was read, a case a `finally` in your generator misses.
 
 Start the API and watch the raw frames in your terminal — `curl -N`
 disables buffering and prints each frame as it arrives:
@@ -92229,8 +92237,8 @@ Step by step, on each `GET /feed`:
        the channel when the client drops.
 
 !!! tip "Why `broker.response()` doesn't leak streams"
-    The three steps (register → stream → unregister) are tied together in one call. The `unregister` runs in the response generator's `finally` — the
-    one point that fires on disconnect — so there's no `try/finally` for you to forget: every client that leaves cleans up its own registration. And
+    The three steps (register → stream → unregister) are tied together in one call. The `unregister` runs once, when the
+    response ends, even if no frame was read, so there's no `try/finally` for you to forget: every client that leaves cleans up its own registration. And
     `SSEBroker(max_queue=..., overflow=...)` applies the same backpressure policy (see above) to every stream the broker opens. Under `block`, the
     broker fills the streams concurrently and, when one does not free a slot within `publish_timeout` seconds (default `5.0`; `None` disables it),
     drops it from the channel and ends it: its queue is discarded (counted in `dropped_events`) and the stream ends, which per the spec makes an
@@ -120686,6 +120694,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.23.1] — 2027-01-02
+
+### Fixed
+
+- **Um `HEAD` no link do e-mail não gasta mais o token.** Desde o FastAPI 0.170.0, que o piso `>=0.168.5` aceita, um `HEAD` executa a rota `GET`: o filtro de e-mail que confere o link ativava a conta, e a pessoa que clicava depois recebia `400`. As rotas `GET` de ativação, troca e confirmação de e-mail (`make_auth_router` com `AUTH_BACKEND_LINKS` e `make_auth_pages_router`) e os callbacks de OAuth e do Google Drive voltam a responder `405`, sem executar nada. Testes: `tests/api/test_head_on_get.py` e `tests/test_get_side_effect_guard.py`.
+- **Um `HEAD` numa rota SSE não deixa mais um assinante preso no `SSEBroker`.** O `on_disconnect` de `sse_response`, `EventStream.response` e `SSEBroker.response` roda uma vez, também quando nenhum frame foi lido. Teste: `tests/api/test_head_on_get.py`.
+- **`HEAD` num download do storage responde os cabeçalhos sem abrir o arquivo**, quando a rota passa `request=`. Teste: `tests/api/test_head_on_get.py`.
+
+### Changed
+
+- **O `uv.lock` passa ao `fastapi` 0.170.9.** O piso continua `>=0.168.5`. Uma rota `GET` sua que grava também passa a rodar no `HEAD` a partir da 0.170.0: troque por `POST`.
 
 ## [1.23.0] — 2027-01-02
 

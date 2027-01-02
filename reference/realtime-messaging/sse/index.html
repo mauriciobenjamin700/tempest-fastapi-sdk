@@ -15060,9 +15060,9 @@ producer bound to this connection is torn down without hand-rolled
             <td>
               <div class="doc-md-description">
                 <p>Called (awaited
-if it returns an awaitable) when the response generator
-closes — i.e. the client disconnected or the stream
-ended. Cancel the producer task here. Whatever it
+if it returns an awaitable) once, when the response ends:
+the client disconnected or the stream finished, even if no
+frame was read. Cancel the producer task here. Whatever it
 returns is discarded, so a callback with a return value
 of its own — <code>task.cancel</code>, which returns <code>bool</code> —
 is as valid as one returning <code>None</code>.</p>
@@ -15737,8 +15737,10 @@ wrapper — forgetting which used to leak a stream per disconnect.</p>
     <div class="doc doc-contents ">
 
         <p>Drop a closed stream from <code>channel</code>.</p>
-<p>Call this from the response generator's <code>finally</code> so a
-disconnected client is forgotten.</p>
+<p>:meth:<code>response</code> calls it. With a response of your own, pass it as the
+<code>on_disconnect</code> of :func:<code>~tempest_fastapi_sdk.sse.sse_response</code>: the
+<code>finally</code> of a generator never runs when the body is not read, as in
+the answer to a <code>HEAD</code>, and the client would stay subscribed.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -16799,11 +16801,10 @@ The override is case-insensitive, as HTTP header names are: a
 caller's <code>cache-control</code> is replaced, not sent alongside
 <code>Cache-Control: no-cache</code>, which would let a proxy honor the
 caller's <code>max-age</code> and cache the stream.</p>
-<p>Pass <code>on_disconnect</code> to run cleanup when the client goes away —
-the response generator's <code>finally</code> is the one place guaranteed to
-fire on disconnect, so this is where you cancel a bound producer
-task or call :meth:<code>SSEBroker.unregister</code>. It removes the
-hand-rolled <code>try/finally</code> wrapper the recipe used to require.</p>
+<p>Pass <code>on_disconnect</code> to run cleanup when the client goes away: cancel
+a bound producer task there, or call :meth:<code>SSEBroker.unregister</code>. It
+runs once, and also when the body is never read, as in the answer to a
+<code>HEAD</code>, which a <code>finally</code> in your own generator would miss.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>

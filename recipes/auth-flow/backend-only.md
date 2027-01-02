@@ -189,6 +189,14 @@ para não contar a ninguém que o e-mail tem conta.
 Escolha **um** dos dois caminhos. O token é de uso único, então o segundo
 uso responde erro.
 
+!!! info "`HEAD` no link não gasta o token"
+    Alguns filtros de e-mail mandam um `HEAD` para conferir o link antes do clique. As rotas
+    `GET` do SDK que gastam um token respondem `405` a ele, sem tocar no banco (teste:
+    `tests/api/test_head_on_get.py`).
+
+    Desde o FastAPI 0.170.0, um `HEAD` **executa** a função de qualquer rota `GET`. Se você
+    tem uma rota `GET` sua que grava, troque por um formulário com `POST`.
+
 !!! info "Uso único também sob concorrência"
     O resgate é um `UPDATE ... WHERE used_at IS NULL RETURNING` só, e o banco
     escolhe o vencedor. Oito trocas de senha simultâneas com o mesmo link,

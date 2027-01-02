@@ -82,8 +82,8 @@ async def events() -> StreamingResponse:
 !!! warning "Sempre amarre o produtor à conexão"
     Stream SSE é longo. Se o cliente desconecta no meio, você não quer o
     produtor rodando pra sempre. Passe `on_disconnect=` pro
-    `EventStream.response` (ou pro `sse_response`) — ele roda no `finally`
-    do gerador da resposta, o único ponto que dispara na desconexão.
+    `EventStream.response` (ou pro `sse_response`) — ele roda uma vez, quando a resposta termina,
+    mesmo sem frame lido, caso que um `finally` no seu gerador não cobre.
 
 Suba a API e veja os frames crus no terminal — `curl -N` desliga o buffer
 e imprime cada frame assim que chega:
@@ -381,8 +381,8 @@ Passo a passo do que acontece a cada `GET /feed`:
        quando o cliente cai.
 
 !!! tip "Por que `broker.response()` não vaza stream"
-    Os três passos (register → stream → unregister) ficam amarrados numa chamada. O `unregister` roda no `finally` do gerador da resposta —
-    o único ponto que dispara na desconexão — então não tem `try/finally` pra você esquecer: cada cliente que sai limpa o próprio registro.
+    Os três passos (register → stream → unregister) ficam amarrados numa chamada. O `unregister` roda uma vez, quando a resposta
+    termina, mesmo sem frame lido, então não tem `try/finally` pra você esquecer: cada cliente que sai limpa o próprio registro.
     E `SSEBroker(max_queue=..., overflow=...)` aplica a mesma política de backpressure (veja acima) a todo stream que o broker abre. Em
     `block`, o broker enche os streams em paralelo e, se um não abre vaga em `publish_timeout` segundos (default `5.0`; `None` desliga), ele
     sai do canal e é encerrado: a fila dele é descartada (conta em `dropped_events`) e o stream termina, o que pela spec faz um

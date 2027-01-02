@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.23.1] — 2027-01-02
+
+### Fixed
+
+- **Um `HEAD` no link do e-mail não gasta mais o token.** Desde o FastAPI 0.170.0, que o piso `>=0.168.5` aceita, um `HEAD` executa a rota `GET`: o filtro de e-mail que confere o link ativava a conta, e a pessoa que clicava depois recebia `400`. As rotas `GET` de ativação, troca e confirmação de e-mail (`make_auth_router` com `AUTH_BACKEND_LINKS` e `make_auth_pages_router`) e os callbacks de OAuth e do Google Drive voltam a responder `405`, sem executar nada. Testes: `tests/api/test_head_on_get.py` e `tests/test_get_side_effect_guard.py`.
+- **Um `HEAD` numa rota SSE não deixa mais um assinante preso no `SSEBroker`.** O `on_disconnect` de `sse_response`, `EventStream.response` e `SSEBroker.response` roda uma vez, também quando nenhum frame foi lido. Teste: `tests/api/test_head_on_get.py`.
+- **`HEAD` num download do storage responde os cabeçalhos sem abrir o arquivo**, quando a rota passa `request=`. Teste: `tests/api/test_head_on_get.py`.
+
+### Changed
+
+- **O `uv.lock` passa ao `fastapi` 0.170.9.** O piso continua `>=0.168.5`. Uma rota `GET` sua que grava também passa a rodar no `HEAD` a partir da 0.170.0: troque por `POST`.
+
 ## [1.23.0] — 2027-01-02
 
 ### Added

@@ -14646,8 +14646,8 @@ mesmo <code>secret_key</code> e o <code>UserModelAuthBackend</code> da §4:</p>
 <li><strong>stream</strong> — devolve o <code>StreamingResponse</code> com os headers de SSE já
    prontos (o painel começa a receber na hora);</li>
 <li><strong>unregister</strong> — amarra um <code>on_disconnect</code> que remove esse stream do canal
-   quando o painel fecha. Roda no <code>finally</code> do gerador da resposta, o único
-   ponto que dispara na desconexão — então não tem <code>try/finally</code> pra você
+   quando o painel fecha. Roda uma vez, quando a resposta termina, mesmo
+   sem frame lido, então não tem <code>try/finally</code> pra você
    esquecer.</li>
 </ul>
 </li>

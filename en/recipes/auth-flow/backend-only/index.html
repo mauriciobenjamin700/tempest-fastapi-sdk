@@ -14260,6 +14260,14 @@ password, so nobody learns that the email has an account.</p>
 <p>Pick <strong>one</strong> of the two paths. The token is single-use, so the second use
 answers an error.</p>
 <div class="admonition info">
+<p class="admonition-title">A <code>HEAD</code> on the link does not spend the token</p>
+<p>Some mail filters send a <code>HEAD</code> to check the link before the click. The SDK's <code>GET</code> routes
+that spend a token answer it with <code>405</code>, without touching the database (test:
+<code>tests/api/test_head_on_get.py</code>).</p>
+<p>Since FastAPI 0.170.0, a <code>HEAD</code> <strong>runs</strong> the function of any <code>GET</code> route. If you have a
+<code>GET</code> route of your own that writes, turn it into a form with <code>POST</code>.</p>
+</div>
+<div class="admonition info">
 <p class="admonition-title">Single-use under concurrency too</p>
 <p>Redemption is a single <code>UPDATE ... WHERE used_at IS NULL RETURNING</code>, and
 the database picks the winner. Eight simultaneous password resets with

@@ -190,6 +190,14 @@ password, so nobody learns that the email has an account.
 Pick **one** of the two paths. The token is single-use, so the second use
 answers an error.
 
+!!! info "A `HEAD` on the link does not spend the token"
+    Some mail filters send a `HEAD` to check the link before the click. The SDK's `GET` routes
+    that spend a token answer it with `405`, without touching the database (test:
+    `tests/api/test_head_on_get.py`).
+
+    Since FastAPI 0.170.0, a `HEAD` **runs** the function of any `GET` route. If you have a
+    `GET` route of your own that writes, turn it into a form with `POST`.
+
 !!! info "Single-use under concurrency too"
     Redemption is a single `UPDATE ... WHERE used_at IS NULL RETURNING`, and
     the database picks the winner. Eight simultaneous password resets with
