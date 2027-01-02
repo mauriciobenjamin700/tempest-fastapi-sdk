@@ -164,8 +164,9 @@ the project's own subclasses.
 ROUTE_DOC_KEYWORDS: tuple[str, ...] = ("summary", "description")
 """Route-decorator keywords ``RTR006`` reports: the required keys of ``EndpointDoc``.
 
-The optional keys (``deprecated``, ``operation_id``, ``response_description``)
-are not reported: they may stay in the decorator.
+The optional keys (``deprecated``, ``operation_id``, ``response_description``,
+``tags``, ``include_in_schema``) are not reported: a route that does not spread
+an ``EndpointDoc`` may keep them in the decorator.
 """
 
 

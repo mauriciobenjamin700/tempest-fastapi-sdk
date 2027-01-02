@@ -77,12 +77,28 @@ def test_every_key_is_applied() -> None:
         "deprecated": True,
         "operation_id": "pedir_ticket",
         "response_description": "O ticket",
+        "tags": ["stream"],
     }
     apply_endpoint_docs(router, {"issue_ticket": doc})
     ticket = _operation(router, "post", "/api/sse/ticket")
     assert ticket["deprecated"] is True
     assert ticket["operationId"] == "pedir_ticket"
     assert ticket["responses"]["200"]["description"] == "O ticket"
+    assert ticket["tags"] == ["stream"]
+
+
+def test_a_route_can_leave_the_openapi_document() -> None:
+    """Cenário: o serviço não quer publicar uma rota montada pela factory.
+
+    Esperado: a rota sai do documento, e as outras ficam.
+    """
+    router = _sse_router()
+    apply_endpoint_docs(
+        router, {"issue_ticket": {**TICKET, "include_in_schema": False}}
+    )
+    app = FastAPI()
+    app.include_router(router)
+    assert list(app.openapi()["paths"]) == ["/sse/stream"]
 
 
 def test_an_unknown_name_fails_and_changes_nothing() -> None:

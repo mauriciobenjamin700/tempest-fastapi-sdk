@@ -16,7 +16,8 @@ from pathlib import Path
 from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk.api import EndpointDoc, TempestAPIRouter
+from tempest_fastapi_sdk import NotFoundException
+from tempest_fastapi_sdk.api import EndpointDoc, TempestAPIRouter, raises
 from tests._mypy_cache import mypy_cache
 
 REPO_ROOT: Path = Path(__file__).resolve().parents[2]
@@ -40,10 +41,12 @@ FULL: EndpointDoc = {
     "deprecated": True,
     "operation_id": "get_item",
     "response_description": "The item",
+    "tags": ["items"],
+    "include_in_schema": True,
 }
 
 
-@router.get("/items", **MINIMAL)
+@router.get("/items", status_code=200, response_model=list[str], **MINIMAL)
 async def list_items() -> list[str]:
     """Return the items."""
     return []
@@ -64,7 +67,7 @@ from tempest_fastapi_sdk.api import EndpointDoc
 UNKNOWN_KEY: EndpointDoc = {
     "summary": "List items",
     "description": "Returns every item.",
-    "tags": ["items"],
+    "responses": {},
 }
 
 WRONG_TYPE: EndpointDoc = {
@@ -105,7 +108,7 @@ async def list_items() -> list[str]:
     """Return the items."""
     return []
 '''
-"""A key outside the route keywords, caught at the decorator itself."""
+"""A subclass with a key of its own, refused where it is declared."""
 
 
 def _run_mypy(source: str, tag: str) -> tuple[int, str]:
@@ -150,7 +153,13 @@ def test_required_and_optional_keys_at_runtime() -> None:
     """
     assert EndpointDoc.__required_keys__ == frozenset({"summary", "description"})
     assert EndpointDoc.__optional_keys__ == frozenset(
-        {"deprecated", "operation_id", "response_description"}
+        {
+            "deprecated",
+            "operation_id",
+            "response_description",
+            "tags",
+            "include_in_schema",
+        }
     )
 
 
@@ -207,18 +216,67 @@ def test_mypy_rejects_unknown_key_wrong_type_and_missing_key() -> None:
     """An unknown key, a wrongly typed value and a missing key all fail."""
     status, output = _run_mypy(INVALID_PROBE, "endpoint-doc-invalid")
     assert status != 0, output
-    assert ':5: error: Extra key "tags"' in output, output
+    assert ':5: error: Extra key "responses"' in output, output
     assert '"deprecated" has type "bool"' in output, output
     assert 'Missing key "description"' in output, output
 
 
-def test_mypy_checks_the_spread_at_the_decorator() -> None:
-    """A spread key the route method does not take fails at ``@router.get``.
+def test_the_type_is_closed() -> None:
+    """Cenário: Pyrefly em ``strict`` recusa espalhar um ``TypedDict`` aberto.
 
-    This is the half that makes the spread safe: mypy matches every key of
-    the ``TypedDict`` against the decorator's keywords, so ``EndpointDoc``
-    itself only type-checks because each of its keys is one of them.
+    Esperado: o tipo é fechado, sem chave além das declaradas.
+    """
+    assert EndpointDoc.__closed__ is True
+
+
+def test_mypy_refuses_a_subclass_with_a_new_key() -> None:
+    """Cenário: um serviço herda do tipo para pôr uma chave própria.
+
+    Esperado: o erro aparece na classe, e não só no decorador.
     """
     status, output = _run_mypy(SPREAD_PROBE, "endpoint-doc-spread")
     assert status != 0, output
-    assert ':21: error: Extra argument "summery" from **args' in output, output
+    assert 'Cannot extend closed base class "EndpointDoc"' in output, output
+
+
+def test_documentation_keys_leave_the_error_responses_alone() -> None:
+    """Cenário: a rota junta ``@raises``, ``status_code`` e a documentação.
+
+    Esperado: o erro declarado e as tags do router continuam no OpenAPI, e a
+    rota com ``include_in_schema`` falso responde sem aparecer nele.
+    """
+    router = TempestAPIRouter(tags=["api"])
+    shown: EndpointDoc = {"summary": "A", "description": "B", "tags": ["items"]}
+    hidden: EndpointDoc = {
+        "summary": "A",
+        "description": "B",
+        "include_in_schema": False,
+    }
+
+    @router.post("/items", status_code=201, **shown)
+    @raises(NotFoundException)
+    async def create_item() -> str:
+        """Create an item.
+
+        Returns:
+            str: The item.
+        """
+        return "x"
+
+    @router.get("/hidden", **hidden)
+    async def hidden_route() -> str:
+        """Answer without being documented.
+
+        Returns:
+            str: A constant.
+        """
+        return "x"
+
+    app = FastAPI()
+    app.include_router(router)
+    client = TestClient(app)
+    paths = client.get("/openapi.json").json()["paths"]
+    assert paths["/items"]["post"]["tags"] == ["api", "items"]
+    assert set(paths["/items"]["post"]["responses"]) == {"201", "404"}
+    assert "/hidden" not in paths
+    assert client.get("/hidden").status_code == 200

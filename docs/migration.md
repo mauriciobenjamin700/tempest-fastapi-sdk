@@ -12,6 +12,7 @@ Uma subpágina por faixa de versão minor, da mais nova para a mais antiga.
 
 | Subpágina | O que resolve |
 | --- | --- |
+| [Migração 1.25](migration/1-25.md) | Use ao atualizar da 1.24.1 ou anterior, se você herda de `EndpointDoc` ou escreve `tags=` ou `include_in_schema=` ao lado do `**docs`. |
 | [Migração 1.24](migration/1-24.md) | Use ao atualizar da 1.23.1 ou anterior, se você herda de um tipo `*Kwargs` das settings ou sobrescreve um `*_kwargs()`. |
 | [Migração 1.14](migration/1-14.md) | Use ao atualizar da 1.13.0 ou anterior, se o serviço usa filas ou tarefas. |
 | [Migração 1.0](migration/1-0.md) | Use ao atualizar de qualquer 0.x para a 1.0.0. |
@@ -33,6 +34,7 @@ Uma subpágina por faixa de versão minor, da mais nova para a mais antiga.
 
 Use esta lista para achar a mudança pelo nome; cada item abre a seção na subpágina da faixa.
 
+- [1.25.0 — `EndpointDoc` fechado](migration/1-25.md#endpointdoc-fechado)
 - [1.24.0 — tipos `*Kwargs` das settings fechados](migration/1-24.md#tipos-kwargs-fechados)
 - [1.14.0 — a cópia concorrente espera, em vez de levantar `ConcurrentDeliveryError`](migration/1-14.md#deduplicacao-a-copia-espera)
 - [1.14.0 — `dead_letter()` nas filas](migration/1-14.md#dead_letter-nas-filas)
