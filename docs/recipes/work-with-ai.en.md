@@ -82,16 +82,26 @@ in the route's test.
 
 ## Memory and rules across projects
 
-Two third-party tools go well with this. Neither is a dependency of the SDK, and nothing here
-needs them:
+`tempest new` leaves the project ready for two third-party tools. Neither is a dependency of
+the SDK: without them, the files do nothing.
 
 - **[ai-memory](https://github.com/akitaonrails/ai-memory)** keeps decisions and findings
-  across sessions and agents. If you use it, create the project with
-  `tempest new orders --agent-memory`: the command writes `.ai-memory.toml`, which says whose
-  memory it is, and the section of `CLAUDE.md` about it.
+  across sessions and agents. The generated `.ai-memory.toml` says whose memory it is, turns on
+  the summary when a session opens and keeps `.env` out of the capture.
 - **[playbook](https://github.com/Hermeson69/playbook)** takes your rules and skills to every
-  Claude Code project. What the project already defines beats the playbook, so the generated
-  `CLAUDE.md` still rules. It is written in Portuguese.
+  Claude Code project. Its `lembrar`, `handoff` and `aprender` skills use ai-memory when it is
+  connected. What the project already defines beats the playbook, so the generated `CLAUDE.md`
+  still rules. It is written in Portuguese.
+
+`CLAUDE.md` has three sections for this: **Business rules** and **Known pitfalls**, which you
+fill in as the project grows, and **Project memory**, which tells the agent how to use it.
+
+!!! note "ai-memory captures what you do in the session"
+    If you installed it in `allowlist` mode, `.ai-memory.toml` is what allows the capture in
+    this project. Don't want it? Create with `tempest new orders --no-agent-memory`, or delete
+    the file.
+
+An existing project: run `ai-memory project init` at its root.
 
 ## Recap
 

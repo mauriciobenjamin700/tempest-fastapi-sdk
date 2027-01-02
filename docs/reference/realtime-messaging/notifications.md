@@ -29,7 +29,11 @@ Central de notificações: caixa de entrada, canais (SSE, push, e-mail) e regist
 ::: tempest_fastapi_sdk.notifications.router.make_notifications_router
 ::: tempest_fastapi_sdk.notifications.delivery_log.NotificationDeliveryLog
 ::: tempest_fastapi_sdk.notifications.models.BaseNotificationDeliveryModel
+::: tempest_fastapi_sdk.notifications.models.BaseIntNotificationDeliveryModel
+::: tempest_fastapi_sdk.notifications.models.BaseUUIDNotificationDeliveryModel
 ::: tempest_fastapi_sdk.notifications.models.BaseNotificationModel
+::: tempest_fastapi_sdk.notifications.models.BaseIntNotificationModel
+::: tempest_fastapi_sdk.notifications.models.BaseUUIDNotificationModel
 ::: tempest_fastapi_sdk.notifications.models.NotificationReceiptMixin
 ::: tempest_fastapi_sdk.notifications.models.make_notification_delivery_model
 ::: tempest_fastapi_sdk.notifications.models.make_notification_model

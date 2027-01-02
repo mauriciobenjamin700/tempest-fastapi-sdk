@@ -17,7 +17,13 @@ Re-exports use the PEP 484 ``from x import Y as Y`` form combined with
 from tempest_fastapi_sdk.legal.documents import LegalDocuments as LegalDocuments
 from tempest_fastapi_sdk.legal.documents import LegalDocumentStore as LegalDocumentStore
 from tempest_fastapi_sdk.legal.models import (
+    BaseIntLegalAcceptanceModel as BaseIntLegalAcceptanceModel,
+)
+from tempest_fastapi_sdk.legal.models import (
     BaseLegalAcceptanceModel as BaseLegalAcceptanceModel,
+)
+from tempest_fastapi_sdk.legal.models import (
+    BaseUUIDLegalAcceptanceModel as BaseUUIDLegalAcceptanceModel,
 )
 from tempest_fastapi_sdk.legal.models import (
     make_legal_acceptance_model as make_legal_acceptance_model,
@@ -37,7 +43,9 @@ from tempest_fastapi_sdk.legal.schemas import LegalStatusSchema as LegalStatusSc
 from tempest_fastapi_sdk.legal.service import LegalService as LegalService
 
 __all__: list[str] = [
+    "BaseIntLegalAcceptanceModel",
     "BaseLegalAcceptanceModel",
+    "BaseUUIDLegalAcceptanceModel",
     "LegalAcceptRequestSchema",
     "LegalAcceptanceSchema",
     "LegalDocumentSchema",

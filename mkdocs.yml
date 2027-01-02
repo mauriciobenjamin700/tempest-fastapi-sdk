@@ -494,6 +494,7 @@ plugins:
             - Deprecation policy: deprecation.md
             - Migration guide:
                 - "Index": migration.md
+                - "Migration 1.24": migration/1-24.md
                 - "Migration 1.14": migration/1-14.md
                 - "Migration 1.0": migration/1-0.md
                 - "Migration 0.38x": migration/0-38x.md
@@ -1108,6 +1109,7 @@ nav:
   - Política de depreciação: deprecation.md
   - Guia de migração:
       - "Índice": migration.md
+      - "Migração 1.24": migration/1-24.md
       - "Migração 1.14": migration/1-14.md
       - "Migração 1.0": migration/1-0.md
       - "Migração 0.38x": migration/0-38x.md

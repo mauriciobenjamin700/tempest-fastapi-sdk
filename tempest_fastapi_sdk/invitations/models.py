@@ -208,6 +208,48 @@ class BaseInvitationModel(BaseModel):
         return cast("ColumnElement[InvitationStatusEnum]", expression)
 
 
+class BaseUUIDInvitationModel(BaseInvitationModel):
+    """:class:`BaseInvitationModel` for a user table keyed by ``UUID``.
+
+    Subclass it to declare ``invited_by: Mapped[UUID | None]`` without a type checker
+    reporting that the column narrows the base's ``UUID | int``.
+
+    Attributes:
+        invited_by (UUID | None): Who invited (FK set by subclass).
+    """
+
+    __abstract__ = True
+
+    invited_by: Mapped[UUID | None] = mapped_column(
+        Uuid,
+        nullable=True,
+        default=None,
+        index=True,
+        doc="Who invited (FK set by subclass); NULL for the system.",
+    )
+
+
+class BaseIntInvitationModel(BaseInvitationModel):
+    """:class:`BaseInvitationModel` for a user table keyed by ``int``.
+
+    Subclass it to declare ``invited_by: Mapped[int | None]`` without a type checker
+    reporting that the column narrows the base's ``UUID | int``.
+
+    Attributes:
+        invited_by (int | None): Who invited (FK set by subclass).
+    """
+
+    __abstract__ = True
+
+    invited_by: Mapped[int | None] = mapped_column(
+        BigInteger,
+        nullable=True,
+        default=None,
+        index=True,
+        doc="Who invited (FK set by subclass); NULL for the system.",
+    )
+
+
 def make_invitation_model(
     *,
     user_table: str = "users",
@@ -247,7 +289,9 @@ def make_invitation_model(
 
 __all__: list[str] = [
     "EMAIL_MAX_LENGTH",
+    "BaseIntInvitationModel",
     "BaseInvitationModel",
+    "BaseUUIDInvitationModel",
     "InvitationStatusEnum",
     "make_invitation_model",
 ]

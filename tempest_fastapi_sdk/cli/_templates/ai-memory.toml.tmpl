@@ -1,4 +1,5 @@
 # Escopo determinístico do ai-memory (hooks e clientes MCP estáticos).
+# O playbook também lê este arquivo, para usar o ai-memory como memória do projeto.
 workspace = "default"
 project = "__PROJECT_NAME__"
 
@@ -10,4 +11,9 @@ ignore_paths = [
   ".ruff_cache/**",
   "logs/**",
   "dist/**",
+  ".env",
 ]
+
+[briefing]
+# Mostra um resumo do projeto ao abrir uma sessão nova.
+inject_on_session_start = true

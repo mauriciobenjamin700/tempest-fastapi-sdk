@@ -547,7 +547,8 @@ def downgrade() -> None:
 
 !!! tip "Integer keys"
     If your user's `id` is an integer, pass `user_id_type=int` to
-    `make_coupon_redemption_model`.
+    `make_coupon_redemption_model`. Writing the class by hand, subclass
+    `BaseIntCouponRedemptionModel`, or `BaseUUIDCouponRedemptionModel` with a UUID key.
 
 ## Recap
 

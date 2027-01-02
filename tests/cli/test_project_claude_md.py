@@ -124,13 +124,11 @@ def test_readme_points_at_it(tmp_path: Path) -> None:
 def test_scaffolds_ai_memory_marker_and_guidance(tmp_path: Path) -> None:
     """``tempest new`` writes ``.ai-memory.toml`` with project scope and docs.
 
-    Cenário: um novo serviço é criado via ``tempest new --agent-memory``.
+    Cenário: um novo serviço é criado via ``tempest new``.
     Esperado: ``.ai-memory.toml`` existe sem placeholders com o nome do
     projeto, e ``CLAUDE.md`` aponta para ele e para o fluxo de memória.
     """
-    result = runner.invoke(
-        cli_app, ["new", "svc", "--path", str(tmp_path), "--agent-memory"]
-    )
+    result = runner.invoke(cli_app, ["new", "svc", "--path", str(tmp_path)])
     assert result.exit_code == 0, result.stdout + result.stderr
     marker = (tmp_path / "svc" / ".ai-memory.toml").read_text(encoding="utf-8")
     assert 'workspace = "default"' in marker

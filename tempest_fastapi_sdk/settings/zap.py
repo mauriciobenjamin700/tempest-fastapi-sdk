@@ -8,14 +8,13 @@ mixin.
 
 from __future__ import annotations
 
-from typing import TypedDict
-
 from pydantic import Field, SecretStr
+from typing_extensions import TypedDict
 
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 
 
-class ZapHttpKwargs(TypedDict):
+class ZapHttpKwargs(TypedDict, closed=True):
     """Keyword arguments for ``zap_http_client``.
 
     Returned by :meth:`ZapSettings.zap_http_kwargs`, typed so the splat is

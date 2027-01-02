@@ -5,7 +5,7 @@ concrete constructor or factory (``EmailUtils(**settings.email_kwargs())``).
 Returning ``dict[str, Any]`` disables type checking at every call site: a
 renamed constructor parameter or a wrong type ships unnoticed until runtime.
 
-This guard enforces four invariants across every public ``*_kwargs()`` method
+This guard enforces five invariants across every public ``*_kwargs()`` method
 in ``tempest_fastapi_sdk.settings``:
 
 1. **No ``Any`` in settings returns.** No public function or method under
@@ -21,6 +21,8 @@ in ``tempest_fastapi_sdk.settings``:
 4. **End-to-end mypy splat checking.** Running mypy against consumer code that
    splats every mapper into its target succeeds cleanly, while splatting a
    mismatched ``TypedDict`` or assigning an unknown key is rejected.
+5. **Closed types (PEP 728).** Every ``TypedDict`` is ``closed=True``, so a
+   checker that distrusts an open one accepts the splat (#1363).
 """
 
 from __future__ import annotations
@@ -38,11 +40,11 @@ from typing import (
     Required,
     TypedDict,
     get_origin,
-    is_typeddict,
 )
 
 import pytest
 from starlette.responses import Response
+from typing_extensions import is_typeddict
 
 from tempest_fastapi_sdk import settings as settings_module
 from tempest_fastapi_sdk.alerts import AlertNotifier, EmailAlertChannel
@@ -876,3 +878,16 @@ class TestGuardFires:
             "tempest_fastapi_sdk/settings/mixins.py::"
             "EmailSettings.email_kwargs -> dict[str, Any]"
         ]
+
+
+def test_every_kwargs_typeddict_is_closed() -> None:
+    """Cenário: um checker recusa desempacotar ``TypedDict`` aberto (#1363).
+
+    Esperado: todo retorno de ``*_kwargs()`` é declarado com ``closed=True``.
+    """
+    still_open = {
+        typed_dict.__name__
+        for typed_dict, _ in KWARGS_TARGETS.values()
+        if not getattr(typed_dict, "__closed__", False)
+    }
+    assert not still_open

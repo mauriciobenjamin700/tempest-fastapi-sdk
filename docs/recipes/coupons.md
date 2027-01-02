@@ -546,7 +546,8 @@ def downgrade() -> None:
 
 !!! tip "Chave inteira"
     Se o `id` do seu usuário é inteiro, passe `user_id_type=int` ao
-    `make_coupon_redemption_model`.
+    `make_coupon_redemption_model`. Escrevendo a classe à mão, herde de
+    `BaseIntCouponRedemptionModel`, ou de `BaseUUIDCouponRedemptionModel` com chave UUID.
 
 ## Recap
 

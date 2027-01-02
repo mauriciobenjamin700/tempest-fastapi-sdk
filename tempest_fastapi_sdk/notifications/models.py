@@ -19,7 +19,7 @@ from datetime import datetime
 from typing import Any, ClassVar
 from uuid import UUID
 
-from sqlalchemy import JSON, ForeignKey, Index, Integer, String, Text, Uuid
+from sqlalchemy import JSON, BigInteger, ForeignKey, Index, Integer, String, Text, Uuid
 from sqlalchemy.orm import Mapped, declared_attr, mapped_column
 
 from tempest_fastapi_sdk.db.datetime_type import UtcDateTime
@@ -117,6 +117,44 @@ class BaseNotificationModel(BaseModel):
             Index(f"ix_{table}_user_id_created_at", "user_id", "created_at"),
             Index(f"ix_{table}_user_id_read_at", "user_id", "read_at"),
         )
+
+
+class BaseUUIDNotificationModel(BaseNotificationModel):
+    """:class:`BaseNotificationModel` for a user table keyed by ``UUID``.
+
+    Subclass it to declare ``user_id: Mapped[UUID]`` without a type checker
+    reporting that the column narrows the base's ``UUID | int``.
+
+    Attributes:
+        user_id (UUID): FK to the recipient (set by subclass).
+    """
+
+    __abstract__ = True
+
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        nullable=False,
+        doc="FK to the recipient (set by subclass).",
+    )
+
+
+class BaseIntNotificationModel(BaseNotificationModel):
+    """:class:`BaseNotificationModel` for a user table keyed by ``int``.
+
+    Subclass it to declare ``user_id: Mapped[int]`` without a type checker
+    reporting that the column narrows the base's ``UUID | int``.
+
+    Attributes:
+        user_id (int): FK to the recipient (set by subclass).
+    """
+
+    __abstract__ = True
+
+    user_id: Mapped[int] = mapped_column(
+        BigInteger,
+        nullable=False,
+        doc="FK to the recipient (set by subclass).",
+    )
 
 
 class BaseNotificationDeliveryModel(BaseModel):
@@ -224,6 +262,44 @@ class BaseNotificationDeliveryModel(BaseModel):
             Index(f"ix_{table}_user_id_created_at", "user_id", "created_at"),
             Index(f"ix_{table}_created_at", "created_at"),
         )
+
+
+class BaseUUIDNotificationDeliveryModel(BaseNotificationDeliveryModel):
+    """:class:`BaseNotificationDeliveryModel` for a user table keyed by ``UUID``.
+
+    Subclass it to declare ``user_id: Mapped[UUID]`` without a type checker
+    reporting that the column narrows the base's ``UUID | int``.
+
+    Attributes:
+        user_id (UUID): FK to the recipient (set by subclass).
+    """
+
+    __abstract__ = True
+
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        nullable=False,
+        doc="FK to the recipient (set by subclass).",
+    )
+
+
+class BaseIntNotificationDeliveryModel(BaseNotificationDeliveryModel):
+    """:class:`BaseNotificationDeliveryModel` for a user table keyed by ``int``.
+
+    Subclass it to declare ``user_id: Mapped[int]`` without a type checker
+    reporting that the column narrows the base's ``UUID | int``.
+
+    Attributes:
+        user_id (int): FK to the recipient (set by subclass).
+    """
+
+    __abstract__ = True
+
+    user_id: Mapped[int] = mapped_column(
+        BigInteger,
+        nullable=False,
+        doc="FK to the recipient (set by subclass).",
+    )
 
 
 class NotificationReceiptMixin:
@@ -338,8 +414,12 @@ __all__: list[str] = [
     "KIND_MAX_LENGTH",
     "MESSAGE_ID_MAX_LENGTH",
     "TARGET_MAX_LENGTH",
+    "BaseIntNotificationDeliveryModel",
+    "BaseIntNotificationModel",
     "BaseNotificationDeliveryModel",
     "BaseNotificationModel",
+    "BaseUUIDNotificationDeliveryModel",
+    "BaseUUIDNotificationModel",
     "NotificationReceiptMixin",
     "make_notification_delivery_model",
     "make_notification_model",

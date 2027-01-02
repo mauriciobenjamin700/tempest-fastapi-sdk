@@ -21,6 +21,12 @@ from tempest_fastapi_sdk.coupons.models import (
     BaseCouponRedemptionModel as BaseCouponRedemptionModel,
 )
 from tempest_fastapi_sdk.coupons.models import (
+    BaseIntCouponRedemptionModel as BaseIntCouponRedemptionModel,
+)
+from tempest_fastapi_sdk.coupons.models import (
+    BaseUUIDCouponRedemptionModel as BaseUUIDCouponRedemptionModel,
+)
+from tempest_fastapi_sdk.coupons.models import (
     CouponDiscountKindEnum as CouponDiscountKindEnum,
 )
 from tempest_fastapi_sdk.coupons.models import make_coupon_model as make_coupon_model
@@ -53,6 +59,8 @@ from tempest_fastapi_sdk.coupons.service import (
 __all__: list[str] = [
     "BaseCouponModel",
     "BaseCouponRedemptionModel",
+    "BaseIntCouponRedemptionModel",
+    "BaseUUIDCouponRedemptionModel",
     "CouponDiscountKindEnum",
     "CouponPurchase",
     "CouponQuoteRequestSchema",

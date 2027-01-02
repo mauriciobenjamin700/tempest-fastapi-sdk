@@ -7,9 +7,8 @@ which is already several thousand lines long. Re-exported from
 
 from __future__ import annotations
 
-from typing import TypedDict
-
 from pydantic import Field
+from typing_extensions import TypedDict
 
 from tempest_fastapi_sdk.core.alerting import (
     DEFAULT_ALERT_MAX_PER_WINDOW,
@@ -20,7 +19,7 @@ from tempest_fastapi_sdk.core.alerting import (
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 
 
-class AlertKwargs(TypedDict):
+class AlertKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.alerts.AlertNotifier`.
 
     Returned by :meth:`AlertSettings.alert_kwargs`. The channel and the
@@ -38,7 +37,7 @@ class AlertKwargs(TypedDict):
     max_per_window: int
 
 
-class EmailAlertKwargs(TypedDict):
+class EmailAlertKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.alerts.EmailAlertChannel`.
 
     Returned by :meth:`AlertSettings.email_alert_kwargs`.

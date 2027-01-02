@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import tomllib
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -200,12 +201,14 @@ class TestAgentFiles:
         assert result.exit_code == 0, result.stdout + result.stderr
         return root / "svc"
 
-    def test_default_never_mentions_ai_memory(self, tmp_path: Path) -> None:
-        project = self._new(tmp_path)
+    def test_opt_out_never_mentions_ai_memory(self, tmp_path: Path) -> None:
+        project = self._new(tmp_path, "--no-agent-memory")
         for path in project.rglob("*"):
             assert "ai-memory" not in path.name
             if path.is_file():
-                assert b"ai-memory" not in path.read_bytes(), path
+                content = path.read_bytes()
+                assert b"ai-memory" not in content, path
+                assert b"playbook" not in content, path
         assert "CLAUDE.md" in (project / "AGENTS.md").read_text(encoding="utf-8")
         claude = (project / "CLAUDE.md").read_text(encoding="utf-8")
         assert "@@" not in claude
@@ -213,10 +216,17 @@ class TestAgentFiles:
             assert f"tempest {command}" in claude
         assert "assert_no_repeated_queries" in claude
 
-    def test_flag_writes_the_scope(self, tmp_path: Path) -> None:
-        project = self._new(tmp_path, "--agent-memory")
+    @pytest.mark.parametrize("args", [(), ("--agent-memory",)])
+    def test_scope_and_sections_come_by_default(
+        self, tmp_path: Path, args: tuple[str, ...]
+    ) -> None:
+        project = self._new(tmp_path, *args)
         marker = (project / ".ai-memory.toml").read_text(encoding="utf-8")
         assert 'project = "svc"' in marker
-        assert "## Project memory" in (project / "CLAUDE.md").read_text(
-            encoding="utf-8"
-        )
+        scope = tomllib.loads(marker)
+        assert scope["briefing"] == {"inject_on_session_start": True}
+        assert ".env" in scope["capture"]["ignore_paths"]
+        claude = (project / "CLAUDE.md").read_text(encoding="utf-8")
+        for section in ("Business rules", "Known pitfalls", "Project memory"):
+            assert f"## {section}" in claude
+        assert "https://github.com/Hermeson69/playbook" in claude

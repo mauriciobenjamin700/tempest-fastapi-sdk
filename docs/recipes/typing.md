@@ -227,8 +227,8 @@ O que o plugin faz:
 
 ## Pyrefly e os `*_kwargs()` das settings
 
-Com o preset `strict` ou `all`, o Pyrefly acusa `open-unpacking` ao desempacotar o retorno
-de um `*_kwargs()`:
+Desde a 1.24.0, o Pyrefly não acusa `open-unpacking` ao desempacotar o retorno de um
+`*_kwargs()`, nem nos presets `strict` e `all` (conferido com `pyrefly check`, versão 1.5.3):
 
 ```python
 from tempest_fastapi_sdk.core import configure_logging
@@ -238,19 +238,17 @@ settings: LogSettings = LogSettings()
 configure_logging(**settings.logging_kwargs())
 ```
 
-Seu código está certo. Um `TypedDict` comum pode ter subclasse com chaves a mais, e a regra
-supõe que elas existam. Os presets `basic` e `default` do Pyrefly não ligam essa regra, e o
-mypy, o pyright e o basedpyright aceitam a chamada.
+Os tipos devolvidos são fechados (`closed=True`, PEP 728): não aceitam subclasse com chave
+nova. Precisa de mais chaves? Declare um tipo seu, como mostra a
+[Migração 1.24](../migration/1-24.md).
 
-Desligue só essa regra no `pyproject.toml`:
+Na 1.23.1 ou anterior, com o preset `strict` ou `all`, o Pyrefly acusa essa linha. Atualize,
+ou desligue só essa regra no `pyproject.toml`:
 
 ```toml
 [tool.pyrefly.errors]
 open-unpacking = false
 ```
-
-O resto da checagem continua: `configure_logging(nope=1)` ainda é acusado como
-`unexpected-keyword` (conferido com `pyrefly check`, versão 1.5.3).
 
 ## Configurar o rigor da tipagem (`[tool.tempest]`)
 

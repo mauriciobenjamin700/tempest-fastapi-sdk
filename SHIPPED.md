@@ -205,7 +205,9 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `db/user_id.py`): the one helper behind every `make_*_model` that takes
   `user_id_type=`. `make_device_token_model` uses it, and
   `DeviceService[Model, int]` types the integer-keyed service (`UUID` stays
-  the default). The older per-user factories (auth, wallet, reviews, chat,
+  the default). Hand-written classes subclass `BaseUUID*Model` / `BaseInt*Model`
+  (notifications, coupons, legal, invitations; #1364). The bases are not generic:
+  mypy and pyright refuse `Model.user_id` on a parametrized base. The older per-user factories (auth, wallet, reviews, chat,
   web push subscription) still assume UUID.
 - **Stripe (v0.232.0, no extra)** —
   `tempest_fastapi_sdk.integrations.payment.stripe`. `StripeClient` over
@@ -7528,8 +7530,9 @@ o rate limit do SDK pela marca de `api/middlewares/_benchmark_mark.py` (#1358):
 ## Recursos para quem trabalha com IA (#1344, #1347, #1348)
 
 `cli/bundle.py` (`tempest bundle`), `cli/_clipboard.py` (`--copy`, também no
-`bundle-route`), `AGENTS.md` no scaffold, `tempest new --agent-memory` (o
-`.ai-memory.toml` deixou de ser padrão). Na docs, o botão que copia a página vem de
+`bundle-route`), `AGENTS.md` no scaffold, o `.ai-memory.toml` e as
+seções do `CLAUDE.md` para ai-memory e playbook no scaffold (padrão desde a 1.24.0; sai com
+`--no-agent-memory`). Na docs, o botão que copia a página vem de
 `mkdocs_overrides/partials/actions.html`, `docs/javascripts/copy-markdown.js` e
 `mkdocs_hooks/llmstxt.py:on_page_context`. Receita `docs/recipes/work-with-ai.md`.
 Testes: `tests/cli/test_bundle.py`.

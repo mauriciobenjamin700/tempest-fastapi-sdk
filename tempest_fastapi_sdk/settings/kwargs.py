@@ -6,11 +6,18 @@ into (for example ``EmailUtils(**settings.email_kwargs())``). Keeping
 these definitions in a dedicated module with zero heavy runtime imports
 lets ``tempest_fastapi_sdk.settings`` stay free of optional extras while
 giving mypy and basedpyright full checking on every ``**`` unpack.
+
+Every one is ``closed=True`` (PEP 728): the mapper returns these keys and no
+others, so a checker that distrusts an open ``TypedDict`` (Pyrefly's
+``open-unpacking``) accepts the unpack. A closed type cannot gain keys in a
+subclass.
 """
 
 from collections.abc import Mapping
 from datetime import timedelta
-from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict
+from typing import TYPE_CHECKING, Literal, NotRequired
+
+from typing_extensions import TypedDict
 
 if TYPE_CHECKING:
     from faststream.security import BaseSecurity
@@ -19,7 +26,7 @@ _HostedProvider = Literal["anthropic", "openai", "google", "deepseek"]
 _StructuredOutputMode = Literal["json_schema", "json_object"]
 
 
-class LoggingKwargs(TypedDict):
+class LoggingKwargs(TypedDict, closed=True):
     """Keyword arguments for :func:`~tempest_fastapi_sdk.core.configure_logging`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.LogSettings.logging_kwargs`.
@@ -50,7 +57,7 @@ class LoggingKwargs(TypedDict):
     redact: bool
 
 
-class DatabaseKwargs(TypedDict):
+class DatabaseKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.AsyncDatabaseManager`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.DatabaseSettings.database_kwargs`.
@@ -79,7 +86,7 @@ class DatabaseKwargs(TypedDict):
     sqlite_foreign_keys: bool
 
 
-class QueryWarningKwargs(TypedDict):
+class QueryWarningKwargs(TypedDict, closed=True):
     """Keyword arguments for :func:`~tempest_fastapi_sdk.api.install_query_warning`.
 
     Returned by
@@ -94,7 +101,7 @@ class QueryWarningKwargs(TypedDict):
     warn_repeated: int | None
 
 
-class RedisKwargs(TypedDict):
+class RedisKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.cache.AsyncRedisManager`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.RedisSettings.redis_kwargs`.
@@ -109,7 +116,7 @@ class RedisKwargs(TypedDict):
     decode_responses: bool
 
 
-class JWTKwargs(TypedDict):
+class JWTKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.utils.JWTUtils`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.JWTSettings.jwt_kwargs`.
@@ -128,7 +135,7 @@ class JWTKwargs(TypedDict):
     issuer: str | None
 
 
-class DeferredJWTKwargs(TypedDict):
+class DeferredJWTKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.utils.DeferredJWTUtils`.
 
     Returned by
@@ -147,7 +154,7 @@ class DeferredJWTKwargs(TypedDict):
     issuer: str | None
 
 
-class EmailKwargs(TypedDict):
+class EmailKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.utils.EmailUtils`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.EmailSettings.email_kwargs`.
@@ -180,7 +187,7 @@ class EmailKwargs(TypedDict):
     enabled: NotRequired[bool]
 
 
-class UploadKwargs(TypedDict):
+class UploadKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.utils.UploadUtils`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.UploadSettings.upload_kwargs`.
@@ -201,7 +208,7 @@ class UploadKwargs(TypedDict):
     allowed_mimetypes: set[str]
 
 
-class WebPushKwargs(TypedDict):
+class WebPushKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.webpush.WebPushDispatcher`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.WebPushSettings.webpush_kwargs`.
@@ -220,7 +227,7 @@ class WebPushKwargs(TypedDict):
     ttl_seconds: int
 
 
-class FirebaseKwargs(TypedDict, total=False):
+class FirebaseKwargs(TypedDict, total=False, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.auth.FirebaseAuth`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.FirebaseSettings.firebase_kwargs`.
@@ -243,7 +250,7 @@ class FirebaseKwargs(TypedDict, total=False):
     enabled: bool
 
 
-class KafkaKwargs(TypedDict):
+class KafkaKwargs(TypedDict, closed=True):
     """Keyword arguments for :meth:`~tempest_fastapi_sdk.queue.MessageBroker.kafka`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.KafkaSettings.kafka_kwargs`.
@@ -259,7 +266,7 @@ class KafkaKwargs(TypedDict):
     client_id: NotRequired[str]
 
 
-class GoogleOAuthKwargs(TypedDict):
+class GoogleOAuthKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.api.GoogleOAuthClient`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.OAuthSettings.google_kwargs`.
@@ -279,7 +286,7 @@ class GoogleOAuthKwargs(TypedDict):
     extra_audiences: list[str]
 
 
-class GitHubOAuthKwargs(TypedDict):
+class GitHubOAuthKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.api.GitHubOAuthClient`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.OAuthSettings.github_kwargs`.
@@ -296,7 +303,7 @@ class GitHubOAuthKwargs(TypedDict):
     redirect_uri: str
 
 
-class BackupKwargs(TypedDict):
+class BackupKwargs(TypedDict, closed=True):
     """Keyword arguments for :func:`~tempest_fastapi_sdk.db.run_backup`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.BackupSettings.backup_kwargs`.
@@ -322,7 +329,7 @@ class BackupKwargs(TypedDict):
     keep_local: bool
 
 
-class LocalStorageKwargs(TypedDict):
+class LocalStorageKwargs(TypedDict, closed=True):
     """Keyword arguments for the local object storage client.
 
     The client is :class:`~tempest_fastapi_sdk.storage.LocalObjectStorageClient`.
@@ -365,7 +372,7 @@ class LocalStorageKwargs(TypedDict):
     public_buckets: NotRequired[list[str]]
 
 
-class StorageKwargs(TypedDict):
+class StorageKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.storage.AsyncS3Client`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.StorageSettings.storage_kwargs`
@@ -406,7 +413,7 @@ class StorageKwargs(TypedDict):
     public_buckets: NotRequired[list[str]]
 
 
-class AnthropicKwargs(TypedDict):
+class AnthropicKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.genai.AnthropicGenerator`.
 
     Returned by
@@ -423,7 +430,7 @@ class AnthropicKwargs(TypedDict):
     base_url: str
 
 
-class OpenAIKwargs(TypedDict):
+class OpenAIKwargs(TypedDict, closed=True):
     """Keyword arguments for ``OpenAICompatGenerator`` on OpenAI.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.HostedGenAISettings.openai_kwargs`.
@@ -447,7 +454,7 @@ class OpenAIKwargs(TypedDict):
     structured_output: _StructuredOutputMode
 
 
-class OpenAISpeechKwargs(TypedDict):
+class OpenAISpeechKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.genai.OpenAICompatSpeech`.
 
     Returned by
@@ -466,7 +473,7 @@ class OpenAISpeechKwargs(TypedDict):
     provider: str
 
 
-class DeepSeekKwargs(TypedDict):
+class DeepSeekKwargs(TypedDict, closed=True):
     """Keyword arguments for ``OpenAICompatGenerator`` on DeepSeek.
 
     Returned by
@@ -493,7 +500,7 @@ class DeepSeekKwargs(TypedDict):
     accepts_documents: bool
 
 
-class GeminiKwargs(TypedDict):
+class GeminiKwargs(TypedDict, closed=True):
     """Keyword arguments for ``OpenAICompatGenerator`` on Gemini.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.HostedGenAISettings.gemini_kwargs`.
@@ -521,7 +528,7 @@ class GeminiKwargs(TypedDict):
     accepts_documents: bool
 
 
-class HostedGenAIKwargs(TypedDict):
+class HostedGenAIKwargs(TypedDict, closed=True):
     """Keyword arguments for :func:`~tempest_fastapi_sdk.genai.hosted_generator`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.HostedGenAISettings.hosted_kwargs`.
@@ -540,7 +547,7 @@ class HostedGenAIKwargs(TypedDict):
     provider: _HostedProvider
 
 
-class HTTPClientKwargs(TypedDict):
+class HTTPClientKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.utils.HTTPClient`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.OpenPixSettings.openpix_kwargs`,
@@ -557,7 +564,7 @@ class HTTPClientKwargs(TypedDict):
     default_headers: dict[str, str]
 
 
-class HostBridgeKwargs(TypedDict):
+class HostBridgeKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.hostbridge.HostBridgeConfig`.
 
     Returned by
@@ -582,7 +589,7 @@ class HostBridgeKwargs(TypedDict):
     max_file_read_bytes: int
 
 
-class RemoteHostBridgeKwargs(TypedDict):
+class RemoteHostBridgeKwargs(TypedDict, closed=True):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.hostbridge.RemoteHostBridge`.
 
     Returned by
@@ -600,7 +607,7 @@ class RemoteHostBridgeKwargs(TypedDict):
     default_command_timeout: int
 
 
-class VisibilityKwargs(TypedDict):
+class VisibilityKwargs(TypedDict, closed=True):
     """Keyword arguments for the bucket visibility probe.
 
     Returned by

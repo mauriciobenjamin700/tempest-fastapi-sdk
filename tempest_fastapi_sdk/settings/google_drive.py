@@ -7,14 +7,15 @@ which is already several thousand lines long. Re-exported from
 
 from __future__ import annotations
 
-from typing import Literal, TypedDict
+from typing import Literal
 
 from pydantic import Field, SecretStr
+from typing_extensions import TypedDict
 
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 
 
-class GoogleDriveStorageKwargs(TypedDict):
+class GoogleDriveStorageKwargs(TypedDict, closed=True):
     """Keyword arguments for ``GoogleDriveUploadStorage.from_service_account``.
 
     Returned by :meth:`GoogleDriveSettings.google_drive_kwargs`, typed so the
@@ -36,7 +37,7 @@ class GoogleDriveStorageKwargs(TypedDict):
     drive_id: str | None
 
 
-class GoogleDriveOAuthStorageKwargs(TypedDict):
+class GoogleDriveOAuthStorageKwargs(TypedDict, closed=True):
     """Keyword arguments for ``GoogleDriveUploadStorage.from_oauth``.
 
     Returned by :meth:`GoogleDriveSettings.google_drive_oauth_kwargs`, typed
