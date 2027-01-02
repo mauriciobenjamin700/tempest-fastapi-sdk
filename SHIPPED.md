@@ -205,7 +205,9 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `db/user_id.py`): the one helper behind every `make_*_model` that takes
   `user_id_type=`. `make_device_token_model` uses it, and
   `DeviceService[Model, int]` types the integer-keyed service (`UUID` stays
-  the default). The older per-user factories (auth, wallet, reviews, chat,
+  the default). Hand-written classes subclass `BaseUUID*Model` / `BaseInt*Model`
+  (notifications, coupons, legal, invitations; #1364). The bases are not generic:
+  mypy and pyright refuse `Model.user_id` on a parametrized base. The older per-user factories (auth, wallet, reviews, chat,
   web push subscription) still assume UUID.
 - **Stripe (v0.232.0, no extra)** —
   `tempest_fastapi_sdk.integrations.payment.stripe`. `StripeClient` over

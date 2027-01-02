@@ -69,10 +69,22 @@ from tempest_fastapi_sdk.notifications.inbox import (
     NotificationInbox as NotificationInbox,
 )
 from tempest_fastapi_sdk.notifications.models import (
+    BaseIntNotificationDeliveryModel as BaseIntNotificationDeliveryModel,
+)
+from tempest_fastapi_sdk.notifications.models import (
+    BaseIntNotificationModel as BaseIntNotificationModel,
+)
+from tempest_fastapi_sdk.notifications.models import (
     BaseNotificationDeliveryModel as BaseNotificationDeliveryModel,
 )
 from tempest_fastapi_sdk.notifications.models import (
     BaseNotificationModel as BaseNotificationModel,
+)
+from tempest_fastapi_sdk.notifications.models import (
+    BaseUUIDNotificationDeliveryModel as BaseUUIDNotificationDeliveryModel,
+)
+from tempest_fastapi_sdk.notifications.models import (
+    BaseUUIDNotificationModel as BaseUUIDNotificationModel,
 )
 from tempest_fastapi_sdk.notifications.models import (
     NotificationReceiptMixin as NotificationReceiptMixin,
@@ -140,8 +152,12 @@ from tempest_fastapi_sdk.notifications.texts import (
 __all__: list[str] = [
     "DEFAULT_QUEUE_CHANNEL",
     "SSE_EVENT_NAME",
+    "BaseIntNotificationDeliveryModel",
+    "BaseIntNotificationModel",
     "BaseNotificationDeliveryModel",
     "BaseNotificationModel",
+    "BaseUUIDNotificationDeliveryModel",
+    "BaseUUIDNotificationModel",
     "BrokerNotificationDispatcher",
     "DeliveryFailureSchema",
     "DeliveryOutcomeEnum",

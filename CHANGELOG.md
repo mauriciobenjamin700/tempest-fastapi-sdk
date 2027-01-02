@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **O projeto do `tempest new` já vem pronto para o [ai-memory](https://github.com/akitaonrails/ai-memory) e o [playbook](https://github.com/Hermeson69/playbook).** Por padrão ele traz o `.ai-memory.toml`, com o resumo ao abrir a sessão ligado e o `.env` fora da captura, e um `CLAUDE.md` com as seções de regras de negócio, armadilhas e memória. Nenhuma das duas ferramentas é obrigatória. `--no-agent-memory` deixa tudo isso de fora; antes (1.21.0 a 1.23.1) era preciso pedir com `--agent-memory`, que continua aceito. Projeto existente não muda. Receita: `docs/recipes/work-with-ai.md`. Teste: `tests/cli/test_bundle.py`.
+- **Bases por tipo de chave para as tabelas ligadas a um usuário** (#1364): `BaseUUIDNotificationModel` e `BaseIntNotificationModel`, e os pares de `BaseNotificationDeliveryModel`, `BaseCouponRedemptionModel`, `BaseLegalAcceptanceModel` e `BaseInvitationModel`. Herdando delas, `user_id: Mapped[UUID]` deixa de ser acusado pelo pyright e pelo Pyrefly. As bases atuais e as fábricas `make_*_model` não mudam. Teste: `tests/db/test_user_id_bases.py`.
 
 ### Changed
 

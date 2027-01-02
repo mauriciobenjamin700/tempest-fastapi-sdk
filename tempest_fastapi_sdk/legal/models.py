@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import ClassVar
 from uuid import UUID
 
-from sqlalchemy import Integer, String, UniqueConstraint, Uuid
+from sqlalchemy import BigInteger, Integer, String, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, declared_attr, mapped_column
 
 from tempest_fastapi_sdk.db.datetime_type import UtcDateTime
@@ -103,6 +103,44 @@ class BaseLegalAcceptanceModel(BaseModel):
         )
 
 
+class BaseUUIDLegalAcceptanceModel(BaseLegalAcceptanceModel):
+    """:class:`BaseLegalAcceptanceModel` for a user table keyed by ``UUID``.
+
+    Subclass it to declare ``user_id: Mapped[UUID]`` without a type checker
+    reporting that the column narrows the base's ``UUID | int``.
+
+    Attributes:
+        user_id (UUID): FK to who accepted (set by subclass).
+    """
+
+    __abstract__ = True
+
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        nullable=False,
+        doc="FK to who accepted (set by subclass).",
+    )
+
+
+class BaseIntLegalAcceptanceModel(BaseLegalAcceptanceModel):
+    """:class:`BaseLegalAcceptanceModel` for a user table keyed by ``int``.
+
+    Subclass it to declare ``user_id: Mapped[int]`` without a type checker
+    reporting that the column narrows the base's ``UUID | int``.
+
+    Attributes:
+        user_id (int): FK to who accepted (set by subclass).
+    """
+
+    __abstract__ = True
+
+    user_id: Mapped[int] = mapped_column(
+        BigInteger,
+        nullable=False,
+        doc="FK to who accepted (set by subclass).",
+    )
+
+
 def make_legal_acceptance_model(
     *,
     user_table: str = "users",
@@ -142,6 +180,8 @@ __all__: list[str] = [
     "KIND_MAX_LENGTH",
     "USER_AGENT_MAX_LENGTH",
     "VERSION_MAX",
+    "BaseIntLegalAcceptanceModel",
     "BaseLegalAcceptanceModel",
+    "BaseUUIDLegalAcceptanceModel",
     "make_legal_acceptance_model",
 ]

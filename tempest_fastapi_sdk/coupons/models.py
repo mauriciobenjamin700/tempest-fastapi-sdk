@@ -303,6 +303,44 @@ class BaseCouponRedemptionModel(BaseModel):
         )
 
 
+class BaseUUIDCouponRedemptionModel(BaseCouponRedemptionModel):
+    """:class:`BaseCouponRedemptionModel` for a user table keyed by ``UUID``.
+
+    Subclass it to declare ``user_id: Mapped[UUID]`` without a type checker
+    reporting that the column narrows the base's ``UUID | int``.
+
+    Attributes:
+        user_id (UUID): FK to who used it (set by subclass).
+    """
+
+    __abstract__ = True
+
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        nullable=False,
+        doc="FK to who used it (set by subclass).",
+    )
+
+
+class BaseIntCouponRedemptionModel(BaseCouponRedemptionModel):
+    """:class:`BaseCouponRedemptionModel` for a user table keyed by ``int``.
+
+    Subclass it to declare ``user_id: Mapped[int]`` without a type checker
+    reporting that the column narrows the base's ``UUID | int``.
+
+    Attributes:
+        user_id (int): FK to who used it (set by subclass).
+    """
+
+    __abstract__ = True
+
+    user_id: Mapped[int] = mapped_column(
+        BigInteger,
+        nullable=False,
+        doc="FK to who used it (set by subclass).",
+    )
+
+
 def make_coupon_model(
     *,
     tablename: str = "coupons",
@@ -370,6 +408,8 @@ __all__: list[str] = [
     "REFERENCE_MAX_LENGTH",
     "BaseCouponModel",
     "BaseCouponRedemptionModel",
+    "BaseIntCouponRedemptionModel",
+    "BaseUUIDCouponRedemptionModel",
     "CouponDiscountKindEnum",
     "make_coupon_model",
     "make_coupon_redemption_model",

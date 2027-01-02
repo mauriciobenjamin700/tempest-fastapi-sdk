@@ -15,6 +15,8 @@ Convite de usuário: tabela com status calculado, token de uso único, aceite na
 ::: tempest_fastapi_sdk.invitations.service.ProvisionInvitation
 ::: tempest_fastapi_sdk.invitations.service.DEFAULT_INVITATION_TTL
 ::: tempest_fastapi_sdk.invitations.models.BaseInvitationModel
+::: tempest_fastapi_sdk.invitations.models.BaseIntInvitationModel
+::: tempest_fastapi_sdk.invitations.models.BaseUUIDInvitationModel
 ::: tempest_fastapi_sdk.invitations.models.InvitationStatusEnum
 ::: tempest_fastapi_sdk.invitations.models.make_invitation_model
 ::: tempest_fastapi_sdk.invitations.schemas.InvitationPreviewSchema

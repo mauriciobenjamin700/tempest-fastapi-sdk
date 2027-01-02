@@ -16,6 +16,8 @@ Cupom de desconto: tabelas, consulta, resgate com a linha travada e devolução.
 ::: tempest_fastapi_sdk.coupons.router.make_coupons_router
 ::: tempest_fastapi_sdk.coupons.models.BaseCouponModel
 ::: tempest_fastapi_sdk.coupons.models.BaseCouponRedemptionModel
+::: tempest_fastapi_sdk.coupons.models.BaseIntCouponRedemptionModel
+::: tempest_fastapi_sdk.coupons.models.BaseUUIDCouponRedemptionModel
 ::: tempest_fastapi_sdk.coupons.models.CouponDiscountKindEnum
 ::: tempest_fastapi_sdk.coupons.models.make_coupon_model
 ::: tempest_fastapi_sdk.coupons.models.make_coupon_redemption_model

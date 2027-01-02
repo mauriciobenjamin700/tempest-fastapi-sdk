@@ -782,9 +782,9 @@ With `track_receipts=True`, the delivery table gets one more column. On an exist
 one, that is `op.add_column("notification_deliveries", sa.Column("received_at",
 UtcDateTime(timezone=True), nullable=True))`.
 
-!!! tip "Integer keys"
-    If your user's `id` is an integer, pass `user_id_type=int` to both factories:
-    the column becomes `BigInteger` and the rest of the module takes either.
+!!! tip "Integer keys, and a class written by hand"
+    If your user's `id` is an integer, pass `user_id_type=int` to both factories: the column comes out as `BigInteger` and the rest of the module takes both.
+    In a class of yours, subclass `BaseUUIDNotificationModel` or `BaseIntNotificationModel` (and `BaseUUIDNotificationDeliveryModel` or `BaseIntNotificationDeliveryModel`): with the base that takes both, pyright and Pyrefly report `user_id: Mapped[UUID]`.
 
 ## Recap
 

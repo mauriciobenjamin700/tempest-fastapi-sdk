@@ -17,7 +17,13 @@ Re-exports use the PEP 484 ``from x import Y as Y`` form combined with
 """
 
 from tempest_fastapi_sdk.invitations.models import (
+    BaseIntInvitationModel as BaseIntInvitationModel,
+)
+from tempest_fastapi_sdk.invitations.models import (
     BaseInvitationModel as BaseInvitationModel,
+)
+from tempest_fastapi_sdk.invitations.models import (
+    BaseUUIDInvitationModel as BaseUUIDInvitationModel,
 )
 from tempest_fastapi_sdk.invitations.models import (
     InvitationStatusEnum as InvitationStatusEnum,
@@ -43,7 +49,9 @@ from tempest_fastapi_sdk.invitations.service import (
 
 __all__: list[str] = [
     "DEFAULT_INVITATION_TTL",
+    "BaseIntInvitationModel",
     "BaseInvitationModel",
+    "BaseUUIDInvitationModel",
     "InvitationPreviewSchema",
     "InvitationService",
     "InvitationStatusEnum",

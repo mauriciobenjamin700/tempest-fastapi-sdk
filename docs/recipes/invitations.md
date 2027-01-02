@@ -52,7 +52,7 @@ from tempest_fastapi_sdk import (
 from tempest_fastapi_sdk.core import BaseStrEnum
 from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.invitations import (
-    BaseInvitationModel,
+    BaseUUIDInvitationModel,
     InvitationPreviewSchema,
     InvitationService,
     InvitationStatusEnum,
@@ -79,7 +79,7 @@ class UserModel(BaseUserModel):
     role: Mapped[str] = mapped_column(String(20), default=RoleEnum.MEMBER.value)
 
 
-class InvitationModel(BaseInvitationModel):
+class InvitationModel(BaseUUIDInvitationModel):
     __tablename__ = "invitations"
 
     invited_by: Mapped[UUID | None] = mapped_column(
@@ -373,7 +373,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from tempest_fastapi_sdk import BaseModel, BaseRepository, ForbiddenException
 from tempest_fastapi_sdk.db import BaseUserModel
-from tempest_fastapi_sdk.invitations import BaseInvitationModel, InvitationService
+from tempest_fastapi_sdk.invitations import BaseUUIDInvitationModel, InvitationService
 
 
 class MembershipModel(BaseModel):
@@ -389,12 +389,12 @@ class InvitationForAnotherAccountException(ForbiddenException):
 
 
 async def join_team(
-    invitations: InvitationService[BaseInvitationModel],
+    invitations: InvitationService[BaseUUIDInvitationModel],
     token: str,
     user: BaseUserModel,
 ) -> UUID:
     async def add_membership(
-        session: AsyncSession, invitation: BaseInvitationModel
+        session: AsyncSession, invitation: BaseUUIDInvitationModel
     ) -> UUID:
         if invitation.email != user.email:
             raise InvitationForAnotherAccountException()
@@ -501,7 +501,7 @@ def downgrade() -> None:
 
 !!! tip "Sem classe própria"
     `make_invitation_model()` monta a mesma tabela. Com `id` de usuário inteiro,
-    passe `user_id_type=int`.
+    passe `user_id_type=int`; numa classe sua, herde de `BaseIntInvitationModel`.
 
 ## Recap
 
