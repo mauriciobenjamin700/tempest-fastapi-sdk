@@ -9,11 +9,12 @@ from typing import Literal, Self
 from pydantic import Field, SecretStr, model_validator
 
 from tempest_fastapi_sdk._placeholders import is_placeholder
-from tempest_fastapi_sdk.settings.base import BaseAppSettings
+from tempest_fastapi_sdk.settings.base import BaseAppSettings, in_production
 from tempest_fastapi_sdk.settings.kwargs import (
     DatabaseKwargs,
     DeferredJWTKwargs,
     JWTKwargs,
+    QueryWarningKwargs,
     RedisKwargs,
 )
 from tempest_fastapi_sdk.settings.mixins._shared import _cors_regex_probe_origins
@@ -44,6 +45,9 @@ class DatabaseSettings(BaseAppSettings):
         DATABASE_SQLITE_FOREIGN_KEYS (bool): Make SQLite enforce
             ``FOREIGN KEY`` constraints and ``ON DELETE`` actions.
             Ignored on other backends. Default: ``True``.
+        QUERY_WARN_REPEATED (int | None): Times a request may run the same
+            query before it is logged, with the line that runs it. Ignored in
+            production. Default: ``None``, which never looks.
     """
 
     DATABASE_URL: str = Field(
@@ -122,6 +126,17 @@ class DatabaseSettings(BaseAppSettings):
         examples=[True, False],
     )
 
+    QUERY_WARN_REPEATED: int | None = Field(
+        default=None,
+        ge=2,
+        title="Repeated query warning",
+        description=(
+            "Times a request may run the same query before it is logged, "
+            "with the line that runs it. Ignored in production."
+        ),
+        examples=[3, 5],
+    )
+
     def database_kwargs(self) -> DatabaseKwargs:
         """Map these settings onto :class:`AsyncDatabaseManager` kwargs.
 
@@ -138,6 +153,20 @@ class DatabaseSettings(BaseAppSettings):
             "sqlite_wal": self.DATABASE_SQLITE_WAL,
             "sqlite_busy_timeout": self.DATABASE_SQLITE_BUSY_TIMEOUT,
             "sqlite_foreign_keys": self.DATABASE_SQLITE_FOREIGN_KEYS,
+        }
+
+    def query_warning_kwargs(self) -> QueryWarningKwargs:
+        """Map ``QUERY_WARN_REPEATED`` onto ``install_query_warning`` kwargs.
+
+        In production the value is ignored: finding the line that runs a query
+        reads the stack on every statement.
+
+        Returns:
+            QueryWarningKwargs: Keyword arguments ready to splat into
+            ``install_query_warning(app, db, **settings.query_warning_kwargs())``.
+        """
+        return {
+            "warn_repeated": None if in_production(self) else self.QUERY_WARN_REPEATED
         }
 
     def production_violations(self) -> list[str]:

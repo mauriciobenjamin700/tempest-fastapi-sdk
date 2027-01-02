@@ -27,6 +27,7 @@ from typing import Any
 
 from fastapi import Request, Response
 
+from tempest_fastapi_sdk.api.middlewares._benchmark_mark import is_unlimited
 from tempest_fastapi_sdk.api.middlewares._shared_ip import rate_limit_client_ip
 from tempest_fastapi_sdk.api.middlewares.dependency_headers import (
     carry_dependency_headers,
@@ -312,6 +313,8 @@ def make_rate_limit_dependency(
         Raises:
             TooManyRequestsException: When a key is over budget.
         """
+        if is_unlimited(request.scope):
+            return
         keys = await _resolve_keys(funcs, request)
         if not keys:
             return

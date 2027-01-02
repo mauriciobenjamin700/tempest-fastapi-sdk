@@ -68,6 +68,41 @@ grow:
 tempest bench "GET /api/orders" --compare base.json --max-regression 20%
 ```
 
+### The baseline holds for another id and another machine
+
+The comparison is by route, `GET /api/orders/{order_id}`, not by URL. A baseline saved with
+one id serves another, so you can rebuild the seed or compare on a colleague's machine:
+
+```bash
+tempest bench "GET /api/orders/42" --save base.json
+tempest bench "GET /api/orders/97" --compare base.json
+```
+
+When the values change, the command says on stderr which URL the baseline came from: an order
+with more items may run more queries with no change in the code.
+
+- Another route is refused, with code 2.
+- So are different names in the query string (`?expand=items` on one side only), since that
+  is another request. Different values compare.
+- A baseline saved before 1.23.0 has no route and still compares only with the same URL. Save
+  it again.
+- When a middleware answers in the route's place, the route is unknown, and the baseline also
+  compares only with the same URL.
+
+## An app with a rate limit
+
+`bench` sends every request back to back, from the same client. So they skip the SDK's rate
+limit (`RateLimitMiddleware` and `make_rate_limit_dependency`), and the store, which may be
+down on your machine, is not consulted.
+
+No client can ask for this over the network: the mark sits in the ASGI scope, which only code
+inside the process writes.
+
+- To measure the limit together with the route, use `--with-rate-limit`.
+- The other limits still apply: the ones in `make_auth_router` (login, signup) and the ones
+  that are not the SDK's. In that case, build an app without it and
+  pass `--app src.bench:app`.
+
 ## Routes with parameters, login and a body
 
 ```bash
@@ -80,7 +115,7 @@ tempest bench "POST /api/orders" --body order.json --allow-writes
 - An answer outside 2xx stops the measurement, with the status and the start of the body.
 - A method that writes needs `--allow-writes`, and **really writes on every request**: 221 by
   default.
-- The `--save` file holds method, path (query string included), numbers and, for each
+- The `--save` file holds method, path (query string included), the route, numbers and, for each
   repeated query, the SQL without values and the lines of the project. Headers and body are
   left out.
 
@@ -96,6 +131,7 @@ tempest bench "POST /api/orders" --body order.json --allow-writes
 | `--compare` | — | Compares with a saved result of the same route. |
 | `--max-regression` | — | With `--compare`, also fails when the median grows more than this. |
 | `--allow-writes` | off | Accepts `POST`, `PUT`, `PATCH` and `DELETE`. |
+| `--with-rate-limit` | off | Keeps the SDK's rate limit, which the requests skip by default. |
 | `--json` | off | Only the JSON on stdout. |
 | `-a`, `--app` | — | The app, as `module:attribute`. |
 
@@ -148,7 +184,8 @@ For a synchronous function or a model, use
 
 ## Recap
 
-- `--save` before the change, `--compare` after it.
+- `--save` before the change, `--compare` after it, with any id of the same route.
+- The SDK's rate limit stays out of the measurement, unless `--with-rate-limit`.
 - More queries always fails; time, only with `--max-regression`.
 - In a test, [`assert_no_repeated_queries`](../testing/database.md#n1-in-a-test-assert_no_repeated_queries)
   keeps the N+1 from coming back.

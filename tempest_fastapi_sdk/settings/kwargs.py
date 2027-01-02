@@ -79,6 +79,21 @@ class DatabaseKwargs(TypedDict):
     sqlite_foreign_keys: bool
 
 
+class QueryWarningKwargs(TypedDict):
+    """Keyword arguments for :func:`~tempest_fastapi_sdk.api.install_query_warning`.
+
+    Returned by
+    :meth:`~tempest_fastapi_sdk.settings.DatabaseSettings.query_warning_kwargs`.
+
+    Attributes:
+        warn_repeated (int | None): Times a request may run the same query
+            before it is logged (``QUERY_WARN_REPEATED``); ``None`` in
+            production.
+    """
+
+    warn_repeated: int | None
+
+
 class RedisKwargs(TypedDict):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.cache.AsyncRedisManager`.
 
@@ -623,6 +638,7 @@ __all__: list[str] = [
     "LoggingKwargs",
     "OpenAIKwargs",
     "OpenAISpeechKwargs",
+    "QueryWarningKwargs",
     "RedisKwargs",
     "RemoteHostBridgeKwargs",
     "StorageKwargs",

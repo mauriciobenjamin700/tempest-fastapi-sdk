@@ -54,6 +54,8 @@ A integração com o FastAPI: app factory, middlewares, routers prontos, depend�
 ::: tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestQuery
 ::: tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestCallback
 ::: tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestAttributes
+::: tempest_fastapi_sdk.api.middlewares.query_scope.QueryScopeMiddleware
+::: tempest_fastapi_sdk.api.middlewares.query_scope.install_query_warning
 ::: tempest_fastapi_sdk.api.middlewares.edge_queue.EdgeQueueMiddleware
 ::: tempest_fastapi_sdk.api.middlewares.edge_queue.edge_queue_ms
 ::: tempest_fastapi_sdk.api.middlewares.edge_queue.DEFAULT_EDGE_QUEUE_HEADER

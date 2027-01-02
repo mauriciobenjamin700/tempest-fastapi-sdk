@@ -86,6 +86,9 @@ from tempest_fastapi_sdk.settings.kwargs import LocalStorageKwargs as LocalStora
 from tempest_fastapi_sdk.settings.kwargs import LoggingKwargs as LoggingKwargs
 from tempest_fastapi_sdk.settings.kwargs import OpenAIKwargs as OpenAIKwargs
 from tempest_fastapi_sdk.settings.kwargs import OpenAISpeechKwargs as OpenAISpeechKwargs
+from tempest_fastapi_sdk.settings.kwargs import (
+    QueryWarningKwargs as QueryWarningKwargs,
+)
 from tempest_fastapi_sdk.settings.kwargs import RedisKwargs as RedisKwargs
 from tempest_fastapi_sdk.settings.kwargs import (
     RemoteHostBridgeKwargs as RemoteHostBridgeKwargs,
@@ -220,6 +223,7 @@ __all__: list[str] = [
     "OAuthSettings",
     "OpenPixSettings",
     "PushSettings",
+    "QueryWarningKwargs",
     "RabbitMQSettings",
     "RedisSettings",
     "RevenueCatSettings",

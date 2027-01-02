@@ -9,13 +9,17 @@ import sys
 from contextlib import redirect_stdout
 from dataclasses import asdict
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
+from urllib.parse import parse_qsl, urlsplit
 
 import typer
 from pydantic import Field, ValidationError
 
 from tempest_fastapi_sdk.cli.project import load_project_app
 from tempest_fastapi_sdk.schemas import BaseSchema
+
+if TYPE_CHECKING:
+    from tempest_fastapi_sdk.testing.benchmark import BenchmarkResult
 
 SCOPE_NOTE: Final[str] = (
     "In process, one request at a time: no network, no server, no concurrency."
@@ -28,6 +32,7 @@ class _Baseline(BaseSchema):
     name: str
     median_ms: float = Field(ge=0)
     queries: int = Field(ge=0)
+    route: str | None = None
 
 
 def _parse_header(raw: str) -> tuple[str, str]:
@@ -92,6 +97,42 @@ def _read_baseline(path: Path) -> _Baseline:
     return baseline
 
 
+def _query_names(name: str) -> list[str]:
+    """List the query string parameters of a measured request.
+
+    Args:
+        name (str): ``"GET /api/orders?status=open"``.
+
+    Returns:
+        list[str]: Their names, sorted.
+    """
+    query = urlsplit(name.partition(" ")[2]).query
+    return sorted(key for key, _ in parse_qsl(query, keep_blank_values=True))
+
+
+def _same_route(baseline: _Baseline, result: BenchmarkResult) -> bool:
+    """Tell whether two results measured the same route.
+
+    The values in the path and in the query string may differ, since an id
+    belongs to one database. The names in the query string may not: a filter
+    or an ``expand`` more is another request.
+
+    Args:
+        baseline (_Baseline): The saved result.
+        result (BenchmarkResult): The new one.
+
+    Returns:
+        bool: Whether they compare.
+    """
+    if baseline.name == result.name:
+        return True
+    return (
+        baseline.route is not None
+        and baseline.route == result.route
+        and _query_names(baseline.name) == _query_names(result.name)
+    )
+
+
 def bench_command(
     route: str = typer.Argument(
         ...,
@@ -131,6 +172,11 @@ def bench_command(
         False,
         "--allow-writes",
         help="Accept POST, PUT, PATCH and DELETE. Every request really writes.",
+    ),
+    rate_limit: bool = typer.Option(
+        False,
+        "--with-rate-limit",
+        help="Keep the SDK's rate limit, which the requests skip by default.",
     ),
     as_json: bool = typer.Option(False, "--json", help="Print the result as JSON."),
     app_spec: str = typer.Option(
@@ -182,6 +228,7 @@ def bench_command(
                     repetitions=repetitions,
                     warmup=warmup,
                     allow_writes=allow_writes,
+                    rate_limit=rate_limit,
                 )
             )
     except RouteBenchmarkError as exc:
@@ -192,7 +239,7 @@ def bench_command(
     finally:
         logging.disable(previous)
 
-    if baseline is not None and baseline.name != result.name:
+    if baseline is not None and not _same_route(baseline, result):
         raise typer.BadParameter(
             f"{compare} measured {baseline.name}, not {result.name}",
             param_hint="--compare",
@@ -216,6 +263,11 @@ def bench_command(
     if baseline is None:
         return
 
+    if baseline.name != result.name:
+        typer.echo(
+            f"note: {compare} measured {baseline.name}: same route, other values",
+            err=True,
+        )
     change = (
         (result.median_ms / baseline.median_ms - 1) * 100 if baseline.median_ms else 0.0
     )
