@@ -120816,6 +120816,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.24.1] — 2027-01-02
+
+### Fixed
+
+- **`tempest new` funciona com só `tempest-fastapi-sdk[cli]` instalado**, como a documentação manda. Gerar a migração inicial exigia o `aiosqlite` e, com `--extras admin`, também o `jinja2`: o comando saía com erro e deixava o projeto sem ela. Num projeto criado assim, rode `tempest db revision -m baseline` dentro dele, com as dependências instaladas. Teste: `tests/cli/test_new_baseline_without_extras.py`.
+
 ## [1.24.0] — 2027-01-02
 
 ### Added
