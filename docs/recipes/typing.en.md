@@ -225,6 +225,33 @@ What the plugin does:
     has no name for mypy to offer a hook on: convert at the call site
     (`StatusEnum(value)`), which Pydantic accepts as well.
 
+## Pyrefly and the settings `*_kwargs()`
+
+With the `strict` or `all` preset, Pyrefly reports `open-unpacking` when you unpack what a
+`*_kwargs()` returns:
+
+```python
+from tempest_fastapi_sdk.core import configure_logging
+from tempest_fastapi_sdk.settings import LogSettings
+
+settings: LogSettings = LogSettings()
+configure_logging(**settings.logging_kwargs())
+```
+
+Your code is right. A plain `TypedDict` may have a subclass with more keys, and the rule
+assumes they exist. Pyrefly's `basic` and `default` presets leave the rule off, and mypy,
+pyright and basedpyright accept the call.
+
+Turn off that rule alone in `pyproject.toml`:
+
+```toml
+[tool.pyrefly.errors]
+open-unpacking = false
+```
+
+Everything else is still checked: `configure_logging(nope=1)` is still reported as
+`unexpected-keyword` (checked with `pyrefly check`, version 1.5.3).
+
 ## Configure typing strictness (`[tool.tempest]`)
 
 How strict the gates are is a knob in `pyproject.toml`. One field
