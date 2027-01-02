@@ -14266,23 +14266,57 @@ rodam dentro do laço. Os bind parameters nunca entram.</p>
 </table>
 <h3 id="qual-query-se-repete-warn_repeated">Qual query se repete: <code>warn_repeated</code><a class="headerlink" href="#qual-query-se-repete-warn_repeated" title="Permanent link">&para;</a></h3>
 <p>O orçamento diz que houve queries demais. <code>warn_repeated=N</code> diz <strong>qual</strong> se repetiu e de
-onde ela saiu. Ligue em desenvolvimento:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.ext.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncEngine</span>
+onde ela saiu. Ligue em desenvolvimento, pelo <code>.env</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># src/api/app.py</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">QueryCounter</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncGenerator</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">asynccontextmanager</span>
 </span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">count_queries</span><span class="p">(</span><span class="n">engine</span><span class="p">:</span> <span class="n">AsyncEngine</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">debug</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="sd">"""Conta as queries; em desenvolvimento, aponta a que se repete."""</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">QueryCounter</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">warn_above</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">warn_repeated</span><span class="o">=</span><span class="mi">5</span> <span class="k">if</span> <span class="n">debug</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span><span class="o">.</span><span class="n">attach</span><span class="p">()</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">install_query_warning</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.api.dependencies.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">db</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.core.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="nd">@asynccontextmanager</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lifespan</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncGenerator</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">]:</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">    </span><span class="sd">"""Conecta o banco e serve."""</span>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>    <span class="k">await</span> <span class="n">db</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span>
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>    <span class="k">yield</span>
+</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>    <span class="k">await</span> <span class="n">db</span><span class="o">.</span><span class="n">disconnect</span><span class="p">()</span>
+</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>
+</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>
+</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">)</span>
+</span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a><span class="n">install_query_warning</span><span class="p">(</span><span class="n">app</span><span class="p">,</span> <span class="n">db</span><span class="p">,</span> <span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">query_warning_kwargs</span><span class="p">())</span>
+</span></code></pre></div>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># .env</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nv">QUERY_WARN_REPEATED</span><span class="o">=</span><span class="m">3</span>
+</span></code></pre></div>
+<p>O <code>install_query_warning</code> abre um escopo por request (<code>QueryScopeMiddleware</code>), anexa o
+contador quando o <code>lifespan</code> termina de subir e o solta no fim. Ele não depende do access
+log. Sem <code>QUERY_WARN_REPEATED</code>, que é o padrão, e em produção (<code>is_production()</code>), nada é
+instalado. O campo vem do <code>DatabaseSettings</code>.</p>
+<p>Se você já anexa um <code>QueryCounter</code>, passe <code>warn_repeated</code> a ele em vez de instalar outro, e
+abra o escopo com <code>app.add_middleware(QueryScopeMiddleware)</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.ext.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncEngine</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">QueryCounter</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">count_queries</span><span class="p">(</span><span class="n">engine</span><span class="p">:</span> <span class="n">AsyncEngine</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">debug</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="sd">"""Conta as queries; em desenvolvimento, aponta a que se repete."""</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    <span class="n">QueryCounter</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">warn_above</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">warn_repeated</span><span class="o">=</span><span class="mi">5</span> <span class="k">if</span> <span class="n">debug</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span><span class="o">.</span><span class="n">attach</span><span class="p">()</span>
 </span></code></pre></div>
 <p>Quando uma query chega a <code>N</code> execuções a partir das mesmas linhas, sai um aviso, uma vez
 por query e por escopo:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>query repeated 5 times in one scope | SELECT users.id FROM users WHERE users.id = ? | at src/db/repositories/user.py:31 in get_by_id &lt; src/services/order.py:41 in list_orders
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>query repeated 5 times in one scope | SELECT users.id FROM users WHERE users.id = ? | at src/db/repositories/user.py:31 in get_by_id &lt; src/services/order.py:41 in list_orders
 </span></code></pre></div>
 <ul>
-<li>É preciso ter um escopo aberto: o <code>AccessLogMiddleware(include_query_count=True)</code>, o
-  <code>SlowRequestMiddleware</code> ou <code>track_queries()</code>.</li>
+<li>É preciso ter um escopo aberto: o <code>QueryScopeMiddleware</code> (que o <code>install_query_warning</code>
+  já põe), o <code>AccessLogMiddleware(include_query_count=True)</code>, o <code>SlowRequestMiddleware</code> ou
+  <code>track_queries()</code>.</li>
 <li><code>current_repeated_queries()</code> devolve a lista no escopo atual, e a amostra do
   <a href="../../http/slow-requests/"><code>SlowRequestMiddleware</code></a> a traz em <code>repeated_queries</code>.</li>
 <li>Nenhum valor entra no aviso: parâmetros não são lidos, e literais do SQL viram <code>?</code>.</li>
@@ -14306,7 +14340,8 @@ lifespan transforma queries lentas em linhas de log acionáveis, com
 <code>QueryCounter(db.engine).attach()</code> mais
 <code>AccessLogMiddleware(include_query_count=True)</code> põe <code>query_count</code> e
 <code>query_ms</code> em cada linha do access log, e <code>current_query_stats()</code> lê a
-mesma contagem de qualquer camada.</p>
+mesma contagem de qualquer camada. Para só ver a query que se repete,
+<code>install_query_warning</code> e <code>QUERY_WARN_REPEATED=3</code> no <code>.env</code>.</p>
 
 
 

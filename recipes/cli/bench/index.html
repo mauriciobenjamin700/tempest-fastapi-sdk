@@ -3857,6 +3857,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Meça depois e compare">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-base-vale-para-outro-id-e-outra-maquina" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A base vale para outro id e outra máquina
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#app-com-rate-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        App com rate limit
+      
+    </span>
+  </a>
+  
 </li>
       
         <li class="md-nav__item">
@@ -14146,17 +14174,46 @@ se repete e a linha que a dispara.</p>
 cobrar também o tempo, na mesma máquina que gravou a base, diga quanto a mediana pode subir:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>tempest<span class="w"> </span>bench<span class="w"> </span><span class="s2">"GET /api/orders"</span><span class="w"> </span>--compare<span class="w"> </span>base.json<span class="w"> </span>--max-regression<span class="w"> </span><span class="m">20</span>%
 </span></code></pre></div>
+<h3 id="a-base-vale-para-outro-id-e-outra-maquina">A base vale para outro id e outra máquina<a class="headerlink" href="#a-base-vale-para-outro-id-e-outra-maquina" title="Permanent link">&para;</a></h3>
+<p>A comparação é pela rota, <code>GET /api/orders/{order_id}</code>, e não pela URL. A base gravada com
+um id serve para outro, então dá para recriar o seed ou comparar na máquina de um colega:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>tempest<span class="w"> </span>bench<span class="w"> </span><span class="s2">"GET /api/orders/42"</span><span class="w"> </span>--save<span class="w"> </span>base.json
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>tempest<span class="w"> </span>bench<span class="w"> </span><span class="s2">"GET /api/orders/97"</span><span class="w"> </span>--compare<span class="w"> </span>base.json
+</span></code></pre></div>
+<p>Quando os valores mudam, o comando avisa no stderr de qual URL a base veio: um pedido com mais
+itens pode rodar mais queries sem que o código tenha mudado.</p>
+<ul>
+<li>Outra rota é recusada, com código 2.</li>
+<li>Nomes diferentes na query string (<code>?expand=items</code> só de um lado) também, porque é outro
+  request. Valores diferentes comparam.</li>
+<li>Base gravada antes da 1.23.0 não tem a rota e continua comparando só com a mesma URL.
+  Grave de novo.</li>
+<li>Quando um middleware responde no lugar da rota, a rota não é conhecida, e a base também só
+  compara com a mesma URL.</li>
+</ul>
+<h2 id="app-com-rate-limit">App com rate limit<a class="headerlink" href="#app-com-rate-limit" title="Permanent link">&para;</a></h2>
+<p>O <code>bench</code> manda todos os requests em sequência, do mesmo cliente. Por isso eles pulam o rate
+limit do SDK (<code>RateLimitMiddleware</code> e <code>make_rate_limit_dependency</code>), e o store, que pode
+estar fora do ar na sua máquina, não é consultado.</p>
+<p>Nenhum cliente consegue pedir isso pela rede: a marca fica no escopo ASGI, que só código
+dentro do processo escreve.</p>
+<ul>
+<li>Para medir o limite junto com a rota, use <code>--with-rate-limit</code>.</li>
+<li>Os outros limites continuam valendo: os do <code>make_auth_router</code> (login, cadastro) e os que
+  não são do SDK. Nesse caso, monte um app sem ele e passe
+  <code>--app src.bench:app</code>.</li>
+</ul>
 <h2 id="rotas-com-parametro-login-e-corpo">Rotas com parâmetro, login e corpo<a class="headerlink" href="#rotas-com-parametro-login-e-corpo" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>tempest<span class="w"> </span>bench<span class="w"> </span><span class="s2">"GET /api/orders/42?expand=items"</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>tempest<span class="w"> </span>bench<span class="w"> </span><span class="s2">"GET /api/me"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>tempest<span class="w"> </span>bench<span class="w"> </span><span class="s2">"POST /api/orders"</span><span class="w"> </span>--body<span class="w"> </span>order.json<span class="w"> </span>--allow-writes
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>tempest<span class="w"> </span>bench<span class="w"> </span><span class="s2">"GET /api/orders/42?expand=items"</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>tempest<span class="w"> </span>bench<span class="w"> </span><span class="s2">"GET /api/me"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>tempest<span class="w"> </span>bench<span class="w"> </span><span class="s2">"POST /api/orders"</span><span class="w"> </span>--body<span class="w"> </span>order.json<span class="w"> </span>--allow-writes
 </span></code></pre></div>
 <ul>
 <li>No lugar de <code>{order_id}</code> vai um valor de verdade.</li>
 <li>Resposta fora de 2xx interrompe a medição, com o status e o começo do corpo.</li>
 <li>Método que escreve só roda com <code>--allow-writes</code>, e <strong>grava de verdade em cada request</strong>:
   221, no padrão.</li>
-<li>O arquivo do <code>--save</code> guarda método, path (com a query string), números e, de cada query
+<li>O arquivo do <code>--save</code> guarda método, path (com a query string), a rota, números e, de cada query
   repetida, o SQL sem valores e as linhas do projeto. Header e corpo não entram.</li>
 </ul>
 <h2 id="opcoes">Opções<a class="headerlink" href="#opcoes" title="Permanent link">&para;</a></h2>
@@ -14210,6 +14267,11 @@ cobrar também o tempo, na mesma máquina que gravou a base, diga quanto a media
 <td>Aceita <code>POST</code>, <code>PUT</code>, <code>PATCH</code> e <code>DELETE</code>.</td>
 </tr>
 <tr>
+<td><code>--with-rate-limit</code></td>
+<td>desligado</td>
+<td>Mantém o rate limit do SDK, que os requests pulam por padrão.</td>
+</tr>
+<tr>
 <td><code>--json</code></td>
 <td>desligado</td>
 <td>Só o JSON no stdout.</td>
@@ -14227,33 +14289,33 @@ exceção ou escreve sem <code>--allow-writes</code>; <code>2</code> opção inv
 a medição.</p>
 <h2 id="em-python">Em Python<a class="headerlink" href="#em-python" title="Permanent link">&para;</a></h2>
 <p><code>benchmark_async</code> mede qualquer função async, e <code>benchmark_route</code>, uma rota:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.testing</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="n">BenchmarkResult</span><span class="p">,</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="n">benchmark_async</span><span class="p">,</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    <span class="n">benchmark_route</span><span class="p">,</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="p">)</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/ping"</span><span class="p">)</span>
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">ping</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="w">    </span><span class="sd">"""Responde."""</span>
-</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>    <span class="k">return</span> <span class="s2">"pong"</span>
-</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>
-</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>
-</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a><span class="w">    </span><span class="sd">"""Mede a rota e a função por trás dela."""</span>
-</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>    <span class="n">route</span><span class="p">:</span> <span class="n">BenchmarkResult</span> <span class="o">=</span> <span class="k">await</span> <span class="n">benchmark_route</span><span class="p">(</span><span class="n">app</span><span class="p">,</span> <span class="s2">"GET /ping"</span><span class="p">,</span> <span class="n">repetitions</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
-</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>    <span class="n">function</span><span class="p">:</span> <span class="n">BenchmarkResult</span> <span class="o">=</span> <span class="k">await</span> <span class="n">benchmark_async</span><span class="p">(</span><span class="n">ping</span><span class="p">,</span> <span class="n">repetitions</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
-</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">route</span><span class="o">.</span><span class="n">median_ms</span><span class="p">,</span> <span class="n">function</span><span class="o">.</span><span class="n">median_ms</span><span class="p">,</span> <span class="n">route</span><span class="o">.</span><span class="n">queries</span><span class="p">)</span>
-</span><span id="__span-6-25"><a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>
-</span><span id="__span-6-26"><a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>
-</span><span id="__span-6-27"><a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.testing</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="n">BenchmarkResult</span><span class="p">,</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    <span class="n">benchmark_async</span><span class="p">,</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    <span class="n">benchmark_route</span><span class="p">,</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="p">)</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/ping"</span><span class="p">)</span>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">ping</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="w">    </span><span class="sd">"""Responde."""</span>
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>    <span class="k">return</span> <span class="s2">"pong"</span>
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>
+</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>
+</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-7-21"><a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a><span class="w">    </span><span class="sd">"""Mede a rota e a função por trás dela."""</span>
+</span><span id="__span-7-22"><a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a>    <span class="n">route</span><span class="p">:</span> <span class="n">BenchmarkResult</span> <span class="o">=</span> <span class="k">await</span> <span class="n">benchmark_route</span><span class="p">(</span><span class="n">app</span><span class="p">,</span> <span class="s2">"GET /ping"</span><span class="p">,</span> <span class="n">repetitions</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+</span><span id="__span-7-23"><a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a>    <span class="n">function</span><span class="p">:</span> <span class="n">BenchmarkResult</span> <span class="o">=</span> <span class="k">await</span> <span class="n">benchmark_async</span><span class="p">(</span><span class="n">ping</span><span class="p">,</span> <span class="n">repetitions</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+</span><span id="__span-7-24"><a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">route</span><span class="o">.</span><span class="n">median_ms</span><span class="p">,</span> <span class="n">function</span><span class="o">.</span><span class="n">median_ms</span><span class="p">,</span> <span class="n">route</span><span class="o">.</span><span class="n">queries</span><span class="p">)</span>
+</span><span id="__span-7-25"><a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a>
+</span><span id="__span-7-26"><a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a>
+</span><span id="__span-7-27"><a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </span></code></pre></div>
 <p>Para função síncrona ou modelo, use o
 <a href="../../modelops/measure/"><code>benchmark()</code> do <code>modelops</code></a>.</p>
@@ -14264,7 +14326,8 @@ aguenta, use uma ferramenta como o Locust ou o k6 contra um ambiente de homologa
 </div>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>--save</code> antes da mudança, <code>--compare</code> depois.</li>
+<li><code>--save</code> antes da mudança, <code>--compare</code> depois, com qualquer id da mesma rota.</li>
+<li>O rate limit do SDK não entra na medição, a não ser com <code>--with-rate-limit</code>.</li>
 <li>Mais queries reprova sempre; tempo, só com <code>--max-regression</code>.</li>
 <li>No teste, <a href="../../testing/database/#n1-no-teste-assert_no_repeated_queries"><code>assert_no_repeated_queries</code></a>
   impede que o N+1 volte.</li>

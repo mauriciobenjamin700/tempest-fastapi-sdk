@@ -17731,7 +17731,8 @@ lines of the project it came from.</p>
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.query_recorder.RepeatedQuery&lt;/code&gt;)" href="../../admin-data-api/db/#tempest_fastapi_sdk.db.query_recorder.RepeatedQuery">RepeatedQuery</a></span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">route</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -17855,6 +17856,20 @@ out, on every engine.</p>
               <div class="doc-md-description">
                 <p>Queries one call ran three times
 or more from the same lines.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.testing.benchmark.BenchmarkResult.route">route</span></code></td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Method and template of the route that answered,
+such as <code>"GET /api/orders/{order_id}"</code>. <code>None</code> outside
+:func:<code>benchmark_route</code>, or when the template is unknown: a
+middleware answered, or handed the app a copy of the scope.</p>
               </div>
             </td>
           </tr>
@@ -18133,7 +18148,8 @@ time.</p>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">repetitions</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.testing.benchmark.DEFAULT_REPETITIONS">DEFAULT_REPETITIONS</span></span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">warmup</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.testing.benchmark.DEFAULT_WARMUP">DEFAULT_WARMUP</span></span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">allow_writes</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BenchmarkResult&lt;/span&gt;
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">rate_limit</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BenchmarkResult&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
@@ -18144,6 +18160,9 @@ time.</p>
     <div class="doc doc-contents first">
 
         <p>Time a route of an application, in process, with its lifespan running.</p>
+<p>The requests come one after another from one client, so the SDK's rate
+limit would refuse them, or cost a wait each when its store is down. They
+skip it, in <code>RateLimitMiddleware</code> and <code>make_rate_limit_dependency</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -18266,6 +18285,22 @@ the place of <code>{parameters}</code>. <code>GET</code> when no method is given
               <div class="doc-md-description">
                 <p>Accept a method other than <code>GET</code>, <code>HEAD</code> and
 <code>OPTIONS</code>. The route then really writes, on every request.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>rate_limit</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Keep the rate limit, to measure it with the route.</p>
               </div>
             </td>
             <td>

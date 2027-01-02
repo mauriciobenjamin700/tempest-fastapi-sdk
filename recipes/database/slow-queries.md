@@ -156,7 +156,46 @@ rodam dentro do laço. Os bind parameters nunca entram.
 ### Qual query se repete: `warn_repeated`
 
 O orçamento diz que houve queries demais. `warn_repeated=N` diz **qual** se repetiu e de
-onde ela saiu. Ligue em desenvolvimento:
+onde ela saiu. Ligue em desenvolvimento, pelo `.env`:
+
+```python
+# src/api/app.py
+
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk.api import install_query_warning
+
+from src.api.dependencies.resources import db
+from src.core.settings import settings
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    """Conecta o banco e serve."""
+    await db.connect()
+    yield
+    await db.disconnect()
+
+
+app: FastAPI = FastAPI(lifespan=lifespan)
+install_query_warning(app, db, **settings.query_warning_kwargs())
+```
+
+```bash
+# .env
+QUERY_WARN_REPEATED=3
+```
+
+O `install_query_warning` abre um escopo por request (`QueryScopeMiddleware`), anexa o
+contador quando o `lifespan` termina de subir e o solta no fim. Ele não depende do access
+log. Sem `QUERY_WARN_REPEATED`, que é o padrão, e em produção (`is_production()`), nada é
+instalado. O campo vem do `DatabaseSettings`.
+
+Se você já anexa um `QueryCounter`, passe `warn_repeated` a ele em vez de instalar outro, e
+abra o escopo com `app.add_middleware(QueryScopeMiddleware)`:
 
 ```python
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -176,8 +215,9 @@ por query e por escopo:
 query repeated 5 times in one scope | SELECT users.id FROM users WHERE users.id = ? | at src/db/repositories/user.py:31 in get_by_id < src/services/order.py:41 in list_orders
 ```
 
-- É preciso ter um escopo aberto: o `AccessLogMiddleware(include_query_count=True)`, o
-  `SlowRequestMiddleware` ou `track_queries()`.
+- É preciso ter um escopo aberto: o `QueryScopeMiddleware` (que o `install_query_warning`
+  já põe), o `AccessLogMiddleware(include_query_count=True)`, o `SlowRequestMiddleware` ou
+  `track_queries()`.
 - `current_repeated_queries()` devolve a lista no escopo atual, e a amostra do
   [`SlowRequestMiddleware`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/http/slow-requests.md) a traz em `repeated_queries`.
 - Nenhum valor entra no aviso: parâmetros não são lidos, e literais do SQL viram `?`.
@@ -199,4 +239,5 @@ lifespan transforma queries lentas em linhas de log acionáveis, com
 `QueryCounter(db.engine).attach()` mais
 `AccessLogMiddleware(include_query_count=True)` põe `query_count` e
 `query_ms` em cada linha do access log, e `current_query_stats()` lê a
-mesma contagem de qualquer camada.
+mesma contagem de qualquer camada. Para só ver a query que se repete,
+`install_query_warning` e `QUERY_WARN_REPEATED=3` no `.env`.

@@ -10468,6 +10468,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.api.middlewares.query_scope.QueryScopeMiddleware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;QueryScopeMiddleware
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.api.middlewares.query_scope.install_query_warning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;install_query_warning
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.api.middlewares.edge_queue.EdgeQueueMiddleware" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -24921,6 +24943,253 @@ as in <code>"src/services/order.py:41 in list_orders"</code>.</p>
     <div class="doc doc-contents first">
 
         <p><code>attributes</code> extractor: reads the finished request, returns JSON values.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.api.middlewares.query_scope.QueryScopeMiddleware" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">QueryScopeMiddleware</span>
+
+
+<a href="#tempest_fastapi_sdk.api.middlewares.query_scope.QueryScopeMiddleware" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">QueryScopeMiddleware</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n"><span title="starlette.types.ASGIApp">ASGIApp</span></span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>Open a query scope around each HTTP request.</p>
+<p>It writes nothing. A :class:<code>~tempest_fastapi_sdk.db.QueryCounter</code>
+attached to the engine counts into the scope and warns, and any layer reads
+it with :func:<code>~tempest_fastapi_sdk.db.current_query_stats</code>.</p>
+<p>Lifespan and WebSocket connections pass straight through.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.api.middlewares.query_scope.QueryScopeMiddleware.app">app</span></code></td>
+            <td>
+                  <code><span title="starlette.types.ASGIApp">ASGIApp</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The wrapped ASGI app.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+        <p>Initialize the middleware.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>app</code>
+            </td>
+            <td>
+                  <code><span title="starlette.types.ASGIApp">ASGIApp</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The wrapped ASGI app.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="tempest_fastapi_sdk.api.middlewares.query_scope.install_query_warning" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">install_query_warning</span>
+
+
+<a href="#tempest_fastapi_sdk.api.middlewares.query_scope.install_query_warning" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">install_query_warning</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">app</span><span class="p">:</span> <span class="n"><span title="starlette.applications.Starlette">Starlette</span></span><span class="p">,</span> <span class="n">db</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncDatabaseManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.connection.AsyncDatabaseManager&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager">AsyncDatabaseManager</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">warn_repeated</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Log the query a request repeats, and the line that runs it.</p>
+<p>Adds :class:<code>QueryScopeMiddleware</code> and attaches a
+:class:<code>~tempest_fastapi_sdk.db.QueryCounter</code> to the engine once the
+lifespan of <code>app</code> has started, detaching it before the lifespan ends.
+Call it while building the app, and do not attach another counter to the
+same engine: each one counts every statement.</p>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <blockquote>
+<blockquote>
+<blockquote>
+<p>app = FastAPI(lifespan=lifespan)
+install_query_warning(app, db, **settings.query_warning_kwargs())</p>
+</blockquote>
+</blockquote>
+</blockquote>
+</details>
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>app</code>
+            </td>
+            <td>
+                  <code><span title="starlette.applications.Starlette">Starlette</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The application, FastAPI included.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>db</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncDatabaseManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.connection.AsyncDatabaseManager&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager">AsyncDatabaseManager</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The manager, connected by the lifespan.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>warn_repeated</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Times a request may run the same query
+from the same lines before it is logged. <code>None</code> installs
+nothing.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>warn_repeated</code> is below 2.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="RuntimeError">RuntimeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the application has already started. At startup,
+when the lifespan did not connect <code>db</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
 
     </div>
 

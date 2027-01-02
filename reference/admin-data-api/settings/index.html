@@ -10386,6 +10386,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.kwargs.QueryWarningKwargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;QueryWarningKwargs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.settings.kwargs.RedisKwargs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10733,6 +10744,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.mixins.QueryWarningKwargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;QueryWarningKwargs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.settings.mixins.AuthSettings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11000,6 +11022,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;database_kwargs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.mixins.DatabaseSettings.query_warning_kwargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;query_warning_kwargs
       
     </span>
   </a>
@@ -17995,6 +18028,83 @@ size-based rotation (<code>LOG_ROTATE_WHEN</code>).</p>
 
 
 
+<h3 id="tempest_fastapi_sdk.settings.kwargs.QueryWarningKwargs" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">QueryWarningKwargs</span>
+
+
+<a href="#tempest_fastapi_sdk.settings.kwargs.QueryWarningKwargs" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+
+
+
+        <p>Keyword arguments for :func:<code>~tempest_fastapi_sdk.api.install_query_warning</code>.</p>
+<p>Returned by
+:meth:<code>~tempest_fastapi_sdk.settings.DatabaseSettings.query_warning_kwargs</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.kwargs.QueryWarningKwargs.warn_repeated">warn_repeated</span></code></td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Times a request may run the same query
+before it is logged (<code>QUERY_WARN_REPEATED</code>); <code>None</code> in
+production.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
 <h3 id="tempest_fastapi_sdk.settings.kwargs.RedisKwargs" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">RedisKwargs</span>
 
@@ -20998,6 +21108,83 @@ leftmost content is whatever the client sent.</p>
 </div>
 
 
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="tempest_fastapi_sdk.settings.mixins.QueryWarningKwargs" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">QueryWarningKwargs</span>
+
+
+<a href="#tempest_fastapi_sdk.settings.mixins.QueryWarningKwargs" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+
+
+
+        <p>Keyword arguments for :func:<code>~tempest_fastapi_sdk.api.install_query_warning</code>.</p>
+<p>Returned by
+:meth:<code>~tempest_fastapi_sdk.settings.DatabaseSettings.query_warning_kwargs</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.QueryWarningKwargs.warn_repeated">warn_repeated</span></code></td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Times a request may run the same query
+before it is logged (<code>QUERY_WARN_REPEATED</code>); <code>None</code> in
+production.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-class">
 
@@ -24183,6 +24370,19 @@ Ignored on other backends. Default: <code>True</code>.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.DatabaseSettings.QUERY_WARN_REPEATED">QUERY_WARN_REPEATED</span></code></td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Times a request may run the same
+query before it is logged, with the line that runs it. Ignored in
+production. Default: <code>None</code>, which never looks.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -24249,6 +24449,61 @@ Ignored on other backends. Default: <code>True</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p><code>AsyncDatabaseManager(**settings.database_kwargs())</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="tempest_fastapi_sdk.settings.mixins.DatabaseSettings.query_warning_kwargs" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">query_warning_kwargs</span>
+
+
+<a href="#tempest_fastapi_sdk.settings.mixins.DatabaseSettings.query_warning_kwargs" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">query_warning_kwargs</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;QueryWarningKwargs&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.kwargs.QueryWarningKwargs&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.kwargs.QueryWarningKwargs">QueryWarningKwargs</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Map <code>QUERY_WARN_REPEATED</code> onto <code>install_query_warning</code> kwargs.</p>
+<p>In production the value is ignored: finding the line that runs a query
+reads the stack on every statement.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>QueryWarningKwargs</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;QueryWarningKwargs&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.kwargs.QueryWarningKwargs&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.kwargs.QueryWarningKwargs">QueryWarningKwargs</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Keyword arguments ready to splat into</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;QueryWarningKwargs&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.kwargs.QueryWarningKwargs&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.kwargs.QueryWarningKwargs">QueryWarningKwargs</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>install_query_warning(app, db, **settings.query_warning_kwargs())</code>.</p>
               </div>
             </td>
           </tr>

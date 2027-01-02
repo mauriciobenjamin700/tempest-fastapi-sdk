@@ -63,6 +63,41 @@ cobrar também o tempo, na mesma máquina que gravou a base, diga quanto a media
 tempest bench "GET /api/orders" --compare base.json --max-regression 20%
 ```
 
+### A base vale para outro id e outra máquina
+
+A comparação é pela rota, `GET /api/orders/{order_id}`, e não pela URL. A base gravada com
+um id serve para outro, então dá para recriar o seed ou comparar na máquina de um colega:
+
+```bash
+tempest bench "GET /api/orders/42" --save base.json
+tempest bench "GET /api/orders/97" --compare base.json
+```
+
+Quando os valores mudam, o comando avisa no stderr de qual URL a base veio: um pedido com mais
+itens pode rodar mais queries sem que o código tenha mudado.
+
+- Outra rota é recusada, com código 2.
+- Nomes diferentes na query string (`?expand=items` só de um lado) também, porque é outro
+  request. Valores diferentes comparam.
+- Base gravada antes da 1.23.0 não tem a rota e continua comparando só com a mesma URL.
+  Grave de novo.
+- Quando um middleware responde no lugar da rota, a rota não é conhecida, e a base também só
+  compara com a mesma URL.
+
+## App com rate limit
+
+O `bench` manda todos os requests em sequência, do mesmo cliente. Por isso eles pulam o rate
+limit do SDK (`RateLimitMiddleware` e `make_rate_limit_dependency`), e o store, que pode
+estar fora do ar na sua máquina, não é consultado.
+
+Nenhum cliente consegue pedir isso pela rede: a marca fica no escopo ASGI, que só código
+dentro do processo escreve.
+
+- Para medir o limite junto com a rota, use `--with-rate-limit`.
+- Os outros limites continuam valendo: os do `make_auth_router` (login, cadastro) e os que
+  não são do SDK. Nesse caso, monte um app sem ele e passe
+  `--app src.bench:app`.
+
 ## Rotas com parâmetro, login e corpo
 
 ```bash
@@ -75,7 +110,7 @@ tempest bench "POST /api/orders" --body order.json --allow-writes
 - Resposta fora de 2xx interrompe a medição, com o status e o começo do corpo.
 - Método que escreve só roda com `--allow-writes`, e **grava de verdade em cada request**:
   221, no padrão.
-- O arquivo do `--save` guarda método, path (com a query string), números e, de cada query
+- O arquivo do `--save` guarda método, path (com a query string), a rota, números e, de cada query
   repetida, o SQL sem valores e as linhas do projeto. Header e corpo não entram.
 
 ## Opções
@@ -90,6 +125,7 @@ tempest bench "POST /api/orders" --body order.json --allow-writes
 | `--compare` | — | Compara com um resultado gravado da mesma rota. |
 | `--max-regression` | — | Com `--compare`, reprova também quando a mediana sobe mais que isso. |
 | `--allow-writes` | desligado | Aceita `POST`, `PUT`, `PATCH` e `DELETE`. |
+| `--with-rate-limit` | desligado | Mantém o rate limit do SDK, que os requests pulam por padrão. |
 | `--json` | desligado | Só o JSON no stdout. |
 | `-a`, `--app` | — | O app, como `modulo:atributo`. |
 
@@ -142,7 +178,8 @@ Para função síncrona ou modelo, use o
 
 ## Recap
 
-- `--save` antes da mudança, `--compare` depois.
+- `--save` antes da mudança, `--compare` depois, com qualquer id da mesma rota.
+- O rate limit do SDK não entra na medição, a não ser com `--with-rate-limit`.
 - Mais queries reprova sempre; tempo, só com `--max-regression`.
 - No teste, [`assert_no_repeated_queries`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/testing/database.md#n1-no-teste-assert_no_repeated_queries)
   impede que o N+1 volte.
