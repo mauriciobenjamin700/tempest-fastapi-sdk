@@ -545,8 +545,8 @@ The endpoint itself is one line. Step by step, on every
      - **stream** — returns the `StreamingResponse` with the SSE headers already
        set (the panel starts receiving right away);
      - **unregister** — wires an `on_disconnect` that removes this stream from
-       the channel when the panel closes. It runs in the response generator's
-       `finally` — the one spot that fires on disconnect — so there's no
+       the channel when the panel closes. It runs once, when the response
+       ends, even if no frame was read, so there's no
        `try/finally` for you to forget.
 
 !!! info "Shared channel — every admin on the same `\"staff\"`"

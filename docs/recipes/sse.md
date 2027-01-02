@@ -385,8 +385,8 @@ Passo a passo do que acontece a cada `GET /feed`:
        quando o cliente cai.
 
 !!! tip "Por que `broker.response()` não vaza stream"
-    Os três passos (register → stream → unregister) ficam amarrados numa chamada. O `unregister` roda no `finally` do gerador da resposta —
-    o único ponto que dispara na desconexão — então não tem `try/finally` pra você esquecer: cada cliente que sai limpa o próprio registro.
+    Os três passos (register → stream → unregister) ficam amarrados numa chamada. O `unregister` roda uma vez, quando a resposta
+    termina, mesmo sem frame lido, então não tem `try/finally` pra você esquecer: cada cliente que sai limpa o próprio registro.
     E `SSEBroker(max_queue=..., overflow=...)` aplica a mesma política de backpressure (veja acima) a todo stream que o broker abre. Em
     `block`, o broker enche os streams em paralelo e, se um não abre vaga em `publish_timeout` segundos (default `5.0`; `None` desliga), ele
     sai do canal e é encerrado: a fila dele é descartada (conta em `dropped_events`) e o stream termina, o que pela spec faz um

@@ -445,9 +445,9 @@ class EventStream:
 
         Args:
             on_disconnect (Callable[[], object] | None): Called (awaited
-                if it returns an awaitable) when the response generator
-                closes — i.e. the client disconnected or the stream
-                ended. Cancel the producer task here. Whatever it
+                if it returns an awaitable) once, when the response ends:
+                the client disconnected or the stream finished, even if no
+                frame was read. Cancel the producer task here. Whatever it
                 returns is discarded, so a callback with a return value
                 of its own — ``task.cancel``, which returns ``bool`` —
                 is as valid as one returning ``None``.
