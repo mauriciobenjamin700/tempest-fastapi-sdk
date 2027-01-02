@@ -227,12 +227,14 @@ apelidos avisando por 10 minors, e eles saíram antes da tag. A depreciação ab
 vale para minor e patch: na 0.x avisou até a 1.0; depois da 1.0, avisa por
 pelo menos 10 minors e sai só na major seguinte.
 
-**Exceção única: a 1.14.0.** Decisão do usuário em 2026-12-26: `queue` e o
+**Duas exceções, a 1.14.0 e a 1.24.0.** A 1.14.0: decisão do usuário em 2026-12-26: `queue` e o
 núcleo de `tasks` passaram a vir do `tempest-workers` com o comportamento do
 pacote (deduplicação, dead letter, métricas, loggers), numa minor e sem
 depreciação. A condição foi o guia de migração e o aviso na documentação
-(`docs/migration/1-14.md`). Não é precedente: outra quebra em minor pede
-decisão própria do usuário.
+(`docs/migration/1-14.md`). A 1.24.0: decisão do usuário em 2027-01-02, os
+`TypedDict` dos `*_kwargs()` das settings passaram a `closed=True` (#1363), quebra
+só no type-checker, com o guia em `docs/migration/1-24.md`. Não são precedente:
+outra quebra em minor pede decisão própria do usuário.
 
 ## Quebrar superfície pública passa por depreciação
 

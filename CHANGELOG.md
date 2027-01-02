@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.24.0] — 2027-01-02
+
+### Added
+
+- **O projeto do `tempest new` já vem pronto para o [ai-memory](https://github.com/akitaonrails/ai-memory) e o [playbook](https://github.com/Hermeson69/playbook).** Por padrão ele traz o `.ai-memory.toml`, com o resumo ao abrir a sessão ligado e o `.env` fora da captura, e um `CLAUDE.md` com as seções de regras de negócio, armadilhas e memória. Nenhuma das duas ferramentas é obrigatória. `--no-agent-memory` deixa tudo isso de fora; antes (1.21.0 a 1.23.1) era preciso pedir com `--agent-memory`, que continua aceito. Projeto existente não muda. Receita: `docs/recipes/work-with-ai.md`. Teste: `tests/cli/test_bundle.py`.
+
+### Changed
+
+- **Os tipos dos `*_kwargs()` das settings são fechados** (`closed=True`, PEP 728), e o Pyrefly nos presets `strict` e `all` deixa de acusar `open-unpacking` em `configure_logging(**settings.logging_kwargs())` (#1363). **Quebra de tipo** para quem herda de um desses tipos com chave nova, devolve um tipo mais largo num `*_kwargs()` sobrescrito ou atribui a ele um `TypedDict` próprio: o type-checker passa a acusar. Em execução nada muda. É uma exceção à regra de só quebrar em major.
+  **Migração:** declare um `TypedDict` seu com todas as chaves, e num método de outro nome. Passo a passo em `docs/migration/1-24.md`.
+- **Piso `tempestweb>=0.144.0`:** o Modo C compila os `tempestweb.presets`, e argumento por nome ou construtor por posição deixa de perder o valor.
+
 ## [1.23.1] — 2027-01-02
 
 ### Fixed

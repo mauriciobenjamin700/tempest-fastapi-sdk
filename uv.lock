@@ -7762,9 +7762,9 @@ requires-dist = [
     { name = "tempest-workers", extras = ["queue-redis"], marker = "extra == 'queue-redis'", specifier = ">=0.3.0" },
     { name = "tempest-workers", extras = ["tasks"], marker = "extra == 'tasks'", specifier = ">=0.3.0" },
     { name = "tempest-workers", extras = ["tasks-redis"], marker = "extra == 'tasks-redis'", specifier = ">=0.3.0" },
-    { name = "tempestweb", specifier = ">=0.143.0" },
-    { name = "tempestweb", marker = "extra == 'all'", specifier = ">=0.143.0" },
-    { name = "tempestweb", marker = "extra == 'ssr'", specifier = ">=0.143.0" },
+    { name = "tempestweb", specifier = ">=0.144.0" },
+    { name = "tempestweb", marker = "extra == 'all'", specifier = ">=0.144.0" },
+    { name = "tempestweb", marker = "extra == 'ssr'", specifier = ">=0.144.0" },
     { name = "typer", marker = "extra == 'all'", specifier = ">=0.27.2" },
     { name = "typer", marker = "extra == 'cli'", specifier = ">=0.27.2" },
     { name = "typer", marker = "extra == 'cli-ops'", specifier = ">=0.27.2" },
@@ -7828,7 +7828,7 @@ dev = [
     { name = "sherpa-onnx-core" },
     { name = "taskiq", specifier = ">=0.12.6" },
     { name = "taskiq-aio-pika", specifier = ">=0.6.0" },
-    { name = "tempestweb", specifier = ">=0.143.0" },
+    { name = "tempestweb", specifier = ">=0.144.0" },
     { name = "tokenizers", specifier = ">=0.22.2" },
     { name = "trafilatura", specifier = ">=2.2.0" },
     { name = "types-markdown", specifier = ">=3.11.2.20261029" },
@@ -7978,14 +7978,14 @@ tasks-redis = [
 
 [[package]]
 name = "tempestweb"
-version = "0.143.0"
+version = "0.144.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "tempest-core" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a6/ca/e8c95abf6965a746c249cb5cfaa36d6b60478ce5433b99cda37c2b23d105/tempestweb-0.143.0.tar.gz", hash = "sha256:2cd0083a406e6c9379ede320cb848f5d24965526bee1401ceabcbde1bd144d8d", size = 1205062, upload-time = "2026-12-25T13:16:48.256Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f2/ce/566059533acf924a8a0a921dbf1ccfdc6b77f7669a368eb35c4f0adddd0e/tempestweb-0.144.0.tar.gz", hash = "sha256:765eb1db318667210d0f54d336f05922f19a88cd2780a4f5a1d2c94bc219fb48", size = 1213117, upload-time = "2027-01-02T13:28:01.611Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d3/22/631ddba8e7f25366b5dd2a3de0db6094a7481be7caff348f57c9ec25219c/tempestweb-0.143.0-py3-none-any.whl", hash = "sha256:2f8531e4f588001a42c13f77bcf497d42659be4c27e671145d3b709bd40cd004", size = 973085, upload-time = "2026-12-25T13:16:15.543Z" },
+    { url = "https://files.pythonhosted.org/packages/ff/da/56b65a7cb7add297475b09638b2aaaa72408c147e0baff1afd8a0faa1048/tempestweb-0.144.0-py3-none-any.whl", hash = "sha256:b7c3d1e0af0439377f34881d6ff63ff8ef94cd1bd53d1d69058280e1e1295949", size = 979564, upload-time = "2027-01-02T13:26:54.846Z" },
 ]
 
 [[package]]

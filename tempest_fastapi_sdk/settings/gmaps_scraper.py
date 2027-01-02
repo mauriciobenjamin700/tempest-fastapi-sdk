@@ -6,14 +6,13 @@ and re-exported from :mod:`tempest_fastapi_sdk.settings` like every other mixin.
 
 from __future__ import annotations
 
-from typing import TypedDict
-
 from pydantic import Field
+from typing_extensions import TypedDict
 
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 
 
-class GmapsScraperHTTPKwargs(TypedDict):
+class GmapsScraperHTTPKwargs(TypedDict, closed=True):
     """Keyword arguments for ``gmaps_scraper_http_client`` and ``HTTPClient``.
 
     Returned by :meth:`GmapsScraperSettings.gmaps_scraper_http_kwargs`, typed

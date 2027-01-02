@@ -48,7 +48,7 @@ panel).
 """
 
 AGENT_MEMORY_FLAG: str = "agent-memory"
-"""Flag of what ``tempest new --agent-memory`` writes."""
+"""Flag of what ``tempest new`` writes unless ``--no-agent-memory`` is passed."""
 
 CONDITIONAL_TEMPLATES: dict[str, str] = {
     "src/db/models/users/__init__.py.tmpl": "auth",
@@ -59,7 +59,7 @@ CONDITIONAL_TEMPLATES: dict[str, str] = {
 
 A service without ``[auth]`` has no users, so it gets no ``UserModel`` —
 the file is skipped rather than rendered empty. The ``ai-memory`` scope file is
-for those who use that tool, and comes only with ``--agent-memory``.
+left out with ``--no-agent-memory``.
 """
 
 
@@ -447,7 +447,7 @@ def scaffold(
     bind_port: int,
     extras: str,
     force: bool,
-    agent_memory: bool = False,
+    agent_memory: bool = True,
 ) -> None:
     """Render the project skeleton on disk.
 
@@ -461,8 +461,8 @@ def scaffold(
             :data:`IMPLIED_EXTRAS` bring their requirements along
             (``admin`` adds ``auth``); nothing else is added.
         force (bool): Overwrite the target if it already exists.
-        agent_memory (bool): Write ``.ai-memory.toml`` and the section of
-            ``CLAUDE.md`` about it.
+        agent_memory (bool): Write ``.ai-memory.toml`` and the sections of
+            ``CLAUDE.md`` that ai-memory and playbook read.
 
     Raises:
         typer.Exit: On invalid input or target collision without

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Literal, Self, TypedDict
+from typing import Literal, Self
 
 from pydantic import Field, field_validator, model_validator
+from typing_extensions import TypedDict
 
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 
@@ -12,7 +13,7 @@ SessionCookieSameSite = Literal["lax", "strict", "none"]
 """The ``SameSite`` values Starlette's ``Response.set_cookie`` accepts."""
 
 
-class SessionCookieDeleteKwargs(TypedDict):
+class SessionCookieDeleteKwargs(TypedDict, closed=True):
     """Keyword arguments for ``Response.delete_cookie`` on the session cookie.
 
     Returned by :meth:`SessionSettings.session_cookie_delete_kwargs`.
@@ -35,17 +36,30 @@ class SessionCookieDeleteKwargs(TypedDict):
     samesite: SessionCookieSameSite
 
 
-class SessionCookieKwargs(SessionCookieDeleteKwargs):
+class SessionCookieKwargs(TypedDict, closed=True):
     """Keyword arguments for ``Response.set_cookie`` on the session cookie.
 
     Returned by :meth:`SessionSettings.session_cookie_kwargs`: every key
     of :class:`SessionCookieDeleteKwargs` plus the lifetime.
 
     Attributes:
+        key (str): Cookie name (``SESSION_COOKIE_NAME``).
+        path (str): Cookie ``Path`` (``SESSION_COOKIE_PATH``).
+        domain (str | None): Cookie ``Domain`` (``SESSION_COOKIE_DOMAIN``).
+        secure (bool): ``Secure`` flag (``SESSION_COOKIE_SECURE``).
+        httponly (bool): ``HttpOnly`` flag (``SESSION_COOKIE_HTTPONLY``).
+        samesite (SessionCookieSameSite): ``SameSite`` policy
+            (``SESSION_COOKIE_SAMESITE``).
         max_age (int): Cookie ``Max-Age`` in seconds
             (``SESSION_TTL_SECONDS``).
     """
 
+    key: str
+    path: str
+    domain: str | None
+    secure: bool
+    httponly: bool
+    samesite: SessionCookieSameSite
     max_age: int
 
 

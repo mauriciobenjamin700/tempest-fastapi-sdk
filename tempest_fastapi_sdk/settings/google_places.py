@@ -8,9 +8,10 @@ mixin.
 
 from __future__ import annotations
 
-from typing import Final, TypedDict
+from typing import Final
 
 from pydantic import Field, SecretStr
+from typing_extensions import TypedDict
 
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 
@@ -18,7 +19,7 @@ DEFAULT_GOOGLE_PLACES_BASE_URL: Final[str] = "https://places.googleapis.com"
 """Default base URL of the Google Places API (New) v1."""
 
 
-class GooglePlacesHTTPKwargs(TypedDict):
+class GooglePlacesHTTPKwargs(TypedDict, closed=True):
     """Keyword arguments for ``google_places_http_client``.
 
     Returned by :meth:`GooglePlacesSettings.google_places_http_kwargs`, typed

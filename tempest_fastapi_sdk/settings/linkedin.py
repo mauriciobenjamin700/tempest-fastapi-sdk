@@ -9,9 +9,9 @@ so ``import tempest_fastapi_sdk.settings`` stays light and free of
 from __future__ import annotations
 
 import re
-from typing import TypedDict
 
 from pydantic import Field, SecretStr, field_validator
+from typing_extensions import TypedDict
 
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 
@@ -19,7 +19,7 @@ _DEFAULT_LINKEDIN_API_VERSION: str = "202505"
 _API_VERSION_PATTERN: re.Pattern[str] = re.compile(r"^[0-9]{6}$")
 
 
-class LinkedInOAuthKwargs(TypedDict):
+class LinkedInOAuthKwargs(TypedDict, closed=True):
     """Keyword arguments for ``LinkedInOAuthClient.__init__``.
 
     Returned by :meth:`LinkedInSettings.linkedin_oauth_kwargs`, typed so the
@@ -38,7 +38,7 @@ class LinkedInOAuthKwargs(TypedDict):
     enabled: bool
 
 
-class LinkedInHTTPKwargs(TypedDict):
+class LinkedInHTTPKwargs(TypedDict, closed=True):
     """Keyword arguments for ``linkedin_http_client``.
 
     Returned by :meth:`LinkedInSettings.linkedin_http_kwargs`, typed so the

@@ -7,14 +7,13 @@ which is already several thousand lines long. Re-exported from
 
 from __future__ import annotations
 
-from typing import TypedDict
-
 from pydantic import Field, SecretStr
+from typing_extensions import TypedDict
 
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 
 
-class ApifyHttpKwargs(TypedDict):
+class ApifyHttpKwargs(TypedDict, closed=True):
     """Keyword arguments for ``apify_http_client``.
 
     Returned by :meth:`ApifySettings.apify_http_kwargs`, typed so the splat

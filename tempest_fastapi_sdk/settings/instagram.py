@@ -8,9 +8,9 @@ Kept in its own module so ``import tempest_fastapi_sdk.settings`` stays free of
 from __future__ import annotations
 
 import re
-from typing import TypedDict
 
 from pydantic import Field, SecretStr, field_validator
+from typing_extensions import TypedDict
 
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 
@@ -18,7 +18,7 @@ _DEFAULT_GRAPH_VERSION: str = "v27.0"
 _GRAPH_VERSION_PATTERN: re.Pattern[str] = re.compile(r"^v[0-9]{1,3}\.[0-9]$")
 
 
-class InstagramOAuthKwargs(TypedDict):
+class InstagramOAuthKwargs(TypedDict, closed=True):
     """Keyword arguments for ``InstagramOAuthClient.__init__``.
 
     Attributes:
@@ -36,7 +36,7 @@ class InstagramOAuthKwargs(TypedDict):
     enabled: bool
 
 
-class InstagramHTTPKwargs(TypedDict):
+class InstagramHTTPKwargs(TypedDict, closed=True):
     """Keyword arguments for ``instagram_http_client``.
 
     Attributes:

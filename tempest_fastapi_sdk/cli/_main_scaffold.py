@@ -77,13 +77,13 @@ def new_cmd(
     agent_memory: Annotated[
         bool,
         typer.Option(
-            "--agent-memory",
+            "--agent-memory/--no-agent-memory",
             help=(
-                "Also write .ai-memory.toml and the CLAUDE.md section about it, "
-                "for those who use the ai-memory tool."
+                "Write .ai-memory.toml and the CLAUDE.md sections that the "
+                "ai-memory and playbook tools read. Neither tool is required."
             ),
         ),
-    ] = False,
+    ] = True,
 ) -> None:
     """Scaffold a new layered FastAPI service using the SDK conventions."""
     new_module.scaffold(
