@@ -118,6 +118,12 @@ from tempest_fastapi_sdk.api.middlewares.private_response import (
 from tempest_fastapi_sdk.api.middlewares.public_scheme import (
     PublicSchemeMiddleware as PublicSchemeMiddleware,
 )
+from tempest_fastapi_sdk.api.middlewares.query_scope import (
+    QueryScopeMiddleware as QueryScopeMiddleware,
+)
+from tempest_fastapi_sdk.api.middlewares.query_scope import (
+    install_query_warning as install_query_warning,
+)
 from tempest_fastapi_sdk.api.middlewares.quota import (
     MemoryQuotaStore as MemoryQuotaStore,
 )
@@ -253,6 +259,7 @@ __all__: list[str] = [
     "PlanRateLimitPolicy",
     "PrivateResponseMiddleware",
     "PublicSchemeMiddleware",
+    "QueryScopeMiddleware",
     "QuotaResult",
     "QuotaStore",
     "RateLimitMiddleware",
@@ -278,6 +285,7 @@ __all__: list[str] = [
     "carry_dependency_headers",
     "edge_queue_ms",
     "generate_csrf_token",
+    "install_query_warning",
     "key_by_header",
     "key_by_ip",
     "key_by_jwt_claim",

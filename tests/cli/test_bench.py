@@ -159,7 +159,9 @@ class TestCommand:
 
     def test_baseline_of_another_route_is_refused(self, project: Path) -> None:
         bench("/orders/1", "--save", "base.json")
-        code, _, err = bench("/orders/2", "--compare", "base.json")
+        code, _, err = bench(
+            "/me", "--compare", "base.json", "-H", "Authorization: Bearer t"
+        )
         assert (code, "GET /orders/1" in err) == (2, True)
 
     def test_error_answer_stops(self, project: Path) -> None:

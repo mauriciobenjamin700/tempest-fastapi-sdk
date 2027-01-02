@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.23.0] — 2027-01-02
+
+### Added
+
+- **Aviso de N+1 por request sem o access log** (#1356): `install_query_warning(app, db, **settings.query_warning_kwargs())` abre um escopo por request e anexa o `QueryCounter` dentro do lifespan. Liga com `QUERY_WARN_REPEATED=3`, campo novo do `DatabaseSettings`, desligado por padrão e ignorado em produção. O `QueryScopeMiddleware` também existe sozinho. Receita: `docs/recipes/database/slow-queries.md`. Teste: `tests/api/test_query_scope.py`.
+- **`BenchmarkResult.route`** e `tempest bench --with-rate-limit` / `benchmark_route(rate_limit=True)`.
+
+### Changed
+
+- **`tempest bench --compare` compara pela rota, não pela URL** (#1357): a base gravada com um id serve para outro, e o comando avisa quando os valores mudaram. Outra rota, ou outros nomes na query string, continua recusada. Base gravada antes desta versão não tem a rota: grave de novo para trocar de id. Receita: `docs/recipes/cli/bench.md`. Teste: `tests/cli/test_bench_route.py`.
+- **`tempest bench` e `benchmark_route` pulam o rate limit do SDK** (#1358), no `RateLimitMiddleware` e no `make_rate_limit_dependency`: as 200 repetições padrão não recebem mais `429`, e o store não é consultado. A marca fica no escopo ASGI, fora do alcance de um cliente. `--with-rate-limit` mantém o limite. Teste: `tests/cli/test_bench_route.py`.
+
 ## [1.22.0] — 2027-01-01
 
 ### Added

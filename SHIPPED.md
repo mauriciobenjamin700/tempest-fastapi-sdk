@@ -7506,12 +7506,17 @@ projeto, lidas também no greenlet pai da `AsyncEngine`). Usam-no `record_querie
 `QueryCounter(warn_repeated=...)`, `current_repeated_queries` e
 `SlowRequestSample.repeated_queries`. Receitas `docs/recipes/testing/database.md` e
 `docs/recipes/database/slow-queries.md`. Testes: `tests/testing/test_queries.py`.
+`api/middlewares/query_scope.py` (#1356): `QueryScopeMiddleware` e `install_query_warning`,
+ligados por `QUERY_WARN_REPEATED`. Testes: `tests/api/test_query_scope.py`.
 
 ## `tempest bench` (#1342)
 
 `cli/bench.py` sobre `testing/benchmark.py` (`benchmark_async`, `benchmark_route`), com as
 queries contadas por `db/query_recorder.py:record_task_queries` (todas as engines, só a
 task do request). Receita `docs/recipes/cli/bench.md`. Testes: `tests/cli/test_bench.py`.
+Desde a 1.23.0 a base compara pela rota (`BenchmarkResult.route`, #1357) e os requests pulam
+o rate limit do SDK pela marca de `api/middlewares/_benchmark_mark.py` (#1358):
+`tests/cli/test_bench_route.py`.
 
 ## `REPO005` e limite de complexidade no projeto novo (#1345, #1346)
 

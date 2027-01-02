@@ -161,7 +161,46 @@ running inside the loop. Bind parameters never go in.
 ### Which query repeats: `warn_repeated`
 
 The budget says there were too many queries. `warn_repeated=N` says **which one** repeated
-and where it came from. Turn it on in development:
+and where it came from. Turn it on in development, from the `.env`:
+
+```python
+# src/api/app.py
+
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk.api import install_query_warning
+
+from src.api.dependencies.resources import db
+from src.core.settings import settings
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    """Connect the database and serve."""
+    await db.connect()
+    yield
+    await db.disconnect()
+
+
+app: FastAPI = FastAPI(lifespan=lifespan)
+install_query_warning(app, db, **settings.query_warning_kwargs())
+```
+
+```bash
+# .env
+QUERY_WARN_REPEATED=3
+```
+
+`install_query_warning` opens one scope per request (`QueryScopeMiddleware`), attaches the
+counter once the `lifespan` has started and detaches it at the end. It does not need the
+access log. Without `QUERY_WARN_REPEATED`, the default, and in production
+(`is_production()`), nothing is installed. The field comes from `DatabaseSettings`.
+
+If you already attach a `QueryCounter`, pass `warn_repeated` to it instead of installing
+another one, and open the scope with `app.add_middleware(QueryScopeMiddleware)`:
 
 ```python
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -181,8 +220,9 @@ and scope:
 query repeated 5 times in one scope | SELECT users.id FROM users WHERE users.id = ? | at src/db/repositories/user.py:31 in get_by_id < src/services/order.py:41 in list_orders
 ```
 
-- A scope has to be open: `AccessLogMiddleware(include_query_count=True)`,
-  `SlowRequestMiddleware` or `track_queries()`.
+- A scope has to be open: `QueryScopeMiddleware` (which `install_query_warning` adds),
+  `AccessLogMiddleware(include_query_count=True)`, `SlowRequestMiddleware` or
+  `track_queries()`.
 - `current_repeated_queries()` returns the list for the current scope, and the
   [`SlowRequestMiddleware`](../http/slow-requests.md) sample carries it in
   `repeated_queries`.
@@ -205,4 +245,5 @@ lifespan turns slow queries into actionable log lines, with optional
 `QueryCounter(db.engine).attach()` plus
 `AccessLogMiddleware(include_query_count=True)` puts `query_count` and
 `query_ms` on every access log line, and `current_query_stats()` reads the
-same count from any layer.
+same count from any layer. To only see the query that repeats,
+`install_query_warning` and `QUERY_WARN_REPEATED=3` in the `.env`.

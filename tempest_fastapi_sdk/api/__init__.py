@@ -212,6 +212,9 @@ from tempest_fastapi_sdk.api.middlewares import (
     PublicSchemeMiddleware as PublicSchemeMiddleware,
 )
 from tempest_fastapi_sdk.api.middlewares import (
+    QueryScopeMiddleware as QueryScopeMiddleware,
+)
+from tempest_fastapi_sdk.api.middlewares import (
     QuotaResult as QuotaResult,
 )
 from tempest_fastapi_sdk.api.middlewares import (
@@ -285,6 +288,9 @@ from tempest_fastapi_sdk.api.middlewares import (
 )
 from tempest_fastapi_sdk.api.middlewares import (
     generate_csrf_token as generate_csrf_token,
+)
+from tempest_fastapi_sdk.api.middlewares import (
+    install_query_warning as install_query_warning,
 )
 from tempest_fastapi_sdk.api.middlewares import (
     key_by_header as key_by_header,
@@ -577,6 +583,7 @@ __all__: list[str] = [
     "PrivateResponseMiddleware",
     "PrometheusMiddleware",
     "PublicSchemeMiddleware",
+    "QueryScopeMiddleware",
     "QuotaResult",
     "QuotaStore",
     "RSAWebhookSignatureVerifier",
@@ -628,6 +635,7 @@ __all__: list[str] = [
     "error_responses",
     "generate_csrf_token",
     "generate_oauth_state",
+    "install_query_warning",
     "instrument_sqlalchemy_engine",
     "is_log_dir_unset",
     "key_by_body_field",

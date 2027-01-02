@@ -37,6 +37,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from tempest_fastapi_sdk.api.middlewares._benchmark_mark import is_unlimited
 from tempest_fastapi_sdk.api.middlewares._exempt import PathExemption
 from tempest_fastapi_sdk.api.middlewares._rate_limit_blocks import (
     BlockListingStore as BlockListingStore,
@@ -911,7 +912,7 @@ class RateLimitMiddleware:
             receive (Receive): The ASGI ``receive`` callable.
             send (Send): The ASGI ``send`` callable.
         """
-        if scope["type"] != "http":
+        if scope["type"] != "http" or is_unlimited(scope):
             await self.app(scope, receive, send)
             return
         request = Request(scope, receive)

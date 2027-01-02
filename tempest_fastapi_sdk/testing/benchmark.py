@@ -10,7 +10,7 @@ from __future__ import annotations
 import statistics
 import time
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from inspect import isawaitable
 from typing import TYPE_CHECKING, Final
 
@@ -51,6 +51,10 @@ class BenchmarkResult:
         query_ms (float): Time of those statements in the driver.
         repeated (tuple[RepeatedQuery, ...]): Queries one call ran three times
             or more from the same lines.
+        route (str | None): Method and template of the route that answered,
+            such as ``"GET /api/orders/{order_id}"``. ``None`` outside
+            :func:`benchmark_route`, or when the template is unknown: a
+            middleware answered, or handed the app a copy of the scope.
     """
 
     name: str
@@ -62,6 +66,7 @@ class BenchmarkResult:
     queries: int
     query_ms: float
     repeated: tuple[RepeatedQuery, ...] = field(default=())
+    route: str | None = None
 
 
 def _summarize(
@@ -182,6 +187,24 @@ def split_route(route: str) -> tuple[str, str]:
     return method, url
 
 
+def _matched_template(scope: Scope) -> str | None:
+    """Return the template of the route a served request matched.
+
+    Args:
+        scope (Scope): The ASGI scope, after the application served it.
+
+    Returns:
+        str | None: The template, with the path of the ``Mount`` it sits
+        under, or ``None`` when no route left itself in the scope.
+    """
+    from tempest_fastapi_sdk.api.routing import route_template
+
+    template = route_template(scope)
+    if template is None or "app_root_path" not in scope:
+        return template
+    return f"{scope.get('root_path', '')}{template}"
+
+
 async def benchmark_route(
     app: Starlette,
     route: str,
@@ -191,8 +214,13 @@ async def benchmark_route(
     repetitions: int = DEFAULT_REPETITIONS,
     warmup: int = DEFAULT_WARMUP,
     allow_writes: bool = False,
+    rate_limit: bool = False,
 ) -> BenchmarkResult:
     """Time a route of an application, in process, with its lifespan running.
+
+    The requests come one after another from one client, so the SDK's rate
+    limit would refuse them, or cost a wait each when its store is down. They
+    skip it, in ``RateLimitMiddleware`` and ``make_rate_limit_dependency``.
 
     Args:
         app (Starlette): The application, FastAPI included.
@@ -205,6 +233,7 @@ async def benchmark_route(
         warmup (int): Requests to discard first.
         allow_writes (bool): Accept a method other than ``GET``, ``HEAD`` and
             ``OPTIONS``. The route then really writes, on every request.
+        rate_limit (bool): Keep the rate limit, to measure it with the route.
 
     Returns:
         BenchmarkResult: The result.
@@ -217,6 +246,9 @@ async def benchmark_route(
     """
     from httpx import ASGITransport, AsyncClient
 
+    from tempest_fastapi_sdk.api.middlewares._benchmark_mark import UNLIMITED_KEY
+
+    served: Scope = {}
     method, url = split_route(route)
     if method not in _SAFE_METHODS and not allow_writes:
         raise RouteBenchmarkError(
@@ -234,7 +266,13 @@ async def benchmark_route(
                 receive (Receive): The ASGI receive channel.
                 send (Send): The ASGI send channel.
             """
-            await app({**scope, "state": dict(state or {})}, receive, send)
+            nonlocal served
+            served = {
+                **scope,
+                "state": dict(state or {}),
+                UNLIMITED_KEY: not rate_limit,
+            }
+            await app(served, receive, send)
 
         async with AsyncClient(
             transport=ASGITransport(app=with_state), base_url="http://localhost"
@@ -261,12 +299,14 @@ async def benchmark_route(
                         f"{response.text[:_BODY_PREVIEW]}"
                     )
 
-            return await benchmark_async(
+            result = await benchmark_async(
                 request,
                 name=f"{method} {url}",
                 repetitions=repetitions,
                 warmup=warmup,
             )
+    template = _matched_template(served)
+    return replace(result, route=f"{method} {template}" if template else None)
 
 
 __all__: list[str] = [
